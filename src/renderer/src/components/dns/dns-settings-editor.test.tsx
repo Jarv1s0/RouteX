@@ -21,8 +21,7 @@ vi.mock('@renderer/utils/notify', () => ({ notifyError: vi.fn() }))
 vi.mock('@renderer/utils/init', () => ({ platform: 'win32', version: '' }))
 vi.mock('@renderer/components/settings/advanced-settings', () => ({
   primaryInputClassNames: {},
-  secondaryInputClassNames: {},
-  selectClassNames: {}
+  secondaryInputClassNames: {}
 }))
 vi.mock('@renderer/i18n', () => ({
   useI18n: () => ({ t: (key: string) => key }),

@@ -4,11 +4,15 @@ const GLASS_CONTROL_BASE =
   'rt-glass-control bg-white/40 dark:bg-white/5 backdrop-blur-md border border-white/60 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_1px_2px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.02),0_1px_2px_rgba(0,0,0,0.2)]'
 const GLASS_INPUT_STATE =
   'group-data-[hover=true]:bg-white/60 dark:group-data-[hover=true]:bg-white/10 group-data-[focus=true]:bg-white dark:group-data-[focus=true]:bg-default-100/60 group-data-[focus=true]:border-primary/50 group-data-[focus=true]:shadow-[0_0_0_1px_hsl(var(--heroui-primary)),0_4px_12px_rgba(0,0,0,0.05)]'
+const SETTING_INPUT_WRAPPER = `${GLASS_CONTROL_BASE} ${GLASS_INPUT_STATE} !bg-white/60 dark:!bg-white/[0.06] rounded-2xl !h-8 !min-h-8 transition-colors duration-200`
 const GLASS_SELECT_STATE =
   'data-[hover=true]:bg-white/75 dark:data-[hover=true]:bg-white/[0.1] data-[hover=true]:border-default-300/80 dark:data-[hover=true]:border-white/20 data-[open=true]:bg-white dark:data-[open=true]:bg-default-100/80 data-[open=true]:border-primary/70 data-[open=true]:ring-2 data-[open=true]:ring-primary/15 data-[focus=true]:border-primary/60'
 const CARD_TRANSITION = 'transition-[background-color,border-color,box-shadow,opacity] duration-300'
-const PRESSABLE_CARD_TRANSITION =
-  'transition-[background-color,border-color,box-shadow,transform,opacity] duration-300 active:scale-[0.98]'
+const GLASS_SURFACE_STATIC =
+  'bg-white/40 border-white/40 dark:bg-black/20 dark:border-white/10'
+const GLASS_SURFACE_NEUTRAL = `${GLASS_SURFACE_STATIC} hover:bg-white/60 hover:border-white/60 dark:hover:bg-white/5 dark:hover:border-white/20`
+const GLASS_SURFACE_PRIMARY =
+  'bg-primary/10 hover:bg-primary/15 border-primary/20 hover:border-primary/30 dark:bg-primary/15 dark:hover:bg-primary/20 dark:border-primary/30 dark:hover:border-primary/40'
 
 export const CARD_STYLES = {
   // Base styles shared by all cards (transitions, borders, overflow)
@@ -18,21 +22,17 @@ export const CARD_STYLES = {
   // Shared glass surfaces for subscription, override, and auxiliary management cards.
   MANAGEMENT_CARD:
     'relative overflow-hidden rounded-2xl border antialiased backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_16px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_8px_rgba(0,0,0,0.2)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_6px_16px_rgba(0,0,0,0.3)] transition-[background-color,border-color,box-shadow] duration-200 ease-out data-[pressed=true]:scale-100 motion-reduce:transition-none',
-  MANAGEMENT_NEUTRAL:
-    'rt-glass-surface bg-white/40 hover:bg-white/60 border-white/40 hover:border-white/60 dark:bg-black/20 dark:hover:bg-white/5 dark:border-white/10 dark:hover:border-white/20',
-  MANAGEMENT_PRIMARY:
-    'rt-glass-selected bg-primary/10 hover:bg-primary/15 border-primary/20 hover:border-primary/30 dark:bg-primary/15 dark:hover:bg-primary/20 dark:border-primary/30 dark:hover:border-primary/40',
-  MANAGEMENT_ENABLED:
-    'rt-glass-selected bg-primary/5 hover:bg-primary/10 border-primary/10 hover:border-primary/20 dark:bg-primary/10 dark:hover:bg-primary/15 dark:border-primary/20 dark:hover:border-primary/30',
+  MANAGEMENT_NEUTRAL: `rt-glass-surface ${GLASS_SURFACE_NEUTRAL}`,
+  MANAGEMENT_PRIMARY: `rt-glass-selected ${GLASS_SURFACE_PRIMARY}`,
+  CONNECTION_ITEM_CARD: `rt-glass-list backdrop-blur-md ${GLASS_SURFACE_NEUTRAL} shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_6px_rgba(0,0,0,0.04)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_4px_12px_rgba(0,0,0,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_6px_rgba(0,0,0,0.2)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_4px_12px_rgba(0,0,0,0.28)]`,
+  CONNECTION_ITEM_SELECTED: `rt-glass-selected backdrop-blur-md ${GLASS_SURFACE_PRIMARY} shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_10px_rgba(0,111,238,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_10px_rgba(0,111,238,0.2)]`,
 
-  // Active state: Lightweight Glass Selection (Brand-tinted) with glow and edge lighting
-  ACTIVE: `rt-glass-selected bg-primary/10 dark:bg-primary/15 hover:bg-primary/15 dark:hover:bg-primary/20 backdrop-blur-md border-primary/20 dark:border-primary/30 hover:border-primary/30 dark:hover:border-primary/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_16px_rgba(0,112,243,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_4px_16px_rgba(0,112,243,0.15)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_20px_rgba(0,112,243,0.15)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_6px_20px_rgba(0,112,243,0.2)] ${PRESSABLE_CARD_TRANSITION}`,
+  // Static glass panels (dashboard, tools, topology) aligned with management cards without hover lift
+  INACTIVE: `rt-glass-panel backdrop-blur-md ${GLASS_SURFACE_STATIC} shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_8px_rgba(0,0,0,0.2)] ${CARD_TRANSITION}`,
 
-  // Secondary active state: enabled in merged runtime but not the primary profile
-  ACTIVE_SECONDARY: `rt-glass-selected bg-primary/5 dark:bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/15 backdrop-blur-md border-primary/10 hover:border-primary/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] hover:shadow-md ${PRESSABLE_CARD_TRANSITION}`,
-
-  // Inactive state: iOS Liquid Glass with edge highlight and color/shadow feedback
-  INACTIVE: `rt-glass-surface bg-white/30 dark:bg-black/20 hover:bg-white/50 dark:hover:bg-white/5 backdrop-blur-md border-white/30 dark:border-white/10 hover:border-white/50 dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_1px_2px_rgba(0,0,0,0.2)] hover:shadow-lg dark:hover:shadow-black/60 ${CARD_TRANSITION}`,
+  // Static sidebar section container without hover elevation
+  SIDEBAR_SECTION:
+    'rt-glass-panel border bg-white/30 dark:bg-black/20 backdrop-blur-md border-white/30 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_1px_2px_rgba(0,0,0,0.2)]',
 
   // Shared glass control surface for inputs, selects, tabs, and capsules
   GLASS_CONTROL: GLASS_CONTROL_BASE,
@@ -48,12 +48,40 @@ export const CARD_STYLES = {
     innerWrapper: 'bg-transparent'
   },
 
-  // Form input & select styles: Unified rounded-full controls for modal/settings forms
+  // Form input & select styles: Unified controls for modal/settings forms
   FORM_INPUT: {
     inputWrapper: `${GLASS_CONTROL_BASE} ${GLASS_INPUT_STATE} !bg-white/60 dark:!bg-white/5 !rounded-full !h-9 !min-h-9 transition-colors duration-300`,
     input: 'text-sm text-foreground',
     innerWrapper: 'bg-transparent'
   },
+
+  SETTING_INPUT: {
+    inputWrapper: SETTING_INPUT_WRAPPER,
+    input: 'bg-transparent text-sm text-foreground',
+    innerWrapper: 'bg-transparent'
+  },
+
+  SETTING_NUMBER_INPUT: {
+    inputWrapper: SETTING_INPUT_WRAPPER,
+    input:
+      'bg-transparent text-sm text-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]',
+    innerWrapper: 'bg-transparent'
+  },
+
+  SUB_PANEL:
+    'rounded-xl border border-default-200/50 bg-default-100/45 dark:border-white/[0.06] dark:bg-white/[0.04]',
+
+  SUB_LIST_PANEL:
+    'rounded-lg border border-default-200/45 bg-white/55 dark:border-white/[0.06] dark:bg-black/20',
+
+  STATS_ICON_CHIP:
+    'flex shrink-0 items-center justify-center border border-default-200/60 bg-default-100/75 text-foreground/75 dark:border-white/10 dark:bg-white/[0.06]',
+
+  FILTER_PILL_BASE:
+    'px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer border',
+  FILTER_PILL_ACTIVE: 'bg-primary/15 text-primary border-primary/30',
+  FILTER_PILL_INACTIVE:
+    'bg-default-100/60 dark:bg-default-100/20 text-foreground/75 border-transparent hover:text-foreground hover:bg-default-200/60',
 
   FORM_SELECT: {
     trigger: `${GLASS_CONTROL_BASE} ${GLASS_SELECT_STATE} !bg-white/65 dark:!bg-white/[0.06] !rounded-full !h-9 !min-h-9 transition-all duration-200`,
@@ -82,20 +110,21 @@ export const CARD_STYLES = {
 
   // Small item cards (like tools connectivity check)
   GLASS_ITEM_CARD:
-    'rt-glass-surface bg-default-100/50 dark:bg-default-100/10 border border-default-200/50 dark:border-white/5 shadow-sm hover:shadow transition-[transform,background-color,border-color,box-shadow,opacity] duration-150',
+    'rt-glass-surface bg-white/55 dark:bg-white/[0.05] border border-white/65 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_1px_4px_rgba(0,0,0,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_6px_rgba(0,0,0,0.2)] transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-out',
+
+  // Lightweight surface for inner cards inside secondary modals
+  MODAL_ITEM_CARD:
+    'rounded-2xl border border-default-200/80 bg-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10 dark:bg-white/[0.04] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_8px_rgba(0,0,0,0.25)]',
 
   // Unified style for list items (connections, logs) without spatial translation
   LIST_CARD: `rt-glass-list bg-default-100/60 dark:bg-default-50/30 border border-default-200/60 dark:border-white/10 hover:bg-default-200/70 dark:hover:bg-default-100/50 hover:border-default-300/80 dark:hover:border-white/20 hover:shadow-md dark:hover:shadow-black/40 ${CARD_TRANSITION}`,
 
-  // Lighter style for large proxy group container cards
-  PROXY_GROUP_CARD: `rt-glass-surface bg-default-50/50 dark:bg-default-50/20 border-white/20 dark:border-white/5 shadow-sm hover:bg-default-200/60 dark:hover:bg-white/10 hover:border-default-300/80 dark:hover:border-white/20 hover:shadow-md dark:hover:shadow-black/40 ${CARD_TRANSITION}`,
-
   // Style for proxy nodes and proxy group cards (unified hover & selected feedback)
   PROXY_ITEM_CARD:
-    'rt-glass-list bg-default-100/45 dark:bg-default-50/20 border-default-200/55 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1px_2px_rgba(0,0,0,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_1px_2px_rgba(0,0,0,0.2)] hover:-translate-y-px data-[hover=true]:-translate-y-px hover:bg-primary/[0.04] data-[hover=true]:bg-primary/[0.04] dark:hover:bg-primary/[0.08] dark:data-[hover=true]:bg-primary/[0.08] hover:border-primary/25 data-[hover=true]:border-primary/25 dark:hover:border-primary/35 dark:data-[hover=true]:border-primary/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_6px_16px_rgba(0,111,238,0.08)] data-[hover=true]:shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_6px_16px_rgba(0,111,238,0.08)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_6px_18px_rgba(0,0,0,0.45)] dark:data-[hover=true]:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_6px_18px_rgba(0,0,0,0.45)] transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out active:scale-[0.98] data-[pressed=true]:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none',
+    'rt-glass-list backdrop-blur-md bg-white/40 border-white/40 dark:bg-white/[0.04] dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_8px_rgba(0,0,0,0.2)] hover:-translate-y-px data-[hover=true]:-translate-y-px hover:bg-white/68 data-[hover=true]:bg-white/68 dark:hover:bg-primary/[0.08] dark:data-[hover=true]:bg-primary/[0.08] hover:border-primary/25 data-[hover=true]:border-primary/25 dark:hover:border-primary/35 dark:data-[hover=true]:border-primary/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_6px_16px_rgba(0,111,238,0.08)] data-[hover=true]:shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_6px_16px_rgba(0,111,238,0.08)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_6px_18px_rgba(0,0,0,0.45)] dark:data-[hover=true]:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_6px_18px_rgba(0,0,0,0.45)] transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out active:scale-[0.98] data-[pressed=true]:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none',
 
   PROXY_ITEM_SELECTED:
-    'rt-glass-selected bg-primary/10 dark:bg-primary/15 border-primary/30 dark:border-primary/40 hover:bg-primary/[0.13] data-[hover=true]:bg-primary/[0.13] hover:border-primary/40 data-[hover=true]:border-primary/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_2px_12px_rgba(0,111,238,0.14)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_12px_rgba(0,111,238,0.22)] backdrop-blur-md z-10 transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out active:scale-[0.98] data-[pressed=true]:scale-[0.98] motion-reduce:transition-none',
+    'rt-glass-selected bg-primary/10 dark:bg-primary/15 border-primary/25 dark:border-primary/40 hover:bg-primary/[0.14] data-[hover=true]:bg-primary/[0.14] hover:border-primary/35 data-[hover=true]:border-primary/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_12px_rgba(0,111,238,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_12px_rgba(0,111,238,0.22)] backdrop-blur-md z-10 transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out active:scale-[0.98] data-[pressed=true]:scale-[0.98] motion-reduce:transition-none',
 
   // Sidebar hero cards (ProxyCard, ConnCard) with pure Liquid Glass hover
   SIDEBAR_HERO_CARD:
@@ -136,15 +165,15 @@ export const CARD_STYLES = {
     popoverContent: GLASS_POPOVER_CONTENT
   },
 
-  // Dropdown style: Matches GLASS_SELECT popover
+  // Dropdown / Popover style: Matches GLASS_SELECT popover
+  GLASS_POPOVER: GLASS_POPOVER_CONTENT,
   GLASS_DROPDOWN: {
     content: GLASS_POPOVER_CONTENT
   },
 
   // Data Grid Style
   GLASS_TABLE_HEADER:
-    'rt-glass-surface sticky top-0 z-10 bg-default-100/78 dark:bg-default-50/78 backdrop-blur-[12px] border-b border-default-200/50 dark:border-white/10 text-xs font-semibold text-foreground/75 flex items-center w-full shadow-sm',
+    'rt-glass-surface group relative px-3 py-2 text-start text-xs font-semibold tracking-wide text-foreground/75 bg-white/78 dark:bg-zinc-900/78 backdrop-blur-md border-b border-default-200/60 dark:border-white/10 select-none',
   GLASS_TABLE_ROW:
-    'group relative flex items-center border-b border-default-200/50 dark:border-white/5 hover:bg-default-100/50 dark:hover:bg-white/5 transition-[background-color,border-color,box-shadow,opacity] duration-300 ease-out cursor-pointer data-[selected=true]:bg-gradient-to-r data-[selected=true]:from-primary/15 data-[selected=true]:to-transparent data-[selected=true]:border-primary/20 data-[selected=true]:shadow-[inset_3px_0_0_0_hsl(var(--heroui-primary))]',
-  GLASS_TABLE_CELL: 'px-3 py-2.5 text-sm truncate flex items-center'
+    'group relative transition-[background-color,box-shadow] duration-150 ease-out cursor-pointer hover:bg-default-100/55 dark:hover:bg-white/[0.06] data-[selected=true]:bg-primary/[0.08] dark:data-[selected=true]:bg-primary/[0.14]'
 }

@@ -110,7 +110,7 @@ export default function ConnectionsContent({
 
   if (filteredConnections.length === 0) {
     return (
-      <div className="h-[calc(100vh-100px)] overflow-y-auto">
+      <div className="h-full overflow-y-auto">
         <EmptyState
           icon={<IoLink />}
           title={tab === 'active' ? t('connections.emptyActive') : t('connections.emptyClosed')}
@@ -121,7 +121,7 @@ export default function ConnectionsContent({
   }
 
   return (
-    <div className="h-[calc(100vh-100px)] overflow-y-auto">
+    <div className="h-full overflow-y-auto">
       {viewMode === 'table' ? (
         <ConnectionTable
           table={table}

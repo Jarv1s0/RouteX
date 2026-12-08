@@ -14,13 +14,29 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { retainTauriMemoryBridge } from '@renderer/utils/mihomo-ipc'
 import { useI18n } from '@renderer/i18n'
 
-const LATENCY_VALUE_CLASS = 'font-mono tracking-tight'
+const LATENCY_VALUE_CLASS = 'font-mono tracking-tight tabular-nums'
 
-const formatLatency = (latency: number | null | undefined): string => {
+interface StatValueParts {
+  primary: string
+  unit?: string
+}
+
+const formatLatencyParts = (latency: number | null | undefined): StatValueParts => {
   const value = latency ?? -1
-  if (value < 0) return '--'
-  if (value === 0) return 'TIMEOUT'
-  return `${value}ms`
+  if (value < 0) return { primary: '--' }
+  if (value === 0) return { primary: 'TIMEOUT' }
+  return { primary: String(value), unit: 'ms' }
+}
+
+const splitFormattedTraffic = (formatted: string): StatValueParts => {
+  const parts = formatted.trim().split(/\s+/)
+  if (parts.length <= 1) {
+    return { primary: parts[0] || '0' }
+  }
+  return {
+    primary: parts[0],
+    unit: parts.slice(1).join(' ')
+  }
 }
 
 const getLatencyValueClass = (
@@ -34,13 +50,15 @@ const getLatencyValueClass = (
       : value === 0
         ? 'text-rose-500'
         : value < thresholds.good
-          ? 'text-emerald-500'
+          ? 'text-emerald-600 dark:text-emerald-400'
           : value < thresholds.fair
-            ? 'text-amber-500'
+            ? 'text-amber-600 dark:text-amber-400'
             : 'text-rose-500'
 
   return `${colorClass} ${LATENCY_VALUE_CLASS}`
 }
+
+const MUTED_ICON_CHIP_CLASS = `${CARD_STYLES.STATS_ICON_CHIP} h-5 w-5 rounded-md`
 
 const StatusGrid: React.FC = () => {
   const { t } = useI18n()
@@ -127,64 +145,77 @@ const StatusGrid: React.FC = () => {
     }
   }, [t])
 
-  const stats = [
+  const stats: Array<{
+    label: string
+    parts: StatValueParts
+    icon: React.ElementType
+    valueClass: string
+  }> = [
     {
       label: t('stats.uptime'),
-      value: uptime || '00:00:00',
+      parts: { primary: uptime || '00:00:00' },
       icon: IoTime,
-      iconClass: 'bg-cyan-500/10 text-cyan-500',
-      valueClass: 'text-foreground font-mono tracking-tight'
+      valueClass: 'text-foreground font-mono tracking-tight tabular-nums'
     },
     {
       label: t('stats.connections'),
-      value: connectionCount ?? 0,
+      parts: { primary: String(connectionCount ?? 0) },
       icon: IoSwapHorizontal,
-      iconClass: 'stats-download-icon-soft',
-      valueClass: 'text-foreground font-mono tracking-tight'
+      valueClass: 'text-foreground font-mono tracking-tight tabular-nums'
     },
     {
       label: t('stats.memory'),
-      value: memoryUsage || '0 B',
+      parts: splitFormattedTraffic(memoryUsage || '0 B'),
       icon: IoServer,
-      iconClass: 'bg-emerald-500/10 text-emerald-500',
-      valueClass: 'text-foreground font-mono tracking-tight'
+      valueClass: 'text-foreground font-mono tracking-tight tabular-nums'
     },
     {
       label: t('stats.networkLatency'),
-      value: formatLatency(networkLatency),
+      parts: formatLatencyParts(networkLatency),
       icon: IoGlobe,
-      iconClass: 'bg-amber-500/10 text-amber-500',
       valueClass: getLatencyValueClass(networkLatency, { good: 200, fair: 500 })
     },
     {
       label: t('stats.dnsLatency'),
-      value: formatLatency(dnsLatency),
+      parts: formatLatencyParts(dnsLatency),
       icon: IoTimer,
-      iconClass: 'bg-rose-500/10 text-rose-500',
       valueClass: getLatencyValueClass(dnsLatency, { good: 50, fair: 100 })
     }
   ]
 
   return (
-    <Card
-      className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} hover:!scale-100 !cursor-default w-full`}
-    >
-      <CardBody className="p-2">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:divide-x divide-default-100/50">
+    <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} w-full`}>
+      <CardBody className="p-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-0 md:divide-x divide-default-200/60 dark:divide-white/[0.08]">
           {stats.map((stat, index) => (
             <div
               key={stat.label}
-              className={`flex flex-col items-center justify-center gap-1 ${index > 0 ? 'md:pl-3' : ''}`}
+              className={`flex flex-col items-start justify-center gap-1 last:col-span-2 md:last:col-span-1 ${
+                index > 0 ? 'md:pl-3' : ''
+              } ${index < stats.length - 1 ? 'md:pr-3' : ''}`}
             >
-              <div className="flex items-center gap-1.5">
-                <div className={`p-1 rounded-md ${stat.iconClass}`}>
-                  <stat.icon className="text-xs" />
+              <div className="flex items-center gap-1.5 min-w-0 max-w-full">
+                <div className={MUTED_ICON_CHIP_CLASS}>
+                  <stat.icon className="text-[11px]" />
                 </div>
-                <span className="text-xs font-medium text-foreground/75">{stat.label}</span>
+                <span className="truncate text-[11px] font-medium text-foreground/70">
+                  {stat.label}
+                </span>
               </div>
-              <span className={`text-lg font-bold leading-tight ${stat.valueClass} truncate max-w-full`}>
-                {stat.value}
-              </span>
+              <div className="flex items-baseline gap-1 min-w-0 max-w-full pl-0.5">
+                <span
+                  className={`truncate font-bold leading-tight ${
+                    stat.parts.primary === 'TIMEOUT' ? 'text-sm' : 'text-[19px]'
+                  } ${stat.valueClass}`}
+                >
+                  {stat.parts.primary}
+                </span>
+                {stat.parts.unit && (
+                  <span className="shrink-0 text-[11px] font-semibold text-foreground/65 font-mono">
+                    {stat.parts.unit}
+                  </span>
+                )}
+              </div>
             </div>
           ))}
         </div>

@@ -319,7 +319,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
   }, [itemsArray])
 
   return (
-    <div ref={pageRef} className="flex-1 w-full relative">
+    <div ref={pageRef} className="min-h-full w-full relative pb-4">
       {showEditModal && editingItem && (
         <EditInfoModal
           item={editingItem}
@@ -399,7 +399,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
                 setUpdating(false)
               }}
             >
-              <IoMdRefresh className="text-base" />
+              <IoMdRefresh className="text-[17px]" />
             </Button>
 
             <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN}>

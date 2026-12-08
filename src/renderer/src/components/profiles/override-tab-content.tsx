@@ -279,7 +279,7 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
   }, [overrideItemsArray])
 
   return (
-    <div ref={pageRef} className="flex-1 w-full relative">
+    <div ref={pageRef} className="min-h-full w-full relative pb-4">
       {showOverrideEditModal && editingOverrideItem && (
         <OverrideEditInfoModal
           item={editingOverrideItem}

@@ -12,7 +12,7 @@ import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { C, invokeSafe } from '@renderer/utils/ipc-core'
 import { checkUpdate, setNativeTheme, UPDATE_CHECK_RESULT_EVENT } from '@renderer/api/app'
 import { applyReduceTransparencyClass, applyTheme } from '@renderer/utils/theme-ipc'
-import { DEFAULT_CUSTOM_THEME } from '../../shared/defaults/app'
+import { DEFAULT_CUSTOM_THEME, DEFAULT_SIDER_WIDTH } from '../../shared/defaults/app'
 import { startTauriMihomoEventBridge } from '@renderer/utils/mihomo-ipc'
 import { ensureTauriTrafficRecorder } from '@renderer/utils/tauri-traffic-stats'
 import { releaseLogsListeners, retainLogsListeners } from '@renderer/store/use-logs-store'
@@ -32,7 +32,7 @@ const App: React.FC = () => {
     appTheme = 'system',
     customTheme,
     reduceTransparency = false,
-    siderWidth = 220,
+    siderWidth = DEFAULT_SIDER_WIDTH,
     updateChannel = 'stable',
     sysProxy,
     collapseSidebar = false
@@ -40,7 +40,9 @@ const App: React.FC = () => {
   const { controledMihomoConfig } = useControledMihomoConfig()
 
   const narrowWidth = platform === 'darwin' ? 70 : 60
-  const initialSiderWidth = collapseSidebar ? narrowWidth : siderWidth
+  const initialSiderWidth = collapseSidebar
+    ? narrowWidth
+    : Math.min(siderWidth, DEFAULT_SIDER_WIDTH)
 
   const [siderWidthValue, setSiderWidthValue] = useState(initialSiderWidth)
   const siderWidthValueRef = useRef(siderWidthValue)
@@ -133,7 +135,7 @@ const App: React.FC = () => {
   }, [])
 
   useEffect(() => {
-    const nextWidth = collapseSidebar ? narrowWidth : siderWidth
+    const nextWidth = collapseSidebar ? narrowWidth : Math.min(siderWidth, DEFAULT_SIDER_WIDTH)
     setSiderWidthValue(nextWidth)
   }, [collapseSidebar, narrowWidth, siderWidth])
 
@@ -308,15 +310,7 @@ const App: React.FC = () => {
           }
 
           e.preventDefault()
-          let newWidth = e.clientX
-
-          if (newWidth <= 150) {
-            newWidth = narrowWidth
-          } else if (newWidth <= 220) {
-            newWidth = 220
-          } else if (newWidth >= 400) {
-            newWidth = 400
-          }
+          const newWidth = e.clientX <= 150 ? narrowWidth : DEFAULT_SIDER_WIDTH
 
           pendingWidthRef.current = newWidth
           siderWidthValueRef.current = newWidth

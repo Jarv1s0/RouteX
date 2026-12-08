@@ -326,7 +326,7 @@ const Mihomo: React.FC = () => {
           }}
         />
       )}
-      <div className="sticky top-0 z-40 w-full bg-transparent px-2 pb-2 pt-2 pointer-events-none">
+      <div className="sticky top-0 z-40 w-full bg-background/82 backdrop-blur-xl px-2 pb-2 pt-2 pointer-events-none">
         <div
           className={`w-full flex items-center gap-2 pointer-events-auto ${CARD_STYLES.GLASS_TOOLBAR}`}
         >

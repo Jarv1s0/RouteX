@@ -15,7 +15,6 @@ import { calcPercent, calcTraffic } from '@renderer/utils/calc'
 import { IoMdMore, IoMdRefresh } from 'react-icons/io'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
-import 'dayjs/locale/zh-cn'
 import React, { Key, useEffect, useMemo, useRef, useState } from 'react'
 import EditFileModal from './edit-file-modal'
 import EditInfoModal from './edit-info-modal'
@@ -28,7 +27,6 @@ import ConfirmModal from '../base/base-confirm'
 import { useI18n } from '@renderer/i18n'
 
 dayjs.extend(relativeTime)
-dayjs.locale('zh-cn')
 
 interface Props {
   info: ProfileItem
@@ -311,11 +309,7 @@ const ProfileItem: React.FC<Props> = (props) => {
         className={`
           group
           ${CARD_STYLES.MANAGEMENT_CARD}
-          ${
-            isCurrent
-              ? 'bg-primary/[0.06] hover:bg-primary/[0.09] border-default-200/70 hover:border-default-300/80 dark:bg-primary/[0.12] dark:hover:bg-primary/[0.16] dark:border-white/12 dark:hover:border-white/20'
-              : 'bg-white/65 hover:bg-white/85 border-default-200/70 hover:border-default-300/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] dark:border-white/10 dark:hover:border-white/20'
-          }
+          ${isCurrent ? CARD_STYLES.MANAGEMENT_PRIMARY : CARD_STYLES.MANAGEMENT_NEUTRAL}
         `}
       >
         {selecting && (

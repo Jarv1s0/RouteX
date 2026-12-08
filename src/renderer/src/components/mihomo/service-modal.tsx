@@ -20,6 +20,8 @@ import {
   SECONDARY_MODAL_HEADER_CLASSNAME
 } from '@renderer/utils/modal-styles'
 import { useI18n } from '@renderer/i18n'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { notifyError } from '@renderer/utils/notify'
 
 interface Props {
   onChange: (open: boolean) => void
@@ -103,7 +105,7 @@ const ServiceModal: React.FC<Props> = (props) => {
         await checkServiceConnection()
         return
       }
-      alert(e)
+      notifyError(e)
     } finally {
       setLoading(false)
     }
@@ -160,10 +162,7 @@ const ServiceModal: React.FC<Props> = (props) => {
         </ModalHeader>
         <ModalBody>
           <div className="space-y-4">
-            <Card
-              shadow="sm"
-              className="border-none bg-gradient-to-br from-default-50 to-default-100"
-            >
+            <Card shadow="none" className={CARD_STYLES.MODAL_ITEM_CARD}>
               <CardBody className="py-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">

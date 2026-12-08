@@ -21,12 +21,11 @@ import { openFile } from '@renderer/utils/file-ipc'
 import { canRollbackOverride, rollbackOverride } from '@renderer/utils/override-ipc'
 import ConfirmModal from '../base/base-confirm'
 import ExecLogModal from './exec-log-modal'
-import 'dayjs/locale/zh-cn'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
 
 dayjs.extend(relativeTime)
-dayjs.locale('zh-cn')
 
 interface Props {
   info: OverrideItem
@@ -140,9 +139,10 @@ const OverrideItem: React.FC<Props> = (props) => {
     : isActive
       ? t('override.status.enabled')
       : t('override.status.disabled')
-  const statusClassName =
-    info.global || isActive
-      ? 'bg-yellow-400 text-black font-bold shadow-sm'
+  const statusClassName = info.global
+    ? 'bg-primary text-white font-semibold shadow-xs'
+    : isActive
+      ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 font-medium shadow-none hover:bg-emerald-500/20'
       : CARD_STYLES.MANAGEMENT_STATUS_INACTIVE
 
   const setLocalOverrideActive = async (active: boolean): Promise<boolean> => {
@@ -179,7 +179,7 @@ const OverrideItem: React.FC<Props> = (props) => {
         }
       }
     } catch (e) {
-      alert(e)
+      notifyError(e)
     } finally {
       setUpdating(false)
     }
@@ -210,7 +210,7 @@ const OverrideItem: React.FC<Props> = (props) => {
           mutateOverrideConfig()
           setRollbackAvailable(await canRollbackOverride(info.id, info.ext))
         } catch (e) {
-          alert(e)
+          notifyError(e)
         } finally {
           setRollingBack(false)
         }
@@ -360,7 +360,7 @@ const OverrideItem: React.FC<Props> = (props) => {
                           setRollbackAvailable(await canRollbackOverride(info.id, info.ext))
                         }
                       } catch (e) {
-                        alert(e)
+                        notifyError(e)
                       } finally {
                         setUpdating(false)
                       }

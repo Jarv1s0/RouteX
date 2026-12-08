@@ -48,7 +48,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
             {props.header}
             <div className="flex items-center gap-1.5 mr-2 ml-1.5 h-full app-nodrag">
               <div
-                className={`relative flex items-center p-0 overflow-visible rounded-full mr-1 antialiased ${CARD_STYLES.GLASS_CONTROL}`}
+                className={`relative flex items-center p-0.5 gap-0.5 overflow-visible rounded-full mr-1 antialiased ${CARD_STYLES.GLASS_CONTROL}`}
               >
                 <SysproxySwitcher headerMode />
                 <TunSwitcher headerMode />
@@ -60,7 +60,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   <div className="w-px h-4 bg-default-200/50 mx-1" />
                   <Button
                     size="sm"
-                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:bg-default-200 active:scale-90 transition-all basic-hover-transition"
+                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:bg-default-200 active:scale-90 transition-all"
                     isIconOnly
                     title={t('basePage.minimize')}
                     variant="light"
@@ -70,7 +70,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   </Button>
                   <Button
                     size="sm"
-                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:bg-default-200 active:scale-90 transition-all basic-hover-transition"
+                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:bg-default-200 active:scale-90 transition-all"
                     isIconOnly
                     title={t('basePage.maximize')}
                     variant="light"
@@ -80,7 +80,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   </Button>
                   <Button
                     size="sm"
-                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:!bg-red-500 hover:!text-white active:scale-90 transition-all basic-hover-transition"
+                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:!bg-red-500 hover:!text-white active:scale-90 transition-all"
                     isIconOnly
                     title={t('basePage.close')}
                     variant="light"

@@ -1,4 +1,5 @@
 export const DEFAULT_CUSTOM_THEME = 'default.css'
+export const DEFAULT_SIDER_WIDTH = 220
 
 function isLegacyWindowsBuild(osRelease?: string): boolean {
   if (!osRelease) {
@@ -52,7 +53,7 @@ export function createDefaultAppConfig(platform: NodeJS.Platform, osRelease?: st
       'stats',
       'tools'
     ],
-    siderWidth: 220,
+    siderWidth: DEFAULT_SIDER_WIDTH,
     sysProxy: { enable: false, mode: 'manual' },
     disableLoopbackDetector: false,
     disableEmbedCA: false,

@@ -16,12 +16,7 @@ import InterfaceModal from '@renderer/components/mihomo/interface-modal'
 import { useI18n } from '@renderer/i18n'
 
 import AppSwitch from '@renderer/components/base/app-switch'
-const portInputClassNames = {
-  input:
-    'bg-transparent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
-  inputWrapper:
-    'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50'
-}
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 // 端口输入子组件，整合确认按钮和 Input
 const PortInput: React.FC<{
@@ -37,7 +32,7 @@ const PortInput: React.FC<{
   <SettingItem title={label} divider={divider}>
     <div className="flex items-center gap-2">
       {value !== current && (
-        <Button size="sm" color="primary" isDisabled={hasConflict} onPress={onSave}>
+        <Button size="sm" color="primary" radius="full" isDisabled={hasConflict} onPress={onSave}>
           {confirmText}
         </Button>
       )}
@@ -45,7 +40,7 @@ const PortInput: React.FC<{
         size="sm"
         type="number"
         className="w-[100px]"
-        classNames={portInputClassNames}
+        classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
         value={value.toString()}
         max={65535}
         min={0}
@@ -60,14 +55,14 @@ const SubPanel: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,
   className = ''
 }) => (
-  <div className={`text-sm text-foreground/85 bg-content2 rounded-lg p-3 mt-2 mb-4 ${className}`}>
+  <div className={`text-sm text-foreground/85 ${CARD_STYLES.SUB_PANEL} p-3 mt-2 mb-4 ${className}`}>
     <div className="ml-2">{children}</div>
   </div>
 )
 
 // 子面板内的列表容器
 const ListPanel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="text-xs text-foreground/75 bg-content3 rounded-lg p-2 mt-1 mb-0 [&>div]:!mt-0">
+  <div className={`text-xs text-foreground/75 ${CARD_STYLES.SUB_LIST_PANEL} p-2 mt-1 mb-0 [&>div]:!mt-0`}>
     {children}
   </div>
 )
@@ -215,6 +210,7 @@ const PortSetting: React.FC = () => {
                 <Button
                   size="sm"
                   color="primary"
+                  radius="full"
                   onPress={() => onChangeNeedRestart({ 'lan-allowed-ips': lanAllowedIpsInput })}
                 >
                   {t('common.confirm')}
@@ -227,7 +223,7 @@ const PortSetting: React.FC = () => {
                 onChange={(items) => setLanAllowedIpsInput(items as string[])}
                 placeholder={t('mihomo.ipRange')}
                 divider={false}
-                inputClassNames={portInputClassNames}
+                inputClassNames={CARD_STYLES.SETTING_INPUT}
               />
             </ListPanel>
 
@@ -237,6 +233,7 @@ const PortSetting: React.FC = () => {
                 <Button
                   size="sm"
                   color="primary"
+                  radius="full"
                   onPress={() =>
                     onChangeNeedRestart({ 'lan-disallowed-ips': lanDisallowedIpsInput })
                   }
@@ -251,7 +248,7 @@ const PortSetting: React.FC = () => {
                 onChange={(items) => setLanDisallowedIpsInput(items as string[])}
                 placeholder={t('mihomo.ipRange')}
                 divider={false}
-                inputClassNames={portInputClassNames}
+                inputClassNames={CARD_STYLES.SETTING_INPUT}
               />
             </ListPanel>
           </SubPanel>
@@ -283,6 +280,7 @@ const PortSetting: React.FC = () => {
                 <Button
                   size="sm"
                   color="primary"
+                  radius="full"
                   onPress={() => onChangeNeedRestart({ authentication: authenticationInput })}
                 >
                   {t('common.confirm')}
@@ -298,7 +296,7 @@ const PortSetting: React.FC = () => {
                 parse={parseAuth}
                 format={formatAuth}
                 divider={false}
-                inputClassNames={portInputClassNames}
+                inputClassNames={CARD_STYLES.SETTING_INPUT}
               />
             </ListPanel>
 
@@ -308,6 +306,7 @@ const PortSetting: React.FC = () => {
                 <Button
                   size="sm"
                   color="primary"
+                  radius="full"
                   onPress={() =>
                     onChangeNeedRestart({ 'skip-auth-prefixes': skipAuthPrefixesInput })
                   }
@@ -323,7 +322,7 @@ const PortSetting: React.FC = () => {
                 placeholder={t('mihomo.ipRange')}
                 disableFirst
                 divider={false}
-                inputClassNames={portInputClassNames}
+                inputClassNames={CARD_STYLES.SETTING_INPUT}
               />
             </ListPanel>
           </SubPanel>

@@ -14,49 +14,13 @@ import { IoIosHelpCircle } from 'react-icons/io'
 import { IoLogoGithub } from 'react-icons/io5'
 import ConfirmModal from '../base/base-confirm'
 import { useI18n } from '@renderer/i18n'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 
-// 通用输入框样式，用于二级菜单中的输入框
-export const secondaryInputClassNames = {
-  input: 'bg-transparent text-foreground',
-  inputWrapper:
-    'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50'
-}
-
-// 数字输入框样式，隐藏上下箭头
-export const numberInputClassNames = {
-  input:
-    'bg-transparent text-foreground [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]',
-  inputWrapper:
-    'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50'
-}
-
-// 一级页面输入框样式
-export const primaryInputClassNames = {
-  input: 'bg-transparent text-foreground',
-  inputWrapper:
-    'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50 focus-within:bg-default-100/50 focus-within:ring-2 focus-within:ring-primary'
-}
-
-// 一级页面数字输入框样式
-export const primaryNumberInputClassNames = {
-  input:
-    'bg-transparent text-foreground [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]',
-  inputWrapper:
-    'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50 focus-within:bg-default-100/50 focus-within:ring-2 focus-within:ring-primary'
-}
-
-// 卡片内输入框样式（用于工具页面等卡片内的输入框）
-export const cardInputClassNames = {
-  input: 'bg-transparent text-foreground',
-  inputWrapper:
-    'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50 focus-within:bg-default-100/50 focus-within:ring-2 focus-within:ring-primary'
-}
-
-// Select 下拉框样式
-export const selectClassNames = {
-  trigger: 'border border-default-200 bg-default-100 data-[hover=true]:bg-default-200',
-  value: 'text-foreground/55 group-data-[has-value=true]:text-foreground'
-}
+// 通用表单输入框样式，统一复用 CARD_STYLES 设置输入框规范
+export const secondaryInputClassNames = CARD_STYLES.SETTING_INPUT
+export const numberInputClassNames = CARD_STYLES.SETTING_NUMBER_INPUT
+export const primaryInputClassNames = CARD_STYLES.SETTING_INPUT
+export const primaryNumberInputClassNames = CARD_STYLES.SETTING_NUMBER_INPUT
 
 import AppearanceConfig from './appearance-config'
 

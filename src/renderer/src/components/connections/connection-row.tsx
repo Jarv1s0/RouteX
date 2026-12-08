@@ -25,6 +25,7 @@ export interface RowProps {
   visibleColumns: string[]
   columnWidths: Record<string, number>
   columnStyles: Record<string, React.CSSProperties>
+  pinnedColumns?: Record<string, boolean>
   iconMap: Record<string, string>
   appNameCache: Record<string, string>
   displayIcon: boolean
@@ -44,6 +45,7 @@ const ConnectionRowComponent: React.FC<RowProps> = ({
   visibleColumns,
   columnWidths,
   columnStyles,
+  pinnedColumns,
   iconMap,
   appNameCache,
   displayIcon,
@@ -130,13 +132,18 @@ const ConnectionRowComponent: React.FC<RowProps> = ({
 
     if (col === 'process') {
       return (
-        <div className="flex items-center gap-3 truncate">
-          {displayIcon &&
-            (useMihomoIcon ? (
-              <MihomoIcon className="w-6 h-6 flex-shrink-0 text-foreground/75" />
-            ) : (
-              <img src={iconUrl} className="w-6 h-6 flex-shrink-0 object-contain" alt="" />
-            ))}
+        <div className="flex items-center gap-2.5 truncate">
+          {displayIcon && (
+            <div className="w-6 h-6 rounded-full bg-default-200/45 dark:bg-white/[0.07] flex items-center justify-center shrink-0">
+              {useMihomoIcon ? (
+                <MihomoIcon className="w-4 h-4 text-foreground/75" />
+              ) : iconUrl ? (
+                <img src={iconUrl} className="w-4 h-4 object-contain" alt="" />
+              ) : (
+                <span className="w-1.5 h-1.5 rounded-full bg-default-400/80" />
+              )}
+            </div>
+          )}
           <span className="truncate flex items-center gap-1.5" title={processName}>
             {processName}
             {isHidden && (
@@ -225,18 +232,36 @@ const ConnectionRowComponent: React.FC<RowProps> = ({
 
   return (
     <>
-      {visibleColumns.map((col) => (
-        <td
-          key={col}
-          className={`px-3 py-2.5 text-sm border-b border-default-100 cursor-pointer ${isSelected ? 'bg-primary/10' : 'hover:bg-content2'}`}
-          style={{ ...columnStyles[col], width: columnWidths[col] || DEFAULT_COLUMN_WIDTHS[col] }}
-          data-selected={isSelected}
-          onClick={() => onRowClick(conn)}
-          onContextMenu={handleContextMenu}
-        >
-          {renderCell(col)}
-        </td>
-      ))}
+      {visibleColumns.map((col, colIndex) => {
+        const isPinned = Boolean(pinnedColumns?.[col])
+        const hasLeftIndicator = colIndex === 0 && isSelected
+        const shadowClass =
+          isPinned && hasLeftIndicator
+            ? 'shadow-[inset_3px_0_0_0_hsl(var(--heroui-primary)),inset_0_0_0_9999px_hsl(var(--heroui-primary)/0.1)]'
+            : isPinned && isSelected
+              ? 'shadow-[inset_0_0_0_9999px_hsl(var(--heroui-primary)/0.1)]'
+              : hasLeftIndicator
+                ? 'shadow-[inset_3px_0_0_0_hsl(var(--heroui-primary))]'
+                : ''
+        return (
+          <td
+            key={col}
+            className={`px-3 py-2.5 text-sm border-b border-default-200/45 dark:border-white/[0.06] transition-colors ${
+              isPinned
+                ? isSelected
+                  ? 'bg-white/92 dark:bg-zinc-900/92 backdrop-blur-md'
+                  : 'bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md'
+                : ''
+            } ${shadowClass}`}
+            style={{ ...columnStyles[col], width: columnWidths[col] || DEFAULT_COLUMN_WIDTHS[col] }}
+            data-selected={isSelected}
+            onClick={() => onRowClick(conn)}
+            onContextMenu={handleContextMenu}
+          >
+            {renderCell(col)}
+          </td>
+        )
+      })}
     </>
   )
 }
@@ -254,6 +279,7 @@ export const ConnectionRow = memo(ConnectionRowComponent, (prev, next) => {
     prev.columnWidths === next.columnWidths &&
     prev.visibleColumns === next.visibleColumns &&
     prev.columnStyles === next.columnStyles &&
+    prev.pinnedColumns === next.pinnedColumns &&
     prev.iconMap === next.iconMap &&
     prev.appNameCache === next.appNameCache &&
     prev.displayIcon === next.displayIcon &&

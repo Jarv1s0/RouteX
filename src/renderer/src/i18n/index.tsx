@@ -6,6 +6,9 @@ import React, {
   useState,
   type ReactNode
 } from 'react'
+import dayjs from 'dayjs'
+import 'dayjs/locale/zh-cn'
+import 'dayjs/locale/en'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { enUS } from './locales/en-US'
 import { zhCN } from './locales/zh-CN'
@@ -70,7 +73,9 @@ export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const configuredLanguage = normalizeLanguage(appConfig?.language)
   const language = configuredLanguage || localLanguage
   const locale = resolveLocale(language)
+  const dayjsLocale = locale === 'zh-CN' ? 'zh-cn' : 'en'
   activeLocale = locale
+  dayjs.locale(dayjsLocale)
 
   useEffect(() => {
     if (configuredLanguage) {
@@ -80,7 +85,8 @@ export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   useEffect(() => {
     document.documentElement.lang = locale
-  }, [locale])
+    dayjs.locale(dayjsLocale)
+  }, [dayjsLocale, locale])
 
   const value = useMemo<I18nContextValue>(() => {
     return {

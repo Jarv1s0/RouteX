@@ -1,12 +1,14 @@
-import { Button, Card, CardBody, Chip } from '@heroui/react'
+import { Button, Card, CardBody } from '@heroui/react'
 import { IoMdRefresh } from 'react-icons/io'
 import { CgLoadbarDoc } from 'react-icons/cg'
-import { MdEditDocument } from 'react-icons/md'
+import { LuFilePenLine } from 'react-icons/lu'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import React from 'react'
-import { calcTraffic } from '@renderer/utils/calc'
+import { calcPercent, calcTraffic } from '@renderer/utils/calc'
 import { useI18n } from '@renderer/i18n'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
+import TrafficProgress from '@renderer/components/base/traffic-progress'
 
 dayjs.extend(relativeTime)
 
@@ -20,52 +22,92 @@ interface Props {
 
 const ProxyProviderItem: React.FC<Props> = ({ provider, index, updating, onUpdate, onView }) => {
   const { t } = useI18n()
+  const sub = provider.subscriptionInfo
+  const usage = sub ? sub.Upload + sub.Download : 0
 
   return (
-    <div className="w-full px-2 pb-2">
-      <Card className="hover:bg-primary/30 transition-all duration-200">
-        <CardBody className="w-full py-1.5 px-3 min-h-[48px] flex justify-center">
-          <div className="flex items-center gap-2">
-            {/* 序号 */}
-            <span className="text-foreground/65 text-sm w-5 flex-shrink-0">{index + 1}</span>
-            {/* 名称 */}
-            <span className="text-ellipsis whitespace-nowrap overflow-hidden">{provider.name}</span>
-            {/* 代理数量 */}
-            <Chip size="sm">{provider.proxies?.length || 0}</Chip>
-            {/* 流量信息 */}
-            {provider.subscriptionInfo && (
-              <span className="text-foreground/75 text-sm flex-shrink-0">
-                {calcTraffic(provider.subscriptionInfo.Upload + provider.subscriptionInfo.Download)}{' '}
-                / {calcTraffic(provider.subscriptionInfo.Total)}
+    <div className="w-full">
+      <Card
+        shadow="none"
+        radius="lg"
+        className={`group ${CARD_STYLES.MANAGEMENT_CARD} ${CARD_STYLES.MANAGEMENT_NEUTRAL}`}
+      >
+        <CardBody className="w-full py-2.5 px-4 flex flex-col gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-6 shrink-0 text-right text-xs font-mono tabular-nums text-foreground/65">
+              {index + 1}.
+            </span>
+            <span className="inline-flex shrink-0 items-center rounded-full border border-default-200/80 bg-default-100/70 px-2.5 py-0.5 text-[11px] font-medium tracking-tight text-foreground/80 dark:border-white/10 dark:bg-white/[0.06]">
+              {provider.vehicleType}
+            </span>
+            <div className="flex items-baseline gap-1.5 min-w-0 flex-1">
+              <span className="truncate text-sm font-semibold text-foreground" title={provider.name}>
+                {provider.name}
               </span>
-            )}
-            {/* 右侧信息 */}
-            <div className="ml-auto flex items-center gap-2 flex-shrink-0">
-              {provider.subscriptionInfo?.Expire && (
-                <span className="text-foreground/75 text-sm">
-                  {dayjs.unix(provider.subscriptionInfo.Expire).format('YYYY-MM-DD')}
+              <span className="shrink-0 rounded-md bg-primary/10 dark:bg-primary/15 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-primary">
+                {provider.proxies?.length || 0}
+              </span>
+            </div>
+            <div className="ml-auto flex items-center gap-2 shrink-0">
+              {provider.updatedAt && (
+                <span className="hidden sm:inline-block text-xs text-foreground/65 tabular-nums whitespace-nowrap">
+                  {dayjs(provider.updatedAt).fromNow()}
                 </span>
               )}
-              <span className="text-foreground/70 text-sm">
-                {dayjs(provider.updatedAt).fromNow()}
-              </span>
-              <Button
-                isIconOnly
-                title={provider.vehicleType === 'File' ? t('common.edit') : t('common.view')}
-                size="sm"
-                onPress={onView}
+              <div
+                className={`flex items-center gap-1 transition-opacity ${
+                  updating
+                    ? 'opacity-100'
+                    : 'opacity-55 group-hover:opacity-100 focus-within:opacity-100'
+                }`}
               >
-                {provider.vehicleType === 'File' ? (
-                  <MdEditDocument className="text-lg" />
-                ) : (
-                  <CgLoadbarDoc className="text-lg" />
-                )}
-              </Button>
-              <Button isIconOnly title={t('common.update')} size="sm" onPress={onUpdate}>
-                <IoMdRefresh className={`text-lg ${updating ? 'animate-spin' : ''}`} />
-              </Button>
+                <Button
+                  isIconOnly
+                  variant="light"
+                  title={provider.vehicleType === 'File' ? t('common.edit') : t('common.view')}
+                  aria-label={provider.vehicleType === 'File' ? t('common.edit') : t('common.view')}
+                  size="sm"
+                  onPress={onView}
+                  className="min-w-8 w-8 h-8 rounded-full text-foreground/65 hover:text-foreground"
+                >
+                  {provider.vehicleType === 'File' ? (
+                    <LuFilePenLine className="text-base" />
+                  ) : (
+                    <CgLoadbarDoc className="text-base" />
+                  )}
+                </Button>
+                <Button
+                  isIconOnly
+                  variant="light"
+                  title={t('common.update')}
+                  aria-label={t('common.update')}
+                  size="sm"
+                  isDisabled={updating}
+                  onPress={onUpdate}
+                  className="min-w-8 w-8 h-8 rounded-full text-foreground/65 hover:text-primary"
+                >
+                  <IoMdRefresh
+                    className={`text-base ${updating ? 'animate-spin text-primary' : ''}`}
+                  />
+                </Button>
+              </div>
             </div>
           </div>
+          {sub && (
+            <div className="flex flex-col gap-1.5 pl-8">
+              <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums text-foreground/75">
+                <span>
+                  {calcTraffic(usage)} / {calcTraffic(sub.Total)}
+                </span>
+                {sub.Expire > 0 && (
+                  <span className="text-foreground/65">
+                    {dayjs.unix(sub.Expire).format('YYYY-MM-DD')}
+                  </span>
+                )}
+              </div>
+              <TrafficProgress value={calcPercent(sub.Upload, sub.Download, sub.Total)} />
+            </div>
+          )}
         </CardBody>
       </Card>
     </div>

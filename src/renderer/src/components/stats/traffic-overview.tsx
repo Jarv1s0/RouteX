@@ -1,5 +1,6 @@
 import React from 'react'
 import { calcTraffic } from '@renderer/utils/calc'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
 import AnimatedNumber from '@renderer/components/base/animated-number'
 
@@ -51,17 +52,39 @@ const PeriodSummary: React.FC<PeriodSummaryProps> = ({ label, upload, download }
   const total = upload + download
 
   return (
-    <div className="min-w-0 rounded-xl border border-default-200/45 bg-default-100/45 px-3 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.04]">
-      <div className="truncate text-[11px] font-medium text-foreground/75">{label}</div>
-      <div className="mt-1 truncate text-sm font-bold leading-tight text-foreground tabular-nums">
+    <div className={`min-w-0 px-2.5 py-2 ${CARD_STYLES.SUB_PANEL}`}>
+      <div className="truncate text-[11px] font-medium text-foreground/70">{label}</div>
+      <div className="mt-1 truncate text-[15px] font-bold leading-tight text-foreground font-mono tabular-nums">
         {calcTraffic(total)}
       </div>
-      <div className="mt-1.5 flex flex-col gap-0.5 text-[10px] leading-tight text-foreground/70 tabular-nums">
-        <span className="truncate">↑ {calcTraffic(upload)}</span>
-        <span className="truncate">↓ {calcTraffic(download)}</span>
+      <div className="mt-1.5 flex flex-col gap-0.5 border-t border-default-200/45 pt-1.5 text-[10px] leading-tight text-foreground/70 font-mono tabular-nums dark:border-white/[0.06]">
+        <div className="flex items-center justify-between gap-1 min-w-0">
+          <span className="text-cyan-600/85 dark:text-cyan-400/85">↑</span>
+          <span className="truncate">{calcTraffic(upload)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-1 min-w-0">
+          <span className="stats-download-accent opacity-85">↓</span>
+          <span className="truncate">{calcTraffic(download)}</span>
+        </div>
       </div>
     </div>
   )
+}
+
+function getSplitPercentages(primary: number, total: number): { primary: string; secondary: string } {
+  if (total <= 0) return { primary: '0%', secondary: '0%' }
+  if (primary <= 0) return { primary: '0%', secondary: '100%' }
+  if (primary >= total) return { primary: '100%', secondary: '0%' }
+
+  const rawPrimary = (primary / total) * 100
+  if (rawPrimary < 1) return { primary: '<1%', secondary: '>99%' }
+  if (rawPrimary > 99) return { primary: '>99%', secondary: '<1%' }
+
+  const roundedPrimary = Math.round(rawPrimary)
+  return {
+    primary: `${roundedPrimary}%`,
+    secondary: `${100 - roundedPrimary}%`
+  }
 }
 
 const TrafficOverview: React.FC<TrafficOverviewProps> = ({
@@ -97,17 +120,18 @@ const TrafficOverview: React.FC<TrafficOverviewProps> = ({
   const sessionTotalFormatted = formatTraffic(sessionTotal)
 
   const sessionRouteRatios = calculateSplitRatios(sessionProxy, sessionRouteTotal)
+  const routePercentages = getSplitPercentages(sessionProxy, sessionRouteTotal)
 
   return (
-    <div className="@container flex h-full w-full flex-col justify-between gap-3">
+    <div className="@container flex h-full w-full flex-col justify-between gap-2.5">
       {/* Hero: Session Total + Upload / Download */}
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <div className="flex flex-col">
-          <span className="text-xs font-medium text-foreground/75">
+          <span className="text-xs font-medium text-foreground/70">
             {t('stats.sessionTotal')}
           </span>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="font-data-numeric text-[32px] font-bold leading-none tracking-tight text-foreground tabular-nums">
+            <span className="font-mono text-[32px] font-bold leading-none tracking-tight text-foreground tabular-nums">
               <AnimatedNumber
                 end={sessionTotalFormatted.val}
                 decimals={sessionTotalFormatted.val % 1 !== 0 ? 1 : 0}
@@ -115,22 +139,22 @@ const TrafficOverview: React.FC<TrafficOverviewProps> = ({
                 preserveValue
               />
             </span>
-            <span className="text-xs font-semibold text-foreground/70">
+            <span className="text-xs font-semibold text-foreground/65 font-mono">
               {sessionTotalFormatted.unit}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 pb-0.5">
+        <div className="flex items-center gap-1.5 pb-0.5">
           <div
-            className="flex items-center gap-1 rounded-lg bg-cyan-500/10 px-2 py-1 text-xs font-semibold text-cyan-600 tabular-nums dark:text-cyan-400"
+            className="flex items-center gap-1 rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-2.5 py-1 text-xs font-semibold text-cyan-600 font-mono tabular-nums dark:text-cyan-400"
             title={t('stats.upload')}
           >
             <span>↑</span>
             <span>{calcTraffic(sessionUpload)}</span>
           </div>
           <div
-            className="flex items-center gap-1 rounded-lg bg-purple-500/10 px-2 py-1 text-xs font-semibold text-purple-600 tabular-nums dark:text-purple-400"
+            className="flex items-center gap-1 rounded-lg border border-purple-500/20 bg-purple-500/10 px-2.5 py-1 text-xs font-semibold font-mono tabular-nums stats-download-accent"
             title={t('stats.download')}
           >
             <span>↓</span>
@@ -140,38 +164,56 @@ const TrafficOverview: React.FC<TrafficOverviewProps> = ({
       </div>
 
       {/* Route Distribution */}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="h-2 w-2 rounded-full bg-blue-500" />
-            <span className="text-foreground/75">{t('page.profiles.useProxy')}</span>
-            <span className="font-semibold text-foreground">{calcTraffic(sessionProxy)}</span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-blue-500" />
+            <span className="text-foreground/70 truncate">{t('page.profiles.useProxy')}</span>
+            <span className="font-semibold text-foreground font-mono">
+              {calcTraffic(sessionProxy)}
+            </span>
+            {sessionRouteTotal > 0 && (
+              <span className="text-[11px] font-mono text-foreground/60">
+                {routePercentages.primary}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span className="text-foreground/75">{t('stats.directRoute')}</span>
-            <span className="font-semibold text-foreground">{calcTraffic(sessionDirect)}</span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+            <span className="text-foreground/70 truncate">{t('stats.directRoute')}</span>
+            <span className="font-semibold text-foreground font-mono">
+              {calcTraffic(sessionDirect)}
+            </span>
+            {sessionRouteTotal > 0 && (
+              <span className="text-[11px] font-mono text-foreground/60">
+                {routePercentages.secondary}
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-default-200/60 dark:bg-white/10">
+        <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-default-200/60 p-[1px] dark:bg-white/10">
           {sessionRouteTotal > 0 && (
             <>
-              <div
-                className="h-full transition-[width] duration-700 ease-out"
-                style={{
-                  width: mounted ? `${sessionRouteRatios.primary}%` : 0,
-                  background: PROXY_GRADIENT
-                }}
-              />
-              <div
-                className="h-full transition-[width] duration-700 ease-out"
-                style={{
-                  width: mounted ? `${sessionRouteRatios.secondary}%` : 0,
-                  background: DIRECT_GRADIENT
-                }}
-              />
+              {sessionRouteRatios.primary > 0 && (
+                <div
+                  className="h-full rounded-full transition-[width] duration-700 ease-out"
+                  style={{
+                    width: mounted ? `${sessionRouteRatios.primary}%` : 0,
+                    background: PROXY_GRADIENT
+                  }}
+                />
+              )}
+              {sessionRouteRatios.secondary > 0 && (
+                <div
+                  className="h-full rounded-full transition-[width] duration-700 ease-out"
+                  style={{
+                    width: mounted ? `${sessionRouteRatios.secondary}%` : 0,
+                    background: DIRECT_GRADIENT
+                  }}
+                />
+              )}
             </>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { platform } from '@renderer/utils/init'
+import { DEFAULT_SIDER_WIDTH } from '../../../shared/defaults/app'
 import type { CSSProperties } from 'react'
 
 type ModalClassNames = Partial<
@@ -50,14 +51,38 @@ interface MainPaneModalContentStyleOptions {
 export function getMainPaneModalContentStyle(
   options: MainPaneModalContentStyleOptions = {}
 ): CSSProperties {
-  const { collapseSidebar = false, siderWidth = 220, maxWidthPx, viewportPaddingPx = 32 } = options
+  const {
+    collapseSidebar = false,
+    siderWidth = DEFAULT_SIDER_WIDTH,
+    maxWidthPx,
+    viewportPaddingPx = 32
+  } = options
   const narrowWidth = platform === 'darwin' ? 70 : 60
-  const activeSidebarWidth = collapseSidebar ? narrowWidth : siderWidth
+  const activeSidebarWidth = collapseSidebar
+    ? narrowWidth
+    : Math.min(siderWidth, DEFAULT_SIDER_WIDTH)
   const widthExpression = `calc(100vw - ${activeSidebarWidth}px - ${viewportPaddingPx * 2}px)`
 
   return {
     width: maxWidthPx ? `min(${maxWidthPx}px, ${widthExpression})` : widthExpression,
     maxWidth: 'none',
     marginLeft: `${activeSidebarWidth}px`
+  }
+}
+
+export const SECONDARY_MODAL_MOTION_PROPS = {
+  variants: {
+    enter: {
+      scale: 1,
+      opacity: 1,
+      filter: 'blur(0px)',
+      transition: { duration: 0.25, ease: [0.32, 0.72, 0, 1] as const }
+    },
+    exit: {
+      scale: 0.96,
+      opacity: 0,
+      filter: 'blur(4px)',
+      transition: { duration: 0.2, ease: 'easeIn' as const }
+    }
   }
 }

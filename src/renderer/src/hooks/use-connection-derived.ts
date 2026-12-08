@@ -1,6 +1,13 @@
 import { includesIgnoreCase } from '@renderer/utils/includes'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { getConnectionHideRule, type ConnectionTab } from '@renderer/components/connections/shared'
+import {
+  DEFAULT_CONNECTION_QUICK_FILTER,
+  getConnectionHideRule,
+  type ConnectionNetworkFilter,
+  type ConnectionQuickFilter,
+  type ConnectionRouteFilter,
+  type ConnectionTab
+} from '@renderer/components/connections/shared'
 
 const connectionSearchCache = new WeakMap<ControllerConnectionDetail, string>()
 const CONNECTION_DERIVED_THROTTLE_MS = 500
@@ -81,17 +88,55 @@ function getConnectionSearchText(connection: ControllerConnectionDetail): string
   return searchableText
 }
 
+function matchesRouteFilter(
+  connection: ControllerConnectionDetail,
+  route: ConnectionRouteFilter
+): boolean {
+  if (route === 'all') return true
+  const head = (connection.chains?.[0] || '').trim().toUpperCase()
+  if (route === 'direct') {
+    return head === 'DIRECT'
+  }
+  return Boolean(head) && head !== 'DIRECT' && head !== 'REJECT' && head !== 'REJECT-DROP'
+}
+
+function matchesNetworkFilter(
+  connection: ControllerConnectionDetail,
+  network: ConnectionNetworkFilter
+): boolean {
+  if (network === 'all') return true
+  return (connection.metadata.network || '').toLowerCase() === network
+}
+
+function matchesQuickFilter(
+  connection: ControllerConnectionDetail,
+  quickFilter: ConnectionQuickFilter
+): boolean {
+  return (
+    matchesRouteFilter(connection, quickFilter.route) &&
+    matchesNetworkFilter(connection, quickFilter.network)
+  )
+}
+
+export interface ConnectionQuickFilterCounts {
+  route: Record<ConnectionRouteFilter, number>
+  network: Record<ConnectionNetworkFilter, number>
+}
+
 interface DerivedConnectionsInput {
   activeConnections: ControllerConnectionDetail[]
   closedConnections: ControllerConnectionDetail[]
   tab: ConnectionTab
   filter: string
+  quickFilter?: ConnectionQuickFilter
   showHidden: boolean
   hiddenRules: Set<string>
 }
 
 export interface DerivedConnectionsResult {
   filteredConnections: ControllerConnectionDetail[]
+  totalCount: number
+  quickFilterCounts: ConnectionQuickFilterCounts
   getConnectionById: (id: string) => ControllerConnectionDetail | undefined
 }
 
@@ -100,6 +145,7 @@ export function useDerivedConnections({
   closedConnections,
   tab,
   filter,
+  quickFilter = DEFAULT_CONNECTION_QUICK_FILTER,
   showHidden,
   hiddenRules
 }: DerivedConnectionsInput): DerivedConnectionsResult {
@@ -120,14 +166,41 @@ export function useDerivedConnections({
     })
   }, [hiddenRules, showHidden, throttledSourceConnections])
 
+  const quickFilterCounts = useMemo<ConnectionQuickFilterCounts>(() => {
+    const routeCounts: Record<ConnectionRouteFilter, number> = { all: 0, proxy: 0, direct: 0 }
+    const networkCounts: Record<ConnectionNetworkFilter, number> = { all: 0, tcp: 0, udp: 0 }
+
+    for (const connection of visibleConnections) {
+      if (matchesNetworkFilter(connection, quickFilter.network)) {
+        routeCounts.all += 1
+        if (matchesRouteFilter(connection, 'proxy')) routeCounts.proxy += 1
+        if (matchesRouteFilter(connection, 'direct')) routeCounts.direct += 1
+      }
+      if (matchesRouteFilter(connection, quickFilter.route)) {
+        networkCounts.all += 1
+        if (matchesNetworkFilter(connection, 'tcp')) networkCounts.tcp += 1
+        if (matchesNetworkFilter(connection, 'udp')) networkCounts.udp += 1
+      }
+    }
+
+    return { route: routeCounts, network: networkCounts }
+  }, [quickFilter.network, quickFilter.route, visibleConnections])
+
   const searchedConnections = useMemo(() => {
-    if (deferredFilter === '') {
+    const isDefaultQuickFilter = quickFilter.route === 'all' && quickFilter.network === 'all'
+    if (deferredFilter === '' && isDefaultQuickFilter) {
       return visibleConnections
     }
     return visibleConnections.filter((connection) => {
+      if (!matchesQuickFilter(connection, quickFilter)) {
+        return false
+      }
+      if (deferredFilter === '') {
+        return true
+      }
       return includesIgnoreCase(getConnectionSearchText(connection), deferredFilter)
     })
-  }, [deferredFilter, visibleConnections])
+  }, [deferredFilter, quickFilter, visibleConnections])
 
   const getConnectionById = useCallback(
     (id: string) => {
@@ -141,6 +214,8 @@ export function useDerivedConnections({
 
   return {
     filteredConnections: searchedConnections,
+    totalCount: visibleConnections.length,
+    quickFilterCounts,
     getConnectionById
   }
 }

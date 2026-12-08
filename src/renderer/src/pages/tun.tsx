@@ -1,6 +1,6 @@
 import { applyConfigChange } from '@renderer/utils/core-restart'
 import { Button, Input, Tab, Tabs } from '@heroui/react'
-import BasePage from '@renderer/components/base/base-page'
+import BasePage, { FLOATING_ACTION_BUTTON_CLASS } from '@renderer/components/base/base-page'
 import SettingCard from '@renderer/components/base/base-setting-card'
 import SettingItem from '@renderer/components/base/base-setting-item'
 import EditableList from '@renderer/components/base/base-list-editor'
@@ -68,11 +68,11 @@ const Tun: React.FC = () => {
     <>
       <BasePage
         title={t('page.tun.title')}
-        header={
+        footer={
           changed && (
             <Button
               size="sm"
-              className="app-nodrag"
+              className={FLOATING_ACTION_BUTTON_CLASS}
               color="primary"
               onPress={() =>
                 onSave({

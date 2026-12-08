@@ -298,7 +298,11 @@ export const ConnectivityTestPanel: React.FC = () => {
       onPress={() =>
         target.status !== 'testing' && target.status !== 'queued' && void testSingle(target.id)
       }
-      className={`${CARD_STYLES.GLASS_ITEM_CARD} relative ${target.status === 'testing' ? 'opacity-80 scale-[0.98]' : 'hover:scale-[1.03] hover:bg-primary/5 hover:border-primary/30 hover:shadow-md hover:shadow-primary/10'} transition-all duration-300 border-transparent`}
+      className={`${CARD_STYLES.GLASS_ITEM_CARD} relative ${
+        target.status === 'testing'
+          ? 'opacity-80 scale-[0.98]'
+          : 'hover:-translate-y-px hover:bg-white/80 dark:hover:bg-white/[0.09] hover:border-primary/25 dark:hover:border-primary/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_12px_rgba(0,111,238,0.08)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none'
+      }`}
     >
       {target.custom && (
         <button
@@ -368,9 +372,7 @@ export const ConnectivityTestPanel: React.FC = () => {
   )
 
   return (
-    <Card
-      className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} hover:!scale-100 !cursor-default`}
-    >
+    <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE}`}>
       <CardBody className="p-2 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

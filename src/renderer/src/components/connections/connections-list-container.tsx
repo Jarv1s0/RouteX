@@ -4,8 +4,10 @@ import { useDerivedConnections } from '@renderer/hooks/use-connection-derived'
 import { useResourceQueue } from '@renderer/hooks/use-resource-queue'
 import { isMihomoProcessPath } from '@renderer/utils/mihomo-process'
 import {
+  DEFAULT_CONNECTION_QUICK_FILTER,
   RESOURCE_PRELOAD_BUFFER,
-  getConnectionHideRule
+  getConnectionHideRule,
+  type ConnectionQuickFilter
 } from '@renderer/components/connections/shared'
 import { useI18n } from '@renderer/i18n'
 import { IoAddCircleOutline } from 'react-icons/io5'
@@ -53,11 +55,21 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
   const activeConnections = useConnectionsStore((state) => state.activeConnections)
   const closedConnections = useConnectionsStore((state) => state.closedConnections)
 
-  const { filteredConnections: searchedConnections, getConnectionById } = useDerivedConnections({
+  const [quickFilter, setQuickFilter] = useState<ConnectionQuickFilter>(
+    DEFAULT_CONNECTION_QUICK_FILTER
+  )
+
+  const {
+    filteredConnections: searchedConnections,
+    totalCount,
+    quickFilterCounts,
+    getConnectionById
+  } = useDerivedConnections({
     activeConnections,
     closedConnections,
     tab,
     filter,
+    quickFilter,
     showHidden,
     hiddenRules
   })
@@ -66,7 +78,7 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
   const filteredConnections = useMemo(() => rows.map((row) => row.original), [rows])
 
   const handleBulkAction = useCallback(() => {
-    if (filter === '') {
+    if (filter === '' && quickFilter.route === 'all' && quickFilter.network === 'all') {
       closeAllConnections()
       return
     }
@@ -74,7 +86,14 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
     filteredConnections.forEach((connection) => {
       closeConnection(connection.id)
     })
-  }, [filter, closeAllConnections, filteredConnections, closeConnection])
+  }, [
+    filter,
+    quickFilter.network,
+    quickFilter.route,
+    closeAllConnections,
+    filteredConnections,
+    closeConnection
+  ])
 
   const hideConnection = useCallback(
     (id: string) => {
@@ -205,7 +224,7 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
   }, [getConnectionById, selected])
 
   return (
-    <>
+    <div className="h-[calc(100vh-49px)] flex flex-col overflow-hidden">
       {isDetailModalOpen && selected && (
         <ConnectionDetailModal
           onClose={() => setIsDetailModalOpen(false)}
@@ -231,15 +250,20 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
       <ConnectionsToolbar
         activeCount={activeCount}
         closedCount={closedCount}
+        filteredCount={filteredConnections.length}
+        totalCount={totalCount}
         tab={tab}
         viewMode={viewMode}
         filter={filter}
+        quickFilter={quickFilter}
+        quickFilterCounts={quickFilterCounts}
         connectionOrderBy={connectionOrderBy}
         connectionDirection={connectionDirection}
         isPaused={isPaused}
         showHidden={showHidden}
         hiddenRulesCount={hiddenRules.size}
         setFilter={setFilter}
+        setQuickFilter={setQuickFilter}
         setViewMode={setViewMode}
         setPaused={setPaused}
         setShowHidden={setShowHidden}
@@ -263,7 +287,10 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
           </ContextMenuItem>
         }
       >
-        <div onContextMenuCapture={() => setContextConnection(undefined)}>
+        <div
+          className="flex-1 min-h-0 flex flex-col overflow-hidden"
+          onContextMenuCapture={() => setContextConnection(undefined)}
+        >
           <ConnectionsContent
             table={table}
             tab={tab}
@@ -288,7 +315,7 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
           />
         </div>
       </CustomContextMenu>
-    </>
+    </div>
   )
 })
 

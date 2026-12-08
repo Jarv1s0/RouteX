@@ -11,6 +11,7 @@ import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { LuGlobe } from 'react-icons/lu'
 import React from 'react'
 import { useI18n } from '@renderer/i18n'
+import { notifyError } from '@renderer/utils/notify'
 
 interface Props {
   iconOnly?: boolean
@@ -41,7 +42,7 @@ const SysproxySwitcher: React.FC<Props> = (props) => {
       sendIpc(SEND.updateFloatingWindow)
       sendIpc(SEND.updateTrayMenu)
     } catch (e) {
-      alert(e)
+      notifyError(e)
     }
   }
 

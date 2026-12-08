@@ -109,7 +109,7 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
   }
 
   return (
-    <div className="mx-2 mb-4">
+    <div className="mx-2 h-full pb-4">
       {toolbarContainer &&
         !isLoading &&
         !error &&
@@ -141,11 +141,11 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
           </Button>
         </div>
       ) : proxyProviders.length === 0 ? (
-        <div className="h-[calc(100vh-200px)]">
+        <div className="h-full">
           <EmptyState icon={<IoLayersOutline />} title={t('page.profiles.providersEmpty')} />
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           {proxyProviders.map((provider, index) => (
             <ProxyProviderItem
               key={provider.name}

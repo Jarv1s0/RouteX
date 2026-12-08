@@ -1,5 +1,5 @@
 import { Button, Input, Tab, Tabs, Tooltip } from '@heroui/react'
-import BasePage from '@renderer/components/base/base-page'
+import BasePage, { FLOATING_ACTION_BUTTON_CLASS } from '@renderer/components/base/base-page'
 import SettingCard from '@renderer/components/base/base-setting-card'
 import SettingItem from '@renderer/components/base/base-setting-item'
 import PacEditorModal from '@renderer/components/sysproxy/pac-editor-modal'
@@ -116,9 +116,14 @@ const Sysproxy: React.FC = () => {
   return (
     <BasePage
       title={t('page.sysproxy.title')}
-      header={
+      footer={
         changed && (
-          <Button color="primary" className="app-nodrag" size="sm" onPress={onSave}>
+          <Button
+            color="primary"
+            className={FLOATING_ACTION_BUTTON_CLASS}
+            size="sm"
+            onPress={onSave}
+          >
             {t('common.save')}
           </Button>
         )
