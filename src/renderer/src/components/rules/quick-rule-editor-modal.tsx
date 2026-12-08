@@ -20,6 +20,7 @@ import {
   SECONDARY_MODAL_HEADER_CLASSNAME
 } from '@renderer/utils/modal-styles'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
+import { notifyError } from '@renderer/utils/notify'
 import { COMMON_RULE_TARGETS } from '@renderer/utils/rule-targets'
 import {
   getSuggestedRuleValue,
@@ -132,7 +133,9 @@ const QuickRuleEditorModal: React.FC<Props> = ({
       await onSaved()
       onClose()
     } catch (error) {
-      alert(t(isEditing ? 'rules.updateFailed' : 'rules.createFailed', { error: String(error) }))
+      notifyError(
+        t(isEditing ? 'rules.updateFailed' : 'rules.createFailed', { error: String(error) })
+      )
     } finally {
       setIsSubmitting(false)
     }

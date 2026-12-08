@@ -10,6 +10,7 @@ import {
   SECONDARY_MODAL_HEADER_CLASSNAME
 } from '@renderer/utils/modal-styles'
 import { useI18n } from '@renderer/i18n'
+import { notifyError } from '@renderer/utils/notify'
 interface Props {
   filenames: string[]
   onClose: () => void
@@ -52,7 +53,7 @@ const WebdavRestoreModal: React.FC<Props> = (props) => {
                       await webdavRestore(filename)
                       await relaunchApp()
                     } catch (e) {
-                      alert(t('settings.webdav.restoreFailed', { error: String(e) }))
+                      notifyError(t('settings.webdav.restoreFailed', { error: String(e) }))
                     } finally {
                       setRestoring(false)
                     }
@@ -70,7 +71,7 @@ const WebdavRestoreModal: React.FC<Props> = (props) => {
                       await webdavDelete(filename)
                       setFilenames(filenames.filter((name) => name !== filename))
                     } catch (e) {
-                      alert(t('settings.webdav.deleteFailed', { error: String(e) }))
+                      notifyError(t('settings.webdav.deleteFailed', { error: String(e) }))
                     }
                   }}
                 >

@@ -13,6 +13,7 @@ import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-moda
 import { FiX, FiDownload } from 'react-icons/fi'
 import { createSecondaryModalClassNames } from '@renderer/utils/modal-styles'
 import { useI18n } from '@renderer/i18n'
+import { notifyError } from '@renderer/utils/notify'
 
 const ReleaseNotesMarkdown = React.lazy(() => import('./release-notes-markdown'))
 
@@ -38,7 +39,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
       setDownloading(true)
       await downloadAndInstallUpdate(version)
     } catch (e) {
-      alert(e)
+      notifyError(e)
       setDownloading(false)
     }
   }

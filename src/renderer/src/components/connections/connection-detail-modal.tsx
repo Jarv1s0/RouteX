@@ -5,7 +5,8 @@ import { useGroups } from '@renderer/hooks/use-groups'
 import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
 import {
   createSecondaryModalClassNames,
-  getMainPaneModalContentStyle
+  getMainPaneModalContentStyle,
+  SECONDARY_MODAL_MOTION_PROPS
 } from '@renderer/utils/modal-styles'
 import { useI18n } from '@renderer/i18n'
 import { useProcessIcon } from '@renderer/hooks/use-process-icon'
@@ -60,22 +61,7 @@ const ConnectionDetailModal: React.FC<Props> = (props) => {
       hideCloseButton
       isOpen={true}
       onOpenChange={onClose}
-      motionProps={{
-        variants: {
-          enter: {
-            scale: 1,
-            opacity: 1,
-            filter: 'blur(0px)',
-            transition: { duration: 0.25, ease: [0.32, 0.72, 0, 1] }
-          },
-          exit: {
-            scale: 0.96,
-            opacity: 0,
-            filter: 'blur(4px)',
-            transition: { duration: 0.2, ease: 'easeIn' }
-          }
-        }
-      }}
+      motionProps={SECONDARY_MODAL_MOTION_PROPS}
     >
       <ModalContent
         className="overflow-hidden"

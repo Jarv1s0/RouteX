@@ -49,7 +49,7 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
     (provider?.vehicleType === 'Inline' ? 'InlineRule' : rule?.type || 'RuleSet')
 
   return (
-    <div className={`w-full px-2 pb-2 ${!enabled ? 'opacity-50' : ''}`}>
+    <div className={`w-full px-2 pb-2 ${!enabled ? 'opacity-75' : ''}`}>
       <Card
         shadow="sm"
         radius="lg"
@@ -78,9 +78,7 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
             </span>
 
             {/* 核心信息区：定宽类型列 + 左对齐名称 + 右对齐策略 */}
-            <div
-              className={`min-w-0 flex-1 flex items-center gap-3 ${!enabled ? 'opacity-60 grayscale' : ''}`}
-            >
+            <div className="min-w-0 flex-1 flex items-center gap-3">
               {/* 类型列 */}
               <div className="w-[84px] flex-shrink-0">
                 <span className="inline-flex max-w-full items-center truncate rounded-full border border-default-200/80 bg-default-100/70 px-2.5 py-0.5 text-[11px] font-medium tracking-tight text-foreground/80 dark:border-white/10 dark:bg-white/[0.06]">
@@ -102,6 +100,11 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
                 {provider && (
                   <span className="text-xs text-foreground/65 font-normal flex-shrink-0 tabular-nums">
                     {provider.ruleCount}
+                  </span>
+                )}
+                {!enabled && (
+                  <span className="shrink-0 rounded-full border border-default-300/60 bg-default-200/70 px-1.5 py-0.5 text-[10px] font-medium text-foreground/75 dark:border-white/10 dark:bg-white/[0.08]">
+                    {t('rules.disabledBadge')}
                   </span>
                 )}
               </div>

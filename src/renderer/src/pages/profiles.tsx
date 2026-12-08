@@ -101,32 +101,34 @@ const ProfilesPage: React.FC = () => {
     <BasePage ref={pageRef} title={titleContent}>
       {isSettingModalOpen && <ProfileSettingModal onClose={() => setIsSettingModalOpen(false)} />}
 
-      <div className="sticky top-0 z-40 w-full bg-transparent px-2 pb-2 pt-2 pointer-events-none">
-        <div
-          ref={setToolbarContainer}
-          className={`w-full flex items-center gap-2 pointer-events-auto ${CARD_STYLES.GLASS_TOOLBAR}`}
-        >
-          <Tabs
-            size="md"
-            variant="solid"
-            radius="lg"
-            selectedKey={activeTab}
-            onSelectionChange={(key) => handleTabChange(String(key))}
-            classNames={CARD_STYLES.GLASS_TABS}
+      <div className="h-[calc(100vh-49px)] flex flex-col overflow-hidden">
+        <div className="shrink-0 z-40 w-full bg-transparent px-2 pb-2 pt-2">
+          <div
+            ref={setToolbarContainer}
+            className={`w-full flex items-center gap-2 ${CARD_STYLES.GLASS_TOOLBAR}`}
           >
-            <Tab key="profiles" title={t('page.profiles.profilesTab')} />
-            <Tab key="overrides" title={t('page.profiles.overridesTab')} />
-            <Tab key="providers" title={t('page.profiles.providersTitle')} />
-            {hasMultiActiveProfiles && <Tab key="merge" title={t('profiles.merge.title')} />}
-          </Tabs>
+            <Tabs
+              size="md"
+              variant="solid"
+              radius="lg"
+              selectedKey={activeTab}
+              onSelectionChange={(key) => handleTabChange(String(key))}
+              classNames={CARD_STYLES.GLASS_TABS}
+            >
+              <Tab key="profiles" title={t('page.profiles.profilesTab')} />
+              <Tab key="overrides" title={t('page.profiles.overridesTab')} />
+              <Tab key="providers" title={t('page.profiles.providersTitle')} />
+              {hasMultiActiveProfiles && <Tab key="merge" title={t('profiles.merge.title')} />}
+            </Tabs>
+          </div>
         </div>
-      </div>
 
-      <div className="flex-1 w-full relative">
-        {activeTab === 'profiles' && <ProfileTabContent toolbarContainer={toolbarContainer} />}
-        {activeTab === 'overrides' && <OverrideTabContent toolbarContainer={toolbarContainer} />}
-        {activeTab === 'providers' && <ProviderTabContent toolbarContainer={toolbarContainer} />}
-        {activeTab === 'merge' && hasMultiActiveProfiles && <ProfileMergePanel />}
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar relative">
+          {activeTab === 'profiles' && <ProfileTabContent toolbarContainer={toolbarContainer} />}
+          {activeTab === 'overrides' && <OverrideTabContent toolbarContainer={toolbarContainer} />}
+          {activeTab === 'providers' && <ProviderTabContent toolbarContainer={toolbarContainer} />}
+          {activeTab === 'merge' && hasMultiActiveProfiles && <ProfileMergePanel />}
+        </div>
       </div>
     </BasePage>
   )

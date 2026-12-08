@@ -6,8 +6,9 @@ import React, {
 } from 'react'
 import { HiSortAscending, HiSortDescending } from 'react-icons/hi'
 import { IoPinOutline } from 'react-icons/io5'
-import { TableVirtuoso } from 'react-virtuoso'
+import { TableVirtuoso, type ItemProps } from 'react-virtuoso'
 import { useI18n } from '@renderer/i18n'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 import type { ConnectionTableInstance } from '@renderer/hooks/use-connection-table'
 import { COLUMN_LABEL_KEYS, RIGHT_ALIGN_COLUMNS } from './columns'
 import { ConnectionRow } from './connection-row'
@@ -31,7 +32,21 @@ function VirtualTable({
     />
   )
 }
-const TABLE_COMPONENTS = { Table: VirtualTable }
+function VirtualTableRow({
+  item,
+  context,
+  ...props
+}: ItemProps<ControllerConnectionDetail> & { context?: TableContext }) {
+  const isSelected = context?.selectedId === item.id
+  return (
+    <tr
+      {...(props as ComponentPropsWithoutRef<'tr'>)}
+      data-selected={isSelected}
+      className={CARD_STYLES.GLASS_TABLE_ROW}
+    />
+  )
+}
+const TABLE_COMPONENTS = { Table: VirtualTable, TableRow: VirtualTableRow }
 interface Props {
   table: ConnectionTableInstance
   connections: ControllerConnectionDetail[]
@@ -69,9 +84,12 @@ function ConnectionTableComponent({
   const layout = useMemo(() => {
     const widths: Record<string, number> = {}
     const styles: Record<string, CSSProperties> = {}
+    const pinnedColumns: Record<string, boolean> = {}
     for (const column of columns) {
       const pinned = column.getIsPinned()
+      const isPinned = Boolean(pinned)
       widths[column.id] = column.getSize()
+      pinnedColumns[column.id] = isPinned
       styles[column.id] = {
         width: column.getSize(),
         minWidth: column.getSize(),
@@ -79,11 +97,10 @@ function ConnectionTableComponent({
         position: pinned ? 'sticky' : 'relative',
         insetInlineStart: pinned === 'start' ? column.getStart('start') : undefined,
         insetInlineEnd: pinned === 'end' ? column.getAfter('end') : undefined,
-        zIndex: pinned ? 2 : undefined,
-        backgroundColor: pinned ? 'hsl(var(--heroui-content1))' : undefined
+        zIndex: pinned ? 2 : undefined
       }
     }
-    return { ids: columns.map((column) => column.id), widths, styles }
+    return { ids: columns.map((column) => column.id), widths, styles, pinnedColumns }
   }, [columns, table.state.columnSizing, table.state.columnPinning])
   const handleRowClick = useCallback(
     (connection: ControllerConnectionDetail) => {
@@ -123,7 +140,7 @@ function ConnectionTableComponent({
                   aria-sort={
                     direction ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'
                   }
-                  className="group relative px-3 py-2 text-start text-sm font-medium bg-content1 select-none"
+                  className={`${CARD_STYLES.GLASS_TABLE_HEADER} ${pin ? 'bg-white/92 dark:bg-zinc-900/92' : ''}`}
                   style={{ ...layout.styles[column.id], zIndex: pin ? 4 : 3 }}
                 >
                   <div
@@ -203,6 +220,7 @@ function ConnectionTableComponent({
             visibleColumns={layout.ids}
             columnWidths={layout.widths}
             columnStyles={layout.styles}
+            pinnedColumns={layout.pinnedColumns}
             iconMap={iconMap}
             appNameCache={appNameCache}
             displayIcon={displayIcon}

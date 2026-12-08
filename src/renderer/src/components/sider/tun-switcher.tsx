@@ -117,7 +117,7 @@ const TunSwitcher: React.FC<Props> = (props) => {
         }`}
       >
         <LuNetwork className="text-[14px] text-current" strokeWidth={isSelected ? 2 : 1.75} />
-        <span className="text-[12px] font-normal leading-none text-current">TUN</span>
+        <span className="text-[12px] leading-none text-current">TUN</span>
         <div onClick={(e) => e.stopPropagation()} className="ml-0.5 flex items-center">
           <SidebarTrailingSwitch isSelected={isSelected} onValueChange={onChange} size="sm" />
         </div>

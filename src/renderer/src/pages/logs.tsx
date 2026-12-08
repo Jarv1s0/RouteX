@@ -1,20 +1,32 @@
 import { applyConfigChange } from '@renderer/utils/core-restart'
 import { notifyError } from '@renderer/utils/notify'
 import BasePage from '@renderer/components/base/base-page'
+import ToolbarFilterInput, {
+  type ToolbarFilterActiveChip,
+  type ToolbarFilterGroup
+} from '@renderer/components/base/toolbar-filter-input'
 import LogItem from '@renderer/components/logs/log-item'
 import LogDetailModal from '@renderer/components/logs/log-detail-modal'
 import EmptyState from '@renderer/components/base/empty-state'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Input, Select, SelectItem } from '@heroui/react'
+import {
+  Button,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Select,
+  SelectItem
+} from '@heroui/react'
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
 import {
   IoArrowDown,
-  IoCloseCircle,
   IoJournalOutline,
   IoPause,
   IoPlay,
   IoReorderThreeOutline
 } from 'react-icons/io5'
+import { MdTune } from 'react-icons/md'
 import { CgTrash } from 'react-icons/cg'
 import { HiOutlineDownload } from 'react-icons/hi'
 import { saveFile } from '@renderer/utils/file-ipc'
@@ -51,6 +63,13 @@ const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
 
 const MODULE_FILTERS = ['ALL', 'TCP', 'DNS', 'TUN', 'RULE', 'SNIFFER'] as const
 type ModuleFilter = (typeof MODULE_FILTERS)[number]
+type ViewLevelFilter = 'all' | 'warnError' | 'error'
+
+function matchesViewLevel(type: LogLevel, viewLevel: ViewLevelFilter): boolean {
+  if (viewLevel === 'all') return true
+  if (viewLevel === 'error') return type === 'error'
+  return type === 'warning' || type === 'error'
+}
 
 function matchesLogQuery(log: ControllerLog, query: string, isRegex: boolean): boolean {
   const trimmed = query.trim()
@@ -89,6 +108,7 @@ const Logs: React.FC = () => {
   const [filter, setFilter] = useState('')
   const [isRegex, setIsRegex] = useState(false)
   const [moduleFilter, setModuleFilter] = useState<ModuleFilter>('ALL')
+  const [viewLevelFilter, setViewLevelFilter] = useState<ViewLevelFilter>('all')
   const [compact, setCompact] = useState(true)
   const [isAtBottom, setIsAtBottom] = useState(true)
   const [unreadCount, setUnreadCount] = useState(0)
@@ -118,17 +138,54 @@ const Logs: React.FC = () => {
     }
   }, [isRegex, deferredFilter])
 
-  const filteredLogs = useMemo(() => {
+  const levelVisibleLogs = useMemo(() => {
     if (logLevel === 'silent') return []
-    return logs.filter((log) => {
-      if (LOG_LEVEL_PRIORITY[log.type] < LOG_LEVEL_PRIORITY[logLevel]) return false
+    return logs.filter((log) => LOG_LEVEL_PRIORITY[log.type] >= LOG_LEVEL_PRIORITY[logLevel])
+  }, [logs, logLevel])
+
+  const quickFilterCounts = useMemo(() => {
+    const moduleCounts: Record<ModuleFilter, number> = {
+      ALL: 0,
+      TCP: 0,
+      DNS: 0,
+      TUN: 0,
+      RULE: 0,
+      SNIFFER: 0
+    }
+    const viewLevelCounts: Record<ViewLevelFilter, number> = {
+      all: 0,
+      warnError: 0,
+      error: 0
+    }
+
+    for (const log of levelVisibleLogs) {
+      const parsedTag = parseLogPayload(log.payload).tag?.toUpperCase()
+      if (matchesViewLevel(log.type, viewLevelFilter)) {
+        moduleCounts.ALL += 1
+        if (parsedTag && parsedTag in moduleCounts && parsedTag !== 'ALL') {
+          moduleCounts[parsedTag as Exclude<ModuleFilter, 'ALL'>] += 1
+        }
+      }
+      if (moduleFilter === 'ALL' || parsedTag === moduleFilter) {
+        viewLevelCounts.all += 1
+        if (matchesViewLevel(log.type, 'warnError')) viewLevelCounts.warnError += 1
+        if (matchesViewLevel(log.type, 'error')) viewLevelCounts.error += 1
+      }
+    }
+
+    return { moduleCounts, viewLevelCounts }
+  }, [levelVisibleLogs, moduleFilter, viewLevelFilter])
+
+  const filteredLogs = useMemo(() => {
+    return levelVisibleLogs.filter((log) => {
+      if (!matchesViewLevel(log.type, viewLevelFilter)) return false
       if (moduleFilter !== 'ALL') {
         const parsed = parseLogPayload(log.payload)
         if (parsed.tag?.toUpperCase() !== moduleFilter) return false
       }
       return matchesLogQuery(log, deferredFilter, isRegex)
     })
-  }, [logs, logLevel, moduleFilter, deferredFilter, isRegex])
+  }, [levelVisibleLogs, moduleFilter, viewLevelFilter, deferredFilter, isRegex])
 
   useEffect(() => {
     retainLogsListeners()
@@ -189,104 +246,190 @@ const Logs: React.FC = () => {
     setFilter(keyword)
   }, [])
 
+  const activeChips = useMemo<ToolbarFilterActiveChip[]>(() => {
+    const chips: ToolbarFilterActiveChip[] = []
+    if (moduleFilter !== 'ALL') {
+      chips.push({
+        key: 'module',
+        label: moduleFilter,
+        onRemove: () => setModuleFilter('ALL')
+      })
+    }
+    if (viewLevelFilter !== 'all') {
+      chips.push({
+        key: 'viewLevel',
+        label:
+          viewLevelFilter === 'error'
+            ? t('page.logs.viewLevelError')
+            : t('page.logs.viewLevelWarnError'),
+        tone: viewLevelFilter === 'error' ? 'danger' : 'warning',
+        onRemove: () => setViewLevelFilter('all')
+      })
+    }
+    return chips
+  }, [moduleFilter, viewLevelFilter, t])
+
+  const filterGroups = useMemo<ToolbarFilterGroup[]>(
+    () => [
+      {
+        key: 'module',
+        title: t('page.logs.moduleGroup'),
+        options: MODULE_FILTERS.map((mod) => ({
+          key: mod,
+          label: mod === 'ALL' ? t('page.logs.allModules') : mod,
+          count: quickFilterCounts.moduleCounts[mod],
+          active: moduleFilter === mod,
+          onSelect: () => setModuleFilter(mod)
+        }))
+      },
+      {
+        key: 'viewLevel',
+        title: t('page.logs.viewLevelGroup'),
+        options: [
+          {
+            key: 'all',
+            label: t('page.logs.viewLevelAll'),
+            count: quickFilterCounts.viewLevelCounts.all,
+            active: viewLevelFilter === 'all',
+            onSelect: () => setViewLevelFilter('all')
+          },
+          {
+            key: 'warnError',
+            label: t('page.logs.viewLevelWarnError'),
+            count: quickFilterCounts.viewLevelCounts.warnError,
+            active: viewLevelFilter === 'warnError',
+            tone: 'warning',
+            onSelect: () => setViewLevelFilter('warnError')
+          },
+          {
+            key: 'error',
+            label: t('page.logs.viewLevelError'),
+            count: quickFilterCounts.viewLevelCounts.error,
+            active: viewLevelFilter === 'error',
+            tone: 'danger',
+            onSelect: () => setViewLevelFilter('error')
+          }
+        ]
+      }
+    ],
+    [moduleFilter, quickFilterCounts, t, viewLevelFilter]
+  )
+
   return (
-    <BasePage title={t('page.logs.title')}>
+    <BasePage
+      title={
+        <div className="flex items-center gap-2">
+          <span>{t('page.logs.title')}</span>
+          <Popover
+            placement="bottom-start"
+            offset={8}
+            classNames={{ content: `${CARD_STYLES.GLASS_POPOVER} p-3 w-56` }}
+          >
+            <PopoverTrigger>
+              <Button
+                size="sm"
+                isIconOnly
+                variant="light"
+                aria-label={t('page.logs.settings')}
+                title={t('page.logs.settings')}
+                className="h-6 w-6 min-w-0 app-nodrag text-foreground/75 hover:text-foreground"
+              >
+                <MdTune className="text-base" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent>
+              <div className="w-full flex flex-col gap-2">
+                <span className="text-xs font-semibold text-foreground/85">
+                  {t('page.logs.settings')}
+                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-foreground/75">{t('page.logs.retentionDays')}</span>
+                  <div className="flex items-center gap-1">
+                    <Input
+                      size="sm"
+                      type="number"
+                      className="w-[54px]"
+                      classNames={{
+                        ...CARD_STYLES.GLASS_INPUT,
+                        input: `${CARD_STYLES.GLASS_INPUT.input} text-center [&::-webkit-inner-spin-button]:appearance-none`
+                      }}
+                      aria-label={t('page.logs.retentionDays')}
+                      min={1}
+                      value={logDaysInput}
+                      onValueChange={setLogDaysInput}
+                      onBlur={() => {
+                        const val = normalizeLogDaysInput(logDaysInput)
+                        setLogDaysInput(val.toString())
+                        patchAppConfig({ maxLogDays: val }).catch((error) => notifyError(error))
+                      }}
+                    />
+                    <span className="text-xs text-foreground/65">{t('page.logs.days')}</span>
+                  </div>
+                </div>
+                <span className="text-[11px] text-foreground/55">{t('page.logs.retentionHint')}</span>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      }
+    >
       {selectedLog && <LogDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />}
       <div className="h-[calc(100vh-49px)] flex flex-col overflow-hidden">
-        <div className="shrink-0 z-40 bg-transparent w-full pb-1.5 px-2 pt-2 flex flex-col gap-1.5">
-          <div
-            className={`w-full px-2 py-1.5 flex items-center gap-2 ${CARD_STYLES.GLASS_TOOLBAR}`}
-          >
-            {/* Left: Config Group */}
-            <div className="flex items-center gap-2 pl-1">
-              <Select
-                classNames={CARD_STYLES.GLASS_SELECT}
-                popoverProps={{
-                  classNames: { content: 'min-w-[100px]' }
-                }}
-                listboxProps={{
-                  itemClasses: {
-                    base: 'gap-2 px-2 rounded-lg data-[hover=true]:bg-default-100/50',
-                    selectedIcon: 'w-3 h-3'
-                  }
-                }}
-                className="w-[75px]"
-                size="sm"
-                aria-label={t('page.logs.level')}
-                selectedKeys={new Set([logLevel])}
-                disallowEmptySelection={true}
-                onSelectionChange={async (v) => {
-                  try {
-                    await applyConfigChange({ core: { 'log-level': v.currentKey as LogLevel } })
-                  } catch (error) {
-                    notifyError(error)
-                  }
-                }}
-              >
-                <SelectItem key="silent">{t('page.logs.silent')}</SelectItem>
-                <SelectItem key="error">{t('page.logs.error')}</SelectItem>
-                <SelectItem key="warning">{t('page.logs.warning')}</SelectItem>
-                <SelectItem key="info">{t('page.logs.info')}</SelectItem>
-                <SelectItem key="debug">{t('page.logs.debug')}</SelectItem>
-              </Select>
-
-              <div className="w-1 h-1 rounded-full bg-default-300/50" />
-
-              <div
-                className="flex items-center gap-1 group relative"
-                title={t('page.logs.retentionHint')}
-              >
-                <span className="text-[10px] text-foreground/65 select-none">
-                  {t('page.logs.keep')}
-                </span>
-                <Input
-                  size="sm"
-                  type="number"
-                  className="w-[42px]"
-                  classNames={{
-                    ...CARD_STYLES.GLASS_INPUT,
-                    input: `${CARD_STYLES.GLASS_INPUT.input} text-center [&::-webkit-inner-spin-button]:appearance-none`
-                  }}
-                  aria-label={t('page.logs.retentionDays')}
-                  min={1}
-                  value={logDaysInput}
-                  onValueChange={setLogDaysInput}
-                  onBlur={() => {
-                    const val = normalizeLogDaysInput(logDaysInput)
-                    setLogDaysInput(val.toString())
-                    patchAppConfig({ maxLogDays: val }).catch((error) => notifyError(error))
-                  }}
-                />
-                <span className="text-[10px] text-foreground/65 select-none">
-                  {t('page.logs.days')}
-                </span>
-              </div>
-            </div>
-
-            <div className="w-[1px] h-4 bg-default-200/50" />
-
-            {/* Center: Search Group */}
-            <Input
-              variant="flat"
+        <div className="shrink-0 z-40 bg-transparent w-full overflow-x-auto px-2 py-2">
+          <div className={`w-full flex items-center gap-2 ${CARD_STYLES.GLASS_TOOLBAR}`}>
+            {/* Left: Core Log Level */}
+            <Select
+              classNames={CARD_STYLES.GLASS_SELECT}
+              popoverProps={{
+                classNames: { content: 'min-w-[100px]' }
+              }}
+              listboxProps={{
+                itemClasses: {
+                  base: 'gap-2 px-2 rounded-lg data-[hover=true]:bg-default-100/50',
+                  selectedIcon: 'w-3 h-3'
+                }
+              }}
+              className="w-[75px] shrink-0"
               size="sm"
+              aria-label={t('page.logs.level')}
+              selectedKeys={new Set([logLevel])}
+              disallowEmptySelection={true}
+              onSelectionChange={async (v) => {
+                try {
+                  await applyConfigChange({ core: { 'log-level': v.currentKey as LogLevel } })
+                } catch (error) {
+                  notifyError(error)
+                }
+              }}
+            >
+              <SelectItem key="silent">{t('page.logs.silent')}</SelectItem>
+              <SelectItem key="error">{t('page.logs.error')}</SelectItem>
+              <SelectItem key="warning">{t('page.logs.warning')}</SelectItem>
+              <SelectItem key="info">{t('page.logs.info')}</SelectItem>
+              <SelectItem key="debug">{t('page.logs.debug')}</SelectItem>
+            </Select>
+
+            {/* Center: Unified Filter Input */}
+            <ToolbarFilterInput
               value={filter}
+              onValueChange={setFilter}
               placeholder={t('common.search')}
               title={t('page.logs.searchHint')}
               isInvalid={isInvalidRegex}
-              startContent={<IoJournalOutline className="text-foreground/60 text-sm shrink-0" />}
-              endContent={
-                <div className="flex items-center gap-0.5 shrink-0">
-                  {filter && (
-                    <Button
-                      size="sm"
-                      isIconOnly
-                      variant="light"
-                      aria-label="clear input"
-                      className="min-w-6 w-6 h-6 rounded-full text-foreground/60 hover:text-foreground"
-                      onPress={() => setFilter('')}
-                    >
-                      <IoCloseCircle className="text-base" />
-                    </Button>
+              startIcon={<IoJournalOutline className="text-foreground/60 text-sm shrink-0" />}
+              countLabel={`${filteredLogs.length} / ${logs.length}`}
+              activeChips={activeChips}
+              filterGroups={filterGroups}
+              onResetFilters={() => {
+                setModuleFilter('ALL')
+                setViewLevelFilter('all')
+              }}
+              extraEndContent={
+                <div className="flex items-center gap-1 shrink-0">
+                  {paused && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-warning/15 text-warning text-[10px] font-medium whitespace-nowrap">
+                      {t('page.logs.pausedBadge')}
+                    </span>
                   )}
                   <Button
                     size="sm"
@@ -305,18 +448,10 @@ const Logs: React.FC = () => {
                   </Button>
                 </div>
               }
-              onValueChange={setFilter}
-              className="flex-1 min-w-0"
-              classNames={{
-                ...CARD_STYLES.GLASS_INPUT,
-                inputWrapper: `${CARD_STYLES.GLASS_INPUT.inputWrapper} pr-1 ${
-                  isInvalidRegex ? '!border-danger ring-1 ring-danger/40' : ''
-                }`
-              }}
             />
 
             {/* Right: Actions Group */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               <Button
                 size="sm"
                 isIconOnly
@@ -372,40 +507,6 @@ const Logs: React.FC = () => {
               >
                 <HiOutlineDownload className="text-lg" />
               </Button>
-            </div>
-          </div>
-
-          {/* Module quick filters & status count */}
-          <div className="flex items-center justify-between px-1 gap-2">
-            <div className="flex items-center gap-1 flex-wrap">
-              {MODULE_FILTERS.map((mod) => {
-                const active = moduleFilter === mod
-                return (
-                  <button
-                    key={mod}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setModuleFilter(mod)}
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer border ${
-                      active
-                        ? 'bg-primary/15 text-primary border-primary/30'
-                        : 'bg-default-100/60 dark:bg-default-100/20 text-foreground/75 border-transparent hover:text-foreground hover:bg-default-200/60'
-                    }`}
-                  >
-                    {mod === 'ALL' ? t('page.logs.allModules') : mod}
-                  </button>
-                )
-              })}
-            </div>
-            <div className="flex items-center gap-2 shrink-0 text-[11px] font-mono text-foreground/65 tabular-nums">
-              {paused && (
-                <span className="px-1.5 py-0.5 rounded bg-warning/15 text-warning font-sans text-[10px] font-medium">
-                  {t('page.logs.pausedBadge')}
-                </span>
-              )}
-              <span>
-                {filteredLogs.length} / {logs.length}
-              </span>
             </div>
           </div>
         </div>

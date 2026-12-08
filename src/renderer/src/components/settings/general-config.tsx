@@ -259,11 +259,7 @@ const GeneralConfig: React.FC = () => {
                     <Input
                       size="sm"
                       className="w-full sm:w-[120px]"
-                      classNames={{
-                        input: 'bg-transparent text-foreground',
-                        inputWrapper:
-                          'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50'
-                      }}
+                      classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
                       type="number"
                       endContent={t('settings.clash.seconds')}
                       value={appConfig?.autoLightweightDelay?.toString()}
@@ -492,7 +488,8 @@ const GeneralConfig: React.FC = () => {
             {pauseSSIDInput.join('') !== pauseSSIDArray.join('') && (
               <Button
                 size="sm"
-                variant="flat"
+                color="primary"
+                radius="full"
                 onPress={() => {
                   patchAppConfig({ pauseSSID: pauseSSIDInput }).catch((error) => notifyError(error))
                 }}
@@ -503,11 +500,7 @@ const GeneralConfig: React.FC = () => {
             <Input
               size="sm"
               className="w-[200px]"
-              classNames={{
-                input: 'bg-transparent',
-                inputWrapper:
-                  'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50'
-              }}
+              classNames={CARD_STYLES.SETTING_INPUT}
               placeholder={t('settings.clash.ssidPlaceholder')}
               value={pauseSSIDInput.join(',')}
               onValueChange={(v) => {

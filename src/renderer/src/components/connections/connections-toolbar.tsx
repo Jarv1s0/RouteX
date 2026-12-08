@@ -1,24 +1,33 @@
+import { useMemo } from 'react'
 import {
   Button,
   Dropdown,
   DropdownItem,
   DropdownMenu,
+  DropdownSection,
   DropdownTrigger,
-  Input,
-  Select,
-  SelectItem,
   Tab,
   Tabs
 } from '@heroui/react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import type {
-  ConnectionOrderBy,
-  ConnectionTab,
-  ConnectionViewMode
+import ToolbarFilterInput, {
+  type ToolbarFilterActiveChip,
+  type ToolbarFilterGroup
+} from '@renderer/components/base/toolbar-filter-input'
+import type { ConnectionQuickFilterCounts } from '@renderer/hooks/use-connection-derived'
+import {
+  DEFAULT_CONNECTION_QUICK_FILTER,
+  type ConnectionNetworkFilter,
+  type ConnectionOrderBy,
+  type ConnectionQuickFilter,
+  type ConnectionRouteFilter,
+  type ConnectionTab,
+  type ConnectionViewMode
 } from '@renderer/components/connections/shared'
 import { CgClose, CgTrash } from 'react-icons/cg'
 import { HiSortAscending, HiSortDescending } from 'react-icons/hi'
 import {
+  IoCheckmark,
   IoEye,
   IoEyeOff,
   IoGrid,
@@ -33,15 +42,20 @@ import { useI18n, type TranslationKey } from '@renderer/i18n'
 interface ConnectionsToolbarProps {
   activeCount: number
   closedCount: number
+  filteredCount: number
+  totalCount: number
   tab: ConnectionTab
   viewMode: ConnectionViewMode
   filter: string
+  quickFilter: ConnectionQuickFilter
+  quickFilterCounts: ConnectionQuickFilterCounts
   connectionOrderBy: ConnectionOrderBy
   connectionDirection: 'asc' | 'desc'
   isPaused: boolean
   showHidden: boolean
   hiddenRulesCount: number
   setFilter: React.Dispatch<React.SetStateAction<string>>
+  setQuickFilter: React.Dispatch<React.SetStateAction<ConnectionQuickFilter>>
   setViewMode: React.Dispatch<React.SetStateAction<ConnectionViewMode>>
   setPaused: (paused: boolean) => void
   setShowHidden: React.Dispatch<React.SetStateAction<boolean>>
@@ -51,6 +65,25 @@ interface ConnectionsToolbarProps {
   onBulkAction: () => void
   onClearAllHidden: () => void
 }
+
+const ROUTE_FILTER_OPTIONS: Array<{
+  key: ConnectionRouteFilter
+  labelKey: TranslationKey
+}> = [
+  { key: 'all', labelKey: 'connections.quickFilter.all' },
+  { key: 'proxy', labelKey: 'connections.quickFilter.proxy' },
+  { key: 'direct', labelKey: 'connections.quickFilter.direct' }
+]
+
+const NETWORK_FILTER_OPTIONS: Array<{
+  key: ConnectionNetworkFilter
+  labelKey?: TranslationKey
+  rawLabel?: string
+}> = [
+  { key: 'all', labelKey: 'connections.quickFilter.allNetworks' },
+  { key: 'tcp', rawLabel: 'TCP' },
+  { key: 'udp', rawLabel: 'UDP' }
+]
 
 const VIEW_MODE_ICONS: Record<ConnectionViewMode, React.ReactNode> = {
   table: <IoGrid className="text-lg" />,
@@ -76,15 +109,20 @@ const ORDER_OPTIONS: {
 export default function ConnectionsToolbar({
   activeCount,
   closedCount,
+  filteredCount,
+  totalCount,
   tab,
   viewMode,
   filter,
+  quickFilter,
+  quickFilterCounts,
   connectionOrderBy,
   connectionDirection,
   isPaused,
   showHidden,
   hiddenRulesCount,
   setFilter,
+  setQuickFilter,
   setViewMode,
   setPaused,
   setShowHidden,
@@ -96,11 +134,59 @@ export default function ConnectionsToolbar({
 }: ConnectionsToolbarProps): React.ReactNode {
   const { t } = useI18n()
 
+  const activeChips = useMemo<ToolbarFilterActiveChip[]>(() => {
+    const chips: ToolbarFilterActiveChip[] = []
+    if (quickFilter.route !== 'all') {
+      chips.push({
+        key: 'route',
+        label: t(`connections.quickFilter.${quickFilter.route}`),
+        onRemove: () => setQuickFilter((prev) => ({ ...prev, route: 'all' }))
+      })
+    }
+    if (quickFilter.network !== 'all') {
+      chips.push({
+        key: 'network',
+        label: quickFilter.network.toUpperCase(),
+        onRemove: () => setQuickFilter((prev) => ({ ...prev, network: 'all' }))
+      })
+    }
+    return chips
+  }, [quickFilter.network, quickFilter.route, setQuickFilter, t])
+
+  const filterGroups = useMemo<ToolbarFilterGroup[]>(
+    () => [
+      {
+        key: 'route',
+        title: t('connections.quickFilter.routeGroup'),
+        options: ROUTE_FILTER_OPTIONS.map((option) => ({
+          key: option.key,
+          label: t(option.labelKey),
+          count: quickFilterCounts.route[option.key],
+          active: quickFilter.route === option.key,
+          onSelect: () => setQuickFilter((prev) => ({ ...prev, route: option.key }))
+        }))
+      },
+      {
+        key: 'network',
+        title: t('connections.quickFilter.networkGroup'),
+        options: NETWORK_FILTER_OPTIONS.map((option) => ({
+          key: option.key,
+          label: option.labelKey ? t(option.labelKey) : option.rawLabel!,
+          count: quickFilterCounts.network[option.key],
+          active: quickFilter.network === option.key,
+          onSelect: () => setQuickFilter((prev) => ({ ...prev, network: option.key }))
+        }))
+      }
+    ],
+    [quickFilter.network, quickFilter.route, quickFilterCounts, setQuickFilter, t]
+  )
+
+  const currentOrderLabel =
+    t(ORDER_OPTIONS.find((item) => item.key === connectionOrderBy)?.labelKey ?? 'connections.order.time')
+
   return (
-    <div className="overflow-x-auto sticky top-0 z-40 w-full px-2.5 py-1.5 pointer-events-none">
-      <div
-        className={`flex items-center w-full gap-2 pointer-events-auto ${CARD_STYLES.GLASS_TOOLBAR}`}
-      >
+    <div className="shrink-0 z-40 w-full overflow-x-auto px-2.5 py-2">
+      <div className={`flex items-center w-full gap-1.5 ${CARD_STYLES.GLASS_TOOLBAR}`}>
         <Tabs
           size="md"
           variant="solid"
@@ -112,8 +198,8 @@ export default function ConnectionsToolbar({
           <Tab
             key="active"
             title={
-              <div className="flex items-center gap-2 px-2">
-                <IoPulseOutline className="text-lg" />
+              <div className="flex items-center gap-1.5 px-1.5">
+                <IoPulseOutline className="text-base" />
                 <span>{t('connections.active')}</span>
                 <span className={COUNT_BADGE_CLASS}>{activeCount}</span>
               </div>
@@ -122,8 +208,8 @@ export default function ConnectionsToolbar({
           <Tab
             key="closed"
             title={
-              <div className="flex items-center gap-2 px-2">
-                <IoTimeOutline className="text-lg" />
+              <div className="flex items-center gap-1.5 px-1.5">
+                <IoTimeOutline className="text-base" />
                 <span>{t('connections.closed')}</span>
                 {closedCount > 0 && <span className={COUNT_BADGE_CLASS}>{closedCount}</span>}
               </div>
@@ -131,59 +217,101 @@ export default function ConnectionsToolbar({
           />
         </Tabs>
 
-        <Input
-          variant="flat"
-          size="sm"
-          className="min-w-[120px] flex-1"
-          classNames={CARD_STYLES.GLASS_INPUT}
+        <ToolbarFilterInput
           value={filter}
-          placeholder={t('common.filter')}
-          isClearable
           onValueChange={setFilter}
+          placeholder={t('common.filter')}
+          countLabel={`${filteredCount} / ${totalCount}`}
+          activeChips={activeChips}
+          filterGroups={filterGroups}
+          onResetFilters={() => setQuickFilter(DEFAULT_CONNECTION_QUICK_FILTER)}
+          extraEndContent={
+            isPaused ? (
+              <span className="px-1.5 py-0.5 rounded-full bg-warning/15 text-warning text-[10px] font-medium whitespace-nowrap">
+                {t('page.logs.pausedBadge')}
+              </span>
+            ) : null
+          }
         />
 
-        <Select
-          classNames={{
-            ...CARD_STYLES.GLASS_SELECT,
-            popoverContent: `${CARD_STYLES.GLASS_SELECT.popoverContent} min-w-[112px] w-fit`
-          }}
-          listboxProps={{
-            itemClasses: {
-              base: 'gap-2 px-2 rounded-lg data-[hover=true]:bg-default-100/50',
-              selectedIcon: 'w-3.5 h-3.5'
-            }
-          }}
-          size="sm"
-          className="w-[110px] min-w-[110px]"
-          selectedKeys={new Set([connectionOrderBy])}
-          disallowEmptySelection={true}
-          onSelectionChange={(keys) => {
-            const orderBy = Array.from(keys)[0] as ConnectionOrderBy | undefined
-            if (orderBy) {
-              void onOrderByChange(orderBy)
-            }
-          }}
-        >
-          {ORDER_OPTIONS.map((option) => (
-            <SelectItem key={option.key} textValue={t(option.labelKey)}>
-              {t(option.labelKey)}
-            </SelectItem>
-          ))}
-        </Select>
-
-        <Button
-          size="sm"
-          isIconOnly
-          variant="light"
-          className={`text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
-          onPress={() => void onDirectionToggle()}
-        >
-          {connectionDirection === 'asc' ? (
-            <HiSortAscending className="text-lg" />
-          ) : (
-            <HiSortDescending className="text-lg" />
-          )}
-        </Button>
+        {/* 合并排序字段与升降序为紧凑单下拉触发器，保证窄窗单行空间 */}
+        <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN}>
+          <DropdownTrigger>
+            <Button
+              size="sm"
+              isIconOnly
+              variant="light"
+              aria-label={`${t('connections.sort')}: ${currentOrderLabel}`}
+              title={`${t('connections.sort')}: ${currentOrderLabel} (${
+                connectionDirection === 'asc'
+                  ? t('connections.sortAsc')
+                  : t('connections.sortDesc')
+              })`}
+              className={`text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+            >
+              {connectionDirection === 'asc' ? (
+                <HiSortAscending className="text-lg" />
+              ) : (
+                <HiSortDescending className="text-lg" />
+              )}
+            </Button>
+          </DropdownTrigger>
+          <DropdownMenu
+            aria-label={t('connections.sort')}
+            onAction={(key) => {
+              const actionKey = String(key)
+              if (actionKey === 'dir:asc' && connectionDirection !== 'asc') {
+                void onDirectionToggle()
+              } else if (actionKey === 'dir:desc' && connectionDirection !== 'desc') {
+                void onDirectionToggle()
+              } else if (actionKey.startsWith('order:')) {
+                const orderBy = actionKey.slice(6) as ConnectionOrderBy
+                if (orderBy !== connectionOrderBy) {
+                  void onOrderByChange(orderBy)
+                }
+              }
+            }}
+          >
+            <DropdownSection title={t('connections.sort')} showDivider>
+              {ORDER_OPTIONS.map((option) => (
+                <DropdownItem
+                  key={`order:${option.key}`}
+                  endContent={
+                    connectionOrderBy === option.key ? (
+                      <IoCheckmark className="text-primary text-sm" />
+                    ) : null
+                  }
+                >
+                  {t(option.labelKey)}
+                </DropdownItem>
+              ))}
+            </DropdownSection>
+            <DropdownSection title={t('connections.sortDirection')}>
+              <DropdownItem
+                key="dir:asc"
+                startContent={<HiSortAscending className="text-base" />}
+                endContent={
+                  connectionDirection === 'asc' ? (
+                    <IoCheckmark className="text-primary text-sm" />
+                  ) : null
+                }
+              >
+                {t('connections.sortAsc')}
+              </DropdownItem>
+              <DropdownItem
+                key="dir:desc"
+                startContent={<HiSortDescending className="text-base" />}
+                endContent={
+                  connectionDirection === 'desc' ? (
+                    <IoCheckmark className="text-primary text-sm" />
+                  ) : null
+                }
+              >
+                {t('connections.sortDesc')}
+              </DropdownItem>
+            </DropdownSection>
+          </DropdownMenu>
+        </Dropdown>
 
         <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN}>
           <DropdownTrigger>
@@ -191,6 +319,8 @@ export default function ConnectionsToolbar({
               size="sm"
               isIconOnly
               variant="light"
+              aria-label={t('connections.viewSwitch')}
+              title={t('connections.viewSwitch')}
               className={`text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
             >
               {VIEW_MODE_ICONS[viewMode]}

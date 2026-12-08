@@ -133,7 +133,7 @@ const MihomoCoreCard: React.FC<Props> = (props) => {
             size="sm"
             isIconOnly
             color={match ? 'primary' : 'default'}
-            variant="flat"
+            variant={match ? 'solid' : 'light'}
             onFocus={handlePreload}
             onMouseEnter={handlePreload}
             onPress={handleNavigate}

@@ -6,9 +6,10 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { applyConfigChange } from '@renderer/utils/core-restart'
 import EditableList from '../base/base-list-editor'
 import { platform } from '@renderer/utils/init'
-import { secondaryInputClassNames } from '../settings/advanced-settings'
 import { useI18n } from '@renderer/i18n'
 import { emitMihomoCoreChanged } from '@renderer/utils/mihomo-core-events'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { notifyError } from '@renderer/utils/notify'
 
 import AppSwitch from '@renderer/components/base/app-switch'
 const EnvSetting: React.FC = () => {
@@ -25,7 +26,7 @@ const EnvSetting: React.FC = () => {
     try {
       await applyConfigChange({ app: { [key]: value }, restart: true })
     } catch (e) {
-      alert(e)
+      notifyError(e)
     } finally {
       emitMihomoCoreChanged()
     }
@@ -85,13 +86,14 @@ const EnvSetting: React.FC = () => {
         />
       </SettingItem>
       {safePathsInput.length > 0 && (
-        <div className="text-sm text-foreground/85 bg-content2 rounded-lg p-1 mt-2 mb-4">
+        <div className={`text-sm text-foreground/85 ${CARD_STYLES.SUB_PANEL} p-1 mt-2 mb-4`}>
           <div className="ml-2 text-sm">
             <SettingItem title={t('mihomo.safePathList')}>
               {safePathsInput.join('') != safePaths.join('') && (
                 <Button
                   size="sm"
                   color="primary"
+                  radius="full"
                   onPress={() => {
                     handleConfigChangeWithRestart('safePaths', safePathsInput)
                   }}
@@ -100,13 +102,13 @@ const EnvSetting: React.FC = () => {
                 </Button>
               )}
             </SettingItem>
-            <div className="text-xs text-foreground/75 bg-content3 rounded-lg p-2 mt-1">
+            <div className={`text-xs text-foreground/75 ${CARD_STYLES.SUB_LIST_PANEL} p-2 mt-1`}>
               <div className="ml-6">
                 <EditableList
                   items={safePathsInput}
                   onChange={(items) => setSafePathsInput(items as string[])}
                   divider={false}
-                  inputClassNames={secondaryInputClassNames}
+                  inputClassNames={CARD_STYLES.SETTING_INPUT}
                 />
               </div>
             </div>

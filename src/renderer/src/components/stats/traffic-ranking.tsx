@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { Card, CardBody, Tabs, Tab } from '@heroui/react'
+import { IoBarChartOutline, IoLayersOutline, IoStatsChartOutline } from 'react-icons/io5'
 import { calcTraffic } from '@renderer/utils/calc'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import TrafficOverview from './traffic-overview'
@@ -29,72 +30,56 @@ interface TrafficRankingProps {
 
 const RANKING_LIMIT = 6
 
-const RANKING_PALETTE = [
+const HEADER_ICON_CHIP_CLASS = `${CARD_STYLES.STATS_ICON_CHIP} h-6 w-6 rounded-lg`
+
+interface RankingTierStyle {
+  bar: string
+  track: string
+  badgeClass: string
+}
+
+const TOP_TIER_STYLES: readonly RankingTierStyle[] = [
   {
-    badge: 'linear-gradient(135deg, #0f766e 0%, #14b8a6 100%)',
-    bar: 'linear-gradient(90deg, #0f766e 0%, #22d3ee 100%)',
-    glow: 'rgba(34, 211, 238, 0.22)',
-    track: 'rgba(15, 118, 110, 0.08)',
-    text: '#0f766e',
-    soft: 'rgba(15, 118, 110, 0.12)'
+    bar: 'linear-gradient(90deg, #0891b2 0%, #22d3ee 100%)',
+    track: 'rgba(6, 182, 212, 0.1)',
+    badgeClass:
+      'border border-cyan-500/25 bg-cyan-500/12 text-cyan-700 dark:text-cyan-300'
   },
   {
-    badge: 'linear-gradient(135deg, #1d4ed8 0%, #60a5fa 100%)',
-    bar: 'linear-gradient(90deg, #2563eb 0%, #7dd3fc 100%)',
-    glow: 'rgba(96, 165, 250, 0.2)',
-    track: 'rgba(37, 99, 235, 0.08)',
-    text: '#2563eb',
-    soft: 'rgba(37, 99, 235, 0.12)'
+    bar: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)',
+    track: 'rgba(37, 99, 235, 0.09)',
+    badgeClass:
+      'border border-blue-500/25 bg-blue-500/12 text-blue-700 dark:text-blue-300'
   },
   {
-    badge: 'linear-gradient(135deg, #5f559e 0%, #9b8bd8 100%)',
-    bar: 'linear-gradient(90deg, #6f62b8 0%, #a99ad6 100%)',
-    glow: 'rgba(155, 139, 216, 0.16)',
-    track: 'rgba(111, 98, 184, 0.08)',
-    text: '#6f62b8',
-    soft: 'rgba(111, 98, 184, 0.12)'
-  },
-  {
-    badge: 'linear-gradient(135deg, #be123c 0%, #fb7185 100%)',
-    bar: 'linear-gradient(90deg, #e11d48 0%, #fda4af 100%)',
-    glow: 'rgba(251, 113, 133, 0.18)',
-    track: 'rgba(225, 29, 72, 0.08)',
-    text: '#e11d48',
-    soft: 'rgba(225, 29, 72, 0.12)'
-  },
-  {
-    badge: 'linear-gradient(135deg, #c2410c 0%, #fb923c 100%)',
-    bar: 'linear-gradient(90deg, #ea580c 0%, #fdba74 100%)',
-    glow: 'rgba(251, 146, 60, 0.18)',
-    track: 'rgba(234, 88, 12, 0.08)',
-    text: '#ea580c',
-    soft: 'rgba(234, 88, 12, 0.12)'
-  },
-  {
-    badge: 'linear-gradient(135deg, #a16207 0%, #facc15 100%)',
-    bar: 'linear-gradient(90deg, #ca8a04 0%, #fde047 100%)',
-    glow: 'rgba(250, 204, 21, 0.18)',
-    track: 'rgba(202, 138, 4, 0.08)',
-    text: '#ca8a04',
-    soft: 'rgba(202, 138, 4, 0.12)'
-  },
-  {
-    badge: 'linear-gradient(135deg, #166534 0%, #4ade80 100%)',
-    bar: 'linear-gradient(90deg, #16a34a 0%, #86efac 100%)',
-    glow: 'rgba(74, 222, 128, 0.18)',
-    track: 'rgba(22, 163, 74, 0.08)',
-    text: '#16a34a',
-    soft: 'rgba(22, 163, 74, 0.12)'
-  },
-  {
-    badge: 'linear-gradient(135deg, #0f766e 0%, #67e8f9 100%)',
-    bar: 'linear-gradient(90deg, #0891b2 0%, #a5f3fc 100%)',
-    glow: 'rgba(103, 232, 249, 0.18)',
-    track: 'rgba(8, 145, 178, 0.08)',
-    text: '#0891b2',
-    soft: 'rgba(8, 145, 178, 0.12)'
+    bar: 'linear-gradient(90deg, #6366f1 0%, #a5b4fc 100%)',
+    track: 'rgba(99, 102, 241, 0.09)',
+    badgeClass:
+      'border border-indigo-500/25 bg-indigo-500/12 text-indigo-700 dark:text-indigo-300'
   }
-] as const
+]
+
+const REST_TIER_STYLE: RankingTierStyle = {
+  bar: 'linear-gradient(90deg, rgba(100, 116, 139, 0.55) 0%, rgba(148, 163, 184, 0.72) 100%)',
+  track: 'rgba(148, 163, 184, 0.12)',
+  badgeClass:
+    'border border-default-200/60 bg-default-100/80 text-foreground/70 dark:border-white/10 dark:bg-white/[0.06]'
+}
+
+function getRankingTierStyle(index: number): RankingTierStyle {
+  return TOP_TIER_STYLES[index] ?? REST_TIER_STYLE
+}
+
+export function splitRuleLabel(name: string): { prefix?: string; label: string } {
+  const commaIdx = name.indexOf(',')
+  if (commaIdx <= 0 || commaIdx >= name.length - 1) {
+    return { label: name }
+  }
+  return {
+    prefix: name.slice(0, commaIdx),
+    label: name.slice(commaIdx + 1)
+  }
+}
 
 export interface TrafficSummaryCardProps {
   session: { upload: number; download: number }
@@ -114,16 +99,14 @@ export const TrafficSummaryCard: React.FC<TrafficSummaryCardProps> = ({
   const { t } = useI18n()
 
   return (
-    <Card
-      className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} hover:!scale-100 !cursor-default h-full`}
-    >
-      <CardBody className="p-2 flex flex-col gap-2 h-full">
-        <div className="flex justify-between items-center">
+    <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} h-full`}>
+      <CardBody className="flex h-full flex-col gap-2.5 p-3">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
-              <div className="w-1.5 h-3.5 bg-primary/80 rounded-full" />
+            <div className={HEADER_ICON_CHIP_CLASS}>
+              <IoLayersOutline className="text-sm" />
             </div>
-            <span className="text-base font-bold text-foreground">{t('stats.summary')}</span>
+            <span className="text-sm font-bold text-foreground">{t('stats.summary')}</span>
           </div>
         </div>
 
@@ -183,7 +166,7 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
           proxy: lastProxy
         }
       })
-      .sort((a, b) => b.hits - a.hits) // Default sort by hits for rules? Or traffic? Let's use traffic for consistency with screenshot visual
+      .sort((a, b) => b.traffic - a.traffic || b.hits - a.hits)
       .slice(0, RANKING_LIMIT)
   }, [ruleStats, ruleHitDetails])
 
@@ -234,7 +217,7 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
       .slice(0, RANKING_LIMIT)
   }, [ruleHitDetails])
 
-  const currentRanking = useMemo(() => {
+  const currentRanking: Array<{ name: string; traffic: number; hits?: number }> = useMemo(() => {
     switch (rankingTab) {
       case 'process':
         return processRanking
@@ -242,122 +225,121 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
         return hostRanking
       case 'rule':
       default:
-        // 按命中次数排序
-        return ruleRanking.sort((a, b) => b.hits - a.hits).slice(0, RANKING_LIMIT)
+        return ruleRanking
     }
   }, [rankingTab, ruleRanking, processRanking, hostRanking])
 
   return (
-    <Card
-      className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} hover:!scale-100 !cursor-default h-full`}
-    >
-        <CardBody className="p-2 flex flex-col gap-2 h-full overflow-hidden">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <div className="stats-download-icon-soft p-1.5 rounded-lg">
-                <div className="stats-download-bar w-1.5 h-3.5 rounded-full" />
-              </div>
-              <span className="text-base font-bold text-foreground">{t('stats.ranking')}</span>
+    <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} h-full`}>
+      <CardBody className="flex h-full flex-col gap-2.5 overflow-hidden p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className={HEADER_ICON_CHIP_CLASS}>
+              <IoBarChartOutline className="text-sm" />
             </div>
-            <Tabs
-              size="sm"
-              classNames={CARD_STYLES.GLASS_TABS}
-              selectedKey={rankingTab}
-              onSelectionChange={(key) => setRankingTab(key as 'rule' | 'process' | 'host')}
-            >
-              <Tab key="rule" title={t('stats.rule')} />
-              <Tab key="process" title={t('stats.process')} />
-              <Tab key="host" title={t('stats.host')} />
-            </Tabs>
+            <span className="truncate text-sm font-bold text-foreground">{t('stats.ranking')}</span>
           </div>
+          <Tabs
+            size="sm"
+            classNames={CARD_STYLES.GLASS_TABS}
+            selectedKey={rankingTab}
+            onSelectionChange={(key) => setRankingTab(key as 'rule' | 'process' | 'host')}
+          >
+            <Tab key="rule" title={t('stats.rule')} />
+            <Tab key="process" title={t('stats.process')} />
+            <Tab key="host" title={t('stats.host')} />
+          </Tabs>
+        </div>
 
-          <div className="flex-1 overflow-y-auto pr-2 space-y-1 min-h-0">
-            {currentRanking.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-foreground/70 gap-2">
-                <div className="text-4xl opacity-30">📋</div>
-                <div className="text-sm">{t('common.noData')}</div>
+        <div className="flex-1 min-h-0 space-y-1 overflow-y-auto -mx-2">
+          {currentRanking.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2.5 py-6 text-foreground/70">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-default-200/50 bg-default-100/70 dark:border-white/10 dark:bg-white/[0.06]">
+                <IoStatsChartOutline className="text-2xl text-foreground/55" />
               </div>
-            ) : (
-              currentRanking.map((item, index) => {
-                const palette = RANKING_PALETTE[index % RANKING_PALETTE.length]
-                // Rule tab: max is max hits, others: max traffic
-                const maxMetric =
-                  rankingTab === 'rule'
-                    ? (currentRanking[0] as { hits?: number }).hits || 1
-                    : currentRanking[0]?.traffic || 1
-                const currentMetric =
-                  rankingTab === 'rule' ? (item as { hits?: number }).hits || 0 : item.traffic
-                const percentage = Math.max((currentMetric / maxMetric) * 100, 2)
+              <div className="text-sm font-medium text-foreground/75">{t('common.noData')}</div>
+            </div>
+          ) : (
+            currentRanking.map((item, index) => {
+              const tier = getRankingTierStyle(index)
+              const maxTraffic = currentRanking[0]?.traffic || 0
+              const percentage =
+                maxTraffic > 0 ? Math.max((item.traffic / maxTraffic) * 100, 3) : 3
+              const ruleParts =
+                rankingTab === 'rule' ? splitRuleLabel(item.name) : { label: item.name }
 
-                return (
-                  <div
-                    key={item.name}
-                    className="flex items-center gap-3 group cursor-pointer hover:bg-default-100/50 py-1.5 px-2 -mx-2 rounded-xl transition-all"
-                    onClick={() => rankingTab === 'rule' && onSelectRule(item.name)}
+              return (
+                <div
+                  key={item.name}
+                  className={`group flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors ${
+                    rankingTab === 'rule'
+                      ? 'cursor-pointer hover:bg-default-100/55 dark:hover:bg-white/[0.05]'
+                      : 'hover:bg-default-100/40 dark:hover:bg-white/[0.03]'
+                  }`}
+                  onClick={() => rankingTab === 'rule' && onSelectRule(item.name)}
+                >
+                  {/* Rank Badge */}
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold font-mono ${tier.badgeClass}`}
                   >
-                    {/* Rank Badge */}
-                    <span
-                      className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
-                      style={{
-                        backgroundColor: palette.soft,
-                        color: palette.text
-                      }}
-                    >
-                      {index + 1}
-                    </span>
+                    {index + 1}
+                  </span>
 
-                    {/* Main Content */}
-                    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-                      <div className="flex justify-between items-end gap-2">
-                        {/* Name */}
-                        <div
-                          className="text-sm font-medium text-foreground truncate"
-                          title={item.name}
-                        >
-                          {item.name}
-                        </div>
-                        {/* Data */}
-                        <div className="text-sm tabular-nums whitespace-nowrap flex-shrink-0 flex items-center gap-1.5">
-                          {rankingTab === 'rule' && (
-                            <span className="text-xs text-foreground/70 font-normal">
-                              {(item as { hits?: number }).hits}
-                              <span className="text-[10px] ml-[2px] opacity-80">
+                  {/* Main Content */}
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      {/* Name */}
+                      <div className="min-w-0 truncate text-[13px]" title={item.name}>
+                        {ruleParts.prefix && (
+                          <span className="mr-1.5 text-[11px] font-medium text-foreground/60">
+                            {ruleParts.prefix}
+                          </span>
+                        )}
+                        <span className="font-medium text-foreground">{ruleParts.label}</span>
+                      </div>
+                      {/* Data */}
+                      <div className="flex shrink-0 items-center gap-2 whitespace-nowrap tabular-nums">
+                        {rankingTab === 'rule' && item.hits !== undefined && (
+                          <>
+                            <span className="inline-flex items-baseline text-xs text-foreground/85">
+                              <span className="font-mono font-semibold">{item.hits}</span>
+                              <span className="ml-0.5 text-[11px] font-normal text-foreground/55">
                                 {t('stats.hitsSuffix')}
                               </span>
                             </span>
-                          )}
-                          <span className="font-semibold text-foreground">
-                            {calcTraffic(item.traffic)}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Progress Bar */}
-                      <div
-                        className="w-full h-1 rounded-full overflow-hidden"
-                        style={{ backgroundColor: palette.track }}
-                      >
-                        <div
-                          className="h-full rounded-full transition-all duration-500 ease-out relative"
-                          style={{
-                            width: `${percentage}%`,
-                            background: palette.bar
-                          }}
-                        >
-                          <div
-                            className="absolute inset-0 opacity-30"
-                            style={{ boxShadow: `0 0 6px ${palette.glow}` }}
-                          />
-                        </div>
+                            <span
+                              aria-hidden="true"
+                              className="h-3 w-px shrink-0 bg-default-300/75 dark:bg-white/15"
+                            />
+                          </>
+                        )}
+                        <span className="min-w-[4.75rem] text-right font-mono text-[13px] font-semibold text-foreground">
+                          {calcTraffic(item.traffic)}
+                        </span>
                       </div>
                     </div>
+
+                    {/* Progress Bar */}
+                    <div
+                      className="h-1.5 w-full overflow-hidden rounded-full"
+                      style={{ backgroundColor: tier.track }}
+                    >
+                      <div
+                        className="h-full rounded-full transition-all duration-500 ease-out"
+                        style={{
+                          width: `${percentage}%`,
+                          background: tier.bar
+                        }}
+                      />
+                    </div>
                   </div>
-                )
-              })
-            )}
-          </div>
-        </CardBody>
-      </Card>
+                </div>
+              )
+            })
+          )}
+        </div>
+      </CardBody>
+    </Card>
   )
 }
 

@@ -28,16 +28,20 @@ function splitTrafficText(value: number, speed: boolean): { amount: string; unit
   return { amount, unit }
 }
 
-const calcTrafficInt = (byte: number): string => {
+const formatTrafficAxisLabel = (byte: number): string => {
+  if (byte <= 0) return '0 B'
   if (byte < 1024) return `${Math.round(byte)} B`
-  byte /= 1024
-  if (byte < 1024) return `${Math.round(byte)} KB`
-  byte /= 1024
-  if (byte < 1024) return `${Math.round(byte)} MB`
-  byte /= 1024
-  if (byte < 1024) return `${Math.round(byte)} GB`
-  byte /= 1024
-  return `${Math.round(byte)} TB`
+
+  const units = ['KB', 'MB', 'GB', 'TB']
+  let value = byte / 1024
+  let unitIndex = 0
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024
+    unitIndex += 1
+  }
+
+  const formatted = value >= 100 ? String(Math.round(value)) : String(Number(value.toFixed(1)))
+  return `${formatted} ${units[unitIndex]}`
 }
 
 const RealtimeSpeedBadges = React.memo(function RealtimeSpeedBadges() {
@@ -55,20 +59,27 @@ const RealtimeSpeedBadges = React.memo(function RealtimeSpeedBadges() {
   const decDown = downAmount.includes('.') ? downAmount.split('.')[1].length : 0
 
   return (
-    <div className="flex items-center gap-4">
-      <div className="flex items-center gap-1 tabular-nums">
-        <IoArrowUp className="text-cyan-500 text-sm" />
-        <span className="text-cyan-500 font-bold leading-none">
+    <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-1.5 tabular-nums">
+        <span className="size-1.5 rounded-full bg-cyan-500" />
+        <IoArrowUp className="text-cyan-600 dark:text-cyan-400 text-xs" />
+        <span className="text-sm font-bold leading-none text-cyan-600 dark:text-cyan-400 font-mono">
           <AnimatedNumber end={numUp} decimals={decUp} duration={1} preserveValue />
         </span>
-        <span className="text-cyan-500 font-bold leading-none text-[11px] uppercase tracking-wider opacity-80">{upUnit}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-600/80 dark:text-cyan-400/80 leading-none">
+          {upUnit}
+        </span>
       </div>
-      <div className="flex items-center gap-1 tabular-nums">
-        <IoArrowDown className="stats-download-accent text-sm" />
-        <span className="stats-download-accent font-bold leading-none">
+      <div className="h-3 w-px bg-default-200/70 dark:bg-white/10" />
+      <div className="flex items-center gap-1.5 tabular-nums">
+        <span className="stats-download-dot size-1.5 rounded-full" />
+        <IoArrowDown className="stats-download-accent text-xs" />
+        <span className="stats-download-accent text-sm font-bold leading-none font-mono">
           <AnimatedNumber end={numDown} decimals={decDown} duration={1} preserveValue />
         </span>
-        <span className="stats-download-accent font-bold leading-none text-[11px] uppercase tracking-wider opacity-80">{downUnit}</span>
+        <span className="stats-download-accent text-[11px] font-semibold uppercase tracking-wider opacity-80 leading-none">
+          {downUnit}
+        </span>
       </div>
     </div>
   )
@@ -83,12 +94,14 @@ function formatHourLabel(hour: string): string {
 
 function getChartColors(isDark: boolean) {
   return {
-    axisLabelColor: isDark ? '#cbd5e1' : '#475569',
-    splitLineColor: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.16)',
+    axisLabelColor: isDark ? 'rgba(203, 213, 225, 0.78)' : 'rgba(71, 85, 105, 0.82)',
+    splitLineColor: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.14)',
     uploadColor: '#06b6d4',
+    uploadAreaStart: isDark ? 'rgba(6, 182, 212, 0.24)' : 'rgba(6, 182, 212, 0.24)',
+    uploadAreaEnd: isDark ? 'rgba(6, 182, 212, 0.02)' : 'rgba(6, 182, 212, 0.02)',
     downloadColor: isDark ? '#9b8bd8' : '#a855f7',
-    downloadAreaStart: isDark ? 'rgba(155,139,216,0.22)' : 'rgba(168,85,247,0.40)',
-    downloadAreaEnd: isDark ? 'rgba(155,139,216,0.03)' : 'rgba(168,85,247,0.05)'
+    downloadAreaStart: isDark ? 'rgba(155, 139, 216, 0.22)' : 'rgba(168, 85, 247, 0.24)',
+    downloadAreaEnd: isDark ? 'rgba(155, 139, 216, 0.02)' : 'rgba(168, 85, 247, 0.02)'
   }
 }
 
@@ -96,10 +109,10 @@ function createBaseChartOption(axisLabelColor: string, splitLineColor: string) {
   return {
     animation: false,
     grid: {
-      top: 10,
+      top: 12,
       right: 12,
-      bottom: 18,
-      left: 52,
+      bottom: 22,
+      left: 56,
       containLabel: false
     },
     tooltip: {
@@ -122,11 +135,13 @@ function createBaseChartOption(axisLabelColor: string, splitLineColor: string) {
       },
       axisLabel: {
         color: axisLabelColor,
-        fontSize: 10
+        fontSize: 10,
+        hideOverlap: true
       }
     },
     yAxis: {
       type: 'value' as const,
+      splitNumber: 4,
       axisLine: {
         show: false
       },
@@ -143,8 +158,8 @@ function createBaseChartOption(axisLabelColor: string, splitLineColor: string) {
         color: axisLabelColor,
         fontSize: 10,
         inside: false,
-        margin: 8,
-        formatter: (value: number) => calcTrafficInt(value)
+        margin: 10,
+        formatter: (value: number) => formatTrafficAxisLabel(value)
       }
     }
   }
@@ -311,6 +326,8 @@ const RealtimeChartRenderer = React.memo(function RealtimeChartRenderer() {
       axisLabelColor,
       splitLineColor,
       uploadColor,
+      uploadAreaStart,
+      uploadAreaEnd,
       downloadColor,
       downloadAreaStart,
       downloadAreaEnd
@@ -336,7 +353,8 @@ const RealtimeChartRenderer = React.memo(function RealtimeChartRenderer() {
         axisLabel: {
           color: axisLabelColor,
           fontSize: 10,
-          interval: Math.max(Math.floor(realtimeData.labels.length / 4), 12),
+          hideOverlap: true,
+          interval: Math.max(Math.floor(realtimeData.labels.length / 4), 1),
           formatter: (value: string | number) => {
             const label = String(value)
             return label.length >= 8 ? label.substring(0, 8) : label
@@ -348,8 +366,8 @@ const RealtimeChartRenderer = React.memo(function RealtimeChartRenderer() {
           t('stats.uploadSpeed'),
           uploadColor,
           realtimeData.upload,
-          'rgba(6,182,212,0.40)',
-          'rgba(6,182,212,0.05)'
+          uploadAreaStart,
+          uploadAreaEnd
         ),
         createLineSeries(
           t('stats.downloadSpeed'),
@@ -431,10 +449,8 @@ const TrafficChart: React.FC = () => {
   const [historyTab, setHistoryTab] = useState<HistoryTab>('realtime')
 
   return (
-    <Card
-      className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} hover:!scale-100 !cursor-default h-full`}
-    >
-      <CardBody className="flex h-full flex-col p-2">
+    <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} h-full`}>
+      <CardBody className="flex h-full flex-col p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 items-center gap-3">
             <Tabs

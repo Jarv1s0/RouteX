@@ -280,7 +280,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
           ) : (
             <div className="flex flex-col gap-2">
               {chains.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-default-200 bg-content1/40 px-6 py-10 text-center text-foreground/65">
+                <div className="rounded-2xl border border-dashed border-default-300/70 bg-white/50 px-6 py-10 text-center text-foreground/65 dark:border-white/12 dark:bg-white/[0.03]">
                   <MdLinkOff className="mx-auto mb-2 text-3xl opacity-60" />
                   <p className="text-sm font-medium text-foreground/85">
                     {t('proxyChains.emptyTitle')}
@@ -291,7 +291,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
                 chains.map((chain) => (
                   <div
                     key={chain.id}
-                    className="group flex items-center gap-3 p-3 rounded-xl bg-content1/50 hover:bg-content1 border border-default-100 hover:border-default-200 transition-all duration-300 shadow-sm hover:shadow-md"
+                    className={`group flex items-center gap-3 p-3 ${CARD_STYLES.MODAL_ITEM_CARD} transition-[background-color,border-color,box-shadow] duration-200 hover:bg-white hover:border-default-300/90 hover:shadow-md dark:hover:bg-white/[0.07] dark:hover:border-white/18`}
                   >
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                       <MdLink className="text-lg" />

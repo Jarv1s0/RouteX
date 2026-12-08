@@ -272,7 +272,7 @@ const AppearanceConfig: React.FC = () => {
                     setCustomThemes(await resolveThemes())
                     await applyTheme(customTheme)
                   } catch (e) {
-                    alert(e)
+                    notifyError(e)
                   } finally {
                     setFetching(false)
                   }
@@ -292,7 +292,7 @@ const AppearanceConfig: React.FC = () => {
                     await importThemes(files)
                     setCustomThemes(await resolveThemes())
                   } catch (e) {
-                    alert(e)
+                    notifyError(e)
                   }
                 }}
               >
@@ -323,7 +323,7 @@ const AppearanceConfig: React.FC = () => {
                 try {
                   await patchAppConfig({ customTheme: v.currentKey as string })
                 } catch (e) {
-                  alert(e)
+                  notifyError(e)
                 }
               }}
             >

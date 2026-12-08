@@ -16,11 +16,6 @@ import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 import AppSwitch from '@renderer/components/base/app-switch'
-const inputClassNames = {
-  input: 'bg-transparent',
-  inputWrapper:
-    'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50'
-}
 const EXTERNAL_UI_PATH = 'ui'
 
 function getExternalUiName(externalUiUrl: string): string {
@@ -226,7 +221,7 @@ const ControllerSetting: React.FC = () => {
       await mihomoUpgradeUI()
       new Notification(t('mihomo.controllerUiUpdated'))
     } catch (e) {
-      alert(e)
+      notifyError(e)
     } finally {
       setUpgrading(false)
     }
@@ -251,11 +246,12 @@ const ControllerSetting: React.FC = () => {
   return (
     <SettingCard title={t('mihomo.externalController')} collapsible>
       <SettingItem title={t('mihomo.listenAddress')} divider>
-        <div className="flex">
+        <div className="flex items-center">
           {externalControllerInput != externalController && !externalControllerError && (
             <Button
               size="sm"
               color="primary"
+              radius="full"
               className="mr-2"
               isDisabled={!!externalControllerError}
               onPress={() => {
@@ -278,7 +274,7 @@ const ControllerSetting: React.FC = () => {
             <Input
               size="sm"
               className={`w-[200px] ${externalControllerError ? 'border-danger ring-1 ring-danger rounded-2xl' : ''}`}
-              classNames={externalControllerError ? undefined : inputClassNames}
+              classNames={externalControllerError ? undefined : CARD_STYLES.SETTING_INPUT}
               value={externalControllerInput}
               onValueChange={(v) => {
                 setExternalControllerInput(v)
@@ -304,11 +300,12 @@ const ControllerSetting: React.FC = () => {
         }
         divider
       >
-        <div className="flex">
+        <div className="flex items-center">
           {secretInput != secret && (
             <Button
               size="sm"
               color="primary"
+              radius="full"
               className="mr-2"
               onPress={() => {
                 onChangeNeedRestart({ secret: secretInput })
@@ -321,7 +318,7 @@ const ControllerSetting: React.FC = () => {
             size="sm"
             type={showPassword ? 'text' : 'password'}
             className="w-[200px]"
-            classNames={inputClassNames}
+            classNames={CARD_STYLES.SETTING_INPUT}
             value={secretInput}
             onValueChange={setSecretInput}
             startContent={
@@ -378,12 +375,12 @@ const ControllerSetting: React.FC = () => {
                 isDisabled={upgrading || !browserOpenUrl || externalUiPathChanged}
                 onPress={() => {
                   if (!browserOpenUrl) {
-                    alert(t('mihomo.invalidControllerUiAddress'))
+                    notifyError(t('mihomo.invalidControllerUiAddress'))
                     return
                   }
 
                   void openExternalUrl(browserOpenUrl).catch((error) => {
-                    alert(error)
+                    notifyError(error)
                   })
                 }}
               >
@@ -392,11 +389,12 @@ const ControllerSetting: React.FC = () => {
             </>
           }
         >
-          <div className="flex">
+          <div className="flex items-center">
             {(externalUiUrlInput != externalUiUrl || externalUiPathChanged) && (
               <Button
                 size="sm"
                 color="primary"
+                radius="full"
                 className="mr-2"
                 onPress={() => {
                   onChangeNeedRestart({
@@ -451,6 +449,7 @@ const ControllerSetting: React.FC = () => {
           <Button
             size="sm"
             color="primary"
+            radius="full"
             onPress={() => {
               const finalOrigins = allowOriginsInput.length == 0 ? ['*'] : allowOriginsInput
               onChangeNeedRestart({
@@ -464,13 +463,15 @@ const ControllerSetting: React.FC = () => {
             {t('common.confirm')}
           </Button>
         )}
+      </SettingItem>
+      <div className={`text-xs text-foreground/75 ${CARD_STYLES.SUB_LIST_PANEL} p-2 mt-1`}>
         <EditableList
           items={allowOriginsInput}
           onChange={(items) => setAllowOriginsInput(items as string[])}
           divider={false}
-          inputClassNames={inputClassNames}
+          inputClassNames={CARD_STYLES.SETTING_INPUT}
         />
-      </SettingItem>
+      </div>
     </SettingCard>
   )
 }

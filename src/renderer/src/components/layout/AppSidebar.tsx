@@ -116,7 +116,7 @@ const AppSidebar = React.forwardRef<HTMLDivElement, AppSidebarProps>(
 
           {/* Configuration Area */}
           <div
-            className={`flex h-[180px] shrink-0 flex-col gap-1.5 px-2 py-2 ${CARD_STYLES.ROUNDED} ${CARD_STYLES.INACTIVE}`}
+            className={`flex min-h-[180px] shrink-0 flex-col gap-1.5 px-2 py-2 ${CARD_STYLES.ROUNDED} ${CARD_STYLES.SIDEBAR_SECTION}`}
           >
             <ProfileCard compact className="flex-1" />
             <RuleCard compact className="flex-1" />
@@ -125,7 +125,7 @@ const AppSidebar = React.forwardRef<HTMLDivElement, AppSidebarProps>(
 
           {/* Navigation Menu Area */}
           <div
-            className={`flex shrink-0 flex-col gap-1.5 px-2 py-2 ${CARD_STYLES.ROUNDED} ${CARD_STYLES.INACTIVE}`}
+            className={`flex shrink-0 flex-col gap-1.5 px-2 py-2 ${CARD_STYLES.ROUNDED} ${CARD_STYLES.SIDEBAR_SECTION}`}
           >
             <StatsCard className={fillCardClassName} />
             <MapCard className={fillCardClassName} />

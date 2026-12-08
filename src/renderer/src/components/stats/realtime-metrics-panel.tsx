@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody } from '@heroui/react'
 import { IoHardwareChip, IoLink } from 'react-icons/io5'
+import { useTheme } from 'next-themes'
 import type { EChartsCoreOption } from 'echarts/core'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -8,6 +9,8 @@ import { useI18n } from '@renderer/i18n'
 
 const TrafficEChart = React.lazy(() => import('./traffic-echart'))
 const MAX_POINTS = 32
+
+const HEADER_ICON_CHIP_CLASS = `${CARD_STYLES.STATS_ICON_CHIP} h-6 w-6 rounded-lg`
 
 interface MetricPoint {
   active: number
@@ -31,6 +34,7 @@ interface MiniMetricChartProps {
   series: MetricSeries[]
   axisValueFormatter?: (value: number) => string
   yAxisLeft?: number
+  minInterval?: number
   metrics: Array<{
     label: string
     value: string
@@ -38,17 +42,8 @@ interface MiniMetricChartProps {
   }>
 }
 
-function createInitialPoints(): MetricPoint[] {
-  return Array.from({ length: MAX_POINTS }, (_, index) => ({
-    active: 0,
-    tracked: 0,
-    memory: 0,
-    index
-  }))
-}
-
 function getInitialMetricPoints(): MetricPoint[] {
-  return recentMetricPoints.length > 0 ? recentMetricPoints.slice() : createInitialPoints()
+  return recentMetricPoints.slice()
 }
 
 const formatIntegerValue = (value: number): string => `${Math.round(value)}`
@@ -83,27 +78,31 @@ function MiniMetricChart({
   series,
   axisValueFormatter = formatIntegerValue,
   yAxisLeft = 36,
+  minInterval,
   metrics
 }: MiniMetricChartProps) {
+  const { theme, systemTheme } = useTheme()
+  const isDark = (theme === 'system' ? systemTheme : theme) === 'dark'
+
   const chartOption = useMemo(() => {
-    const axisLabelColor = '#94a3b8'
-    const splitLineColor = 'rgba(148, 163, 184, 0.16)'
-    const labels = Array.from(
-      { length: Math.max(...series.map((item) => item.values.length), 1) },
-      (_, index) => String(index + 1)
-    )
+    const axisLabelColor = isDark ? 'rgba(203, 213, 225, 0.78)' : 'rgba(71, 85, 105, 0.82)'
+    const splitLineColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.14)'
+    const pointCount = Math.max(...series.map((item) => item.values.length), 1)
+    const displayCount = pointCount === 1 ? 2 : pointCount
+    const labels = Array.from({ length: displayCount }, (_, index) => String(index + 1))
 
     return {
       animation: false,
       grid: {
-        top: 8,
+        top: 10,
         right: 8,
-        bottom: 4,
+        bottom: 6,
         left: yAxisLeft,
         containLabel: false
       },
       xAxis: {
         type: 'category',
+        boundaryGap: false,
         data: labels,
         axisLine: {
           show: false
@@ -117,6 +116,8 @@ function MiniMetricChart({
       },
       yAxis: {
         type: 'value',
+        splitNumber: 3,
+        ...(minInterval ? { minInterval } : {}),
         axisLine: {
           show: false
         },
@@ -137,60 +138,64 @@ function MiniMetricChart({
           formatter: axisValueFormatter
         }
       },
-      series: series.map((item) => ({
-        name: item.name,
-        type: 'line',
-        color: item.color,
-        smooth: true,
-        symbol: 'none',
-        data: item.values,
-        lineStyle: {
+      series: series.map((item) => {
+        const normalizedValues =
+          item.values.length === 1 ? [item.values[0], item.values[0]] : item.values
+        return {
+          name: item.name,
+          type: 'line',
           color: item.color,
-          width: item.dashed ? 1.5 : 2.25,
-          type: item.dashed ? 'dashed' : 'solid',
-          opacity: item.dashed ? 0.75 : 1,
-          cap: 'round',
-          join: 'round'
-        },
-        areaStyle: item.dashed
-          ? undefined
-          : {
-              color: {
-                type: 'linear',
-                x: 0,
-                y: 0,
-                x2: 0,
-                y2: 1,
-                colorStops: [
-                  { offset: 0, color: `${item.color}66` },
-                  { offset: 1, color: `${item.color}0D` }
-                ]
-              }
-            },
-        emphasis: {
-          disabled: true
+          smooth: true,
+          symbol: 'none',
+          data: normalizedValues,
+          lineStyle: {
+            color: item.color,
+            width: item.dashed ? 1.5 : 2.25,
+            type: item.dashed ? 'dashed' : 'solid',
+            opacity: item.dashed ? 0.75 : 1,
+            cap: 'round',
+            join: 'round'
+          },
+          areaStyle: item.dashed
+            ? undefined
+            : {
+                color: {
+                  type: 'linear',
+                  x: 0,
+                  y: 0,
+                  x2: 0,
+                  y2: 1,
+                  colorStops: [
+                    { offset: 0, color: `${item.color}38` },
+                    { offset: 1, color: `${item.color}05` }
+                  ]
+                }
+              },
+          emphasis: {
+            disabled: true
+          }
         }
-      }))
+      })
     } as EChartsCoreOption
-  }, [axisValueFormatter, series, yAxisLeft])
+  }, [axisValueFormatter, isDark, minInterval, series, yAxisLeft])
 
   return (
-    <Card
-      className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} hover:!scale-100 !cursor-default h-full`}
-    >
-      <CardBody className="flex h-full min-h-[152px] flex-col p-2">
+    <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} h-full`}>
+      <CardBody className="flex h-full min-h-[144px] flex-col p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <Icon className="text-base text-foreground/75" />
+            <div className={HEADER_ICON_CHIP_CLASS}>
+              <Icon className="text-sm" />
+            </div>
             <span className="truncate text-sm font-bold text-foreground">{title}</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {metrics.map((metric) => (
               <div key={metric.label} className="flex min-w-0 items-baseline gap-1">
-                <span className={`text-xs font-bold tabular-nums ${metric.className}`}>
+                <span className={`text-xs font-bold font-mono tabular-nums ${metric.className}`}>
                   {metric.value}
                 </span>
-                <span className="truncate text-[11px] font-medium text-foreground/70">
+                <span className="truncate text-[11px] font-medium text-foreground/65">
                   {metric.label}
                 </span>
               </div>
@@ -240,35 +245,39 @@ const RealtimeMetricsPanel: React.FC = () => {
   const activeCount = latestPoint?.active ?? 0
   const trackedCount = latestPoint?.tracked ?? 0
   const memory = latestPoint?.memory ?? 0
-  const memoryPeak = useMemo(() => Math.max(...points.map((point) => point.memory)), [points])
+  const memoryPeak = useMemo(
+    () => (points.length > 0 ? Math.max(...points.map((point) => point.memory)) : 0),
+    [points]
+  )
 
   return (
     <div className="grid h-full grid-cols-1 gap-2">
       <MiniMetricChart
         title={t('stats.connections')}
         icon={IoLink}
+        minInterval={1}
         metrics={[
           {
             label: t('stats.active'),
             value: String(activeCount),
-            className: 'text-emerald-500'
+            className: 'text-blue-600 dark:text-blue-400'
           },
           {
             label: t('stats.tracked'),
             value: String(trackedCount),
-            className: 'text-amber-500'
+            className: 'text-foreground/75'
           }
         ]}
         series={[
           {
             name: t('stats.active'),
             values: points.map((point) => point.active),
-            color: '#22c55e'
+            color: '#3b82f6'
           },
           {
             name: t('stats.tracked'),
             values: points.map((point) => point.tracked),
-            color: '#f59e0b',
+            color: '#64748b',
             dashed: true
           }
         ]}
@@ -280,23 +289,23 @@ const RealtimeMetricsPanel: React.FC = () => {
           {
             label: t('stats.current'),
             value: formatMemoryValue(memory),
-            className: 'text-sky-500'
+            className: 'text-cyan-600 dark:text-cyan-400'
           },
           {
             label: t('stats.peak'),
             value: formatMemoryValue(memoryPeak),
-            className: 'text-amber-500'
+            className: 'text-foreground/75'
           }
         ]}
         series={[
           {
             name: t('stats.memory'),
             values: points.map((point) => point.memory),
-            color: '#0ea5e9'
+            color: '#06b6d4'
           }
         ]}
         axisValueFormatter={formatMemoryAxisValue}
-        yAxisLeft={50}
+        yAxisLeft={52}
       />
     </div>
   )

@@ -107,9 +107,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
     : ''
 
   return (
-    <Card
-      className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} h-full hover:!scale-100 !cursor-default`}
-    >
+    <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} h-full`}>
       <CardBody className="p-2.5 flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-warning/20 shrink-0">

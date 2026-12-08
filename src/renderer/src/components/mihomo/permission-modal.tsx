@@ -26,6 +26,8 @@ import {
   SECONDARY_MODAL_HEADER_CLASSNAME
 } from '@renderer/utils/modal-styles'
 import { useI18n } from '@renderer/i18n'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { notifyError } from '@renderer/utils/notify'
 
 interface Props {
   onChange: (open: boolean) => void
@@ -69,7 +71,7 @@ const PermissionModal: React.FC<Props> = (props) => {
         await checkPermissions()
         return
       }
-      alert(e)
+      notifyError(e)
     } finally {
       setLoading({})
     }
@@ -95,7 +97,7 @@ const PermissionModal: React.FC<Props> = (props) => {
         await checkPermissions()
         return
       }
-      alert(e)
+      notifyError(e)
     } finally {
       setLoading({ ...loading, [coreName]: false })
     }
@@ -145,10 +147,7 @@ const PermissionModal: React.FC<Props> = (props) => {
           <div className="space-y-4">
             {isWindows ? (
               <>
-                <Card
-                  shadow="sm"
-                  className="border-none bg-gradient-to-br from-default-50 to-default-100"
-                >
+                <Card shadow="none" className={CARD_STYLES.MODAL_ITEM_CARD}>
                   <CardBody className="py-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -199,7 +198,7 @@ const PermissionModal: React.FC<Props> = (props) => {
             ) : (
               <>
                 <div className="space-y-3">
-                  <Card shadow="sm" className="border-none">
+                  <Card shadow="none" className={CARD_STYLES.MODAL_ITEM_CARD}>
                     <CardHeader className="pb-0 pt-4 px-4 flex-col items-start">
                       <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-2">
@@ -244,7 +243,7 @@ const PermissionModal: React.FC<Props> = (props) => {
                     </CardBody>
                   </Card>
 
-                  <Card shadow="sm" className="border-none">
+                  <Card shadow="none" className={CARD_STYLES.MODAL_ITEM_CARD}>
                     <CardHeader className="pb-0 pt-4 px-4 flex-col items-start">
                       <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-2">

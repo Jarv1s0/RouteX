@@ -248,9 +248,7 @@ ASN: ${ipInfo.as}`
   const isIpVisible = showIp || Boolean(activeQuery && ipInfo?.query === activeQuery)
 
   return (
-    <Card
-      className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} hover:!scale-100 !cursor-default`}
-    >
+    <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE}`}>
       <CardBody className="p-2 flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

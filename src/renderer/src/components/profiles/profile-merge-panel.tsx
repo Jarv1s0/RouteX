@@ -112,7 +112,7 @@ export default function ProfileMergePanel(): React.JSX.Element {
 
   return (
     <div className="mx-2 mb-4">
-      <div className="rounded-2xl border border-default-200/60 dark:border-white/10 bg-white/65 dark:bg-white/[0.04] p-4 backdrop-blur-md space-y-4">
+      <div className={`border ${CARD_STYLES.ROUNDED} ${CARD_STYLES.INACTIVE} p-4 space-y-4`}>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-default-200/50 dark:border-white/10">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-1.5 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -165,7 +165,7 @@ export default function ProfileMergePanel(): React.JSX.Element {
               {report.targets.map((target) => (
                 <div
                   key={target.name}
-                  className="space-y-1 rounded-xl border border-default-200/50 bg-default-100/50 px-3 py-2 [overflow-wrap:anywhere]"
+                  className={`${CARD_STYLES.GLASS_ITEM_CARD} space-y-1 rounded-xl px-3 py-2 [overflow-wrap:anywhere]`}
                 >
                   <p className="flex flex-wrap justify-between gap-x-4 gap-y-1">
                     <span className="font-medium">{target.name}</span>
@@ -198,9 +198,9 @@ export default function ProfileMergePanel(): React.JSX.Element {
               {report.members.map((member) => (
                 <details
                   key={member.id}
-                  className="group rounded-xl border border-default-200/50 bg-default-100/50"
+                  className={`group rounded-xl ${CARD_STYLES.GLASS_ITEM_CARD}`}
                 >
-                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-foreground transition-colors hover:bg-default-200/40 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-foreground transition-colors hover:bg-white/75 dark:hover:bg-white/[0.06] focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
                     <IoChevronForwardOutline
                       aria-hidden="true"
                       className="shrink-0 text-sm text-foreground/60 transition-transform group-open:rotate-90"
@@ -219,7 +219,7 @@ export default function ProfileMergePanel(): React.JSX.Element {
                       </span>
                     </span>
                   </summary>
-                  <div className="space-y-2 border-t border-default-200/50 px-3 py-3 text-xs leading-relaxed text-foreground/80 [overflow-wrap:anywhere]">
+                  <div className="space-y-2 border-t border-default-200/50 dark:border-white/10 px-3 py-3 text-xs leading-relaxed text-foreground/80 [overflow-wrap:anywhere]">
                     {member.renamed.length > 0 && (
                       <p>{t('profiles.merge.renamedCount', { count: member.renamed.length })}</p>
                     )}
@@ -264,7 +264,7 @@ export default function ProfileMergePanel(): React.JSX.Element {
               <span className="w-1 h-3.5 rounded-full bg-primary shrink-0" />
               <span>{t('profiles.merge.settings')}</span>
             </h4>
-            <div className="rounded-2xl border border-default-200/50 bg-default-100/50 px-4 py-2">
+            <div className={`${CARD_STYLES.GLASS_ITEM_CARD} rounded-2xl px-4 py-2`}>
               <SettingItem
                 title={t('profiles.merge.targets')}
                 actions={
@@ -296,10 +296,7 @@ export default function ProfileMergePanel(): React.JSX.Element {
                     selectionMode="multiple"
                     size="sm"
                     className="min-w-32 flex-1"
-                    classNames={{
-                      ...CARD_STYLES.GLASS_SELECT,
-                      trigger: `${CARD_STYLES.GLASS_SELECT.trigger} border-default-200 bg-default-100/50 dark:border-white/15 dark:bg-default-100/40`
-                    }}
+                    classNames={CARD_STYLES.GLASS_SELECT}
                     selectedKeys={new Set(targets)}
                     isDisabled={saving || isValidating}
                     onSelectionChange={(keys) =>
@@ -315,6 +312,7 @@ export default function ProfileMergePanel(): React.JSX.Element {
                   <Button
                     size="sm"
                     color="primary"
+                    radius="full"
                     isLoading={saving}
                     isDisabled={!changed || isValidating}
                     onPress={save}

@@ -5,6 +5,7 @@ import { BaseEditor } from '../base/base-editor-lazy'
 import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
 import { MAIN_PANE_MODAL_CLASSNAMES } from '@renderer/utils/modal-styles'
 import { useI18n } from '@renderer/i18n'
+import { notifyError } from '@renderer/utils/notify'
 
 interface Props {
   bypass: string[]
@@ -30,10 +31,10 @@ const ByPassEditorModal: React.FC<Props> = (props) => {
       if (parsed && Array.isArray(parsed.bypass)) {
         onConfirm(parsed.bypass)
       } else {
-        alert(t('sysproxy.yamlFormatError'))
+        notifyError(t('sysproxy.yamlFormatError'))
       }
     } catch (e) {
-      alert(t('sysproxy.yamlParseFailed', { error: String(e) }))
+      notifyError(t('sysproxy.yamlParseFailed', { error: String(e) }))
     }
   }
 

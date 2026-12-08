@@ -9,25 +9,8 @@ import { getFlag, cleanNodeName } from '@renderer/utils/flags'
 import { useI18n } from '@renderer/i18n'
 import MihomoIcon from '@renderer/components/base/mihomo-icon'
 import { isMihomoProcessPath } from '@renderer/utils/mihomo-process'
+import { getNodeBadgeClass } from './shared'
 
-const SELECTED_CARD_CLASS =
-  'bg-primary/[0.08] dark:bg-primary/[0.14] border border-primary/30 dark:border-primary/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_14px_rgba(0,111,238,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_4px_14px_rgba(0,111,238,0.18)]'
-
-const DEFAULT_CARD_CLASS =
-  'bg-white/65 dark:bg-default-50/35 border border-default-200/70 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_1px_2px_rgba(0,0,0,0.2)] hover:bg-white/85 dark:hover:bg-default-100/45 hover:border-default-300/80 dark:hover:border-white/20 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_4px_12px_rgba(0,0,0,0.05)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_4px_14px_rgba(0,0,0,0.35)] transition-[background-color,border-color,box-shadow] duration-200'
-
-const NODE_BADGE_BASE_CLASS = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border'
-
-function getNodeBadgeClass(chainName?: string): string {
-  const normalized = (chainName || '').trim().toUpperCase()
-  if (normalized === 'DIRECT') {
-    return `${NODE_BADGE_BASE_CLASS} border-default-200/80 dark:border-white/10 bg-default-100/70 dark:bg-white/[0.05] text-foreground/80`
-  }
-  if (normalized === 'REJECT' || normalized === 'REJECT-DROP') {
-    return `${NODE_BADGE_BASE_CLASS} border-danger/20 bg-danger/[0.07] text-danger`
-  }
-  return `${NODE_BADGE_BASE_CLASS} border-primary/20 bg-primary/[0.07] text-primary dark:text-primary-400`
-}
 const connectionItemStartTimeCache = new WeakMap<ControllerConnectionDetail, number>()
 
 function getConnectionItemStartTime(info: ControllerConnectionDetail): number {
@@ -150,13 +133,13 @@ const ConnectionItemComponent: React.FC<Props> = ({
   )
 
   return (
-    <div className="px-2.5 pb-1.5" onContextMenu={handleContextMenu}>
+    <div className="px-2.5 pb-2" onContextMenu={handleContextMenu}>
       <Card
         as="div"
         isPressable
         shadow="none"
         className={`w-full group ${CARD_STYLES.BASE}
-          ${isSelected ? SELECTED_CARD_CLASS : DEFAULT_CARD_CLASS}
+          ${isSelected ? CARD_STYLES.CONNECTION_ITEM_SELECTED : CARD_STYLES.CONNECTION_ITEM_CARD}
           data-[pressed=true]:scale-[0.995]
         `}
         radius="lg"

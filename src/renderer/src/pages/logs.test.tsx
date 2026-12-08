@@ -106,21 +106,30 @@ it('combines severity with search and exports only the visible logs', () => {
   )
 })
 
-it('filters logs by module chip, exclusion syntax, and regex toggle', () => {
+it('filters logs by module and view-level popover filters, chip removal, exclusion syntax, and regex toggle', () => {
   mocks.config = { 'log-level': 'debug' }
   mocks.logs = [
     { type: 'debug', payload: '[DNS] cp.cloudflare.com --> [1.1.1.1]', time: '2026/11/19 11:26:04' },
     { type: 'info', payload: '[TCP] 198.18.0.1:8424(Weixin.exe) --> 61.151.230.226:80 using DIRECT', time: '2026/11/19 11:26:05' },
-    { type: 'debug', payload: '[Sniffer] All sniffing sniff failed', time: '2026/11/19 11:26:06' }
+    { type: 'error', payload: '[Sniffer] All sniffing sniff failed', time: '2026/11/19 11:26:06' }
   ]
   render(page())
 
-  fireEvent.click(screen.getByRole('button', { name: 'DNS' }))
+  fireEvent.click(screen.getByRole('button', { name: 'common.quickFilters' }))
+  fireEvent.click(screen.getByRole('button', { name: /DNS/ }))
   expect(screen.queryAllByTestId('log').map((row) => row.textContent)).toEqual([
     '[DNS] cp.cloudflare.com --> [1.1.1.1]'
   ])
 
-  fireEvent.click(screen.getByRole('button', { name: 'page.logs.allModules' }))
+  fireEvent.click(screen.getByRole('button', { name: 'common.close DNS' }))
+  expect(screen.queryAllByTestId('log')).toHaveLength(3)
+
+  fireEvent.click(screen.getByRole('button', { name: /page\.logs\.viewLevelError/ }))
+  expect(screen.queryAllByTestId('log').map((row) => row.textContent)).toEqual([
+    '[Sniffer] All sniffing sniff failed'
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'common.clearFilters' }))
+
   const searchInput = screen.getByPlaceholderText('common.search')
   fireEvent.change(searchInput, { target: { value: '-Sniffer' } })
   expect(screen.queryAllByTestId('log').map((row) => row.textContent)).toEqual([
