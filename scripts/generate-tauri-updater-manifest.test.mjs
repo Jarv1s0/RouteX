@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'vitest'
@@ -110,4 +117,72 @@ test('自动构建的签名安装包保留完整应用版本并进入更新清�
     result.manifest.platforms['linux-x86_64-rpm'].url.endsWith(`${version}-linux-x86_64.rpm`)
   )
   assert.equal(result.manifest.platforms['linux-x86_64-rpm'].signature, 'test-signature')
+})
+
+test('发布前可从暂存的本轮构建安装包和签名生成更新清单', () => {
+  const version = '4.6.0-autobuild.232'
+  const directory = mkdtempSync(path.join(tmpdir(), 'routex-staged-release-'))
+  const output = path.join(directory, 'latest.json')
+  const assets = path.join(directory, 'assets')
+  const notes = path.join(directory, 'release-notes.md')
+  const assetNames = [
+    `RouteX-${version}-linux-x86_64.rpm`,
+    `RouteX_${version}_amd64.deb`,
+    `RouteX-${version}-macos-arm64.app.tar.gz`,
+    `RouteX_${version}_x64-setup.exe`,
+    'RouteX-4.6.0-autobuild.231-linux-x86_64.rpm'
+  ]
+
+  mkdirSync(assets)
+  writeFileSync(notes, '当前构建更新说明')
+  for (const name of assetNames) {
+    writeFileSync(path.join(assets, name), 'package')
+    writeFileSync(path.join(assets, `${name}.sig`), `signature:${name}`)
+  }
+
+  try {
+    const result = spawnSync(process.execPath, [script, 'autobuild-main', output], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_REPOSITORY: 'test/routex',
+        RELEASE_ASSET_DIR: assets,
+        RELEASE_NOTES_FILE: notes,
+        RELEASE_ASSET_VERSION: version,
+        VERSION: version,
+        REQUIRED_UPDATE_PLATFORMS:
+          'windows-x86_64-nsis,linux-x86_64-deb,linux-x86_64-rpm,darwin-aarch64-app'
+      }
+    })
+
+    assert.equal(result.status, 0, result.stderr)
+    const manifest = JSON.parse(readFileSync(output, 'utf8'))
+    assert.equal(manifest.version, version)
+    assert.equal(manifest.notes, '当前构建更新说明')
+    assert.equal(Object.keys(manifest.platforms).length, 6)
+    assert.ok(
+      Object.values(manifest.platforms).every(({ signature }) => signature.startsWith('signature:'))
+    )
+    assert.ok(Object.values(manifest.platforms).every(({ url }) => url.includes(version)))
+
+    const macAsset = `RouteX-${version}-macos-arm64.app.tar.gz`
+    unlinkSync(path.join(assets, macAsset))
+    unlinkSync(path.join(assets, `${macAsset}.sig`))
+    const incompleteResult = spawnSync(process.execPath, [script, 'autobuild-main', output], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_REPOSITORY: 'test/routex',
+        RELEASE_ASSET_DIR: assets,
+        RELEASE_NOTES_FILE: notes,
+        RELEASE_ASSET_VERSION: version,
+        VERSION: version,
+        REQUIRED_UPDATE_PLATFORMS: 'darwin-aarch64-app'
+      }
+    })
+    assert.notEqual(incompleteResult.status, 0)
+    assert.match(incompleteResult.stderr, /Missing signed updater platforms.*darwin-aarch64-app/)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })
