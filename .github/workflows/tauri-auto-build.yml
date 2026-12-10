@@ -18,7 +18,7 @@ jobs:
   update-tag:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     outputs:
       release_tag: ${{ steps.build-meta.outputs.release_tag }}
       autobuild_version: ${{ steps.build-meta.outputs.autobuild_version }}
@@ -43,7 +43,6 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           AUTOBUILD_VERSION="${VERSION}-autobuild.${GITHUB_RUN_NUMBER}"
           RELEASE_TAG="autobuild-${GITHUB_REF_NAME}"
-          RELEASE_TITLE="Autobuild ${GITHUB_REF_NAME}"
           MIHOMO_VERSION=$(curl --fail --silent --show-error --location \
             https://github.com/MetaCubeX/mihomo/releases/latest/download/version.txt | tr -d '\r\n')
 
@@ -53,40 +52,10 @@ jobs:
           fi
 
           echo "VERSION=$VERSION" >> $GITHUB_ENV
-          echo "RELEASE_TAG=$RELEASE_TAG" >> $GITHUB_ENV
-          echo "RELEASE_TITLE=$RELEASE_TITLE" >> $GITHUB_ENV
           echo "release_tag=$RELEASE_TAG" >> $GITHUB_OUTPUT
           echo "autobuild_version=$AUTOBUILD_VERSION" >> $GITHUB_OUTPUT
           echo "mihomo_version=$MIHOMO_VERSION" >> $GITHUB_OUTPUT
           echo "Resolved Mihomo version: $MIHOMO_VERSION"
-
-      - name: Generate Release Notes
-        shell: bash
-        run: node scripts/extract-latest-changelog.mjs changelog.md release_notes.md "$VERSION"
-
-      - name: Update Tag and Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          git config --global user.email "action@github.com"
-          git config --global user.name "GitHub Action"
-
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            git tag --force "$RELEASE_TAG" "${{ github.sha }}"
-            git push origin "refs/tags/$RELEASE_TAG" --force
-            gh release edit "$RELEASE_TAG" \
-              --title "$RELEASE_TITLE" \
-              --notes-file release_notes.md \
-              --prerelease \
-              --target ${{ github.sha }}
-          else
-            gh release create "$RELEASE_TAG" \
-              --title "$RELEASE_TITLE" \
-              --notes-file release_notes.md \
-              --prerelease \
-              --target ${{ github.sha }}
-          fi
 
   build-and-upload:
     needs: update-tag
@@ -103,7 +72,7 @@ jobs:
             platform: macos
 
     permissions:
-      contents: write
+      contents: read
 
     steps:
       - uses: actions/checkout@v6.0.1
@@ -194,7 +163,7 @@ jobs:
           path: |
             extra/files
             extra/sidecar
-            src/renderer/src/assets/twemoji.ttf
+            src/renderer/src/assets/twemoji.woff2
           key: ${{ runner.os }}-${{ matrix.platform }}-routex-resources-v4-${{ needs.update-tag.outputs.mihomo_version }}-${{ hashFiles('scripts/prepare.mjs') }}
           restore-keys: |
             ${{ runner.os }}-${{ matrix.platform }}-routex-resources-v4-${{ needs.update-tag.outputs.mihomo_version }}-
@@ -400,23 +369,13 @@ jobs:
 
           find "$artifact_dir" -maxdepth 1 -type f -print | sort
 
-      - name: Upload Artifacts
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          files=()
-          while IFS= read -r file; do
-            files+=("$file")
-          done < <(find release-artifacts -maxdepth 1 -type f -print | sort)
-
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "No release artifacts found for platform: ${{ matrix.platform }}"
-            exit 1
-          fi
-
-          gh release upload "${{ needs.update-tag.outputs.release_tag }}" "${files[@]}" --clobber
+      - name: Stage Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: autobuild-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.platform }}
+          path: release-artifacts/*
+          if-no-files-found: error
+          retention-days: 3
 
   publish-updater-manifest:
     needs:
@@ -425,6 +384,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.update-tag.outputs.release_tag }}
+      VERSION: ${{ needs.update-tag.outputs.autobuild_version }}
+      RELEASE_ASSET_VERSION: ${{ needs.update-tag.outputs.autobuild_version }}
+      REQUIRED_UPDATE_PLATFORMS: windows-x86_64-nsis,linux-x86_64-deb,linux-x86_64-rpm,darwin-aarch64-app
     steps:
       - uses: actions/checkout@v6.0.1
         with:
@@ -434,20 +401,58 @@ jobs:
         with:
           node-version: 24
 
-      - name: Generate and Upload Autobuild Updater Manifest
+      - name: Download Staged Release Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: autobuild-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Generate Release Notes
+        shell: bash
+        run: node scripts/extract-latest-changelog.mjs changelog.md release_notes.md "$(node -p "require('./package.json').version")"
+
+      - name: Validate Autobuild Updater Manifest
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.update-tag.outputs.autobuild_version }}
-          RELEASE_ASSET_VERSION: ${{ needs.update-tag.outputs.autobuild_version }}
+          RELEASE_ASSET_DIR: release-artifacts
+          RELEASE_NOTES_FILE: release_notes.md
+        shell: bash
+        run: node scripts/generate-tauri-updater-manifest.mjs "$RELEASE_TAG" latest.json
+
+      - name: Update Tag and Release
         shell: bash
         run: |
-          node scripts/generate-tauri-updater-manifest.mjs "${{ needs.update-tag.outputs.release_tag }}" latest.json
-          gh release upload "${{ needs.update-tag.outputs.release_tag }}" latest.json --clobber
+          set -euo pipefail
+          RELEASE_TITLE="Autobuild ${GITHUB_REF_NAME}"
+          git config --global user.email "action@github.com"
+          git config --global user.name "GitHub Action"
 
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            git tag --force "$RELEASE_TAG" "$GITHUB_SHA"
+            git push origin "refs/tags/$RELEASE_TAG" --force
+            gh release edit "$RELEASE_TAG" \
+              --title "$RELEASE_TITLE" \
+              --notes-file release_notes.md \
+              --prerelease \
+              --target "$GITHUB_SHA"
+          else
+            gh release create "$RELEASE_TAG" \
+              --title "$RELEASE_TITLE" \
+              --notes-file release_notes.md \
+              --prerelease \
+              --target "$GITHUB_SHA"
+          fi
+
+      - name: Publish Autobuild Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" release-artifacts/* --clobber
+          gh release upload "$RELEASE_TAG" latest.json --clobber
+
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' > release-assets.txt
           while IFS= read -r asset_name; do
             if [ "$asset_name" != "latest.json" ] && [[ "$asset_name" != *"${VERSION}"* ]]; then
-              gh release delete-asset "${{ needs.update-tag.outputs.release_tag }}" "$asset_name" --yes
+              gh release delete-asset "$RELEASE_TAG" "$asset_name" --yes
             fi
-          done < <(gh release view "${{ needs.update-tag.outputs.release_tag }}" --json assets --jq '.assets[].name')
+          done < release-assets.txt

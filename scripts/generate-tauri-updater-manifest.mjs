@@ -1,10 +1,12 @@
 import fs from 'node:fs/promises'
+import path from 'node:path'
 
 const [, , tagArg, outputArg = 'latest.json'] = process.argv
 const tag = tagArg || process.env.RELEASE_TAG
 const repository = process.env.GITHUB_REPOSITORY || 'Jarv1s0/RouteX'
 const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
 const assetVersion = process.env.RELEASE_ASSET_VERSION?.trim()
+const assetDirectory = process.env.RELEASE_ASSET_DIR?.trim()
 
 if (!tag) {
   throw new Error('Missing release tag argument')
@@ -107,7 +109,18 @@ function releaseAssetUrl(assetName) {
   return `https://github.com/${repository}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(assetName)}`
 }
 
-const release = await fetchRelease()
+const release = assetDirectory
+  ? {
+      tag_name: tag,
+      body: process.env.RELEASE_NOTES_FILE
+        ? await fs.readFile(process.env.RELEASE_NOTES_FILE, 'utf8')
+        : '',
+      assets: (await fs.readdir(assetDirectory)).map((name) => ({
+        name,
+        url: path.join(assetDirectory, name)
+      }))
+    }
+  : await fetchRelease()
 const releaseAssets = release.assets || []
 const assets = assetVersion
   ? releaseAssets.filter((asset) => asset.name.includes(assetVersion))
@@ -120,7 +133,10 @@ const signatures = new Map()
 
 for (const asset of assets) {
   if (asset.name.endsWith('.sig')) {
-    signatures.set(asset.name.slice(0, -4), await fetchText(asset.url))
+    const signature = assetDirectory
+      ? await fs.readFile(asset.url, 'utf8')
+      : await fetchText(asset.url)
+    signatures.set(asset.name.slice(0, -4), signature.trim())
   }
 }
 
@@ -145,6 +161,14 @@ for (const asset of assets) {
 
 if (Object.keys(platforms).length === 0) {
   throw new Error(`No signed updater platforms found in release ${tag}`)
+}
+
+const requiredPlatforms = process.env.REQUIRED_UPDATE_PLATFORMS?.split(',')
+  .map((platform) => platform.trim())
+  .filter(Boolean)
+const missingPlatforms = requiredPlatforms?.filter((platform) => !platforms[platform]) || []
+if (missingPlatforms.length > 0) {
+  throw new Error(`Missing signed updater platforms in release ${tag}: ${missingPlatforms.join(', ')}`)
 }
 
 const manifest = {

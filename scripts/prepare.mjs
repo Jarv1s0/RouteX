@@ -589,32 +589,30 @@ const removeStaleWindowsFiles = () => {
   }
 }
 const resolveFont = async () => {
-  // const targetPath = path.join(cwd, 'src', 'renderer', 'src', 'assets', 'NotoColorEmoji.ttf')
-  const targetPath = path.join(cwd, 'src', 'renderer', 'src', 'assets', 'twemoji.ttf')
+  const targetPath = path.join(cwd, 'src', 'renderer', 'src', 'assets', 'twemoji.woff2')
 
   if (fs.existsSync(targetPath)) {
     if (reuseExistingResources) {
-      console.log('[INFO]: twemoji.ttf reused from existing resources')
+      console.log('[INFO]: twemoji.woff2 reused from existing resources')
     }
     return
   }
   try {
     await downloadFile(
-      // 'https://github.com/googlefonts/noto-emoji/raw/main/fonts/NotoColorEmoji.ttf',
-      'https://github.com/Sav22999/emoji/raw/refs/heads/master/font/twemoji.ttf',
+      'https://raw.githubusercontent.com/Sav22999/emoji/master/font/twemoji.woff2',
       targetPath
     )
   } catch (error) {
     if (fs.existsSync(targetPath)) {
       console.warn(
-        `[WARN]: failed to refresh twemoji font, keeping existing file: ${error.message}`
+        `[WARN]: failed to refresh twemoji.woff2, keeping existing file: ${error.message}`
       )
       return
     }
     throw error
   }
 
-  console.log(`[INFO]: twemoji.ttf finished`)
+  console.log(`[INFO]: twemoji.woff2 finished`)
 }
 
 const tasks = [

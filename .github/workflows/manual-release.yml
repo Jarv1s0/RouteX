@@ -167,7 +167,7 @@ jobs:
           path: |
             extra/files
             extra/sidecar
-            src/renderer/src/assets/twemoji.ttf
+            src/renderer/src/assets/twemoji.woff2
           key: ${{ runner.os }}-verify-routex-resources-v4-${{ steps.mihomo-version.outputs.version }}-${{ hashFiles('scripts/prepare.mjs') }}
           restore-keys: |
             ${{ runner.os }}-verify-routex-resources-v4-${{ steps.mihomo-version.outputs.version }}-
@@ -290,7 +290,7 @@ jobs:
           path: |
             extra/files
             extra/sidecar
-            src/renderer/src/assets/twemoji.ttf
+            src/renderer/src/assets/twemoji.woff2
           key: ${{ runner.os }}-${{ matrix.platform }}-routex-resources-v4-${{ needs.verify.outputs.mihomo_version }}-${{ hashFiles('scripts/prepare.mjs') }}
           restore-keys: |
             ${{ runner.os }}-${{ matrix.platform }}-routex-resources-v4-${{ needs.verify.outputs.mihomo_version }}-
