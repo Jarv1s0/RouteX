@@ -54,14 +54,6 @@ pub(crate) fn set_windows_shell_icon_from_paths(
     set_tray_icon_from_path(app, tray_icon)
 }
 
-pub(crate) fn windows_shell_icon_names_from_kind(kind: &str) -> (&'static str, &'static str) {
-    match kind {
-        "tun" => ("icon_tun.ico", "icon_tun_tray.ico"),
-        "proxy" => ("icon_proxy.ico", "icon_proxy_tray.ico"),
-        _ => ("icon.ico", "icon_tray.ico"),
-    }
-}
-
 pub(crate) fn windows_shell_icon_names_from_state(
     app: &tauri::AppHandle,
 ) -> Result<(&'static str, &'static str), String> {

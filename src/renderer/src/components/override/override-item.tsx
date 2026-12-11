@@ -11,7 +11,7 @@ import {
 } from '@heroui/react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { IoMdMore, IoMdRefresh } from 'react-icons/io'
+import { EllipsisVertical, RefreshCw } from 'lucide-react'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { Key, useEffect, useMemo, useRef, useState } from 'react'
@@ -366,7 +366,7 @@ const OverrideItem: React.FC<Props> = (props) => {
                       }
                     }}
                   >
-                    <IoMdRefresh
+                    <RefreshCw
                       className={`${CARD_STYLES.MANAGEMENT_ACTION_ICON} ${updating ? 'animate-spin' : ''}`}
                     />
                   </Button>
@@ -381,7 +381,7 @@ const OverrideItem: React.FC<Props> = (props) => {
                       color="default"
                       className={CARD_STYLES.MANAGEMENT_ACTION_BUTTON}
                     >
-                      <IoMdMore className={CARD_STYLES.MANAGEMENT_ACTION_ICON} />
+                      <EllipsisVertical className={CARD_STYLES.MANAGEMENT_ACTION_ICON} />
                     </Button>
                   </DropdownTrigger>
                   <DropdownMenu onAction={onMenuAction}>

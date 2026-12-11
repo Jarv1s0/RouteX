@@ -31,34 +31,12 @@ const GlobalConfirmModals: React.FC = () => {
   const [showQuitConfirm, setShowQuitConfirm] = useState(false)
   const [showProfileInstallConfirm, setShowProfileInstallConfirm] = useState(false)
   const [showOverrideInstallConfirm, setShowOverrideInstallConfirm] = useState(false)
-  const [profileInstallData, setProfileInstallData] = useState<{
-    requestId?: string
-    url: string
-    name?: string | null
-  }>()
-  const [overrideInstallData, setOverrideInstallData] = useState<{
-    requestId?: string
-    url: string
-    name?: string | null
-  }>()
+  const [profileInstallData, setProfileInstallData] = useState<CustomInstallConfirmDetail>()
+  const [overrideInstallData, setOverrideInstallData] = useState<CustomInstallConfirmDetail>()
 
   useEffect(() => {
     const handleShowQuitConfirm = (): void => {
       setShowQuitConfirm(true)
-    }
-    const handleShowProfileInstallConfirm = (
-      _event: unknown,
-      data: { url: string; name?: string | null }
-    ): void => {
-      setProfileInstallData(data)
-      setShowProfileInstallConfirm(true)
-    }
-    const handleShowOverrideInstallConfirm = (
-      _event: unknown,
-      data: { url: string; name?: string | null }
-    ): void => {
-      setOverrideInstallData(data)
-      setShowOverrideInstallConfirm(true)
     }
     const handleShowProfileInstallConfirmCustom = (event: Event): void => {
       const detail = (event as CustomEvent<CustomInstallConfirmDetail>).detail
@@ -80,14 +58,6 @@ const GlobalConfirmModals: React.FC = () => {
     }
 
     const offQuitConfirm = onIpc(ON.showQuitConfirm, handleShowQuitConfirm)
-    const offProfileInstallConfirm = onIpc(
-      ON.showProfileInstallConfirm,
-      handleShowProfileInstallConfirm
-    )
-    const offOverrideInstallConfirm = onIpc(
-      ON.showOverrideInstallConfirm,
-      handleShowOverrideInstallConfirm
-    )
 
     window.addEventListener(
       'routex:show-profile-install-confirm',
@@ -111,8 +81,6 @@ const GlobalConfirmModals: React.FC = () => {
 
     return (): void => {
       offQuitConfirm()
-      offProfileInstallConfirm()
-      offOverrideInstallConfirm()
       cleanupCustomListeners()
     }
   }, [])
@@ -130,8 +98,6 @@ const GlobalConfirmModals: React.FC = () => {
         profileInstallData.requestId,
         confirmed
       )
-    } else {
-      sendIpc(SEND.profileInstallConfirmResult, confirmed)
     }
     setProfileInstallData(undefined)
   }
@@ -144,8 +110,6 @@ const GlobalConfirmModals: React.FC = () => {
         overrideInstallData.requestId,
         confirmed
       )
-    } else {
-      sendIpc(SEND.overrideInstallConfirmResult, confirmed)
     }
     setOverrideInstallData(undefined)
   }

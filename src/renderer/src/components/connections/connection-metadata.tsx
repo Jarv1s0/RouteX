@@ -1,15 +1,15 @@
 import React from 'react'
 import { ScrollShadow } from '@heroui/react'
 import {
-  IoArrowDown,
-  IoArrowUp,
-  IoPerson,
-  IoShieldCheckmark,
-  IoEarth,
-  IoServer,
-  IoCopy
-} from 'react-icons/io5'
-import { FaNetworkWired } from 'react-icons/fa'
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Globe,
+  Network,
+  Server,
+  ShieldCheck,
+  User
+} from 'lucide-react'
 import { clsx } from 'clsx'
 import { calcTraffic } from '@renderer/utils/calc'
 import { useI18n } from '@renderer/i18n'
@@ -117,7 +117,7 @@ const InfoCard: React.FC<InfoCardProps> = ({ icon, label, value, subValue, theme
           className="absolute top-3 right-3 p-1.5 rounded-md text-foreground/60 hover:text-primary hover:bg-default-100 opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
           title="Copy"
         >
-          <IoCopy className="text-xs" />
+          <Copy className="text-xs" />
         </div>
       )}
     </div>
@@ -145,7 +145,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <IoArrowDown className="text-sm shrink-0 text-purple-500" />
+              <ArrowDown className="text-sm shrink-0 text-purple-500" />
               <div className="flex items-baseline leading-none gap-1 font-mono tabular-nums">
                 <span className="font-semibold text-[13px] text-foreground">
                   {calcTraffic(connection.download)}
@@ -157,7 +157,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
             </div>
             <div className="h-3.5 w-px shrink-0 bg-default-200/70 dark:bg-white/10" />
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <IoArrowUp className="text-sm shrink-0 text-sky-500" />
+              <ArrowUp className="text-sm shrink-0 text-sky-500" />
               <div className="flex items-baseline leading-none gap-1 font-mono tabular-nums">
                 <span className="font-semibold text-[13px] text-foreground">
                   {calcTraffic(connection.upload)}
@@ -185,7 +185,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
         >
           <div className="flex items-center gap-2 mb-2">
             <div className="p-1.5 rounded-lg bg-blue-500/12 text-blue-600 dark:text-blue-400">
-              <FaNetworkWired className="text-xs" />
+              <Network className="text-xs" />
             </div>
             <span className="text-[11px] font-semibold text-foreground/75 tracking-wide">
               {t('connections.detail.destination')}
@@ -217,13 +217,13 @@ export const ConnectionMetadata: React.FC<Props> = ({
             className="absolute top-3 right-3 p-1.5 rounded-md text-foreground/60 hover:text-primary hover:bg-default-100 opacity-0 group-hover:opacity-100 transition-all cursor-pointer z-20"
             title="Copy"
           >
-            <IoCopy className="text-xs" />
+            <Copy className="text-xs" />
           </div>
         </div>
 
         {/* 源地址 */}
         <InfoCard
-          icon={<IoPerson />}
+          icon={<User />}
           label={t('connections.detail.source')}
           value={source}
           subValue={connection.metadata.sourceGeoIP?.join(' ') || 'Local Network'}
@@ -234,7 +234,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
       {/* 辅助信息网格 */}
       <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
         <InfoCard
-          icon={<IoShieldCheckmark />}
+          icon={<ShieldCheck />}
           label={t('connections.detail.rule')}
           value={connection.rule || 'N/A'}
           subValue={
@@ -247,7 +247,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
           theme="purple"
         />
         <InfoCard
-          icon={<IoEarth />}
+          icon={<Globe />}
           label={t('connections.detail.dnsMode')}
           value={connection.metadata.dnsMode}
           subValue={
@@ -261,7 +261,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
       <div className={`rounded-[12px] border overflow-hidden ${NEUTRAL_CARD}`}>
         <div className="flex items-center gap-2 px-3.5 py-2 bg-default-100/70 dark:bg-white/[0.04] border-b border-default-200/75 dark:border-white/10">
           <div className="p-1 rounded-md bg-default-200/70 dark:bg-white/10 text-foreground/75">
-            <IoServer className="text-xs" />
+            <Server className="text-xs" />
           </div>
           <span className="text-[11px] font-semibold text-foreground/75 tracking-wide">
             {t('connections.detail.inbound')}

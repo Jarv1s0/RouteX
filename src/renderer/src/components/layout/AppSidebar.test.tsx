@@ -66,18 +66,6 @@ vi.mock('@renderer/components/sider/rule-card', () => ({
 vi.mock('@renderer/components/sider/mihomo-core-card', () => ({
   default: () => <div data-testid="mihomo-core-card" />
 }))
-vi.mock('@renderer/components/sider/stats-card', () => ({
-  default: () => <div data-testid="stats-card" />
-}))
-vi.mock('@renderer/components/sider/map-card', () => ({
-  default: () => <div data-testid="map-card" />
-}))
-vi.mock('@renderer/components/sider/log-card', () => ({
-  default: () => <div data-testid="log-card" />
-}))
-vi.mock('@renderer/components/sider/tools-card', () => ({
-  default: () => <div data-testid="tools-card" />
-}))
 vi.mock('@renderer/components/sider/sidebar-nameplate', () => ({
   default: ({ latest }: { latest?: { version: string } }) => (
     <div data-testid="sidebar-nameplate" data-latest-version={latest?.version ?? ''} />

@@ -10,7 +10,7 @@ import {
 } from '@renderer/utils/log-styles'
 import { renderLogContent } from '@renderer/components/logs/log-highlight'
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { IoCheckmark, IoCopyOutline, IoFunnelOutline } from 'react-icons/io5'
+import { Check, Copy, Filter } from 'lucide-react'
 
 interface Props extends ControllerLog {
   index: number
@@ -98,7 +98,7 @@ const LogItem: React.FC<Props> = (props) => {
           onClick={handleQuickFilter}
           className="p-1 rounded-md text-foreground/60 hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
         >
-          <IoFunnelOutline className="text-xs" />
+          <Filter className="text-xs" />
         </button>
       )}
       <button
@@ -112,7 +112,7 @@ const LogItem: React.FC<Props> = (props) => {
             : 'text-foreground/60 hover:text-primary hover:bg-primary/10'
         }`}
       >
-        {copied ? <IoCheckmark className="text-xs" /> : <IoCopyOutline className="text-xs" />}
+        {copied ? <Check className="text-xs" /> : <Copy className="text-xs" />}
       </button>
     </div>
   )

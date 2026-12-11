@@ -5,6 +5,11 @@ const GLASS_CONTROL_BASE =
 const GLASS_INPUT_STATE =
   'group-data-[hover=true]:bg-white/60 dark:group-data-[hover=true]:bg-white/10 group-data-[focus=true]:bg-white dark:group-data-[focus=true]:bg-default-100/60 group-data-[focus=true]:border-primary/50 group-data-[focus=true]:shadow-[0_0_0_1px_hsl(var(--heroui-primary)),0_4px_12px_rgba(0,0,0,0.05)]'
 const SETTING_INPUT_WRAPPER = `${GLASS_CONTROL_BASE} ${GLASS_INPUT_STATE} !bg-white/60 dark:!bg-white/[0.06] rounded-2xl !h-8 !min-h-8 transition-colors duration-200`
+const SETTING_INPUT_STYLE = {
+  inputWrapper: SETTING_INPUT_WRAPPER,
+  input: 'bg-transparent text-sm text-foreground',
+  innerWrapper: 'bg-transparent'
+}
 const GLASS_SELECT_STATE =
   'data-[hover=true]:bg-white/75 dark:data-[hover=true]:bg-white/[0.1] data-[hover=true]:border-default-300/80 dark:data-[hover=true]:border-white/20 data-[open=true]:bg-white dark:data-[open=true]:bg-default-100/80 data-[open=true]:border-primary/70 data-[open=true]:ring-2 data-[open=true]:ring-primary/15 data-[focus=true]:border-primary/60'
 const CARD_TRANSITION = 'transition-[background-color,border-color,box-shadow,opacity] duration-300'
@@ -55,18 +60,9 @@ export const CARD_STYLES = {
     innerWrapper: 'bg-transparent'
   },
 
-  SETTING_INPUT: {
-    inputWrapper: SETTING_INPUT_WRAPPER,
-    input: 'bg-transparent text-sm text-foreground',
-    innerWrapper: 'bg-transparent'
-  },
+  SETTING_INPUT: SETTING_INPUT_STYLE,
 
-  SETTING_NUMBER_INPUT: {
-    inputWrapper: SETTING_INPUT_WRAPPER,
-    input:
-      'bg-transparent text-sm text-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]',
-    innerWrapper: 'bg-transparent'
-  },
+  SETTING_NUMBER_INPUT: SETTING_INPUT_STYLE,
 
   SUB_PANEL:
     'rounded-xl border border-default-200/50 bg-default-100/45 dark:border-white/[0.06] dark:bg-white/[0.04]',
@@ -148,6 +144,8 @@ export const CARD_STYLES = {
   // Management card typography
   MANAGEMENT_TITLE:
     'text-ellipsis whitespace-nowrap overflow-hidden text-md font-bold leading-[32px] text-foreground',
+  MANAGEMENT_TYPE_BADGE:
+    'inline-flex max-w-full items-center truncate rounded-full border border-default-200/80 bg-default-100/70 px-2.5 py-0.5 text-[11px] font-medium tracking-tight text-foreground/80 dark:border-white/10 dark:bg-white/[0.06]',
   MANAGEMENT_ACTION_BUTTON: 'h-[28px] w-[28px] min-w-[28px] rounded-full p-0',
   MANAGEMENT_ACTION_ICON: 'text-[21px] text-foreground',
   MANAGEMENT_STATUS_BUTTON: 'h-6 min-w-0 px-3 text-[12px]',

@@ -12,7 +12,7 @@ import {
 } from '@heroui/react'
 import TrafficProgress from '@renderer/components/base/traffic-progress'
 import { calcPercent, calcTraffic } from '@renderer/utils/calc'
-import { IoMdMore, IoMdRefresh } from 'react-icons/io'
+import { EllipsisVertical, RefreshCw } from 'lucide-react'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import React, { Key, useEffect, useMemo, useRef, useState } from 'react'
@@ -348,7 +348,7 @@ const ProfileItem: React.FC<Props> = (props) => {
                       }
                     }}
                   >
-                    <IoMdRefresh
+                    <RefreshCw
                       className={`text-[17px] text-foreground/75 ${updating ? 'animate-spin' : ''}`}
                     />
                   </Button>
@@ -363,7 +363,7 @@ const ProfileItem: React.FC<Props> = (props) => {
                       color="default"
                       className={CARD_STYLES.MANAGEMENT_ACTION_BUTTON}
                     >
-                      <IoMdMore className="text-[17px] text-foreground/75" />
+                      <EllipsisVertical className="text-[17px] text-foreground/75" />
                     </Button>
                   </DropdownTrigger>
                   <DropdownMenu onAction={onMenuAction}>

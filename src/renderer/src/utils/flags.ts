@@ -226,9 +226,12 @@ function isCompactCode(key: string): boolean {
  * @returns 国旗 emoji，如果没有匹配则返回空字符串
  */
 export function getFlag(name: string): string {
+  const embeddedFlag = name.match(/\p{Regional_Indicator}{2}/u)?.[0]
+  if (embeddedFlag) return embeddedFlag
+
   const cleanedName = removeFlag(name).trim()
   const upperName = cleanedName.toUpperCase()
-  const upperTokens = upperName.split(/[^A-Z0-9\u4E00-\u9FFF]+/).filter(Boolean)
+  const upperTokens = upperName.match(/[A-Z0-9]+|[\u4E00-\u9FFF]+/g) || []
   const tokenSet = new Set(upperTokens)
 
   for (const [key, flag] of sortedFlagEntries) {
@@ -251,15 +254,22 @@ export function getFlag(name: string): string {
   return ''
 }
 
+export function normalizeNodeName(name: string): { label: string; flag: string } {
+  return {
+    label: cleanNodeName(name),
+    flag: getFlag(name)
+  }
+}
+
 /**
  * 在节点名称前添加国旗
  * @param name 节点名称
  * @returns 带国旗的节点名称
  */
 export function addFlag(name: string): string {
-  const baseName = removeFlag(name).trim() || name
-  const flag = getFlag(baseName)
-  return flag ? `${flag} ${baseName}` : baseName
+  const baseName = removeFlag(name)
+  const flag = getFlag(name)
+  return flag ? `${flag} ${baseName}`.trim() : baseName
 }
 
 /**
@@ -268,12 +278,7 @@ export function addFlag(name: string): string {
  * @returns 不带国旗的节点名称
  */
 export function removeFlag(name: string): string {
-  const flagEmojis = Object.values(flagMap)
-  let result = name
-  for (const emoji of flagEmojis) {
-    result = result.replace(emoji, '').trim()
-  }
-  return result
+  return name.replace(/\p{Regional_Indicator}{2}\uFE0F?/gu, '').trim()
 }
 
 /**
@@ -284,5 +289,5 @@ export function removeFlag(name: string): string {
 export function cleanNodeName(name: string): string {
   let cleaned = removeFlag(name)
   cleaned = cleaned.replace(/^[A-Za-z0-9\s\-_]+(?=[\u4e00-\u9fa5])/g, '').trim()
-  return cleaned || name
+  return cleaned || removeFlag(name)
 }

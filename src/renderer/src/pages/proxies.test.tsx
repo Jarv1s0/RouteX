@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react'
 import { HeroUIProvider } from '@heroui/react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Proxies from './proxies'
 
@@ -48,9 +48,15 @@ const mocks = vi.hoisted(() => ({
   groups: [makeGroup('Proxy', 'US-01'), makeGroup('AI', 'JP-01')]
 }))
 
+let resizeObserverCallback: ResizeObserverCallback | undefined
+
 vi.stubGlobal(
   'ResizeObserver',
   class {
+    constructor(callback: ResizeObserverCallback) {
+      resizeObserverCallback = callback
+    }
+
     observe(): void {}
     unobserve(): void {}
     disconnect(): void {}
@@ -128,12 +134,13 @@ vi.mock('react-virtuoso', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  resizeObserverCallback = undefined
 })
 
 afterEach(cleanup)
 
 it('switches drawer directly when clicking another card without closing first, and closes on blank click', () => {
-  const { container } = render(
+  render(
     <HeroUIProvider>
       <Proxies />
     </HeroUIProvider>
@@ -163,8 +170,36 @@ it('switches drawer directly when clicking another card without closing first, a
   expect(screen.getByTestId('drawer-node').textContent).toBe('JP-01')
 
   // Clicking blank space outside cards closes the drawer
-  const scrollContainer = container.querySelector('.custom-scrollbar')
+  const scrollContainer = screen.getByTestId('proxies-scroll-container')
   expect(scrollContainer).toBeTruthy()
   fireEvent.click(scrollContainer as Element)
   expect(screen.getByRole('complementary', { name: 'AI' }).className).toContain('pointer-events-none')
+})
+
+it('keeps the split drawer at common scaled window widths', () => {
+  render(
+    <HeroUIProvider>
+      <Proxies />
+    </HeroUIProvider>
+  )
+
+  act(() => {
+    resizeObserverCallback?.(
+      [{ contentRect: { width: 640 } } as ResizeObserverEntry],
+      {} as ResizeObserver
+    )
+  })
+  fireEvent.click(screen.getByText('Proxy'))
+
+  const drawer = screen.getByRole('complementary', { name: 'Proxy' })
+  expect(drawer.className).toContain('shrink-0')
+  expect(drawer.className).not.toContain('absolute')
+
+  act(() => {
+    resizeObserverCallback?.(
+      [{ contentRect: { width: 600 } } as ResizeObserverEntry],
+      {} as ResizeObserver
+    )
+  })
+  expect(drawer.className).toContain('absolute')
 })

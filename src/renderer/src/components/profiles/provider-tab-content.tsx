@@ -10,8 +10,7 @@ import {
 import { getHash } from '@renderer/utils/hash'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { IoMdRefresh } from 'react-icons/io'
-import { IoLayersOutline } from 'react-icons/io5'
+import { Layers, RefreshCw } from 'lucide-react'
 import { useProfileConfig } from '@renderer/hooks/use-profile-config'
 import useSWR from 'swr'
 import { notifyError } from '@renderer/utils/notify'
@@ -121,7 +120,7 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
             color="primary"
             className={`ml-auto ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
             isLoading={providerUpdating.some(Boolean)}
-            startContent={!providerUpdating.some(Boolean) && <IoMdRefresh className="text-base" />}
+            startContent={!providerUpdating.some(Boolean) && <RefreshCw className="text-base" />}
             onPress={updateAllProviders}
           >
             {t('page.profiles.updateAllProviders')}
@@ -142,7 +141,7 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
         </div>
       ) : proxyProviders.length === 0 ? (
         <div className="h-full">
-          <EmptyState icon={<IoLayersOutline />} title={t('page.profiles.providersEmpty')} />
+          <EmptyState icon={<Layers />} title={t('page.profiles.providersEmpty')} />
         </div>
       ) : (
         <div className="flex flex-col gap-2">

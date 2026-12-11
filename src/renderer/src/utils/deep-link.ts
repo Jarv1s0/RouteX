@@ -198,7 +198,7 @@ async function processDeepLinks(urls: string[]): Promise<void> {
 }
 
 export async function initDeepLinkIntegration(): Promise<void> {
-  if (__ROUTEX_HOST__ !== 'tauri' || deepLinkInitialized) {
+  if (deepLinkInitialized) {
     return
   }
 

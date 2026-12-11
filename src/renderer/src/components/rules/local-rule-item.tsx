@@ -1,7 +1,8 @@
 import React, { memo } from 'react'
 import { Button, Card, CardBody, Chip, Tooltip } from '@heroui/react'
-import { LuFilePenLine, LuTrash2 } from 'react-icons/lu'
+import { FilePenLine, Trash2 } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
+import FlaggedName from '@renderer/components/base/flagged-name'
 import AppSwitch from '@renderer/components/base/app-switch'
 import { getProxyChipClassName, getProxyColor } from '@renderer/utils/proxy-colors'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -24,7 +25,6 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
       <div className="w-full pb-2">
         <Card
           shadow="sm"
-          radius="lg"
           className={`group ${CARD_STYLES.MANAGEMENT_CARD} ${CARD_STYLES.MANAGEMENT_NEUTRAL} ${!rule.enabled ? 'grayscale' : ''}`}
         >
           <CardBody className="w-full py-2.5 px-4">
@@ -32,12 +32,9 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
               {/* 开关 和 序号 */}
               <AppSwitch
                 size="sm"
+                sizeVariant="xs"
                 isSelected={rule.enabled}
                 onValueChange={() => onToggle(rule)}
-                classNames={{
-                  wrapper: 'h-4 w-7',
-                  thumb: 'h-3 w-3'
-                }}
               />
               <span
                 className={`w-6 flex-shrink-0 text-right text-xs tabular-nums text-foreground/65 ${!rule.enabled ? 'line-through' : ''}`}
@@ -50,7 +47,7 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
               >
                 {/* 定宽类型列 + 左对齐内容 */}
                 <div className="w-[116px] flex-shrink-0">
-                  <span className="inline-flex max-w-full items-center truncate rounded-full border border-default-200/80 bg-default-100/70 px-2.5 py-0.5 text-[11px] font-medium tracking-tight text-foreground/80 dark:border-white/10 dark:bg-white/[0.06]">
+                  <span className={CARD_STYLES.MANAGEMENT_TYPE_BADGE}>
                     {rule.type}
                   </span>
                 </div>
@@ -89,9 +86,7 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                       classNames={{ content: 'text-xs' }}
                       className={`max-w-[7rem] ${targetMissing ? '' : getProxyChipClassName(rule.target)}`}
                     >
-                      <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
-                        {rule.target}
-                      </span>
+                      <FlaggedName name={rule.target} className="max-w-full text-xs" />
                     </Chip>
                   </Tooltip>
                   {targetMissing && (
@@ -111,12 +106,10 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                       <Chip
                         size="sm"
                         variant="flat"
-                        classNames={{ content: 'text-xs flag-emoji' }}
+                        classNames={{ content: 'text-xs' }}
                         className="max-w-[8rem] border border-secondary/20 bg-secondary/10 text-secondary flex-shrink-0"
                       >
-                        <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
-                          {finalNode}
-                        </span>
+                        <FlaggedName name={finalNode} className="max-w-full text-xs" />
                       </Chip>
                     </>
                   )}
@@ -135,7 +128,7 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                     className="min-w-8 w-8 h-8 text-foreground/65 hover:text-foreground"
                     onPress={() => onEdit(rule)}
                   >
-                    <LuFilePenLine className="text-base" />
+                    <FilePenLine className="text-base" />
                   </Button>
                 </Tooltip>
 
@@ -149,7 +142,7 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                     className="min-w-8 w-8 h-8 text-foreground/65 hover:bg-danger/10 hover:text-danger"
                     onPress={() => onDelete(rule)}
                   >
-                    <LuTrash2 className="text-base" />
+                    <Trash2 className="text-base" />
                   </Button>
                 </Tooltip>
               </div>

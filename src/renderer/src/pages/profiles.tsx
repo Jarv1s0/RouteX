@@ -1,7 +1,7 @@
 import { Button, Tab, Tabs } from '@heroui/react'
 import BasePage from '@renderer/components/base/base-page'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MdTune } from 'react-icons/md'
+import { SlidersHorizontal } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -91,7 +91,7 @@ const ProfilesPage: React.FC = () => {
           isIconOnly
           onPress={() => setIsSettingModalOpen(true)}
         >
-          <MdTune className="text-base" />
+          <SlidersHorizontal className="text-base" />
         </Button>
       )}
     </div>
@@ -123,7 +123,7 @@ const ProfilesPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar relative">
+        <div className="flex-1 min-h-0 overflow-y-auto relative">
           {activeTab === 'profiles' && <ProfileTabContent toolbarContainer={toolbarContainer} />}
           {activeTab === 'overrides' && <OverrideTabContent toolbarContainer={toolbarContainer} />}
           {activeTab === 'providers' && <ProviderTabContent toolbarContainer={toolbarContainer} />}

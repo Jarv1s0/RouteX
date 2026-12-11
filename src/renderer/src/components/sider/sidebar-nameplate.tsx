@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { LuRotateCcw } from 'react-icons/lu'
+import { RotateCcw } from 'lucide-react'
 import { version } from '@renderer/utils/init'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
@@ -216,7 +216,7 @@ const SidebarNameplate: React.FC<Props> = ({ latest }) => {
                   aria-label={t('sidebar.nameplate.resetSignature')}
                   className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-foreground/65 transition-colors hover:bg-default-200/60 hover:text-foreground dark:hover:bg-white/10"
                 >
-                  <LuRotateCcw className="text-[12px]" />
+                  <RotateCcw className="text-[12px]" />
                 </button>
               ) : null}
             </div>

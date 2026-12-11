@@ -65,7 +65,7 @@ it('renders grid card and triggers group delay without opening drawer', () => {
   const onOpen = vi.fn()
   const onGroupDelay = vi.fn().mockResolvedValue(undefined)
 
-  render(
+  const { container } = render(
     <HeroUIProvider>
       <ProxyGroupCard
         group={sampleGroup}
@@ -81,6 +81,7 @@ it('renders grid card and triggers group delay without opening drawer', () => {
 
   expect(screen.getByText('AI')).toBeTruthy()
   expect(screen.getByTitle('US-Node')).toBeTruthy()
+  expect(container.querySelectorAll('.flag-emoji')).toHaveLength(1)
   expect(screen.getByText('120')).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: 'proxies.testGroup' }))
@@ -89,4 +90,67 @@ it('renders grid card and triggers group delay without opening drawer', () => {
 
   fireEvent.click(screen.getByText('AI'))
   expect(onOpen).toHaveBeenCalledTimes(1)
+})
+
+it('shows the selected country flag alongside the policy group icon', () => {
+  const group: ControllerMixedGroup = {
+    ...sampleGroup,
+    icon: 'google.png'
+  }
+
+  const { container } = render(
+    <HeroUIProvider>
+      <ProxyGroupCard
+        group={group}
+        active={false}
+        onOpen={vi.fn()}
+        delaying={false}
+        currentDelay={120}
+        liveCount={1}
+        onGroupDelay={vi.fn().mockResolvedValue(undefined)}
+      />
+    </HeroUIProvider>
+  )
+
+  expect(container.querySelectorAll('img')).toHaveLength(1)
+  expect(container.querySelectorAll('.flag-emoji')).toHaveLength(1)
+})
+
+it('keeps the group icon and selected proxy icon while avoiding an extra flag glyph', () => {
+  const group: ControllerMixedGroup = {
+    ...sampleGroup,
+    name: '美国',
+    now: 'US 美国-Texas',
+    icon: 'us-group-flag.png',
+    all: [
+      {
+        ...sampleGroup.all[0],
+        id: 'US 美国-Texas',
+        name: 'US 美国-Texas',
+        icon: 'us-proxy-flag.png'
+      }
+    ]
+  }
+
+  const { container } = render(
+    <HeroUIProvider>
+      <ProxyGroupCard
+        group={group}
+        active={false}
+        onOpen={vi.fn()}
+        delaying={false}
+        currentDelay={120}
+        liveCount={1}
+        onGroupDelay={vi.fn().mockResolvedValue(undefined)}
+      />
+    </HeroUIProvider>
+  )
+
+  expect(container.querySelector('img[src="us-group-flag.png"]')).toBeTruthy()
+  expect(container.querySelector('img[src="us-proxy-flag.png"]')).toBeTruthy()
+  expect(container.querySelectorAll('.flag-emoji')).toHaveLength(0)
+
+  fireEvent.error(container.querySelector('img[src="us-proxy-flag.png"]')!)
+  expect(container.querySelector('img[src="us-proxy-flag.png"]')).toBeNull()
+  expect(container.querySelectorAll('.flag-emoji')).toHaveLength(1)
 })

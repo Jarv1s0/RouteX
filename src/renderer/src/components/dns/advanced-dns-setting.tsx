@@ -9,7 +9,6 @@ import {
   isValidIPv4Cidr,
   isValidIPv6Cidr
 } from '@renderer/utils/validate'
-import { primaryInputClassNames } from '../settings/advanced-settings'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { getDisabledSettingTitle } from '@renderer/components/base/collapsible-setting-list'
@@ -175,7 +174,7 @@ const AdvancedDnsSetting: React.FC<AdvancedDnsSettingProps> = ({
           )
         }}
         placeholder={t('dns.placeholder.nameserver')}
-        inputClassNames={primaryInputClassNames}
+        inputClassNames={CARD_STYLES.SETTING_INPUT}
         isDisabled={isDisabled}
       />
       <EditableList
@@ -191,7 +190,7 @@ const AdvancedDnsSetting: React.FC<AdvancedDnsSettingProps> = ({
           )
         }}
         placeholder={t('dns.placeholder.nameserver')}
-        inputClassNames={primaryInputClassNames}
+        inputClassNames={CARD_STYLES.SETTING_INPUT}
         isDisabled={isDisabled}
       />
       <SettingItem
@@ -212,7 +211,7 @@ const AdvancedDnsSetting: React.FC<AdvancedDnsSettingProps> = ({
         <Input
           size="sm"
           className="w-[40%]"
-          classNames={primaryInputClassNames}
+          classNames={CARD_STYLES.SETTING_INPUT}
           isDisabled={isDisabled}
           placeholder={t('dns.placeholder.geoipCode')}
           value={fallbackFilterGeoipCode}
@@ -232,7 +231,7 @@ const AdvancedDnsSetting: React.FC<AdvancedDnsSettingProps> = ({
           )
         }}
         placeholder={t('dns.placeholder.ipcidr')}
-        inputClassNames={primaryInputClassNames}
+        inputClassNames={CARD_STYLES.SETTING_INPUT}
         isDisabled={isDisabled}
       />
       <EditableList
@@ -250,7 +249,7 @@ const AdvancedDnsSetting: React.FC<AdvancedDnsSettingProps> = ({
           )
         }}
         placeholder={t('dns.placeholder.domain')}
-        inputClassNames={primaryInputClassNames}
+        inputClassNames={CARD_STYLES.SETTING_INPUT}
         isDisabled={isDisabled}
       />
       <EditableList
@@ -267,7 +266,7 @@ const AdvancedDnsSetting: React.FC<AdvancedDnsSettingProps> = ({
           )
         }}
         placeholder={t('dns.placeholder.geosite')}
-        inputClassNames={primaryInputClassNames}
+        inputClassNames={CARD_STYLES.SETTING_INPUT}
         isDisabled={isDisabled}
       />
 
@@ -329,7 +328,7 @@ const AdvancedDnsSetting: React.FC<AdvancedDnsSettingProps> = ({
         placeholder={t('dns.placeholder.domain')}
         part2Placeholder={t('dns.placeholder.dnsServers')}
         objectMode="record"
-        inputClassNames={primaryInputClassNames}
+        inputClassNames={CARD_STYLES.SETTING_INPUT}
         isDisabled={isDisabled}
       />
       <SettingItem title={getDisabledSettingTitle(t('dns.cacheAlgorithm'), isDisabled)} divider>
@@ -389,7 +388,7 @@ const AdvancedDnsSetting: React.FC<AdvancedDnsSettingProps> = ({
           part2Placeholder={t('dns.placeholder.hostValues')}
           objectMode="record"
           divider={false}
-          inputClassNames={primaryInputClassNames}
+          inputClassNames={CARD_STYLES.SETTING_INPUT}
           isDisabled={isDisabled}
         />
       )}

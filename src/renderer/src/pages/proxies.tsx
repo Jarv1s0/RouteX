@@ -7,9 +7,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
 import ProxyItem from '@renderer/components/proxies/proxy-item'
 import ProxySettingModal from '@renderer/components/proxies/proxy-setting-modal'
-import { MdTune, MdLink, MdOutlineSpeed } from 'react-icons/md'
-import { IoSearchOutline } from 'react-icons/io5'
-import { TbBolt } from 'react-icons/tb'
+import { Gauge, Link, Search, SlidersHorizontal, Zap } from 'lucide-react'
 import { useGroups } from '@renderer/hooks/use-groups'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import {
@@ -23,14 +21,9 @@ import { ProxyNodeItem, useProxyListModel } from '@renderer/hooks/use-proxy-list
 import { useProxyDelayRunner } from '@renderer/hooks/use-proxy-delay-runner'
 import { useProxyAutoDelay } from '@renderer/hooks/use-proxy-auto-delay'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import { addFlag } from '@renderer/utils/flags'
+import FlaggedName from '@renderer/components/base/flagged-name'
 
-const PUSH_DRAWER_BREAKPOINT = 720
-const DRAWER_SEARCH_INPUT_CLASSNAMES = {
-  ...CARD_STYLES.GLASS_INPUT,
-  inputWrapper: `${CARD_STYLES.GLASS_INPUT.inputWrapper} !outline-none focus-within:!outline-none focus-within:!ring-0`,
-  input: `${CARD_STYLES.GLASS_INPUT.input} !outline-none focus:!outline-none`
-}
+const PUSH_DRAWER_BREAKPOINT = 620
 
 interface ProxyRowChunkProps {
   proxies: ProxyNodeItem[]
@@ -162,9 +155,11 @@ const GroupDetailSummary: React.FC<GroupDetailSummaryProps> = ({
         {group.now && (
           <>
             <span className="text-foreground/40">·</span>
-            <span className="flag-emoji min-w-0 truncate text-foreground/85" title={group.now}>
-              {addFlag(group.now)}
-            </span>
+            <FlaggedName
+              name={group.now}
+              className="text-foreground/85"
+              title={group.now}
+            />
           </>
         )}
       </div>
@@ -418,7 +413,7 @@ const Proxies: React.FC = () => {
             aria-label={t('page.proxies.settings')}
             onPress={() => setIsSettingModalOpen(true)}
           >
-            <MdTune className="text-[17px]" />
+            <SlidersHorizontal className="text-[17px]" />
           </Button>
         </div>
       }
@@ -426,7 +421,7 @@ const Proxies: React.FC = () => {
       {isSettingModalOpen && <ProxySettingModal onClose={() => setIsSettingModalOpen(false)} />}
       {mode === 'direct' ? (
         <EmptyState
-          icon={<TbBolt className="!text-[40px] text-teal-500" />}
+          icon={<Zap className="!text-[40px] text-teal-500" />}
           title={t('page.proxies.directMode')}
           description={t('page.proxies.directModeDescription')}
         />
@@ -440,7 +435,7 @@ const Proxies: React.FC = () => {
         </div>
       ) : renderGroups.length === 0 ? (
         <EmptyState
-          icon={<MdLink className="!text-[40px] text-foreground/50" />}
+          icon={<Link className="!text-[40px] text-foreground/50" />}
           title={t('page.proxies.emptyTitle')}
           description={t('page.proxies.emptyDescription')}
         />
@@ -464,7 +459,7 @@ const Proxies: React.FC = () => {
                   aria-label={t('page.proxies.searchNodes')}
                   isClearable
                   onValueChange={setSearchQuery}
-                  startContent={<IoSearchOutline className="text-foreground/60 text-sm shrink-0" />}
+                  startContent={<Search className="text-foreground/60 text-sm shrink-0" />}
                   className="w-[150px] sm:w-[190px]"
                   classNames={CARD_STYLES.GLASS_INPUT}
                 />
@@ -483,7 +478,7 @@ const Proxies: React.FC = () => {
                   {delaying[singleGroup.name] ? (
                     <div className="w-4 h-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
                   ) : (
-                    <MdOutlineSpeed className="text-lg" />
+                    <Gauge className="text-lg" />
                   )}
                 </Button>
               </div>
@@ -492,7 +487,7 @@ const Proxies: React.FC = () => {
           <div className="flex-1 min-h-0">
             {proxyChunks.length === 0 ? (
               <EmptyState
-                icon={<IoSearchOutline className="!text-[36px] text-foreground/50" />}
+                icon={<Search className="!text-[36px] text-foreground/50" />}
                 title={t('page.proxies.noMatchingNodes')}
                 description={t('page.proxies.noMatchingNodesDescription')}
               />
@@ -509,7 +504,8 @@ const Proxies: React.FC = () => {
       ) : (
         <div ref={splitContainerRef} className="relative h-[calc(100vh-49px)] flex overflow-hidden">
           <div
-            className="flex-1 min-w-0 h-full overflow-y-auto custom-scrollbar"
+            data-testid="proxies-scroll-container"
+            className="flex-1 min-w-0 h-full overflow-y-auto"
             onClick={handleGridBackdropClick}
           >
             <div
@@ -545,7 +541,7 @@ const Proxies: React.FC = () => {
                 canPushDrawer
                   ? `rt-glass-panel shrink-0 my-2 flex flex-col overflow-hidden rounded-2xl border backdrop-blur-md bg-white/25 dark:bg-black/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.3)] transition-[width,opacity,transform,margin] duration-200 ease-out motion-reduce:transition-none ${
                       drawerEntered
-                        ? 'w-[calc(50%-12px)] ml-1 mr-2 border-white/50 dark:border-white/10 translate-x-0 opacity-100'
+                        ? 'w-[max(320px,calc(50%-12px))] ml-1 mr-2 border-white/50 dark:border-white/10 translate-x-0 opacity-100'
                         : 'w-0 ml-0 mr-0 border-transparent translate-x-4 opacity-0 pointer-events-none'
                     }`
                   : `absolute top-2 right-2 bottom-2 z-30 w-[min(460px,calc(100%-16px))] flex flex-col overflow-hidden rounded-2xl border border-white/75 dark:border-white/15 bg-white/88 dark:bg-default-100/90 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.45)] transition-all duration-200 ease-out motion-reduce:transition-none ${
@@ -588,7 +584,7 @@ const Proxies: React.FC = () => {
                         })
                       }}
                     >
-                      <IoSearchOutline className="text-[17px]" />
+                      <Search className="text-[17px]" />
                     </Button>
                     <Button
                       variant="flat"
@@ -605,7 +601,7 @@ const Proxies: React.FC = () => {
                       {delaying[drawerGroup.name] ? (
                         <div className="w-4 h-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
                       ) : (
-                        <MdOutlineSpeed className="text-lg" />
+                        <Gauge className="text-lg" />
                       )}
                     </Button>
                     <SecondaryModalCloseButton onPress={closeDrawer} />
@@ -623,8 +619,8 @@ const Proxies: React.FC = () => {
                       aria-label={t('page.proxies.searchNodes')}
                       isClearable
                       onValueChange={setSearchQuery}
-                      startContent={<IoSearchOutline className="text-foreground/60 text-sm shrink-0" />}
-                      classNames={DRAWER_SEARCH_INPUT_CLASSNAMES}
+                      startContent={<Search className="text-foreground/60 text-sm shrink-0" />}
+                      classNames={CARD_STYLES.GLASS_INPUT}
                     />
                   </div>
                 )}
@@ -633,7 +629,7 @@ const Proxies: React.FC = () => {
                   {activeGroup ? (
                     proxyChunks.length === 0 ? (
                       <EmptyState
-                        icon={<IoSearchOutline className="!text-[36px] text-foreground/50" />}
+                        icon={<Search className="!text-[36px] text-foreground/50" />}
                         title={t('page.proxies.noMatchingNodes')}
                         description={t('page.proxies.noMatchingNodesDescription')}
                       />

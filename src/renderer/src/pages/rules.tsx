@@ -10,7 +10,7 @@ import Viewer from '@renderer/components/resources/viewer'
 import { Virtuoso } from 'react-virtuoso'
 import { useEffect, useMemo, useState, useDeferredValue, useCallback, useRef } from 'react'
 import { Button, Chip, Tab, Tabs } from '@heroui/react'
-import { IoListOutline, IoCubeOutline, IoGlobeOutline } from 'react-icons/io5'
+import { Box, List } from 'lucide-react'
 
 import { useRules } from '@renderer/hooks/use-rules'
 import { useGroups } from '@renderer/hooks/use-groups'
@@ -470,35 +470,9 @@ const RulesPage: React.FC = () => {
               onSelectionChange={(key) => setActiveTab(key as string)}
               classNames={CARD_STYLES.GLASS_TABS}
             >
-              <Tab
-                key="local"
-                title={
-                  <div className="flex items-center gap-2 px-1">
-                    <IoListOutline className="text-lg" />
-                    <span>{t('page.rules.local')}</span>
-                  </div>
-                }
-              />
-
-              <Tab
-                key="remote"
-                title={
-                  <div className="flex items-center gap-2 px-1">
-                    <IoCubeOutline className="text-lg" />
-                    <span>{t('page.rules.remote')}</span>
-                  </div>
-                }
-              />
-
-              <Tab
-                key="geodata"
-                title={
-                  <div className="flex items-center gap-2 px-1">
-                    <IoGlobeOutline className="text-lg" />
-                    <span>GeoData</span>
-                  </div>
-                }
-              />
+              <Tab key="local" title={t('page.rules.local')} />
+              <Tab key="remote" title={t('page.rules.remote')} />
+              <Tab key="geodata" title="GeoData" />
             </Tabs>
             {['local', 'remote'].includes(activeTab) && (
               <ToolbarFilterInput
@@ -535,7 +509,7 @@ const RulesPage: React.FC = () => {
           </div>
         </div>
         {activeTab === 'local' && (
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 min-h-0 overflow-y-auto">
             {isQuickRuleModalOpen && (
               <QuickRuleEditorModal
                 profileId={quickRulesProfileId}
@@ -602,7 +576,7 @@ const RulesPage: React.FC = () => {
               ) : (
                 <div className="flex-1 min-h-0">
                   <EmptyState
-                    icon={<IoListOutline />}
+                    icon={<List />}
                     title={deferredFilter ? t('rules.noMatchedLocal') : t('rules.emptyLocal')}
                   />
                 </div>
@@ -634,7 +608,7 @@ const RulesPage: React.FC = () => {
               />
             )}
             {remoteItems.length === 0 && deferredFilter ? (
-              <EmptyState icon={<IoCubeOutline />} title={t('rules.noMatchedRemote')} />
+              <EmptyState icon={<Box />} title={t('rules.noMatchedRemote')} />
             ) : (
               <Virtuoso
                 data={remoteItems}
@@ -677,7 +651,7 @@ const RulesPage: React.FC = () => {
           </div>
         )}
         {activeTab === 'geodata' && (
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 min-h-0 overflow-y-auto">
             <div className="w-full px-2 pb-6">
               <GeoData />
             </div>

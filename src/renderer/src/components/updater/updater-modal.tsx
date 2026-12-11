@@ -1,6 +1,4 @@
 import {
-  Modal,
-  ModalContent,
   ModalHeader,
   ModalBody,
   ModalFooter,
@@ -9,9 +7,8 @@ import {
 } from '@heroui/react'
 import React, { Suspense, useState } from 'react'
 import { downloadAndInstallUpdate } from '@renderer/api/app'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
-import { FiX, FiDownload } from 'react-icons/fi'
-import { createSecondaryModalClassNames } from '@renderer/utils/modal-styles'
+import BaseModal from '@renderer/components/base/base-modal'
+import { Download, X } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
 import { notifyError } from '@renderer/utils/notify'
 
@@ -32,7 +29,6 @@ interface Props {
 const UpdaterModal: React.FC<Props> = (props) => {
   const { t } = useI18n()
   const { version, releaseNotes, updateStatus, onClose, onCancel } = props
-  const modalContentStyle = useMainPaneModalContentStyle(560, 48)
   const [downloading, setDownloading] = useState(false)
   const onUpdate = async (): Promise<void> => {
     try {
@@ -56,27 +52,22 @@ const UpdaterModal: React.FC<Props> = (props) => {
   const isDownloading = updateStatus?.downloading || downloading
 
   return (
-    <Modal
-      backdrop="blur"
-      hideCloseButton
-      isOpen={true}
-      onOpenChange={onClose}
-      scrollBehavior="inside"
+    <BaseModal
+      onClose={onClose}
       isDismissable={!isDownloading}
       size="md"
-      classNames={createSecondaryModalClassNames({
+      maxWidthPx={560}
+      viewportPaddingPx={48}
+      classNames={{
         body: 'p-0',
         footer: 'px-5 py-4'
-      })}
+      }}
+      contentClassName="w-full max-h-[min(720px,calc(100vh-96px))]"
     >
-      <ModalContent
-        className="w-full max-h-[min(720px,calc(100vh-96px))]"
-        style={modalContentStyle}
-      >
         <ModalHeader className="flex items-center justify-between gap-4 app-drag px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <FiDownload className="text-lg" />
+              <Download className="text-lg" />
             </div>
             <div className="min-w-0">
               <div className="truncate text-xl font-semibold">
@@ -153,7 +144,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
                 variant="flat"
                 radius="lg"
                 onPress={handleCancel}
-                startContent={<FiX />}
+                startContent={<X />}
                 className="h-8 px-4 font-medium text-foreground/80"
               >
                 {t('common.cancel')}
@@ -163,7 +154,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
                 color="primary"
                 radius="lg"
                 isLoading={downloading}
-                startContent={<FiDownload />}
+                startContent={<Download />}
                 onPress={onUpdate}
                 className="h-8 px-5 font-medium shadow-sm"
               >
@@ -172,8 +163,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
             </>
           )}
         </ModalFooter>
-      </ModalContent>
-    </Modal>
+    </BaseModal>
   )
 }
 

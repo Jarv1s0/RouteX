@@ -1,7 +1,5 @@
 import { Button, Card, CardBody } from '@heroui/react'
-import { IoMdRefresh } from 'react-icons/io'
-import { CgLoadbarDoc } from 'react-icons/cg'
-import { LuFilePenLine } from 'react-icons/lu'
+import { FilePenLine, FileText, RefreshCw } from 'lucide-react'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import React from 'react'
@@ -29,7 +27,6 @@ const ProxyProviderItem: React.FC<Props> = ({ provider, index, updating, onUpdat
     <div className="w-full">
       <Card
         shadow="none"
-        radius="lg"
         className={`group ${CARD_STYLES.MANAGEMENT_CARD} ${CARD_STYLES.MANAGEMENT_NEUTRAL}`}
       >
         <CardBody className="w-full py-2.5 px-4 flex flex-col gap-2">
@@ -37,7 +34,7 @@ const ProxyProviderItem: React.FC<Props> = ({ provider, index, updating, onUpdat
             <span className="w-6 shrink-0 text-right text-xs font-mono tabular-nums text-foreground/65">
               {index + 1}.
             </span>
-            <span className="inline-flex shrink-0 items-center rounded-full border border-default-200/80 bg-default-100/70 px-2.5 py-0.5 text-[11px] font-medium tracking-tight text-foreground/80 dark:border-white/10 dark:bg-white/[0.06]">
+            <span className={`${CARD_STYLES.MANAGEMENT_TYPE_BADGE} shrink-0`}>
               {provider.vehicleType}
             </span>
             <div className="flex items-baseline gap-1.5 min-w-0 flex-1">
@@ -71,9 +68,9 @@ const ProxyProviderItem: React.FC<Props> = ({ provider, index, updating, onUpdat
                   className="min-w-8 w-8 h-8 rounded-full text-foreground/65 hover:text-foreground"
                 >
                   {provider.vehicleType === 'File' ? (
-                    <LuFilePenLine className="text-base" />
+                    <FilePenLine className="text-base" />
                   ) : (
-                    <CgLoadbarDoc className="text-base" />
+                    <FileText className="text-base" />
                   )}
                 </Button>
                 <Button
@@ -86,7 +83,7 @@ const ProxyProviderItem: React.FC<Props> = ({ provider, index, updating, onUpdat
                   onPress={onUpdate}
                   className="min-w-8 w-8 h-8 rounded-full text-foreground/65 hover:text-primary"
                 >
-                  <IoMdRefresh
+                  <RefreshCw
                     className={`text-base ${updating ? 'animate-spin text-primary' : ''}`}
                   />
                 </Button>

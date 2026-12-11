@@ -10,11 +10,9 @@ import {
   Input,
   Select,
   SelectItem,
-  Modal,
-  ModalContent,
-  ModalHeader,
   ModalBody
 } from '@heroui/react'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { MODAL_SECTION_TABS_CLASSNAMES } from '@renderer/components/base/modal-setting-section'
 import useSWR from 'swr'
@@ -30,15 +28,13 @@ import {
   openUWPTool
 } from '@renderer/api/app'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { IoIosHelpCircle, IoMdRefresh } from 'react-icons/io'
+import { CircleHelp, RefreshCw } from 'lucide-react'
 import ConfirmModal from '../base/base-confirm'
 import { toast } from 'sonner'
 import { platform } from '@renderer/utils/init'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { useI18n, type LanguagePreference, type TranslationKey } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import { createSecondaryModalClassNames } from '@renderer/utils/modal-styles'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
 
 import WebdavConfigModal from './webdav-config-modal'
 
@@ -64,7 +60,6 @@ const UPDATE_CHANNEL_OPTIONS: {
 ]
 
 const GeneralConfig: React.FC = () => {
-  const isTauriHost = __ROUTEX_HOST__ === 'tauri'
   const { t, language, setLanguage } = useI18n()
   const { data: enable, mutate: mutateEnable } = useSWR('checkAutoRun', checkAutoRun)
   const { appConfig, patchAppConfig } = useAppConfig()
@@ -83,7 +78,6 @@ const GeneralConfig: React.FC = () => {
 
   const [isWebdavModalOpen, setIsWebdavModalOpen] = useState(false)
   const [isLightweightModalOpen, setIsLightweightModalOpen] = useState(false)
-  const lightweightModalContentStyle = useMainPaneModalContentStyle(460)
 
   useEffect(() => {
     setPauseSSIDInput(pauseSSIDArray)
@@ -107,10 +101,7 @@ const GeneralConfig: React.FC = () => {
   })
 
   useEffect(() => {
-    const handleUpdateStatus = (
-      _: Electron.IpcRendererEvent,
-      status: typeof updateStatus
-    ): void => {
+    const handleUpdateStatus = (status: typeof updateStatus): void => {
       setUpdateStatus(status)
     }
     return onIpc(ON.updateStatus, handleUpdateStatus)
@@ -211,23 +202,24 @@ const GeneralConfig: React.FC = () => {
           }}
         />
       )}
-      <Modal
+      <BaseModal
         isOpen={isLightweightModalOpen}
-        onOpenChange={setIsLightweightModalOpen}
+        onClose={() => setIsLightweightModalOpen(false)}
         size="2xl"
-        backdrop="blur"
-        scrollBehavior="inside"
-        classNames={createSecondaryModalClassNames({ closeButton: 'top-2 right-2' })}
+        maxWidthPx={460}
       >
-        <ModalContent style={lightweightModalContentStyle}>
-          {(onClose) => (
-            <>
-              <ModalHeader className="flex flex-col py-2 px-4">
+        {(onClose) => (
+          <>
+            <BaseModalHeader
+              variant="compact"
+              title={
                 <span className="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
                   {t('settings.clash.autoLightweight')}
                 </span>
-              </ModalHeader>
-              <ModalBody className="py-2 px-4">
+              }
+              onClose={onClose}
+            />
+            <ModalBody className="py-2 px-4">
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-col gap-2 rounded-xl border border-default-100 bg-content1/50 p-2 shadow-sm transition-all duration-300 hover:border-default-200 hover:bg-content1 hover:shadow-md sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-sm font-medium text-foreground/90">
@@ -276,11 +268,10 @@ const GeneralConfig: React.FC = () => {
                   </div>
                 </div>
               </ModalBody>
-              <SecondaryModalFooter confirmText={t('common.done')} onConfirm={onClose} />
-            </>
-          )}
-        </ModalContent>
-      </Modal>
+            <SecondaryModalFooter confirmText={t('common.done')} onConfirm={onClose} />
+          </>
+        )}
+      </BaseModal>
       <SettingCard title={t('settings.system.title')}>
         <SettingItem title={t('settings.system.autoLaunch')} divider>
           <AppSwitch
@@ -315,7 +306,7 @@ const GeneralConfig: React.FC = () => {
           actions={
             <Tooltip content={t('settings.clash.autoLightweightHelp')}>
               <Button isIconOnly size="sm" variant="light">
-                <IoIosHelpCircle className="text-lg" />
+                <CircleHelp className="text-lg" />
               </Button>
             </Tooltip>
           }
@@ -340,7 +331,7 @@ const GeneralConfig: React.FC = () => {
             actions={
               <Tooltip content={t('settings.system.disableGpuHelp')}>
                 <Button isIconOnly size="sm" variant="light">
-                  <IoIosHelpCircle className="text-lg" />
+                  <CircleHelp className="text-lg" />
                 </Button>
               </Tooltip>
             }
@@ -386,11 +377,10 @@ const GeneralConfig: React.FC = () => {
                 variant="light"
                 aria-label={t('settings.system.updateChannelHelp')}
               >
-                <IoIosHelpCircle className="text-lg" />
+                <CircleHelp className="text-lg" />
               </Button>
             </Tooltip>
           }
-          divider={!isTauriHost}
         >
           <div className="flex items-center justify-end gap-2">
             <Tooltip content={t('settings.system.checkNow')}>
@@ -403,7 +393,7 @@ const GeneralConfig: React.FC = () => {
                 aria-label={t('settings.system.checkNow')}
                 onPress={handleCheckUpdate}
               >
-                <IoMdRefresh className="text-lg" />
+                <RefreshCw className="text-lg" />
               </Button>
             </Tooltip>
             <Select
@@ -469,7 +459,7 @@ const GeneralConfig: React.FC = () => {
           actions={
             <Tooltip content={t('settings.clash.hotReloadOnSaveHelp')}>
               <Button isIconOnly size="sm" variant="light">
-                <IoIosHelpCircle className="text-lg" />
+                <CircleHelp className="text-lg" />
               </Button>
             </Tooltip>
           }

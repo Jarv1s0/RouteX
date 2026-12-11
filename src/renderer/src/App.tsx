@@ -8,7 +8,6 @@ import { platform } from '@renderer/utils/init'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { useTrafficStore } from '@renderer/store/use-traffic-store'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { C, invokeSafe } from '@renderer/utils/ipc-core'
 import { checkUpdate, setNativeTheme, UPDATE_CHECK_RESULT_EVENT } from '@renderer/api/app'
 import { applyReduceTransparencyClass, applyTheme } from '@renderer/utils/theme-ipc'
@@ -34,10 +33,9 @@ const App: React.FC = () => {
     reduceTransparency = false,
     siderWidth = DEFAULT_SIDER_WIDTH,
     updateChannel = 'stable',
-    sysProxy,
     collapseSidebar = false
   } = appConfig || {}
-  const { controledMihomoConfig } = useControledMihomoConfig()
+  useControledMihomoConfig()
 
   const narrowWidth = platform === 'darwin' ? 70 : 60
   const initialSiderWidth = collapseSidebar
@@ -140,10 +138,6 @@ const App: React.FC = () => {
   }, [collapseSidebar, narrowWidth, siderWidth])
 
   useEffect(() => {
-    if (__ROUTEX_HOST__ !== 'tauri') {
-      return
-    }
-
     retainLogsListeners()
     startTauriMihomoEventBridge()
     ensureTauriTrafficRecorder()
@@ -187,7 +181,7 @@ const App: React.FC = () => {
   }, [appConfig, reduceTransparency])
 
   useEffect(() => {
-    if (__ROUTEX_HOST__ !== 'tauri' || !appConfig || mainWindowReadySentRef.current) {
+    if (!appConfig || mainWindowReadySentRef.current) {
       return
     }
 
@@ -205,27 +199,6 @@ const App: React.FC = () => {
       window.cancelAnimationFrame(frameId)
     }
   }, [appConfig])
-
-  useEffect(() => {
-    if (__ROUTEX_HOST__ === 'tauri') {
-      return
-    }
-
-    const tunEnabled = controledMihomoConfig?.tun?.enable
-    const sysProxyEnabled = sysProxy?.enable
-
-    if (!appConfig || !controledMihomoConfig) {
-      return
-    }
-
-    if (tunEnabled) {
-      sendIpc(SEND.updateTaskbarIcon, 'tun')
-    } else if (sysProxyEnabled) {
-      sendIpc(SEND.updateTaskbarIcon, 'proxy')
-    } else {
-      sendIpc(SEND.updateTaskbarIcon, 'default')
-    }
-  }, [appConfig, controledMihomoConfig, sysProxy?.enable])
 
   const syncStoreListeners = useCallback(() => {
     const pathname = location.pathname

@@ -1,19 +1,19 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { Card, CardBody, Button, Skeleton, Input, Chip } from '@heroui/react'
 import {
-  IoLocation,
-  IoEyeOff,
-  IoEye,
-  IoCopy,
-  IoCheckmarkCircle,
-  IoRefresh,
-  IoGlobe,
-  IoMap,
-  IoTime,
-  IoBusiness,
-  IoSearch,
-  IoClose
-} from 'react-icons/io5'
+  Building2,
+  CircleCheck,
+  Clock,
+  Copy,
+  Eye,
+  EyeOff,
+  Globe,
+  Map as MapIcon,
+  MapPin,
+  RefreshCw,
+  Search,
+  X
+} from 'lucide-react'
 import {
   fetchIpInfo as fetchIpInfoIpc,
   fetchIpInfoQuery,
@@ -253,7 +253,7 @@ ASN: ${ipInfo.as}`
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="rounded-lg bg-primary/20 p-2">
-              <IoLocation className="text-primary text-lg" />
+              <MapPin className="text-primary text-lg" />
             </div>
             <span className="font-medium">{t('tools.ipInfo')}</span>
             {activeQuery && (
@@ -286,7 +286,7 @@ ASN: ${ipInfo.as}`
                     className="text-foreground/60 hover:text-foreground transition-colors"
                     title={t('tools.resetToCurrentIp')}
                   >
-                    <IoClose className="text-sm" />
+                    <X className="text-sm" />
                   </button>
                 ) : null
               }
@@ -300,7 +300,7 @@ ASN: ${ipInfo.as}`
               onPress={() => void handleSearch()}
               title={t('common.search')}
             >
-              <IoSearch className="text-base" />
+              <Search className="text-base" />
             </Button>
             <Button
               size="sm"
@@ -309,7 +309,7 @@ ASN: ${ipInfo.as}`
               onPress={toggleShowIp}
               title={showIp ? t('tools.hideIp') : t('tools.showIp')}
             >
-              {showIp ? <IoEyeOff className="text-base" /> : <IoEye className="text-base" />}
+              {showIp ? <EyeOff className="text-base" /> : <Eye className="text-base" />}
             </Button>
             <Button
               size="sm"
@@ -321,9 +321,9 @@ ASN: ${ipInfo.as}`
               isDisabled={!ipInfo}
             >
               {ipInfoCopied ? (
-                <IoCheckmarkCircle className="text-base" />
+                <CircleCheck className="text-base" />
               ) : (
-                <IoCopy className="text-base" />
+                <Copy className="text-base" />
               )}
             </Button>
             <Button
@@ -334,7 +334,7 @@ ASN: ${ipInfo.as}`
               onPress={() => void loadIpInfo({ force: true })}
               title={t('common.refresh')}
             >
-              <IoRefresh className="text-base" />
+              <RefreshCw className="text-base" />
             </Button>
           </div>
         </div>
@@ -350,7 +350,7 @@ ASN: ${ipInfo.as}`
             <div className="relative min-w-0 pr-9">
               <div className="min-w-0">
                 <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-medium text-foreground/70">
-                  <IoGlobe className="text-primary" />
+                  <Globe className="text-primary" />
                   <span>{ipInfo.query ? t('tools.ipInfo') : t('tools.publicIp')}</span>
                 </div>
                 <div
@@ -372,31 +372,31 @@ ASN: ${ipInfo.as}`
                 isDisabled={!ipInfo}
               >
                 {ipOnlyCopied ? (
-                  <IoCheckmarkCircle className="text-xs" />
+                  <CircleCheck className="text-xs" />
                 ) : (
-                  <IoCopy className="text-xs text-foreground/60" />
+                  <Copy className="text-xs text-foreground/60" />
                 )}
               </Button>
             </div>
 
             <div className="grid grid-cols-1 gap-x-5 gap-y-2.5 border-t border-default-200/40 pt-2.5 sm:grid-cols-2 md:border-l md:border-t-0 md:pl-3 md:pt-0">
               <IpInfoMetaItem
-                icon={<IoMap className="text-success" />}
+                icon={<MapIcon className="text-success" />}
                 label={t('tools.location')}
                 value={ipLocationText}
               />
               <IpInfoMetaItem
-                icon={<IoTime className="text-warning" />}
+                icon={<Clock className="text-warning" />}
                 label={t('tools.timezone')}
                 value={ipTimezoneText}
               />
               <IpInfoMetaItem
-                icon={<IoBusiness className="text-secondary" />}
+                icon={<Building2 className="text-secondary" />}
                 label="ISP"
                 value={ipIspText}
               />
               <IpInfoMetaItem
-                icon={<IoGlobe className="text-primary" />}
+                icon={<Globe className="text-primary" />}
                 label="ASN"
                 value={ipAsnText}
                 mono

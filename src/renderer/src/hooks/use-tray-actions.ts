@@ -4,7 +4,7 @@ import { useAppConfig } from './use-app-config'
 import { useControledMihomoConfig } from './use-controled-mihomo-config'
 import { useGroups } from './use-groups'
 import { platform } from '@renderer/utils/init'
-import { quitApp } from '@renderer/utils/app-ipc'
+import { quitApp } from '@renderer/api/app'
 import {
   mihomoChangeProxy,
   mihomoCloseAllConnections,
@@ -90,7 +90,7 @@ export function useTrayActions() {
 
   const handleToggleTun = async (enable: boolean): Promise<void> => {
     await withBusyAction('tun', async () => {
-      if (enable && platform === 'win32' && __ROUTEX_HOST__ === 'tauri') {
+      if (enable && platform === 'win32') {
         const hasElevateTask = await checkElevateTask()
         if (!hasElevateTask) {
           throw new Error(t('tray.enableTunFirst'))

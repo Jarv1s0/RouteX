@@ -1,7 +1,4 @@
 import {
-  Modal,
-  ModalContent,
-  ModalHeader,
   ModalBody,
   Button,
   Input,
@@ -14,14 +11,12 @@ import {
 import React, { useState } from 'react'
 import SettingItem from '../base/base-setting-item'
 import { useOverrideConfig } from '@renderer/hooks/use-override-config'
-import { MdDeleteForever } from 'react-icons/md'
-import { FaPlus } from 'react-icons/fa6'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
-import { IoIosHelpCircle } from 'react-icons/io'
+import { CircleHelp, Plus, Trash2 } from 'lucide-react'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
 
 import AppSwitch from '@renderer/components/base/app-switch'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
@@ -43,8 +38,11 @@ interface Props {
 
 const EditInfoModal: React.FC<Props> = (props) => {
   const { t } = useI18n()
-  const { item, updateProfileItem, onClose } = props
-  const modalContentStyle = useMainPaneModalContentStyle(1024)
+  const { item, updateOverrideConfig: _unused, ...rest } = props as Props & {
+    updateOverrideConfig?: never
+  }
+  void _unused
+  const { updateProfileItem, onClose } = rest
   const { overrideConfig } = useOverrideConfig()
   const { items: overrideItems = [] } = overrideConfig || {}
   const [values, setValues] = useState({ ...item, autoUpdate: item.autoUpdate ?? true })
@@ -80,23 +78,17 @@ const EditInfoModal: React.FC<Props> = (props) => {
   }
 
   return (
-    <Modal
-      backdrop="blur"
+    <BaseModal
       size="2xl"
-      style={{ zIndex: 99999 }}
-      hideCloseButton
-      isOpen={true}
-      onOpenChange={onClose}
-      scrollBehavior="inside"
+      maxWidthPx={1024}
+      contentClassName="flex max-h-[calc(100vh-4rem)] flex-col overflow-hidden"
+      onClose={onClose}
     >
-      <ModalContent
-        className="flex max-h-[calc(100vh-4rem)] flex-col overflow-hidden"
-        style={modalContentStyle}
-      >
-        <ModalHeader className="flex app-drag">
-          {item.id ? t('profiles.editInfo') : t('page.profiles.importRemote')}
-        </ModalHeader>
-        <ModalBody className="flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-4">
+      <BaseModalHeader
+        title={item.id ? t('profiles.editInfo') : t('page.profiles.importRemote')}
+        onClose={onClose}
+      />
+      <ModalBody className="flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-4">
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-4">
               <SettingItem title={t('confirm.name')}>
@@ -179,7 +171,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
                         {values.locked && (
                           <Tooltip content={t('profiles.remoteManagedInterval')}>
                             <Button isIconOnly size="sm" variant="light">
-                              <IoIosHelpCircle className="text-lg" />
+                              <CircleHelp className="text-lg" />
                             </Button>
                           </Tooltip>
                         )}
@@ -237,7 +229,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
                           })
                         }}
                       >
-                        <MdDeleteForever className="text-lg" />
+                        <Trash2 className="text-lg" />
                       </Button>
                     </div>
                   )
@@ -251,7 +243,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
                       color="primary"
                       className="border-dashed border-2 border-primary/30 text-primary hover:border-primary/60 hover:bg-primary/5 rounded-xl"
                     >
-                      <FaPlus />
+                      <Plus />
                     </Button>
                   </DropdownTrigger>
                   <DropdownMenu
@@ -279,15 +271,14 @@ const EditInfoModal: React.FC<Props> = (props) => {
             </div>
           </div>
         </ModalBody>
-        <SecondaryModalFooter
-          cancelText={t('common.cancel')}
-          onCancel={onClose}
-          confirmText={item.id ? t('common.save') : t('common.import')}
-          onConfirm={onSave}
-          confirmLoading={saving}
-        />
-      </ModalContent>
-    </Modal>
+      <SecondaryModalFooter
+        cancelText={t('common.cancel')}
+        onCancel={onClose}
+        confirmText={item.id ? t('common.save') : t('common.import')}
+        onConfirm={onSave}
+        confirmLoading={saving}
+      />
+    </BaseModal>
   )
 }
 

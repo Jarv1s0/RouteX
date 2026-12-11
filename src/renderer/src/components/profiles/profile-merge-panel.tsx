@@ -1,10 +1,5 @@
 import { Button, Select, SelectItem, Spinner, Tooltip } from '@heroui/react'
-import {
-  IoChevronForwardOutline,
-  IoGitMergeOutline,
-  IoHelpCircleOutline,
-  IoWarningOutline
-} from 'react-icons/io5'
+import { ChevronRight, CircleHelp, GitMerge, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import useSWR from 'swr'
 import { useProfileConfig } from '@renderer/hooks/use-profile-config'
@@ -116,13 +111,13 @@ export default function ProfileMergePanel(): React.JSX.Element {
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-default-200/50 dark:border-white/10">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-1.5 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <IoGitMergeOutline className="text-base" />
+              <GitMerge className="text-base" />
             </div>
             <span className="text-sm font-semibold text-foreground">{descriptionText}</span>
           </div>
           {ready && warningCount > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-medium text-warning shrink-0">
-              <IoWarningOutline className="text-xs" />
+              <TriangleAlert className="text-xs" />
               <span>{warningCount}</span>
             </span>
           )}
@@ -201,7 +196,7 @@ export default function ProfileMergePanel(): React.JSX.Element {
                   className={`group rounded-xl ${CARD_STYLES.GLASS_ITEM_CARD}`}
                 >
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-foreground transition-colors hover:bg-white/75 dark:hover:bg-white/[0.06] focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-                    <IoChevronForwardOutline
+                    <ChevronRight
                       aria-hidden="true"
                       className="shrink-0 text-sm text-foreground/60 transition-transform group-open:rotate-90"
                     />
@@ -284,7 +279,7 @@ export default function ProfileMergePanel(): React.JSX.Element {
                       className="h-6 w-6 min-w-6 text-foreground/65 hover:text-foreground"
                       aria-label={t('profiles.merge.targetsHelpLabel')}
                     >
-                      <IoHelpCircleOutline className="text-base" />
+                      <CircleHelp className="text-base" />
                     </Button>
                   </Tooltip>
                 }

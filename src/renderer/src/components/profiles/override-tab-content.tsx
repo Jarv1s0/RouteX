@@ -1,4 +1,5 @@
 import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, Input } from '@heroui/react'
+import EmptyState from '@renderer/components/base/empty-state'
 import OverrideItemCard from '@renderer/components/override/override-item'
 import OverrideEditInfoModal from '@renderer/components/override/edit-info-modal'
 import { useOverrideConfig } from '@renderer/hooks/use-override-config'
@@ -7,7 +8,7 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Key, KeyboardEvent } from 'react'
-import { IoMdRefresh } from 'react-icons/io'
+import { FileText, Plus, RefreshCw } from 'lucide-react'
 import {
   DndContext,
   closestCenter,
@@ -17,7 +18,6 @@ import {
   DragEndEvent
 } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
-import { FaPlus } from 'react-icons/fa6'
 import { notifyError } from '@renderer/utils/notify'
 import { desktop } from '@renderer/api/desktop'
 import {
@@ -332,7 +332,7 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
               title={t('page.profiles.updateAllOverrides')}
               onPress={() => void handleUpdateAllOverrides()}
             >
-              <IoMdRefresh className="text-lg" />
+              <RefreshCw className="text-lg" />
             </Button>
             <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN} placement="bottom-end">
               <DropdownTrigger>
@@ -343,7 +343,7 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
                   className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
                   title={t('profiles.openLocalOverride')}
                 >
-                  <FaPlus />
+                  <Plus />
                 </Button>
               </DropdownTrigger>
               <DropdownMenu onAction={handleOverrideCreateAction}>
@@ -357,30 +357,36 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
           toolbarContainer
         )}
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={onOverrideDragEnd}
-      >
-        <div
-          className={`${fileOver ? 'blur-sm' : ''} grid gap-2 px-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`}
-        >
-          <SortableContext items={sortedOverrideItems.map((item) => item.id)}>
-            {sortedOverrideItems.map((item) => (
-              <OverrideItemCard
-                key={item.id}
-                isActive={currentProfile?.override?.includes(item.id)}
-                onToggleOverride={onToggleOverride}
-                addOverrideItem={addOverrideItem}
-                removeOverrideItem={removeOverrideItem}
-                mutateOverrideConfig={mutateOverrideConfig}
-                updateOverrideItem={updateOverrideItem}
-                info={item}
-              />
-            ))}
-          </SortableContext>
+      {sortedOverrideItems.length === 0 ? (
+        <div className="min-h-[260px] flex items-center justify-center">
+          <EmptyState icon={<FileText />} title={t('common.noData')} />
         </div>
-      </DndContext>
+      ) : (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onOverrideDragEnd}
+        >
+          <div
+            className={`${fileOver ? 'blur-sm' : ''} grid gap-2 px-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`}
+          >
+            <SortableContext items={sortedOverrideItems.map((item) => item.id)}>
+              {sortedOverrideItems.map((item) => (
+                <OverrideItemCard
+                  key={item.id}
+                  isActive={currentProfile?.override?.includes(item.id)}
+                  onToggleOverride={onToggleOverride}
+                  addOverrideItem={addOverrideItem}
+                  removeOverrideItem={removeOverrideItem}
+                  mutateOverrideConfig={mutateOverrideConfig}
+                  updateOverrideItem={updateOverrideItem}
+                  info={item}
+                />
+              ))}
+            </SortableContext>
+          </div>
+        </DndContext>
+      )}
     </div>
   )
 }

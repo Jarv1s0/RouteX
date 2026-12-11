@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { Card, CardBody, Tabs, Tab } from '@heroui/react'
-import { IoBarChartOutline, IoLayersOutline, IoStatsChartOutline } from 'react-icons/io5'
+import { ChartBar, ChartColumn, Layers } from 'lucide-react'
 import { calcTraffic } from '@renderer/utils/calc'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import TrafficOverview from './traffic-overview'
@@ -104,7 +104,7 @@ export const TrafficSummaryCard: React.FC<TrafficSummaryCardProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className={HEADER_ICON_CHIP_CLASS}>
-              <IoLayersOutline className="text-sm" />
+              <Layers className="text-sm" />
             </div>
             <span className="text-sm font-bold text-foreground">{t('stats.summary')}</span>
           </div>
@@ -235,7 +235,7 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <div className={HEADER_ICON_CHIP_CLASS}>
-              <IoBarChartOutline className="text-sm" />
+              <ChartBar className="text-sm" />
             </div>
             <span className="truncate text-sm font-bold text-foreground">{t('stats.ranking')}</span>
           </div>
@@ -255,7 +255,7 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
           {currentRanking.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-2.5 py-6 text-foreground/70">
               <div className="flex h-14 w-14 items-center justify-center rounded-full border border-default-200/50 bg-default-100/70 dark:border-white/10 dark:bg-white/[0.06]">
-                <IoStatsChartOutline className="text-2xl text-foreground/55" />
+                <ChartColumn className="text-2xl text-foreground/55" />
               </div>
               <div className="text-sm font-medium text-foreground/75">{t('common.noData')}</div>
             </div>

@@ -1,25 +1,14 @@
-import { Button, Tooltip } from '@heroui/react'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import BorderSwitch from '@renderer/components/base/border-switch'
 import SidebarTrailingSwitch from './sidebar-trailing-switch'
-import { LuNetwork } from 'react-icons/lu'
-import { useLocation } from 'react-router-dom'
+import { Network } from 'lucide-react'
 import { applyConfigChange } from '@renderer/utils/core-restart'
 import React from 'react'
-import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
-import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { notifyError } from '@renderer/utils/notify'
 import { checkElevateTask } from '@renderer/utils/service-ipc'
 import { useI18n } from '@renderer/i18n'
-
-interface Props {
-  iconOnly?: boolean
-  compact?: boolean
-  headerMode?: boolean
-}
 
 async function showToastError(title: string, description: string): Promise<void> {
   const { toast } = await import('sonner')
@@ -37,13 +26,8 @@ function isLikelyPermissionError(message: string): boolean {
   )
 }
 
-const TunSwitcher: React.FC<Props> = (props) => {
-  const { iconOnly, compact, headerMode } = props
+const TunSwitcher: React.FC = () => {
   const { t } = useI18n()
-  const location = useLocation()
-  const match = location.pathname.includes('/tun') || false
-  const { appConfig } = useAppConfig()
-  const { tunCardStatus = '' } = appConfig || {}
   const { controledMihomoConfig } = useControledMihomoConfig()
   const { tun } = controledMihomoConfig || {}
   const { enable } = tun || {}
@@ -53,7 +37,7 @@ const TunSwitcher: React.FC<Props> = (props) => {
 
   const onChange = async (enable: boolean): Promise<void> => {
     try {
-      if (enable && platform === 'win32' && __ROUTEX_HOST__ === 'tauri' && !import.meta.env.DEV) {
+      if (enable && platform === 'win32' && !import.meta.env.DEV) {
         const hasElevateTask = await checkElevateTask()
         if (!hasElevateTask) {
           await showToastError(t('tun.startFailed'), t('tray.enableTunFirst'))
@@ -82,97 +66,22 @@ const TunSwitcher: React.FC<Props> = (props) => {
     }
   }
 
-  if (iconOnly) {
-    return (
-      <div className={`flex justify-center`}>
-        <Tooltip content={t('sidebar.tun')} placement="right">
-          <Button
-            size="sm"
-            isIconOnly
-            color={match ? 'primary' : 'default'}
-            variant={match ? 'solid' : 'light'}
-            onFocus={handlePreload}
-            onMouseEnter={handlePreload}
-            onPress={() => {
-              navigateSidebarRoute('/tun')
-            }}
-          >
-            <LuNetwork className="text-[16px]" />
-          </Button>
-        </Tooltip>
-      </div>
-    )
-  }
-
-  if (headerMode) {
-    const isSelected = enable ?? false
-    return (
-      <div
-        onMouseEnter={handlePreload}
-        onClick={() => navigateSidebarRoute('/tun')}
-        className={`flex h-8 items-center gap-1 px-2.5 rounded-full cursor-pointer transition-[background-color,color] duration-150 select-none ${
-          isSelected
-            ? 'bg-background dark:bg-default-100 text-primary font-medium'
-            : 'text-foreground/75 hover:text-foreground font-normal'
-        }`}
-      >
-        <LuNetwork className="text-[14px] text-current" strokeWidth={isSelected ? 2 : 1.75} />
-        <span className="text-[12px] leading-none text-current">TUN</span>
-        <div onClick={(e) => e.stopPropagation()} className="ml-0.5 flex items-center">
-          <SidebarTrailingSwitch isSelected={isSelected} onValueChange={onChange} size="sm" />
-        </div>
-      </div>
-    )
-  }
-
-  if (compact) {
-    return (
-      <div
-        onMouseEnter={handlePreload}
-        onClick={() => navigateSidebarRoute('/tun')}
-        className={`${tunCardStatus} tun-card flex h-full flex-1 items-center justify-between gap-3 px-3 py-2 rounded-xl cursor-pointer transition-colors group ${
-          match ? CARD_STYLES.SIDEBAR_ACTIVE : CARD_STYLES.SIDEBAR_ITEM
-        }`}
-      >
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
-            <LuNetwork
-              className={`text-[15px] transition-colors text-foreground/85 group-hover:text-foreground`}
-            />
-          </span>
-          <span
-            className={`text-sm font-semibold whitespace-nowrap leading-none transition-colors text-foreground group-hover:text-foreground`}
-          >
-            {t('sidebar.tun')}
-          </span>
-        </div>
-        <SidebarTrailingSwitch isSelected={enable} onValueChange={onChange} />
-      </div>
-    )
-  }
+  const isSelected = enable ?? false
 
   return (
     <div
       onMouseEnter={handlePreload}
       onClick={() => navigateSidebarRoute('/tun')}
-      className={`${tunCardStatus} tun-card flex flex-1 items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-colors group ${
-        match ? CARD_STYLES.SIDEBAR_ACTIVE : CARD_STYLES.SIDEBAR_ITEM
+      className={`flex h-8 items-center gap-1 px-2.5 rounded-full cursor-pointer transition-[background-color,color] duration-150 select-none ${
+        isSelected
+          ? 'bg-background dark:bg-default-100 text-primary font-medium'
+          : 'text-foreground/75 hover:text-foreground font-normal'
       }`}
     >
-      <div className="flex items-center gap-1.5">
-        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
-          <LuNetwork
-            className={`text-[16px] transition-colors ${match ? 'text-primary' : 'text-foreground/75 group-hover:text-primary'}`}
-          />
-        </span>
-        <h3
-          className={`text-sm font-semibold transition-colors ${match ? 'text-primary' : 'text-foreground group-hover:text-primary'}`}
-        >
-          {t('sidebar.tun')}
-        </h3>
-      </div>
-      <div onClick={(e) => e.stopPropagation()}>
-        <BorderSwitch isShowBorder={match && enable} isSelected={enable} onValueChange={onChange} />
+      <Network className="text-[14px] text-current" strokeWidth={isSelected ? 2 : 1.75} />
+      <span className="text-[12px] leading-none text-current">TUN</span>
+      <div onClick={(e) => e.stopPropagation()} className="ml-0.5 flex items-center">
+        <SidebarTrailingSwitch isSelected={isSelected} onValueChange={onChange} size="sm" />
       </div>
     </div>
   )

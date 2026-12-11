@@ -1,10 +1,11 @@
 import { Button, Card, CardBody, Tooltip } from '@heroui/react'
-import { LuChevronRight, LuRocket } from 'react-icons/lu'
-import { TbBolt } from 'react-icons/tb'
+import { ChevronRight, Rocket, Zap } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useGroups } from '@renderer/hooks/use-groups'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import { getFlag, removeFlag, cleanNodeName } from '@renderer/utils/flags'
+import { normalizeNodeName } from '@renderer/utils/flags'
+import CountryFlag from '@renderer/components/base/country-flag'
+import FlaggedName from '@renderer/components/base/flagged-name'
 import React, { useMemo } from 'react'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
@@ -65,19 +66,12 @@ const ProxyCard: React.FC<Props> = (props) => {
       : groups.find((g) => g.name !== 'GLOBAL')
   }, [groups, mode])
 
-  const currentGroupLabel = useMemo(() => {
-    if (mode === 'direct') return t('outbound.direct')
-
-    const groupName = firstGroup?.now
-    return groupName ? cleanNodeName(groupName) : t('sidebar.proxyGroups')
-  }, [firstGroup, mode, t])
-
-  const currentGroupFlag = useMemo(() => {
-    if (mode === 'direct') return ''
-
-    const groupName = firstGroup?.now
-    return groupName ? getFlag(groupName) : ''
+  const currentGroupName = useMemo(() => {
+    const groupName = mode === 'direct' ? undefined : firstGroup?.now
+    return groupName ? normalizeNodeName(groupName) : null
   }, [firstGroup, mode])
+  const currentGroupLabel = currentGroupName?.label ||
+    (mode === 'direct' ? t('outbound.direct') : t('sidebar.proxyGroups'))
 
   const currentGroupIcon = useMemo(() => {
     if (mode === 'direct') return ''
@@ -107,7 +101,7 @@ const ProxyCard: React.FC<Props> = (props) => {
     const groupName = firstGroup?.now
     const finalNode = findFinalNode(groupName)
     if (groupName && finalNode && groupName !== finalNode) {
-      return cleanNodeName(removeFlag(finalNode))
+      return finalNode
     }
     return ''
   }, [allProxies, firstGroup, mode])
@@ -127,7 +121,7 @@ const ProxyCard: React.FC<Props> = (props) => {
             onMouseEnter={handlePreload}
             onPress={handleCardClick}
           >
-            <LuRocket className="text-[16px]" />
+            <Rocket className="text-[16px]" />
           </Button>
         </Tooltip>
       </div>
@@ -147,7 +141,7 @@ const ProxyCard: React.FC<Props> = (props) => {
         <CardBody className="py-3 px-4 h-[80px] flex flex-col justify-between">
           <div className="flex items-center gap-1.5">
             <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
-              <LuRocket
+              <Rocket
                 className={`text-[16px] transition-all duration-150 group-hover:scale-110 group-hover:text-primary ${
                   match ? 'text-primary' : 'text-foreground/85'
                 }`}
@@ -159,7 +153,7 @@ const ProxyCard: React.FC<Props> = (props) => {
           <div className="flex items-center gap-1.5 mt-auto max-w-full overflow-hidden">
             <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-[13px] leading-none flag-emoji">
               {mode === 'direct' ? (
-                <TbBolt className="h-4 w-4 text-teal-500" />
+                <Zap className="h-4 w-4 text-teal-500" />
               ) : currentGroupIcon ? (
                 <img
                   className="h-4 w-4 object-contain"
@@ -169,9 +163,9 @@ const ProxyCard: React.FC<Props> = (props) => {
                     ;(event.currentTarget as HTMLImageElement).style.display = 'none'
                   }}
                 />
-              ) : (
-                currentGroupFlag
-              )}
+              ) : currentGroupName ? (
+                <CountryFlag flag={currentGroupName.flag} />
+              ) : null}
             </span>
             <div className="flex flex-1 min-w-0 items-center gap-1.5 overflow-hidden">
               <span
@@ -183,12 +177,11 @@ const ProxyCard: React.FC<Props> = (props) => {
               </span>
               {hasFinalNode && (
                 <>
-                  <LuChevronRight className="text-[12px] shrink-0 text-foreground/65 transition-transform duration-150 group-hover:translate-x-0.5" />
-                  <span
-                    className={`text-[13px] truncate font-medium tracking-wide min-w-0 flex-1 text-foreground/90 flag-emoji`}
-                  >
-                    {finalNodeName}
-                  </span>
+                  <ChevronRight className="text-[12px] shrink-0 text-foreground/65 transition-transform duration-150 group-hover:translate-x-0.5" />
+                  <FlaggedName
+                    name={finalNodeName}
+                    className="min-w-0 flex-1 text-[13px] font-medium tracking-wide text-foreground/90"
+                  />
                 </>
               )}
             </div>

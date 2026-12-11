@@ -2,23 +2,16 @@ import {
   Autocomplete,
   AutocompleteItem,
   Input,
-  Modal,
   ModalBody,
-  ModalContent,
-  ModalHeader,
   Select,
   SelectItem
 } from '@heroui/react'
 import React, { useCallback, useMemo, useState } from 'react'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import ModalFormField from '@renderer/components/base/modal-form-field'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
 import { useGroups } from '@renderer/hooks/use-groups'
 import { addQuickRule, updateQuickRule } from '@renderer/utils/quick-rules-ipc'
-import {
-  createSecondaryModalClassNames,
-  SECONDARY_MODAL_HEADER_CLASSNAME
-} from '@renderer/utils/modal-styles'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
 import { notifyError } from '@renderer/utils/notify'
 import { COMMON_RULE_TARGETS } from '@renderer/utils/rule-targets'
@@ -49,7 +42,6 @@ const QuickRuleEditorModal: React.FC<Props> = ({
 }) => {
   const { t } = useI18n()
   const { groups = [] } = useGroups()
-  const modalContentStyle = useMainPaneModalContentStyle(640)
   const isEditing = Boolean(rule)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [ruleType, setRuleType] = useState(rule?.type ?? initialRule?.type ?? 'DOMAIN')
@@ -154,149 +146,132 @@ const QuickRuleEditorModal: React.FC<Props> = ({
   ])
 
   return (
-    <Modal
-      isOpen={true}
-      onOpenChange={onClose}
-      size="lg"
-      backdrop="blur"
-      scrollBehavior="inside"
-      hideCloseButton
-      classNames={createSecondaryModalClassNames()}
-    >
-      <ModalContent style={modalContentStyle}>
-        <>
-          <ModalHeader className={SECONDARY_MODAL_HEADER_CLASSNAME}>
-            <div className="flex flex-col gap-0.5">
-              <span>{isEditing ? t('rules.localEditTitle') : t('rules.localCreateTitle')}</span>
-              <span className="text-xs font-normal text-foreground/70">{t('rules.localHelp')}</span>
+    <BaseModal onClose={onClose} size="lg" maxWidthPx={640}>
+      <BaseModalHeader
+        title={isEditing ? t('rules.localEditTitle') : t('rules.localCreateTitle')}
+        subtitle={t('rules.localHelp')}
+        onClose={onClose}
+      />
+
+      <ModalBody className="px-6 pt-3 pb-2">
+        <div className="flex flex-col">
+          <ModalFormField
+            label={
+              <>
+                {t('rules.ruleType')} ·{' '}
+                <span className="font-normal text-foreground/70">
+                  {t(
+                    (RULE_TYPES.find((item) => item.key === ruleType)?.descKey ||
+                      'rules.desc.domain') as TranslationKey
+                  )}
+                </span>
+              </>
+            }
+          >
+            <Select
+              selectedKeys={new Set([ruleType])}
+              onSelectionChange={(value) => {
+                const selectedKey = value.currentKey as string
+                if (selectedKey) {
+                  handleRuleTypeChange(selectedKey)
+                }
+              }}
+              disallowEmptySelection
+              size="md"
+              aria-label={t('rules.ruleType')}
+              classNames={CARD_STYLES.FORM_SELECT}
+            >
+              {RULE_TYPES.map((item) => (
+                <SelectItem key={item.key} textValue={item.label}>
+                  {item.label} - {t(item.descKey as TranslationKey)}
+                </SelectItem>
+              ))}
+            </Select>
+          </ModalFormField>
+
+          <ModalFormField label={t('rules.ruleValue')} className="mt-2">
+            <Input
+              value={ruleValue}
+              onValueChange={setRuleValue}
+              size="md"
+              aria-label={t('rules.ruleValue')}
+              placeholder={t('rules.ruleValuePlaceholder')}
+              classNames={CARD_STYLES.FORM_INPUT}
+            />
+          </ModalFormField>
+
+          <ModalFormField label={t('rules.targetProxy')} className="mt-2">
+            <Autocomplete
+              inputValue={proxyTarget}
+              selectedKey={selectedProxyTargetKey}
+              onInputChange={setProxyTarget}
+              onSelectionChange={(key) => {
+                if (key) {
+                  setProxyTarget(key as string)
+                }
+              }}
+              size="md"
+              allowsCustomValue
+              defaultFilter={filterProxyOptions}
+              aria-label={t('rules.targetProxy')}
+              placeholder={t('rules.targetProxyPlaceholder')}
+              inputProps={{
+                classNames: CARD_STYLES.FORM_INPUT
+              }}
+              classNames={{
+                selectorButton: 'text-foreground/65',
+                listboxWrapper: 'max-h-64',
+                popoverContent: CARD_STYLES.FORM_SELECT.popoverContent
+              }}
+            >
+              {proxyOptions.map((option) => (
+                <AutocompleteItem key={option}>{option}</AutocompleteItem>
+              ))}
+            </Autocomplete>
+          </ModalFormField>
+
+          {supportsNoResolve && (
+            <div className="mt-2 flex min-h-10 items-center justify-between gap-4 rounded-xl border border-default-200/60 bg-default-100/50 px-3.5 py-2 dark:border-white/10 dark:bg-white/[0.04]">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="shrink-0 text-sm font-medium text-foreground/90">
+                  no-resolve
+                </span>
+                <span className="truncate text-xs text-foreground/70">
+                  {t('rules.noResolveHelp')}
+                </span>
+              </div>
+              <AppSwitch
+                size="sm"
+                color="primary"
+                isSelected={noResolve}
+                onValueChange={setNoResolve}
+              />
             </div>
-            <SecondaryModalCloseButton onPress={onClose} />
-          </ModalHeader>
+          )}
 
-          <ModalBody className="px-6 pt-3 pb-2">
-            <div className="flex flex-col">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground/85">
-                  {t('rules.ruleType')} ·{' '}
-                  <span className="font-normal text-foreground/70">
-                    {t(
-                      (RULE_TYPES.find((item) => item.key === ruleType)?.descKey ||
-                        'rules.desc.domain') as TranslationKey
-                    )}
-                  </span>
-                </label>
-                <Select
-                  selectedKeys={new Set([ruleType])}
-                  onSelectionChange={(value) => {
-                    const selectedKey = value.currentKey as string
-                    if (selectedKey) {
-                      handleRuleTypeChange(selectedKey)
-                    }
-                  }}
-                  disallowEmptySelection
-                  size="md"
-                  aria-label={t('rules.ruleType')}
-                  classNames={CARD_STYLES.FORM_SELECT}
-                >
-                  {RULE_TYPES.map((item) => (
-                    <SelectItem key={item.key} textValue={item.label}>
-                      {item.label} - {t(item.descKey as TranslationKey)}
-                    </SelectItem>
-                  ))}
-                </Select>
+          {ruleString && (
+            <div className="mt-2 flex min-h-10 items-center gap-2.5 rounded-xl border border-dashed border-default-300/70 bg-default-100/50 px-3.5 py-2 dark:border-white/10 dark:bg-white/[0.03]">
+              <div className="shrink-0 text-xs font-medium text-foreground/75">
+                {t('rules.preview')}
               </div>
-
-              <div className="mt-2 flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground/85">
-                  {t('rules.ruleValue')}
-                </label>
-                <Input
-                  value={ruleValue}
-                  onValueChange={setRuleValue}
-                  size="md"
-                  aria-label={t('rules.ruleValue')}
-                  placeholder={t('rules.ruleValuePlaceholder')}
-                  classNames={CARD_STYLES.FORM_INPUT}
-                />
-              </div>
-
-              <div className="mt-2 flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-foreground/85">
-                  {t('rules.targetProxy')}
-                </label>
-                <Autocomplete
-                  inputValue={proxyTarget}
-                  selectedKey={selectedProxyTargetKey}
-                  onInputChange={setProxyTarget}
-                  onSelectionChange={(key) => {
-                    if (key) {
-                      setProxyTarget(key as string)
-                    }
-                  }}
-                  size="md"
-                  allowsCustomValue
-                  defaultFilter={filterProxyOptions}
-                  aria-label={t('rules.targetProxy')}
-                  placeholder={t('rules.targetProxyPlaceholder')}
-                  inputProps={{
-                    classNames: CARD_STYLES.FORM_INPUT
-                  }}
-                  classNames={{
-                    selectorButton: 'text-foreground/65',
-                    listboxWrapper: 'max-h-64',
-                    popoverContent: CARD_STYLES.FORM_SELECT.popoverContent
-                  }}
-                >
-                  {proxyOptions.map((option) => (
-                    <AutocompleteItem key={option}>{option}</AutocompleteItem>
-                  ))}
-                </Autocomplete>
-              </div>
-
-              {supportsNoResolve && (
-                <div className="mt-2 flex min-h-10 items-center justify-between gap-4 rounded-xl border border-default-200/60 bg-default-100/50 px-3.5 py-2 dark:border-white/10 dark:bg-white/[0.04]">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="shrink-0 text-sm font-medium text-foreground/90">
-                      no-resolve
-                    </span>
-                    <span className="truncate text-xs text-foreground/70">
-                      {t('rules.noResolveHelp')}
-                    </span>
-                  </div>
-                  <AppSwitch
-                    size="sm"
-                    color="primary"
-                    isSelected={noResolve}
-                    onValueChange={setNoResolve}
-                  />
-                </div>
-              )}
-
-              {ruleString && (
-                <div className="mt-2 flex min-h-10 items-center gap-2.5 rounded-xl border border-dashed border-default-300/70 bg-default-100/50 px-3.5 py-2 dark:border-white/10 dark:bg-white/[0.03]">
-                  <div className="shrink-0 text-xs font-medium text-foreground/75">
-                    {t('rules.preview')}
-                  </div>
-                  <code className="min-w-0 truncate font-mono text-xs text-primary">
-                    {ruleString}
-                  </code>
-                </div>
-              )}
+              <code className="min-w-0 truncate font-mono text-xs text-primary">
+                {ruleString}
+              </code>
             </div>
-          </ModalBody>
+          )}
+        </div>
+      </ModalBody>
 
-          <SecondaryModalFooter
-            cancelText={t('rules.exit')}
-            onCancel={onClose}
-            cancelDisabled={isSubmitting}
-            confirmText={isEditing ? t('rules.saveChanges') : t('rules.createRule')}
-            onConfirm={handleSubmit}
-            confirmDisabled={!ruleValue.trim() || !proxyTarget.trim()}
-            confirmLoading={isSubmitting}
-          />
-        </>
-      </ModalContent>
-    </Modal>
+      <SecondaryModalFooter
+        cancelText={t('rules.exit')}
+        onCancel={onClose}
+        cancelDisabled={isSubmitting}
+        confirmText={isEditing ? t('rules.saveChanges') : t('rules.createRule')}
+        onConfirm={handleSubmit}
+        confirmDisabled={!ruleValue.trim() || !proxyTarget.trim()}
+        confirmLoading={isSubmitting}
+      />
+    </BaseModal>
   )
 }
 

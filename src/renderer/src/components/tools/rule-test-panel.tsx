@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { Card, CardBody, Input, Button, Chip } from '@heroui/react'
-import { IoShield, IoSearch, IoCopy, IoCheckmarkCircle } from 'react-icons/io5'
+import { CircleCheck, Copy, Search, Shield } from 'lucide-react'
 import { testRuleMatch } from '@renderer/utils/tools-ipc'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
@@ -111,7 +111,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
       <CardBody className="p-2.5 flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-warning/20 shrink-0">
-            <IoShield className="text-warning text-base" />
+            <Shield className="text-warning text-base" />
           </div>
           <span className="font-medium text-sm shrink-0">{t('tools.ruleTest')}</span>
           <span className="text-foreground/70 text-xs truncate">{t('tools.ruleTestHelp')}</span>
@@ -134,7 +134,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
             onPress={() => void runRuleTest(ruleQuery)}
             isIconOnly
           >
-            <IoSearch />
+            <Search />
           </Button>
         </div>
 
@@ -171,9 +171,9 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
                   title={t('common.copy')}
                 >
                   {copiedField === 'rule' ? (
-                    <IoCheckmarkCircle className="text-xs" />
+                    <CircleCheck className="text-xs" />
                   ) : (
-                    <IoCopy className="text-xs text-foreground/60" />
+                    <Copy className="text-xs text-foreground/60" />
                   )}
                 </Button>
               </div>
@@ -197,9 +197,9 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
                   title={t('common.copy')}
                 >
                   {copiedField === 'proxy' ? (
-                    <IoCheckmarkCircle className="text-xs" />
+                    <CircleCheck className="text-xs" />
                   ) : (
-                    <IoCopy className="text-xs text-foreground/60" />
+                    <Copy className="text-xs text-foreground/60" />
                   )}
                 </Button>
               </div>

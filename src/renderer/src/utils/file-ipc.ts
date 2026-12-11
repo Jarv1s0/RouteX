@@ -1,14 +1,10 @@
 import { C, invokeSafe } from './ipc-core'
 import { isTauriVirtualFile, pickTauriFiles, readTauriVirtualFile } from '@renderer/api/desktop'
 
-function isTauriHost(): boolean {
-  return __ROUTEX_HOST__ === 'tauri'
-}
-
 export async function invokeWithTauriFallback<T>(
   primary: () => Promise<T>,
   fallback: () => T | Promise<T>,
-  useTauriFallback = isTauriHost()
+  useTauriFallback = true
 ): Promise<T> {
   if (!useTauriFallback) {
     return primary()
@@ -49,30 +45,18 @@ export async function saveFile(
 }
 
 export async function readTextFile(filePath: string): Promise<string> {
-  if (isTauriHost()) {
-    if (isTauriVirtualFile(filePath)) {
-      return (await readTauriVirtualFile(filePath)) || ''
-    }
-
-    return invokeSafe(C.readTextFile, filePath)
+  if (isTauriVirtualFile(filePath)) {
+    return (await readTauriVirtualFile(filePath)) || ''
   }
 
   return invokeSafe(C.readTextFile, filePath)
 }
 
 export async function getFileStr(id: string): Promise<string> {
-  if (isTauriHost()) {
-    return invokeSafe(C.getFileStr, id)
-  }
-
   return invokeSafe(C.getFileStr, id)
 }
 
 export async function setFileStr(id: string, str: string): Promise<void> {
-  if (isTauriHost()) {
-    return invokeSafe(C.setFileStr, id, str)
-  }
-
   return invokeSafe(C.setFileStr, id, str)
 }
 

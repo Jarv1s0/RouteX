@@ -71,34 +71,6 @@ pub(crate) fn theme_display_label(file_name: &str, content: &str) -> String {
     file_name.to_string()
 }
 
-pub(crate) fn import_theme_files(app: &tauri::AppHandle, files: &[String]) -> Result<(), String> {
-    let themes_dir = storage_dir(app, THEME_DIR_NAME)?;
-
-    for (index, file) in files.iter().enumerate() {
-        let source = PathBuf::from(file);
-        if !source.exists() || !source.is_file() {
-            continue;
-        }
-
-        let Some(file_name) = source.file_name().and_then(|value| value.to_str()) else {
-            continue;
-        };
-        if !file_name.to_ascii_lowercase().ends_with(".css") {
-            continue;
-        }
-
-        let target = themes_dir.join(format!(
-            "{}-{}-{}",
-            current_timestamp_ms(),
-            index,
-            file_name
-        ));
-        fs::copy(&source, target).map_err(|e| e.to_string())?;
-    }
-
-    Ok(())
-}
-
 pub(crate) fn resolve_theme_entries(app: &tauri::AppHandle) -> Result<Vec<Value>, String> {
     let themes_dir = storage_dir(app, THEME_DIR_NAME)?;
     let mut entries = Vec::new();

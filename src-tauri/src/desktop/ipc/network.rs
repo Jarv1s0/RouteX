@@ -27,13 +27,6 @@ pub(crate) fn register_network_handlers(map: &mut std::collections::HashMap<&'st
             test_rule_match_value(app, state, domain)
         
     })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("applyTheme", |app, window, state, args| { (|| -> Result<Value, String> {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(Value::Null) 
-    })().map_err(crate::desktop::error::AppError::from) });
     map.insert("fetchIpInfo", |app, window, state, args| { (|| -> Result<Value, String> {
         let _app = app;
         let _window = window;

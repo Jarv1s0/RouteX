@@ -7,7 +7,7 @@ import {
   retainTauriMemoryBridge
 } from '@renderer/utils/mihomo-ipc'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { LuRotateCw, LuCpu } from 'react-icons/lu'
+import { RotateCw, Cpu } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
@@ -102,7 +102,7 @@ const MihomoCoreCard: React.FC<Props> = (props) => {
 
   useEffect(() => {
     const offMihomoCoreChanged = onMihomoCoreChanged(() => void refreshVersion())
-    const handleMemory = (_e: unknown, info: ControllerMemory): void => setMem(info.inuse)
+    const handleMemory = (info: ControllerMemory): void => setMem(info.inuse)
     const handleCoreStarted = (): void => {
       void refreshVersion()
     }
@@ -138,7 +138,7 @@ const MihomoCoreCard: React.FC<Props> = (props) => {
             onMouseEnter={handlePreload}
             onPress={handleNavigate}
           >
-            <LuCpu className="text-[16px]" />
+            <Cpu className="text-[16px]" />
           </Button>
         </Tooltip>
       </div>
@@ -156,7 +156,7 @@ const MihomoCoreCard: React.FC<Props> = (props) => {
       <div className="flex items-center justify-between h-7">
         <div className="flex items-center gap-1.5 flex-1 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none">
           <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
-            <LuCpu
+            <Cpu
               className={`text-[16px] transition-all duration-150 group-hover:scale-110 ${
                 match ? 'text-primary' : 'text-foreground/85 group-hover:text-primary'
               }`}
@@ -191,7 +191,7 @@ const MihomoCoreCard: React.FC<Props> = (props) => {
               }
             }}
           >
-            <LuRotateCw
+            <RotateCw
               className={`${compact ? 'text-[13px]' : 'text-[14px]'} ${restarting ? 'animate-spin' : ''}`}
             />
           </Button>

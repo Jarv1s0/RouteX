@@ -1,5 +1,5 @@
 import { notifyError } from '@renderer/utils/notify'
-import { Modal, ModalContent, ModalHeader, ModalBody, Input, Button, Chip } from '@heroui/react'
+import { ModalBody, Input, Button, Chip } from '@heroui/react'
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { useQueuedSettingSave } from '@renderer/hooks/use-queued-setting-save'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
@@ -21,12 +21,8 @@ import {
   rectSortingStrategy
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { MdDragIndicator, MdRefresh } from 'react-icons/md'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
-import {
-  createSecondaryModalClassNames,
-  getMainPaneModalContentStyle
-} from '@renderer/utils/modal-styles'
+import { GripVertical, RefreshCw } from 'lucide-react'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
 import AppSwitch from '@renderer/components/base/app-switch'
 import { useConnectionTable } from '@renderer/hooks/use-connection-table'
@@ -34,7 +30,6 @@ import { DEFAULT_COLUMNS } from '@renderer/components/connections/columns'
 import {
   MODAL_SECTION_NUMBER_INPUT_CLASSNAMES,
   MODAL_SETTING_BODY_CLASSNAME,
-  MODAL_SETTING_HEADER_CLASSNAME,
   MODAL_SETTING_MODAL_OVERRIDES,
   ModalSettingRow,
   ModalSettingSection
@@ -105,7 +100,7 @@ const SortableChip: React.FC<{
         classNames={{
           content: 'flex items-center gap-1 px-0.5 text-xs font-medium'
         }}
-        startContent={<MdDragIndicator className="text-sm opacity-60" />}
+        startContent={<GripVertical className="text-sm opacity-60" />}
         onClick={(e) => {
           e.stopPropagation()
           onToggle()
@@ -123,8 +118,6 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
   const { appConfig, patchAppConfig } = useAppConfig()
 
   const {
-    collapseSidebar = false,
-    siderWidth = 220,
     displayIcon = true,
     displayAppName = true,
     connectionInterval: rawConnectionInterval = MIN_CONNECTION_INTERVAL,
@@ -197,23 +190,14 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
   }
 
   return (
-    <Modal
-      backdrop="blur"
-      classNames={createSecondaryModalClassNames(MODAL_SETTING_MODAL_OVERRIDES)}
+    <BaseModal
+      classNames={MODAL_SETTING_MODAL_OVERRIDES}
       size="lg"
-      isOpen={true}
-      onOpenChange={onClose}
-      scrollBehavior="inside"
-      hideCloseButton
+      maxWidthPx={740}
+      onClose={onClose}
     >
-      <ModalContent
-        style={getMainPaneModalContentStyle({ collapseSidebar, siderWidth, maxWidthPx: 740 })}
-      >
-        <ModalHeader className={MODAL_SETTING_HEADER_CLASSNAME}>
-          <span>{t('page.connections.settings')}</span>
-          <SecondaryModalCloseButton onPress={onClose} />
-        </ModalHeader>
-        <ModalBody className={MODAL_SETTING_BODY_CLASSNAME}>
+      <BaseModalHeader title={t('page.connections.settings')} variant="compact" onClose={onClose} />
+      <ModalBody className={MODAL_SETTING_BODY_CLASSNAME}>
           <ModalSettingSection title={t('connections.section.general')}>
             <ModalSettingRow title={t('connections.showAppIcon')}>
               <AppSwitch
@@ -275,7 +259,7 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
                   variant="flat"
                   radius="full"
                   isDisabled={isDefaultColumns}
-                  startContent={<MdRefresh className="text-base" />}
+                  startContent={<RefreshCw className="text-base" />}
                   onPress={() => {
                     patchAppConfig({ connectionTableColumns: DEFAULT_COLUMNS }).catch((error) =>
                       notifyError(error)
@@ -311,8 +295,7 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
             </div>
           </ModalSettingSection>
         </ModalBody>
-      </ModalContent>
-    </Modal>
+    </BaseModal>
   )
 }
 

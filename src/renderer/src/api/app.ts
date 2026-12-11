@@ -20,10 +20,6 @@ let pendingNativeTheme: {
 const CHECK_UPDATE_CACHE_MS = 60 * 1000
 export const UPDATE_CHECK_RESULT_EVENT = 'routex:update-check-result'
 
-function isTauriHost(): boolean {
-  return __ROUTEX_HOST__ === 'tauri'
-}
-
 function mergeAppConfig<T>(target: T, patch: Partial<T>): T {
   return mergeDeepPlainObject(target, patch)
 }
@@ -59,45 +55,35 @@ export async function disableAutoRun(): Promise<void> {
 }
 
 export async function getAppConfig(force = false): Promise<AppConfig> {
-  if (isTauriHost()) {
-    if (!force && tauriAppConfigCache) {
-      return tauriAppConfigCache
-    }
-
-    if (!force && tauriAppConfigPromise) {
-      return tauriAppConfigPromise
-    }
-
-    const request = invokeTyped(C.getAppConfig, force)
-      .then((config) => {
-        const normalized = normalizeTauriAppConfig(config)
-        tauriAppConfigCache = normalized
-        return normalized
-      })
-      .finally(() => {
-        if (tauriAppConfigPromise === request) {
-          tauriAppConfigPromise = null
-        }
-      })
-
-    tauriAppConfigPromise = request
-    return request
+  if (!force && tauriAppConfigCache) {
+    return tauriAppConfigCache
   }
 
-  return invokeSafe(C.getAppConfig, force)
+  if (!force && tauriAppConfigPromise) {
+    return tauriAppConfigPromise
+  }
+
+  const request = invokeTyped(C.getAppConfig, force)
+    .then((config) => {
+      const normalized = normalizeTauriAppConfig(config)
+      tauriAppConfigCache = normalized
+      return normalized
+    })
+    .finally(() => {
+      if (tauriAppConfigPromise === request) {
+        tauriAppConfigPromise = null
+      }
+    })
+
+  tauriAppConfigPromise = request
+  return request
 }
 
 export async function patchAppConfig(patch: Partial<AppConfig>): Promise<void> {
-  if (isTauriHost()) {
-    await invokeTyped(C.patchAppConfig, patch)
-    tauriAppConfigPromise = null
-    tauriAppConfigCache = mergeAppConfig(tauriAppConfigCache || getDefaultTauriAppConfig(), patch)
-    window.dispatchEvent(new CustomEvent('routex:app-config-updated'))
-    emitDesktopEvent(IPC_ON_CHANNELS.appConfigUpdated)
-    return
-  }
-
-  return invokeSafe(C.patchAppConfig, patch)
+  await invokeTyped(C.patchAppConfig, patch)
+  tauriAppConfigPromise = null
+  tauriAppConfigCache = mergeAppConfig(tauriAppConfigCache || getDefaultTauriAppConfig(), patch)
+  emitDesktopEvent(IPC_ON_CHANNELS.appConfigUpdated)
 }
 
 export async function checkUpdate(force = false): Promise<AppVersion | undefined> {
@@ -183,25 +169,16 @@ export async function openConfigDir(): Promise<void> {
 }
 
 export async function resetAppConfig(): Promise<void> {
-  if (isTauriHost()) {
-    await invokeSafe(C.resetAppConfig)
-    tauriAppConfigPromise = null
-    tauriAppConfigCache = getDefaultTauriAppConfig()
-    stopTauriMihomoEventBridge()
-    window.dispatchEvent(new CustomEvent('routex:app-config-updated'))
-    window.dispatchEvent(new CustomEvent('routex:controled-mihomo-config-updated'))
-    window.dispatchEvent(new CustomEvent('routex:profile-config-updated'))
-    window.dispatchEvent(new CustomEvent('routex:override-config-updated'))
-    emitDesktopEvent(IPC_ON_CHANNELS.appConfigUpdated)
-    emitDesktopEvent(IPC_ON_CHANNELS.controledMihomoConfigUpdated)
-    emitDesktopEvent(IPC_ON_CHANNELS.profileConfigUpdated)
-    emitDesktopEvent(IPC_ON_CHANNELS.overrideConfigUpdated)
-    emitDesktopEvent(IPC_ON_CHANNELS.groupsUpdated)
-    emitDesktopEvent(IPC_ON_CHANNELS.rulesUpdated)
-    return
-  }
-
-  return invokeSafe(C.resetAppConfig)
+  await invokeSafe(C.resetAppConfig)
+  tauriAppConfigPromise = null
+  tauriAppConfigCache = getDefaultTauriAppConfig()
+  stopTauriMihomoEventBridge()
+  emitDesktopEvent(IPC_ON_CHANNELS.appConfigUpdated)
+  emitDesktopEvent(IPC_ON_CHANNELS.controledMihomoConfigUpdated)
+  emitDesktopEvent(IPC_ON_CHANNELS.profileConfigUpdated)
+  emitDesktopEvent(IPC_ON_CHANNELS.overrideConfigUpdated)
+  emitDesktopEvent(IPC_ON_CHANNELS.groupsUpdated)
+  emitDesktopEvent(IPC_ON_CHANNELS.rulesUpdated)
 }
 
 export async function createHeapSnapshot(): Promise<void> {
@@ -252,9 +229,5 @@ export async function registerShortcut(
 }
 
 export async function copyEnv(type: 'bash' | 'cmd' | 'powershell' | 'nushell'): Promise<void> {
-  if (isTauriHost()) {
-    return invokeSafe(C.copyEnv, type)
-  }
-
   return invokeSafe(C.copyEnv, type)
 }

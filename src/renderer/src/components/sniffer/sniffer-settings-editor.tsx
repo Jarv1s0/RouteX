@@ -7,7 +7,7 @@ import CollapsibleSettingList, {
 import EditableList from '@renderer/components/base/base-list-editor'
 import SettingCard from '@renderer/components/base/base-setting-card'
 import SettingItem from '@renderer/components/base/base-setting-item'
-import { primaryInputClassNames } from '@renderer/components/settings/advanced-settings'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { applyConfigChange } from '@renderer/utils/core-restart'
 import { notifyError } from '@renderer/utils/notify'
@@ -276,7 +276,7 @@ export const SnifferSettingsFormFields: React.FC<{ editor: SnifferSettingsEditor
           <Input
             size="sm"
             className="w-[50%]"
-            classNames={primaryInputClassNames}
+            classNames={CARD_STYLES.SETTING_INPUT}
             isDisabled={snifferFieldsDisabled}
             placeholder={t('sniffer.portPlaceholder')}
             value={values.sniff.HTTP?.ports.join(',')}
@@ -290,7 +290,7 @@ export const SnifferSettingsFormFields: React.FC<{ editor: SnifferSettingsEditor
           <Input
             size="sm"
             className="w-[50%]"
-            classNames={primaryInputClassNames}
+            classNames={CARD_STYLES.SETTING_INPUT}
             isDisabled={snifferFieldsDisabled}
             placeholder={t('sniffer.portPlaceholder')}
             value={values.sniff.TLS?.ports.join(',')}
@@ -304,7 +304,7 @@ export const SnifferSettingsFormFields: React.FC<{ editor: SnifferSettingsEditor
           <Input
             size="sm"
             className="w-[50%]"
-            classNames={primaryInputClassNames}
+            classNames={CARD_STYLES.SETTING_INPUT}
             isDisabled={snifferFieldsDisabled}
             placeholder={t('sniffer.portPlaceholder')}
             value={values.sniff.QUIC?.ports.join(',')}
@@ -323,7 +323,7 @@ export const SnifferSettingsFormFields: React.FC<{ editor: SnifferSettingsEditor
             onChange={(list) => setValues({ ...values, skipDomain: list as string[] })}
             placeholder={t('sniffer.placeholder.skipDomain')}
             divider={false}
-            inputClassNames={primaryInputClassNames}
+            inputClassNames={CARD_STYLES.SETTING_INPUT}
             isDisabled={snifferFieldsDisabled}
           />
         </CollapsibleSettingList>
@@ -339,7 +339,7 @@ export const SnifferSettingsFormFields: React.FC<{ editor: SnifferSettingsEditor
             onChange={(list) => setValues({ ...values, forceDomain: list as string[] })}
             placeholder={t('sniffer.placeholder.forceDomain')}
             divider={false}
-            inputClassNames={primaryInputClassNames}
+            inputClassNames={CARD_STYLES.SETTING_INPUT}
             isDisabled={snifferFieldsDisabled}
           />
         </CollapsibleSettingList>
@@ -353,7 +353,7 @@ export const SnifferSettingsFormFields: React.FC<{ editor: SnifferSettingsEditor
             onChange={(list) => setValues({ ...values, skipDstAddress: list as string[] })}
             placeholder={t('sniffer.placeholder.skipDstAddress')}
             divider={false}
-            inputClassNames={primaryInputClassNames}
+            inputClassNames={CARD_STYLES.SETTING_INPUT}
             isDisabled={snifferFieldsDisabled}
           />
         </CollapsibleSettingList>
@@ -368,7 +368,7 @@ export const SnifferSettingsFormFields: React.FC<{ editor: SnifferSettingsEditor
             onChange={(list) => setValues({ ...values, skipSrcAddress: list as string[] })}
             placeholder={t('sniffer.placeholder.skipSrcAddress')}
             divider={false}
-            inputClassNames={primaryInputClassNames}
+            inputClassNames={CARD_STYLES.SETTING_INPUT}
             isDisabled={snifferFieldsDisabled}
           />
         </CollapsibleSettingList>

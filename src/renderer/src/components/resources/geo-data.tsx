@@ -6,11 +6,7 @@ import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-c
 import { useState, useEffect, useMemo } from 'react'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
 import { mihomoUpgradeGeoFile } from '@renderer/utils/mihomo-ipc'
-import {
-  primaryInputClassNames,
-  primaryNumberInputClassNames
-} from '@renderer/components/settings/advanced-settings'
-import { LuCheck, LuCloudDownload, LuX } from 'react-icons/lu'
+import { Check, CloudDownload, X } from 'lucide-react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 import AppSwitch from '@renderer/components/base/app-switch'
@@ -88,13 +84,12 @@ const GeoData: React.FC = () => {
           <div key={key} className="w-full pb-2">
             <Card
               shadow="sm"
-              radius="lg"
               className={`group ${CARD_STYLES.MANAGEMENT_CARD} ${CARD_STYLES.MANAGEMENT_NEUTRAL}`}
             >
               <CardBody className="w-full py-2.5 px-4">
                 <div className="flex items-center gap-3">
                   <div className="w-[96px] flex-shrink-0">
-                    <span className="inline-flex max-w-full items-center truncate rounded-full border border-default-200/80 bg-default-100/70 px-2.5 py-0.5 text-[11px] font-medium tracking-tight text-foreground/80 dark:border-white/10 dark:bg-white/[0.06]">
+                    <span className={CARD_STYLES.MANAGEMENT_TYPE_BADGE}>
                       {titleStr}
                     </span>
                   </div>
@@ -102,7 +97,7 @@ const GeoData: React.FC = () => {
                   <Input
                     size="sm"
                     className="min-w-0 flex-1"
-                    classNames={primaryInputClassNames}
+                    classNames={CARD_STYLES.SETTING_INPUT}
                     value={inputs[key]}
                     onValueChange={(value) => setInputs((prev) => ({ ...prev, [key]: value }))}
                   />
@@ -131,7 +126,7 @@ const GeoData: React.FC = () => {
                         title={t('resources.downloadGeoDataItem', { name: titleStr })}
                         onPress={() => void downloadGeoFile(key, titleStr)}
                       >
-                        <LuCloudDownload className="text-base" />
+                        <CloudDownload className="text-base" />
                       </Button>
                     </div>
 
@@ -151,7 +146,7 @@ const GeoData: React.FC = () => {
                         title={t('common.confirm')}
                         onPress={() => saveGeoUrl(key)}
                       >
-                        <LuCheck className="text-base" />
+                        <Check className="text-base" />
                       </Button>
                       <Button
                         isIconOnly
@@ -162,7 +157,7 @@ const GeoData: React.FC = () => {
                         title={t('common.cancel')}
                         onPress={() => setInputs((prev) => ({ ...prev, [key]: geoxUrl[key] }))}
                       >
-                        <LuX className="text-base" />
+                        <X className="text-base" />
                       </Button>
                     </div>
                   </div>
@@ -205,7 +200,7 @@ const GeoData: React.FC = () => {
               size="sm"
               type="number"
               className="w-[100px]"
-              classNames={primaryNumberInputClassNames}
+              classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
               value={geoUpdateInterval.toString()}
               onValueChange={(v) => {
                 patchControledMihomoConfig({ 'geo-update-interval': parseInt(v) }).catch((error) =>

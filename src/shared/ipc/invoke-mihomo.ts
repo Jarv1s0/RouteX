@@ -25,6 +25,5 @@ export const MIHOMO_IPC_INVOKE_CHANNELS = {
   mihomoVersion: 'mihomoVersion',
   patchMihomoConfig: 'patchMihomoConfig',
   reloadCoreConfig: 'reloadCoreConfig',
-  restartCore: 'restartCore',
-  restartMihomoConnections: 'restartMihomoConnections'
+  restartCore: 'restartCore'
 } as const

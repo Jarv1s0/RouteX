@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react'
 import React, { Suspense, useEffect, useState } from 'react'
-import { LuDownload } from 'react-icons/lu'
+import { Download } from 'lucide-react'
 import { cancelUpdate } from '@renderer/api/app'
 import { useI18n } from '@renderer/i18n'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
@@ -29,10 +29,7 @@ const UpdaterButton: React.FC<Props> = (props) => {
   })
 
   useEffect(() => {
-    const handleUpdateStatus = (
-      _: Electron.IpcRendererEvent,
-      status: typeof updateStatus
-    ): void => {
+    const handleUpdateStatus = (status: typeof updateStatus): void => {
       setUpdateStatus(status)
     }
 
@@ -80,7 +77,7 @@ const UpdaterButton: React.FC<Props> = (props) => {
           setOpenModal(true)
         }}
       >
-        <LuDownload className="text-[16px] transition-transform duration-150 group-hover:translate-y-0.5" />
+        <Download className="text-[16px] transition-transform duration-150 group-hover:translate-y-0.5" />
       </Button>
     </>
   )

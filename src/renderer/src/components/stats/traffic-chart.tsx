@@ -2,7 +2,7 @@ import React, { Suspense, useMemo, useState } from 'react'
 import { Card, CardBody, Tabs, Tab } from '@heroui/react'
 import type { EChartsCoreOption } from 'echarts/core'
 import { useTheme } from 'next-themes'
-import { IoArrowUp, IoArrowDown } from 'react-icons/io5'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { calcTraffic } from '@renderer/utils/calc'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
@@ -62,7 +62,7 @@ const RealtimeSpeedBadges = React.memo(function RealtimeSpeedBadges() {
     <div className="flex items-center gap-3.5">
       <div className="flex items-center gap-1.5 tabular-nums">
         <span className="size-1.5 rounded-full bg-cyan-500" />
-        <IoArrowUp className="text-cyan-600 dark:text-cyan-400 text-xs" />
+        <ArrowUp className="text-cyan-600 dark:text-cyan-400 text-xs" />
         <span className="text-sm font-bold leading-none text-cyan-600 dark:text-cyan-400 font-mono">
           <AnimatedNumber end={numUp} decimals={decUp} duration={1} preserveValue />
         </span>
@@ -73,7 +73,7 @@ const RealtimeSpeedBadges = React.memo(function RealtimeSpeedBadges() {
       <div className="h-3 w-px bg-default-200/70 dark:bg-white/10" />
       <div className="flex items-center gap-1.5 tabular-nums">
         <span className="stats-download-dot size-1.5 rounded-full" />
-        <IoArrowDown className="stats-download-accent text-xs" />
+        <ArrowDown className="stats-download-accent text-xs" />
         <span className="stats-download-accent text-sm font-bold leading-none font-mono">
           <AnimatedNumber end={numDown} decimals={decDown} duration={1} preserveValue />
         </span>

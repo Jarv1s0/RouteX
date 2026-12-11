@@ -8,7 +8,7 @@ import InterfaceSelect from '../base/interface-select'
 import { startNetworkDetection, stopNetworkDetection } from '@renderer/utils/mihomo-ipc'
 import { Button, Input, Tab, Tabs, Tooltip } from '@heroui/react'
 import { useState } from 'react'
-import { IoIosHelpCircle } from 'react-icons/io'
+import { CircleHelp } from 'lucide-react'
 import EditableList from '../base/base-list-editor'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -91,7 +91,7 @@ const AdvancedSetting: React.FC = () => {
         actions={
           <Tooltip content={t('mihomo.unifiedDelayHelp')}>
             <Button isIconOnly size="sm" variant="light">
-              <IoIosHelpCircle className="text-lg" />
+              <CircleHelp className="text-lg" />
             </Button>
           </Tooltip>
         }
@@ -110,7 +110,7 @@ const AdvancedSetting: React.FC = () => {
         actions={
           <Tooltip content={t('mihomo.tcpConcurrentHelp')}>
             <Button isIconOnly size="sm" variant="light">
-              <IoIosHelpCircle className="text-lg" />
+              <CircleHelp className="text-lg" />
             </Button>
           </Tooltip>
         }
@@ -200,7 +200,7 @@ const AdvancedSetting: React.FC = () => {
         actions={
           <Tooltip content={t('mihomo.stopCoreWhenOfflineHelp')}>
             <Button isIconOnly size="sm" variant="light">
-              <IoIosHelpCircle className="text-lg" />
+              <CircleHelp className="text-lg" />
             </Button>
           </Tooltip>
         }

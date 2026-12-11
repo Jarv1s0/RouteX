@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Card, CardBody } from '@heroui/react'
-import { IoTime, IoSwapHorizontal, IoServer, IoGlobe, IoTimer } from 'react-icons/io5'
+import { ArrowLeftRight, Clock, Globe, Server, Timer } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
+import { useAppStore } from '@renderer/store/use-app-store'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { calcTraffic } from '@renderer/utils/calc'
+import { resolveDelayLevel } from '@renderer/utils/delay-color'
+import { DEFAULT_DELAY_THRESHOLDS } from '../../../../shared/defaults/app'
 import {
   getAppUptime,
   getNetworkHealthStats,
@@ -43,17 +47,19 @@ const getLatencyValueClass = (
   latency: number | null | undefined,
   thresholds: { good: number; fair: number }
 ): string => {
-  const value = latency ?? -1
-  const colorClass =
-    value < 0
-      ? 'text-foreground/60'
-      : value === 0
-        ? 'text-rose-500'
-        : value < thresholds.good
-          ? 'text-emerald-600 dark:text-emerald-400'
-          : value < thresholds.fair
-            ? 'text-amber-600 dark:text-amber-400'
-            : 'text-rose-500'
+  const colorClass = (() => {
+    switch (resolveDelayLevel(latency, thresholds)) {
+      case 'unknown':
+        return 'text-foreground/60'
+      case 'good':
+        return 'text-emerald-600 dark:text-emerald-400'
+      case 'fair':
+        return 'text-amber-600 dark:text-amber-400'
+      case 'timeout':
+      case 'poor':
+        return 'text-rose-500'
+    }
+  })()
 
   return `${colorClass} ${LATENCY_VALUE_CLASS}`
 }
@@ -62,6 +68,9 @@ const MUTED_ICON_CHIP_CLASS = `${CARD_STYLES.STATS_ICON_CHIP} h-5 w-5 rounded-md
 
 const StatusGrid: React.FC = () => {
   const { t } = useI18n()
+  const delayThresholds = useAppStore(
+    useShallow((state) => state.appConfig?.delayThresholds ?? DEFAULT_DELAY_THRESHOLDS)
+  )
   const [uptime, setUptime] = useState<string>('00:00:00')
   const [dnsLatency, setDnsLatency] = useState<number>(-1)
   const [networkLatency, setNetworkLatency] = useState<number>(-1)
@@ -111,13 +120,10 @@ const StatusGrid: React.FC = () => {
       }
     }, 1000)
 
-    const onMemoryUpdate = (_e: unknown, info: ControllerMemory) => {
+    const onMemoryUpdate = (info: ControllerMemory) => {
       setMemory(info.inuse)
     }
-    const onNetworkHealthUpdate = (
-      _e: unknown,
-      info: { currentLatency: number; currentDnsLatency: number }
-    ) => {
+    const onNetworkHealthUpdate = (info: { currentLatency: number; currentDnsLatency: number }) => {
       setNetworkLatency(info.currentLatency)
       setDnsLatency(info.currentDnsLatency)
     }
@@ -154,31 +160,31 @@ const StatusGrid: React.FC = () => {
     {
       label: t('stats.uptime'),
       parts: { primary: uptime || '00:00:00' },
-      icon: IoTime,
+      icon: Clock,
       valueClass: 'text-foreground font-mono tracking-tight tabular-nums'
     },
     {
       label: t('stats.connections'),
       parts: { primary: String(connectionCount ?? 0) },
-      icon: IoSwapHorizontal,
+      icon: ArrowLeftRight,
       valueClass: 'text-foreground font-mono tracking-tight tabular-nums'
     },
     {
       label: t('stats.memory'),
       parts: splitFormattedTraffic(memoryUsage || '0 B'),
-      icon: IoServer,
+      icon: Server,
       valueClass: 'text-foreground font-mono tracking-tight tabular-nums'
     },
     {
       label: t('stats.networkLatency'),
       parts: formatLatencyParts(networkLatency),
-      icon: IoGlobe,
-      valueClass: getLatencyValueClass(networkLatency, { good: 200, fair: 500 })
+      icon: Globe,
+      valueClass: getLatencyValueClass(networkLatency, delayThresholds)
     },
     {
       label: t('stats.dnsLatency'),
       parts: formatLatencyParts(dnsLatency),
-      icon: IoTimer,
+      icon: Timer,
       valueClass: getLatencyValueClass(dnsLatency, { good: 50, fair: 100 })
     }
   ]

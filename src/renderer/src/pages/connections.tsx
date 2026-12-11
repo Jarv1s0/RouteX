@@ -3,7 +3,7 @@ import ConnectionSettingModal from '@renderer/components/connections/connection-
 import ConnectionsListContainer from '@renderer/components/connections/connections-list-container'
 import { Button } from '@heroui/react'
 import React, { useState } from 'react'
-import { MdTune } from 'react-icons/md'
+import { SlidersHorizontal } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
 
 const Connections: React.FC = () => {
@@ -22,7 +22,7 @@ const Connections: React.FC = () => {
             onPress={() => setIsSettingModalOpen(true)}
             className="h-6 w-6 min-w-0 app-nodrag text-foreground/75 hover:text-foreground"
           >
-            <MdTune className="text-base" />
+            <SlidersHorizontal className="text-base" />
           </Button>
         </div>
       }

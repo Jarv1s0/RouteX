@@ -1,15 +1,15 @@
 import React, { useState, useRef, useCallback } from 'react'
 import { Card, CardBody, Button, Input, Chip } from '@heroui/react'
 import {
-  IoWifi,
-  IoRefresh,
-  IoCheckmarkCircle,
-  IoCloseCircle,
-  IoAdd,
-  IoClose,
-  IoGlobe,
-  IoPlayCircle
-} from 'react-icons/io5'
+  CircleCheck,
+  CirclePlay,
+  CircleX,
+  Globe,
+  Plus,
+  RefreshCw,
+  Wifi,
+  X
+} from 'lucide-react'
 import { RemoteImage } from '@renderer/components/base/remote-image'
 import { testConnectivity, checkStreamingUnlock } from '@renderer/utils/tools-ipc'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -314,7 +314,7 @@ export const ConnectivityTestPanel: React.FC = () => {
           className="absolute right-1.5 top-1.5 z-10 rounded-full p-0.5 text-foreground/60 hover:bg-danger/15 hover:text-danger transition-colors"
           title={t('common.delete')}
         >
-          <IoClose className="text-xs" />
+          <X className="text-xs" />
         </button>
       )}
       <CardBody className="p-2 text-center">
@@ -326,7 +326,7 @@ export const ConnectivityTestPanel: React.FC = () => {
           />
         ) : (
           <div className="w-6 h-6 mx-auto mb-1 rounded-full bg-primary/15 flex items-center justify-center">
-            <IoGlobe className="text-primary text-sm" />
+            <Globe className="text-primary text-sm" />
           </div>
         )}
         <div className="text-xs font-medium mb-1.5 truncate" title={target.url || target.name}>
@@ -344,7 +344,7 @@ export const ConnectivityTestPanel: React.FC = () => {
                 : 'text-success'
             }`}
           >
-            <IoCheckmarkCircle className="shrink-0 text-base animate-zoom-in" />
+            <CircleCheck className="shrink-0 text-base animate-zoom-in" />
             <span>
               {target.type === 'connectivity'
                 ? `${target.latency}ms`
@@ -353,7 +353,7 @@ export const ConnectivityTestPanel: React.FC = () => {
           </div>
         ) : target.status === 'locked' ? (
           <div className="inline-flex items-center justify-center gap-1 text-danger text-xs whitespace-nowrap animate-fade-in">
-            <IoCloseCircle className="shrink-0 text-base animate-zoom-in" />
+            <CircleX className="shrink-0 text-base animate-zoom-in" />
             <span>{t('tools.locked')}</span>
           </div>
         ) : target.status === 'error' ? (
@@ -361,7 +361,7 @@ export const ConnectivityTestPanel: React.FC = () => {
             className="inline-flex items-center justify-center gap-1 text-warning text-xs whitespace-nowrap animate-fade-in"
             title={target.error}
           >
-            <IoCloseCircle className="shrink-0 text-base animate-zoom-in" />
+            <CircleX className="shrink-0 text-base animate-zoom-in" />
             <span>{t('tools.testFailed')}</span>
           </div>
         ) : (
@@ -377,7 +377,7 @@ export const ConnectivityTestPanel: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-lg bg-success/20">
-              <IoWifi className="text-success text-lg" />
+              <Wifi className="text-success text-lg" />
             </div>
             <span className="font-medium">{t('tools.networkTest')}</span>
           </div>
@@ -386,7 +386,7 @@ export const ConnectivityTestPanel: React.FC = () => {
               size="sm"
               variant="light"
               onPress={() => setShowAddForm((prev) => !prev)}
-              startContent={<IoAdd />}
+              startContent={<Plus />}
             >
               {t('tools.addCustomTarget')}
             </Button>
@@ -397,7 +397,7 @@ export const ConnectivityTestPanel: React.FC = () => {
               isLoading={allTesting}
               isDisabled={allTesting}
               onPress={() => void testAll()}
-              startContent={!allTesting && <IoRefresh />}
+              startContent={!allTesting && <RefreshCw />}
             >
               {t('tools.testAll')}
             </Button>
@@ -432,7 +432,7 @@ export const ConnectivityTestPanel: React.FC = () => {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between px-0.5">
             <div className="flex items-center gap-1.5 text-xs font-medium text-foreground/75">
-              <IoGlobe className="text-primary" />
+              <Globe className="text-primary" />
               <span>{t('tools.connectivitySection')}</span>
             </div>
             <Chip size="sm" variant="flat" className="h-5 text-[11px]">
@@ -447,7 +447,7 @@ export const ConnectivityTestPanel: React.FC = () => {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between px-0.5">
             <div className="flex items-center gap-1.5 text-xs font-medium text-foreground/75">
-              <IoPlayCircle className="text-secondary" />
+              <CirclePlay className="text-secondary" />
               <span>{t('tools.streamingSection')}</span>
             </div>
             <Chip size="sm" variant="flat" className="h-5 text-[11px]">

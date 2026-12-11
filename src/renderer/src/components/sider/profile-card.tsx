@@ -3,7 +3,7 @@ import { Button, Tooltip } from '@heroui/react'
 import { useProfileConfig } from '@renderer/hooks/use-profile-config'
 import { useLocation } from 'react-router-dom'
 import { calcTraffic } from '@renderer/utils/calc'
-import { LuCloud, LuFileCode, LuRotateCw, LuRss } from 'react-icons/lu'
+import { Cloud, FileCode, RotateCw, Rss } from 'lucide-react'
 import React, { Suspense, useMemo, useState } from 'react'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -105,7 +105,7 @@ const ProfileCard: React.FC<Props> = (props) => {
             onMouseEnter={handlePreload}
             onPress={handleNavigate}
           >
-            <LuRss className="text-[17px]" />
+            <Rss className="text-[17px]" />
           </Button>
         </Tooltip>
       </div>
@@ -129,7 +129,7 @@ const ProfileCard: React.FC<Props> = (props) => {
       <div className="flex items-center justify-between h-7">
         <div className="flex items-center gap-1.5 overflow-hidden flex-1 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none">
           <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
-            <LuCloud
+            <Cloud
               className={`text-[16px] transition-all duration-150 group-hover:scale-110 ${
                 match ? 'text-primary' : 'text-foreground/85 group-hover:text-primary'
               }`}
@@ -154,7 +154,7 @@ const ProfileCard: React.FC<Props> = (props) => {
             variant="light"
             onPress={() => setShowRuntimeConfig(true)}
           >
-            <LuFileCode className={compact ? 'text-[13px]' : 'text-[14px]'} />
+            <FileCode className={compact ? 'text-[13px]' : 'text-[14px]'} />
           </Button>
           {info.type === 'remote' && (
             <Tooltip
@@ -177,7 +177,7 @@ const ProfileCard: React.FC<Props> = (props) => {
                   }
                 }}
               >
-                <LuRotateCw
+                <RotateCw
                   className={`${compact ? 'text-[13px]' : 'text-[14px]'} ${updating ? 'animate-spin' : ''}`}
                 />
               </Button>

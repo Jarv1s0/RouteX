@@ -8,6 +8,7 @@ import {
   Input
 } from '@heroui/react'
 
+import EmptyState from '@renderer/components/base/empty-state'
 import ProfileItemCard from '@renderer/components/profiles/profile-item'
 import EditInfoModal from '@renderer/components/profiles/edit-info-modal'
 import { useProfileConfig } from '@renderer/hooks/use-profile-config'
@@ -26,10 +27,9 @@ import {
   DragEndEvent
 } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
-import { FaPlus } from 'react-icons/fa6'
+import { FileText, Plus, RefreshCw } from 'lucide-react'
 import { notifyError } from '@renderer/utils/notify'
 import { desktop } from '@renderer/api/desktop'
-import { IoMdRefresh } from 'react-icons/io'
 import { useI18n } from '@renderer/i18n'
 
 const emptyProfileItems: ProfileItem[] = []
@@ -399,7 +399,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
                 setUpdating(false)
               }}
             >
-              <IoMdRefresh className="text-[17px]" />
+              <RefreshCw className="text-[17px]" />
             </Button>
 
             <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN}>
@@ -411,7 +411,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
                   className={`new-profile ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
                   title={t('page.profiles.openLocal')}
                 >
-                  <FaPlus />
+                  <Plus />
                 </Button>
               </DropdownTrigger>
               <DropdownMenu onAction={handleProfileCreateAction}>
@@ -424,31 +424,41 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
           toolbarContainer
         )}
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onProfileDragEnd}>
-        <div
-          className={`${fileOver ? 'blur-sm' : ''} mx-2 grid gap-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`}
-        >
-          <SortableContext items={sortedItems.map((item) => item.id)}>
-            {sortedItems.map((item) => (
-              <ProfileItemCard
-                key={item.id}
-                isCurrent={item.id === current}
-                isEnabled={activeProfileIdSet.has(item.id)}
-                canDisable={activeProfileIds.length > 1}
-                addProfileItem={addProfileItem}
-                removeProfileItem={removeProfileItem}
-                mutateProfileConfig={mutateProfileConfig}
-                updateProfileItem={patchProfileItem}
-                info={item}
-                switching={switching}
-                onClick={() => handleProfileCardClick(item.id)}
-                onSetPrimary={() => handleSetPrimaryProfile(item.id)}
-                onToggleEnabled={(nextEnabled) => handleToggleProfileActive(item.id, nextEnabled)}
-              />
-            ))}
-          </SortableContext>
+      {sortedItems.length === 0 ? (
+        <div className="min-h-[260px] flex items-center justify-center">
+          <EmptyState icon={<FileText />} title={t('common.noData')} />
         </div>
-      </DndContext>
+      ) : (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onProfileDragEnd}
+        >
+          <div
+            className={`${fileOver ? 'blur-sm' : ''} mx-2 grid gap-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`}
+          >
+            <SortableContext items={sortedItems.map((item) => item.id)}>
+              {sortedItems.map((item) => (
+                <ProfileItemCard
+                  key={item.id}
+                  isCurrent={item.id === current}
+                  isEnabled={activeProfileIdSet.has(item.id)}
+                  canDisable={activeProfileIds.length > 1}
+                  addProfileItem={addProfileItem}
+                  removeProfileItem={removeProfileItem}
+                  mutateProfileConfig={mutateProfileConfig}
+                  updateProfileItem={patchProfileItem}
+                  info={item}
+                  switching={switching}
+                  onClick={() => handleProfileCardClick(item.id)}
+                  onSetPrimary={() => handleSetPrimaryProfile(item.id)}
+                  onToggleEnabled={(nextEnabled) => handleToggleProfileActive(item.id, nextEnabled)}
+                />
+              ))}
+            </SortableContext>
+          </div>
+        </DndContext>
+      )}
     </div>
   )
 }

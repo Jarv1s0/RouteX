@@ -1,19 +1,17 @@
 import React from 'react'
-import { Modal, ModalContent, ModalBody } from '@heroui/react'
+import { ModalBody, Tooltip, Chip, Button } from '@heroui/react'
+import { Globe, Unlink } from 'lucide-react'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useGroups } from '@renderer/hooks/use-groups'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
-import {
-  createSecondaryModalClassNames,
-  getMainPaneModalContentStyle,
-  SECONDARY_MODAL_MOTION_PROPS
-} from '@renderer/utils/modal-styles'
+import BaseModal from '@renderer/components/base/base-modal'
+import DetailModalHeroHeader from '@renderer/components/base/detail-modal-hero-header'
+import MihomoIcon from '@renderer/components/base/mihomo-icon'
 import { useI18n } from '@renderer/i18n'
 import { useProcessIcon } from '@renderer/hooks/use-process-icon'
 import { useConnectionDuration } from '@renderer/hooks/use-connection-duration'
-import { ConnectionModalHeader } from './connection-modal-header'
 import { ConnectionMetadata } from './connection-metadata'
 import { ConnectionChainPath } from './connection-chain-path'
+import { DEFAULT_DELAY_THRESHOLDS } from '../../../../shared/defaults/app'
 
 interface Props {
   connection: ControllerConnectionDetail
@@ -24,13 +22,7 @@ interface Props {
 const ConnectionDetailModal: React.FC<Props> = (props) => {
   const { connection, onClose, onDisconnect } = props
   const { t } = useI18n()
-  const {
-    appConfig: {
-      delayThresholds = { good: 200, fair: 500 },
-      collapseSidebar = false,
-      siderWidth = 220
-    } = {}
-  } = useAppConfig()
+  const { appConfig: { delayThresholds = DEFAULT_DELAY_THRESHOLDS } = {} } = useAppConfig()
   const { groups = [] } = useGroups()
 
   // 格式化 IP 和 端口
@@ -40,6 +32,7 @@ const ConnectionDetailModal: React.FC<Props> = (props) => {
     : `${connection.metadata.destinationIP}:${connection.metadata.destinationPort}`
 
   const processPath = connection.metadata.processPath
+  const processName = connection.metadata.process || 'Unknown Process'
   const sniffSummary = connection.metadata.sniffHost
     ? t('connections.detail.sniffed')
     : connection.metadata.host
@@ -50,61 +43,88 @@ const ConnectionDetailModal: React.FC<Props> = (props) => {
   const duration = useConnectionDuration(connection.start, connection.completedAt)
 
   return (
-    <Modal
-      backdrop="blur"
-      classNames={createSecondaryModalClassNames({
-        backdrop: 'bg-black/40 backdrop-blur-sm',
-        wrapper: 'z-[9999]',
-        base: 'rounded-[18px] max-h-[90vh]'
-      })}
+    <BaseModal
       size="5xl"
-      hideCloseButton
-      isOpen={true}
-      onOpenChange={onClose}
-      motionProps={SECONDARY_MODAL_MOTION_PROPS}
+      maxWidthPx={1400}
+      classNames={{ base: 'max-h-[90vh]' }}
+      contentClassName="overflow-hidden"
+      onClose={onClose}
     >
-      <ModalContent
-        className="overflow-hidden"
-        style={getMainPaneModalContentStyle({ collapseSidebar, siderWidth, maxWidthPx: 1400 })}
-      >
-        <div className="flex flex-col gap-0 p-0 relative overflow-hidden bg-default-50/70 dark:bg-white/[0.03] border-b border-default-200/80 dark:border-white/10">
-          {/* 顶部背景装饰 */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/8 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+      <DetailModalHeroHeader
+        onClose={onClose}
+        icon={
+          useMihomoIcon ? (
+            <MihomoIcon className="w-8 h-8 text-foreground/80" />
+          ) : processIconUrl ? (
+            <img src={processIconUrl} className="w-8 h-8 object-contain" alt="" />
+          ) : (
+            <div className="w-8 h-8 rounded-xl bg-primary/15 flex items-center justify-center">
+              <Globe className="text-lg text-primary" />
+            </div>
+          )
+        }
+        title={
+          <Tooltip
+            content={processPath || 'Unknown Path'}
+            placement="bottom-start"
+            showArrow={true}
+            classNames={{
+              base: 'before:bg-default-200 after:bg-default-200',
+              content:
+                'bg-content1 text-foreground/80 font-mono text-xs px-2 py-1 shadow-sm border border-default-200'
+            }}
+          >
+            <h2 className="text-xl font-bold text-foreground tracking-tight cursor-help w-fit leading-tight">
+              {processName}
+            </h2>
+          </Tooltip>
+        }
+        badges={
+          <>
+            <Chip
+              size="sm"
+              variant="flat"
+              color="primary"
+              className="h-5.5 px-1.5 bg-primary/10 text-primary text-[11px] font-medium"
+            >
+              {connection.metadata.network.toUpperCase()} · {connection.metadata.type}
+            </Chip>
+            <span className="inline-flex items-center h-5.5 px-2 rounded-full bg-default-200/65 dark:bg-white/[0.08] text-foreground/85 font-mono text-[11px] font-medium tabular-nums">
+              {duration}
+            </span>
+            {onDisconnect && (
+              <Button
+                size="sm"
+                variant="flat"
+                color="danger"
+                className="h-5.5 min-w-0 rounded-full px-2.5 text-[11px] font-medium"
+                startContent={<Unlink className="text-xs" />}
+                onPress={() => onDisconnect(connection.id)}
+              >
+                {t('connections.detail.disconnect')}
+              </Button>
+            )}
+          </>
+        }
+      />
 
-          {/* Close Button - Absolute Positioned */}
-          <SecondaryModalCloseButton
-            onPress={onClose}
-            className="absolute right-2.5 top-2.5 z-50"
-          />
+      <ModalBody className="p-0 flex flex-row items-stretch min-h-0 max-h-[calc(90vh-76px)] gap-0 bg-default-100/45 dark:bg-black/15">
+        {/* 左侧：详细信息 */}
+        <ConnectionMetadata
+          connection={connection}
+          sniffSummary={sniffSummary}
+          source={source}
+          destination={destination}
+        />
 
-          {/* 提取的 Header */}
-          <ConnectionModalHeader
-            connection={connection}
-            processIconUrl={processIconUrl}
-            useMihomoIcon={useMihomoIcon}
-            duration={duration}
-            onDisconnect={onDisconnect}
-          />
-        </div>
-
-        <ModalBody className="p-0 flex flex-row items-stretch min-h-0 max-h-[calc(90vh-76px)] gap-0 bg-default-100/45 dark:bg-black/15">
-          {/* 左侧：详细信息 */}
-          <ConnectionMetadata
-            connection={connection}
-            sniffSummary={sniffSummary}
-            source={source}
-            destination={destination}
-          />
-
-          {/* 右侧：可视化代理链 */}
-          <ConnectionChainPath
-            connection={connection}
-            groups={groups}
-            delayThresholds={delayThresholds}
-          />
-        </ModalBody>
-      </ModalContent>
-    </Modal>
+        {/* 右侧：可视化代理链 */}
+        <ConnectionChainPath
+          connection={connection}
+          groups={groups}
+          delayThresholds={delayThresholds}
+        />
+      </ModalBody>
+    </BaseModal>
   )
 }
 

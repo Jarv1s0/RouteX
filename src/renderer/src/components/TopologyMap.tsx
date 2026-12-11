@@ -21,14 +21,14 @@ import {
 } from '@xyflow/react'
 import { Button, Input, Spinner } from '@heroui/react'
 import {
-  LuArrowDown,
-  LuArrowUp,
-  LuNetwork,
-  LuPause,
-  LuPlay,
-  LuSearch,
-  LuLayoutDashboard
-} from 'react-icons/lu'
+  ArrowDown,
+  ArrowUp,
+  Network,
+  Pause,
+  Play,
+  Search,
+  LayoutDashboard
+} from 'lucide-react'
 import '@xyflow/react/dist/style.css'
 import { useConnections } from '@renderer/hooks/use-connections'
 import { useI18n } from '@renderer/i18n'
@@ -210,7 +210,7 @@ function TopologyMapInner() {
             onClear={() => setQuery('')}
             variant="flat"
             size="sm"
-            startContent={<LuSearch className="shrink-0 text-foreground/60" aria-hidden />}
+            startContent={<Search className="shrink-0 text-foreground/60" aria-hidden />}
             className="min-w-[160px] flex-1"
             classNames={CARD_STYLES.GLASS_INPUT}
           />
@@ -220,14 +220,14 @@ function TopologyMapInner() {
                 className="inline-flex w-[92px] shrink-0 items-center gap-1 whitespace-nowrap"
                 title={t('connections.column.downloadSpeed')}
               >
-                <LuArrowDown className="shrink-0 text-success" aria-hidden />
+                <ArrowDown className="shrink-0 text-success" aria-hidden />
                 {calcTraffic(graph.downloadSpeed)}/s
               </span>
               <span
                 className="inline-flex w-[92px] shrink-0 items-center gap-1 whitespace-nowrap"
                 title={t('connections.column.uploadSpeed')}
               >
-                <LuArrowUp className="shrink-0 text-primary" aria-hidden />
+                <ArrowUp className="shrink-0 text-primary" aria-hidden />
                 {calcTraffic(graph.uploadSpeed)}/s
               </span>
             </span>
@@ -238,7 +238,7 @@ function TopologyMapInner() {
                 variant={paused ? 'flat' : 'light'}
                 color={paused ? 'warning' : 'default'}
                 className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
-                startContent={paused ? <LuPlay aria-hidden /> : <LuPause aria-hidden />}
+                startContent={paused ? <Play aria-hidden /> : <Pause aria-hidden />}
                 onPress={() => setPausedSnapshot(paused ? null : connections)}
                 aria-pressed={paused}
               >
@@ -249,7 +249,7 @@ function TopologyMapInner() {
                 variant="light"
                 isDisabled={!hasGraph}
                 className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
-                startContent={<LuLayoutDashboard aria-hidden />}
+                startContent={<LayoutDashboard aria-hidden />}
                 onPress={rearrange}
               >
                 {t('topology.rearrange')}
@@ -269,7 +269,7 @@ function TopologyMapInner() {
           </div>
         ) : !hasGraph || !initialViewport ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
-            <LuNetwork className="mb-1 h-8 w-8 text-foreground/50" aria-hidden />
+            <Network className="mb-1 h-8 w-8 text-foreground/50" aria-hidden />
             <span className="text-sm font-medium text-foreground/85">
               {t(deferredQuery.trim() ? 'topology.noResults' : 'connections.emptyActive')}
             </span>

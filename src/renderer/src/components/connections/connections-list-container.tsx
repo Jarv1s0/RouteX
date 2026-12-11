@@ -10,7 +10,7 @@ import {
   type ConnectionQuickFilter
 } from '@renderer/components/connections/shared'
 import { useI18n } from '@renderer/i18n'
-import { IoAddCircleOutline } from 'react-icons/io5'
+import { CirclePlus } from 'lucide-react'
 
 import ConnectionDetailModal from '@renderer/components/connections/connection-detail-modal'
 import CreateRuleModal from '@renderer/components/connections/create-rule-modal'
@@ -282,7 +282,7 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
               if (contextConnection) handleCreateRule(contextConnection)
             }}
           >
-            <IoAddCircleOutline className="text-lg text-primary" />
+            <CirclePlus className="text-lg text-primary" />
             {t('page.connections.createRule')}
           </ContextMenuItem>
         }

@@ -41,7 +41,7 @@ const updateStore = throttle(
   { leading: true, trailing: true }
 )
 
-const handleLog = (_e: unknown, log: ControllerLog) => {
+const handleLog = (log: ControllerLog) => {
   const now = new Date()
   log.id = nextLogId++
   log.time = now.toLocaleString()
@@ -70,7 +70,7 @@ export const useLogsStore = create<LogsState>((set) => ({
   paused: false,
 
   addLog: (log) => {
-    handleLog(null, log)
+    handleLog(log)
   },
 
   setLogs: (logs) => set({ logs }),

@@ -194,7 +194,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
       }
     }
 
-    const handleConnections = (_e: unknown, info: ControllerConnections): void => {
+    const handleConnections = (info: ControllerConnections): void => {
       if (disposed || !info || !info.connections) return
 
       if (summaryOnly) {
@@ -255,7 +255,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
       })
     }
 
-    const handleMemory = (_e: unknown, info: ControllerMemory): void => {
+    const handleMemory = (info: ControllerMemory): void => {
       if (info && typeof info.inuse === 'number') {
         set({ memory: info.inuse })
       }
@@ -286,7 +286,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
             isBaselineSnapshot = true
           }
 
-          handleConnections(undefined, snapshot)
+          handleConnections(snapshot)
         })
         .catch((error) => {
           if (disposed) return
@@ -437,8 +437,8 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
 }))
 
 // Helper for listener management
-let currentConnectionHandler: ((e: unknown, info: ControllerConnections) => void) | null = null
-let currentMemoryHandler: ((e: unknown, info: ControllerMemory) => void) | null = null
+let currentConnectionHandler: ((info: ControllerConnections) => void) | null = null
+let currentMemoryHandler: ((info: ControllerMemory) => void) | null = null
 let currentConnectionUnsubscribe: (() => void) | null = null
 let currentMemoryUnsubscribe: (() => void) | null = null
 let currentCoreStartedUnsubscribe: (() => void) | null = null
@@ -446,8 +446,8 @@ let currentVisibilityChangeHandler: (() => void) | null = null
 let currentWindowFocusHandler: (() => void) | null = null
 
 function registerHandlers(
-  connHandler: (e: unknown, info: ControllerConnections) => void,
-  memHandler: (e: unknown, info: ControllerMemory) => void,
+  connHandler: (info: ControllerConnections) => void,
+  memHandler: (info: ControllerMemory) => void,
   coreStartedHandler: () => void,
   visibilityChangeHandler: () => void,
   windowFocusHandler: () => void

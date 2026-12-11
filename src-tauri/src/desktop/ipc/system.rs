@@ -123,20 +123,6 @@ pub(crate) fn register_system_handlers(map: &mut std::collections::HashMap<&'sta
         let _args = args;
          Ok(json!(create_heap_snapshot(app, state)?)) 
     })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("importThemes", |app, window, state, args| { (|| -> Result<Value, String> {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let files = serde_json::from_value::<Vec<String>>(
-                args.first().cloned().unwrap_or_else(|| json!([])),
-            )
-            .map_err(|e| e.to_string())?;
-            import_theme_files(app, &files)?;
-            Ok(Value::Null)
-        
-    })().map_err(crate::desktop::error::AppError::from) });
     map.insert("getFilePath", |app, window, state, args| { (|| -> Result<Value, String> {
         let _app = app;
         let _window = window;
