@@ -1,4 +1,6 @@
 import { C, invokeTyped } from '@renderer/utils/ipc-core'
+import { APP_CONFIG_RESET_EVENT } from '@renderer/api/app'
+import { useAppStore } from '@renderer/store/use-app-store'
 import {
   createDefaultControledMihomoConfig,
   DEFAULT_KEEP_ALIVE_IDLE,
@@ -43,14 +45,14 @@ export async function getControllerUrl(): Promise<string | null> {
 
 const mihomoSocketManager = new MihomoSocketManager({
   readAppConfig: async (force) => {
-    const { useAppStore } = await import('@renderer/store/use-app-store')
     const store = useAppStore.getState()
     return force ? await store.fetchAppConfig() : await store.ensureAppConfig()
   },
   getControllerUrl,
   getRuntimeConfig,
   readTauriControledMihomoConfig,
-  invalidateRuntimeConfigCache: () => mihomoConfigCache.invalidateRuntimeConfigCache()
+  invalidateRuntimeConfigCache: () => mihomoConfigCache.invalidateRuntimeConfigCache(),
+  appConfigResetEventName: APP_CONFIG_RESET_EVENT
 })
 
 export const RULE_PROVIDER_UPDATED_EVENT = 'routex:rule-provider-updated'

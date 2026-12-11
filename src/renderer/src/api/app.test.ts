@@ -8,7 +8,8 @@ vi.mock('@renderer/utils/ipc-core', () => ({
   C: {
     setNativeTheme: 'setNativeTheme',
     getAppConfig: 'getAppConfig',
-    patchAppConfig: 'patchAppConfig'
+    patchAppConfig: 'patchAppConfig',
+    resetAppConfig: 'resetAppConfig'
   },
   invokeTyped: mocks.invokeTyped
 }))
@@ -17,9 +18,29 @@ vi.mock('@renderer/api/desktop', () => ({
   emitDesktopEvent: vi.fn()
 }))
 
-vi.mock('@renderer/api/mihomo', () => ({
-  stopTauriMihomoEventBridge: vi.fn()
-}))
+describe('resetAppConfig event decoupling', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    vi.clearAllMocks()
+  })
+
+  it('invokes resetAppConfig and dispatches APP_CONFIG_RESET_EVENT when window is available', async () => {
+    const dispatchEvent = vi.fn()
+    vi.stubGlobal('window', { dispatchEvent })
+    mocks.invokeTyped.mockResolvedValueOnce(undefined)
+
+    try {
+      const { APP_CONFIG_RESET_EVENT, resetAppConfig } = await import('./app')
+      await resetAppConfig()
+
+      expect(mocks.invokeTyped).toHaveBeenCalledWith('resetAppConfig')
+      expect(dispatchEvent).toHaveBeenCalledTimes(1)
+      expect((dispatchEvent.mock.calls[0][0] as Event).type).toBe(APP_CONFIG_RESET_EVENT)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
 
 describe('setNativeTheme deduplication', () => {
   beforeEach(() => {

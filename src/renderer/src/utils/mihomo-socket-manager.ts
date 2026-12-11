@@ -10,6 +10,7 @@ type MihomoSocketManagerOptions = {
   getRuntimeConfig: () => Promise<MihomoConfig>
   readTauriControledMihomoConfig: () => Partial<MihomoConfig>
   invalidateRuntimeConfigCache: () => void
+  appConfigResetEventName?: string
 }
 
 export class MihomoSocketManager {
@@ -306,6 +307,12 @@ export class MihomoSocketManager {
     ] as const) {
       desktop.on(channel, () => {
         this.options.invalidateRuntimeConfigCache()
+      })
+    }
+
+    if (this.options.appConfigResetEventName && typeof window.addEventListener === 'function') {
+      window.addEventListener(this.options.appConfigResetEventName, () => {
+        this.stopTauriMihomoEventBridge()
       })
     }
   }
