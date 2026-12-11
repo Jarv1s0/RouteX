@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Select, SelectItem } from '@heroui/react'
-import { getInterfaces } from '@renderer/utils/mihomo-ipc'
+import { getInterfaces } from '@renderer/api/mihomo'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 const InterfaceSelect: React.FC<{

@@ -1,4 +1,7 @@
-use crate::desktop::prelude::*;
+use crate::desktop::constants::{DEFAULT_PROFILE_TEXT, PROFILE_DIR_NAME};
+use crate::desktop::foundation::invalidate_profile_runtime_config_cache_after;
+use crate::desktop::fs_utils::{atomic_write_file, ensure_parent, storage_dir, validate_single_path_segment};
+use crate::desktop::profiles::parse_profile_yaml_value;
 use crate::desktop::*;
 
 pub(crate) fn profile_file_path(app: &tauri::AppHandle, id: &str) -> Result<PathBuf, String> {

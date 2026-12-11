@@ -65,7 +65,6 @@ pub(crate) mod gist;
 pub(crate) mod models;
 pub(crate) mod startup;
 pub(crate) mod updater;
-#[macro_use]
 pub(crate) mod ipc;
 
 pub(crate) mod app;
@@ -106,52 +105,6 @@ pub(crate) mod traffic_monitor;
 pub(crate) mod webdav;
 
 pub use app::run;
-
-#[allow(unused_imports)]
-pub(crate) mod prelude {
-    pub(crate) use super::constants::*;
-    pub(crate) use super::gist::*;
-    pub(crate) use super::ipc::*;
-    pub(crate) use super::models::*;
-    pub(crate) use super::startup::*;
-    pub(crate) use super::updater::*;
-
-    pub(crate) use super::app::*;
-    pub(crate) use super::common::*;
-    pub(crate) use super::config_store::*;
-    pub(crate) use super::core_process::*;
-    pub(crate) use super::data_migration::*;
-    pub(crate) use super::diagnostics::*;
-    pub(crate) use super::dialogs::*;
-    pub(crate) use super::dns::*;
-    pub(crate) use super::error::*;
-    pub(crate) use super::foundation::*;
-    pub(crate) use super::fs_utils::*;
-    pub(crate) use super::geo_detection::*;
-    pub(crate) use super::icons::*;
-    pub(crate) use super::monitors::*;
-    pub(crate) use super::network_control::*;
-    pub(crate) use super::profiles::*;
-    pub(crate) use super::resources::*;
-    pub(crate) use super::runtime_config::*;
-    pub(crate) use super::runtime_dir::*;
-    pub(crate) use super::runtime_logs::*;
-    pub(crate) use super::service_client::*;
-    pub(crate) use super::service_config::*;
-    pub(crate) use super::service_lifecycle::*;
-    pub(crate) use super::service_permissions::*;
-    pub(crate) use super::service_startup::*;
-    pub(crate) use super::service_tasks::*;
-    pub(crate) use super::shell_app_menu::*;
-    pub(crate) use super::shell_icons::*;
-    pub(crate) use super::shell_shortcuts::*;
-    pub(crate) use super::shell_surfaces::*;
-    pub(crate) use super::shell_tray_actions::*;
-    pub(crate) use super::shell_tray_menu::*;
-    pub(crate) use super::shell_window::*;
-    pub(crate) use super::traffic_monitor::*;
-    pub(crate) use super::webdav::*;
-}
 
 #[cfg(test)]
 mod tests;

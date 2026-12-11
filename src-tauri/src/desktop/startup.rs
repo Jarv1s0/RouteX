@@ -1,4 +1,10 @@
-use super::prelude::*;
+use crate::desktop::config_store::read_app_config_store;
+use crate::desktop::constants::ROUTEX_STARTUP_ARG;
+use crate::desktop::models::CoreState;
+use crate::desktop::network_control::{refresh_ssid_check, start_network_detection, trigger_sys_proxy};
+use crate::desktop::profiles::restart_core_and_emit;
+use crate::desktop::shell_surfaces::sync_shell_surfaces;
+use crate::desktop::shell_window::hide_main_window;
 use super::*;
 
 pub(crate) struct StartupAlignmentConfig {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { getImageDataURL } from '@renderer/utils/resource-ipc'
+import { getImageDataURL } from '@renderer/api/resource'
 const REMOTE_IMAGE_CACHE_PREFIX = 'routex:remote-image:'
 const REMOTE_IMAGE_MEMORY_CACHE_LIMIT = 64
 const memoryCache = new Map<string, string>()

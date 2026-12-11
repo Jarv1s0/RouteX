@@ -14,6 +14,7 @@ import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { isValidDomainWildcard } from '@renderer/utils/validate'
+import { getDefaultSnifferConfig } from '../../../../shared/defaults/runtime'
 
 import AppSwitch from '@renderer/components/base/app-switch'
 interface SnifferEditorValues {
@@ -47,31 +48,19 @@ function buildInitialValues(
 ): SnifferEditorValues {
   const { controlSniff = true } = appConfig || {}
   const { sniffer } = controledMihomoConfig || {}
+  const defaultSniffer = getDefaultSnifferConfig()
   const {
-    'parse-pure-ip': parsePureIP = true,
-    'force-dns-mapping': forceDNSMapping = true,
-    'override-destination': overrideDestination = false,
+    'parse-pure-ip': parsePureIP = defaultSniffer['parse-pure-ip'] ?? true,
+    'force-dns-mapping': forceDNSMapping = defaultSniffer['force-dns-mapping'] ?? true,
+    'override-destination': overrideDestination = defaultSniffer['override-destination'] ?? false,
     sniff = {
-      HTTP: { ports: [80, 443], 'override-destination': false },
-      TLS: { ports: [443] },
+      HTTP: defaultSniffer.sniff?.HTTP ?? { ports: [80, 443], 'override-destination': false },
+      TLS: defaultSniffer.sniff?.TLS ?? { ports: [443] },
       QUIC: { ports: [] }
     },
-    'skip-domain': skipDomain = ['+.push.apple.com'],
+    'skip-domain': skipDomain = defaultSniffer['skip-domain'] ?? [],
     'force-domain': forceDomain = [],
-    'skip-dst-address': skipDstAddress = [
-      '91.105.192.0/23',
-      '91.108.4.0/22',
-      '91.108.8.0/21',
-      '91.108.16.0/21',
-      '91.108.56.0/22',
-      '95.161.64.0/20',
-      '149.154.160.0/20',
-      '185.76.151.0/24',
-      '2001:67c:4e8::/48',
-      '2001:b28:f23c::/47',
-      '2001:b28:f23f::/48',
-      '2a0a:f280:203::/48'
-    ],
+    'skip-dst-address': skipDstAddress = defaultSniffer['skip-dst-address'] ?? [],
     'skip-src-address': skipSrcAddress = []
   } = sniffer || {}
 

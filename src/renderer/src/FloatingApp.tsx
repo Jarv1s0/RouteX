@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import MihomoIcon from './components/base/mihomo-icon'
 import { calcTraffic } from './utils/calc'
-import { showContextMenu, triggerMainWindow } from './utils/window-ipc'
+import { showContextMenu, triggerMainWindow } from './api/window'
 import { useAppConfig } from './hooks/use-app-config'
 import { useControledMihomoConfig } from './hooks/use-controled-mihomo-config'
-import { subscribeDesktopTraffic } from './utils/mihomo-ipc'
+import { subscribeDesktopTraffic } from './api/mihomo'
 
 const FLOATING_TRAFFIC_VISUAL_INTERVAL_MS = 1000
 const FLOATING_TRAFFIC_SMOOTHING_WEIGHTS = [1, 2, 4] as const

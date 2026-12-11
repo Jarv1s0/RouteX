@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo } from 'react'
 import QuickRuleEditorModal from '@renderer/components/rules/quick-rule-editor-modal'
-import { GLOBAL_QUICK_RULES_PROFILE_ID } from '@renderer/utils/quick-rules-ipc'
+import { GLOBAL_QUICK_RULES_PROFILE_ID } from '@renderer/api/quick-rules'
 
 interface Props {
   connection: ControllerConnectionDetail

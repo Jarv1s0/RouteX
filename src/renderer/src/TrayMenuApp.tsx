@@ -6,7 +6,7 @@ import { DEFAULT_DELAY_THRESHOLDS } from '../../shared/defaults/app'
 import { useAppConfig } from './hooks/use-app-config'
 import { useControledMihomoConfig } from './hooks/use-controled-mihomo-config'
 import { useGroups } from './hooks/use-groups'
-import { subscribeDesktopTraffic } from './utils/mihomo-ipc'
+import { subscribeDesktopTraffic } from './api/mihomo'
 import { calcTraffic } from './utils/calc'
 import { useI18n } from './i18n'
 import {

@@ -4,6 +4,58 @@ const tseslint = require('@typescript-eslint/eslint-plugin')
 const tsParser = require('@typescript-eslint/parser')
 const reactLanguageOptions = react.configs.recommended.languageOptions ?? {}
 
+const legacyIpcRestrictedImportPaths = [
+  {
+    name: '@renderer/utils/ipc',
+    message: '请改为按领域引用对应的 @renderer/api/* 模块。'
+  }
+]
+
+const legacyIpcRestrictedImportPatterns = [
+  {
+    group: ['**/utils/ipc', '**/utils/ipc.ts', '@renderer/utils/*-ipc', '**/utils/*-ipc'],
+    message: '请改为按领域引用对应的 @renderer/api/* 模块。'
+  }
+]
+
+const legacyIpcRestrictedSyntax = [
+  {
+    selector: "ImportExpression[source.type='Literal'][source.value='@renderer/utils/ipc']",
+    message: '请改为动态导入对应的 @renderer/api/* 模块。'
+  },
+  {
+    selector:
+      "MemberExpression[object.type='MemberExpression'][object.property.name='electron'][property.name='ipcRenderer']",
+    message: '请改用 @renderer/utils/ipc-channels 或对应的 @renderer/api/* 封装。'
+  }
+]
+
+const ipcCoreRestrictedImportPaths = [
+  {
+    name: '@renderer/utils/ipc-core',
+    message: '禁止在 @renderer/api/* 之外直接引入 ipc-core，请封装到对应的 API 模块。'
+  },
+  {
+    name: './ipc-core',
+    message: '禁止在 @renderer/api/* 之外直接引入 ipc-core，请封装到对应的 API 模块。'
+  }
+]
+
+const ipcCoreRestrictedImportPatterns = [
+  {
+    group: ['**/ipc-core', '**/ipc-core.ts'],
+    message: '禁止在 @renderer/api/* 之外直接引入 ipc-core，请封装到对应的 API 模块。'
+  }
+]
+
+const ipcCoreRestrictedSyntax = [
+  {
+    selector:
+      "ImportExpression[source.type='Literal'][source.value='@renderer/utils/ipc-core']",
+    message: '禁止在 @renderer/api/* 之外动态导入 ipc-core，请改用对应的 API 模块。'
+  }
+]
+
 module.exports = [
   {
     ignores: [
@@ -176,30 +228,56 @@ module.exports = [
       'no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              name: '@renderer/utils/ipc',
-              message: '请改为按领域引用对应的 *-ipc 模块。'
-            }
-          ],
-          patterns: [
-            {
-              group: ['**/utils/ipc', '**/utils/ipc.ts'],
-              message: '请改为按领域引用对应的 *-ipc 模块。'
-            }
-          ]
+          paths: legacyIpcRestrictedImportPaths,
+          patterns: legacyIpcRestrictedImportPatterns
+        }
+      ],
+      'no-restricted-syntax': ['error', ...legacyIpcRestrictedSyntax]
+    }
+  },
+
+  {
+    files: ['src/renderer/src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/renderer/src/api/**/*.{ts,tsx}',
+      'src/renderer/src/utils/ipc-core.ts',
+      'src/renderer/src/utils/ipc-channels.ts',
+      'src/renderer/src/utils/install-global-alert.ts',
+      'src/renderer/src/**/*.test.{ts,tsx}'
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [...legacyIpcRestrictedImportPaths, ...ipcCoreRestrictedImportPaths],
+          patterns: [...legacyIpcRestrictedImportPatterns, ...ipcCoreRestrictedImportPatterns]
         }
       ],
       'no-restricted-syntax': [
         'error',
+        ...legacyIpcRestrictedSyntax,
+        ...ipcCoreRestrictedSyntax
+      ]
+    }
+  },
+
+  {
+    files: ['src/renderer/src/api/**/*.{ts,tsx}'],
+    ignores: [
+      'src/renderer/src/api/desktop.ts',
+      'src/renderer/src/api/**/*.test.{ts,tsx}'
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...legacyIpcRestrictedSyntax,
         {
-          selector: "ImportExpression[source.type='Literal'][source.value='@renderer/utils/ipc']",
-          message: '请改为动态导入对应的 *-ipc 模块。'
+          selector: "CallExpression[callee.name='invokeSafe']",
+          message: 'API 模块请统一使用类型安全的 invokeTyped。'
         },
         {
-          selector:
-            "MemberExpression[object.type='MemberExpression'][object.property.name='electron'][property.name='ipcRenderer']",
-          message: '请改用 @renderer/utils/ipc-channels 或对应的 *-ipc 封装。'
+          selector: "CallExpression[callee.name='invokeRaw']",
+          message: 'API 模块请统一使用类型安全的 invokeRawTyped。'
         }
       ]
     }

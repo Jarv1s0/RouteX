@@ -1,6 +1,6 @@
-#![allow(unused_imports)]
 use super::*;
-use crate::desktop::prelude::*;
+#[cfg(target_os = "windows")]
+use crate::desktop::common::apply_background_command;
 use crate::desktop::*;
 
 pub fn encode_utf16le_with_bom(value: &str) -> Vec<u8> {

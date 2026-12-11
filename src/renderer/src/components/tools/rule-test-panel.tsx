@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { Card, CardBody, Input, Button, Chip } from '@heroui/react'
 import { CircleCheck, Copy, Search, Shield } from 'lucide-react'
-import { testRuleMatch } from '@renderer/utils/tools-ipc'
+import { testRuleMatch } from '@renderer/api/tools'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
 

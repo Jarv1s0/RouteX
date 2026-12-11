@@ -22,6 +22,7 @@ import { useProxyDelayRunner } from '@renderer/hooks/use-proxy-delay-runner'
 import { useProxyAutoDelay } from '@renderer/hooks/use-proxy-auto-delay'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import FlaggedName from '@renderer/components/base/flagged-name'
+import { DEFAULT_DELAY_TEST_CONCURRENCY } from '../../../shared/defaults/app'
 
 const PUSH_DRAWER_BREAKPOINT = 620
 
@@ -180,7 +181,7 @@ const Proxies: React.FC = () => {
     proxyCols = 'auto',
     groupOrder = [],
     autoDelayTestOnShow = true,
-    delayTestConcurrency = 4
+    delayTestConcurrency = DEFAULT_DELAY_TEST_CONCURRENCY
   } = appConfig || {}
 
   const [activeGroupName, setActiveGroupName] = useState<string | null>(null)

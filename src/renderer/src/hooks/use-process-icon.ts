@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { isMihomoProcessPath } from '@renderer/utils/mihomo-process'
-import { getIconDataURL } from '@renderer/utils/resource-ipc'
+import { getIconDataURL } from '@renderer/api/resource'
 
 export function useProcessIcon(process?: string, processPath?: string) {
   const [processIconUrl, setProcessIconUrl] = useState('')

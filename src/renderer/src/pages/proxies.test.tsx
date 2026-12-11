@@ -107,7 +107,7 @@ vi.mock('@renderer/hooks/use-proxy-auto-delay', () => ({
   useProxyAutoDelay: vi.fn()
 }))
 vi.mock('@renderer/utils/init', () => ({ platform: 'win32', version: '4.6.0' }))
-vi.mock('@renderer/utils/resource-ipc', () => ({ getImageDataURL: vi.fn() }))
+vi.mock('@renderer/api/resource', () => ({ getImageDataURL: vi.fn() }))
 vi.mock('@renderer/components/base/base-page', () => ({
   default: ({ title, children }: React.PropsWithChildren<{ title?: React.ReactNode }>) => (
     <div>

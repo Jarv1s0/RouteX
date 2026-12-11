@@ -1,4 +1,10 @@
-use super::prelude::*;
+use crate::desktop::common::{build_webdav_url, ensure_webdav_config, read_webdav_config};
+use crate::desktop::config_store::{TrafficStatsBuffer, flush_traffic_stats};
+use crate::desktop::constants::{APP_CONFIG_FILE, CONTROLLED_CONFIG_FILE, OVERRIDE_CONFIG_FILE, OVERRIDE_DIR_NAME, PROFILE_CONFIG_FILE, PROFILE_DIR_NAME};
+use crate::desktop::foundation::{create_id, current_local_timestamp_string, current_timestamp_ms, external_http_client, invalidate_profile_runtime_config_cache};
+use crate::desktop::fs_utils::{CONFIG_DIRECTORY_SWAP_LOCK, app_storage_root, atomic_write_file, ensure_parent, read_json_file};
+use crate::desktop::models::{CoreState, OverrideConfigData, ProfileConfigData, WebdavConfig};
+use crate::desktop::profiles::parse_profile_yaml_value;
 use super::*;
 
 const MAX_WEBDAV_BACKUP_BYTES: u64 = 512 * 1024 * 1024;
@@ -42,10 +48,7 @@ pub(crate) fn sanitize_webdav_backup_entry(
 pub(crate) fn ensure_webdav_directory(config: &WebdavConfig) -> Result<(), String> {
     ensure_webdav_config(config)?;
 
-    let client = Client::builder()
-        .timeout(Duration::from_secs(30))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = external_http_client()?;
 
     let method = reqwest::Method::from_bytes(b"MKCOL").map_err(|e| e.to_string())?;
     let mut current = config.url.trim_end_matches('/').to_string();
@@ -57,7 +60,8 @@ pub(crate) fn ensure_webdav_directory(config: &WebdavConfig) -> Result<(), Strin
         current.push('/');
         current.push_str(&urlencoding::encode(segment));
 
-        let response = webdav_request(&client, method.clone(), &current, config)
+        let response = webdav_request(client, method.clone(), &current, config)
+            .timeout(Duration::from_secs(30))
             .send()
             .map_err(|e| e.to_string())?;
         let status = response.status();
@@ -320,13 +324,11 @@ fn validate_restored_metadata(root: &Path) -> Result<(), String> {
 pub(crate) fn list_webdav_backup_names(config: &WebdavConfig) -> Result<Vec<String>, String> {
     ensure_webdav_config(config)?;
 
-    let client = Client::builder()
-        .timeout(Duration::from_secs(30))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = external_http_client()?;
 
     let method = reqwest::Method::from_bytes(b"PROPFIND").map_err(|e| e.to_string())?;
-    let response = webdav_request(&client, method, &build_webdav_url(config, None), config)
+    let response = webdav_request(client, method, &build_webdav_url(config, None), config)
+        .timeout(Duration::from_secs(30))
         .header("Depth", "1")
         .body(String::new())
         .send()
@@ -377,17 +379,15 @@ pub(crate) fn webdav_backup(app: &tauri::AppHandle) -> Result<bool, String> {
         e.to_string()
     })?;
     let file_name = format!("routex-{}.zip", current_local_timestamp_string());
-    let client = Client::builder()
-        .timeout(Duration::from_secs(60))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = external_http_client()?;
 
     let upload_result = webdav_request(
-        &client,
+        client,
         reqwest::Method::PUT,
         &build_webdav_url(&config, Some(&file_name)),
         &config,
     )
+    .timeout(Duration::from_secs(60))
     .body(archive)
     .send()
     .map_err(|e| e.to_string());
@@ -405,17 +405,15 @@ pub(crate) fn webdav_restore(app: &tauri::AppHandle, filename: &str) -> Result<(
     let config = read_webdav_config(app)?;
     ensure_webdav_config(&config)?;
 
-    let client = Client::builder()
-        .timeout(Duration::from_secs(60))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = external_http_client()?;
 
     let response = webdav_request(
-        &client,
+        client,
         reqwest::Method::GET,
         &build_webdav_url(&config, Some(filename)),
         &config,
     )
+    .timeout(Duration::from_secs(60))
     .send()
     .map_err(|e| e.to_string())?;
 
@@ -435,17 +433,15 @@ pub(crate) fn webdav_delete(app: &tauri::AppHandle, filename: &str) -> Result<()
     let config = read_webdav_config(app)?;
     ensure_webdav_config(&config)?;
 
-    let client = Client::builder()
-        .timeout(Duration::from_secs(30))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = external_http_client()?;
 
     let response = webdav_request(
-        &client,
+        client,
         reqwest::Method::DELETE,
         &build_webdav_url(&config, Some(filename)),
         &config,
     )
+    .timeout(Duration::from_secs(30))
     .send()
     .map_err(|e| e.to_string())?;
 

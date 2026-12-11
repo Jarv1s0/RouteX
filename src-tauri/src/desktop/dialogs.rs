@@ -1,4 +1,5 @@
-use super::prelude::*;
+use crate::desktop::models::CoreState;
+use crate::desktop::network_control::shutdown_runtime_once;
 use super::*;
 
 pub(crate) fn normalize_dialog_extensions(extensions: &[String]) -> Vec<String> {

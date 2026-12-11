@@ -12,10 +12,10 @@ import {
   getNetworkHealthStats,
   startNetworkHealthMonitor,
   stopNetworkHealthMonitor
-} from '@renderer/utils/stats-ipc'
+} from '@renderer/api/stats'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import { retainTauriMemoryBridge } from '@renderer/utils/mihomo-ipc'
+import { retainTauriMemoryBridge } from '@renderer/api/mihomo'
 import { useI18n } from '@renderer/i18n'
 
 const LATENCY_VALUE_CLASS = 'font-mono tracking-tight tabular-nums'

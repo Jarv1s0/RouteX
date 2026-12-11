@@ -1,119 +1,37 @@
+import runtimeDefaultsJson from './runtime-defaults.json'
+
+function cloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
+export const DEFAULT_MIXED_PORT = runtimeDefaultsJson.controlled['mixed-port']
+export const DEFAULT_KEEP_ALIVE_IDLE = runtimeDefaultsJson.controlled['keep-alive-idle']
+export const DEFAULT_KEEP_ALIVE_INTERVAL = runtimeDefaultsJson.controlled['keep-alive-interval']
+
+export function getDefaultTunDevice(platform: NodeJS.Platform): string | undefined {
+  return platform === 'darwin' ? undefined : runtimeDefaultsJson.controlled.tun.device
+}
+
+export function getDefaultDnsConfig(): NonNullable<MihomoConfig['dns']> {
+  return cloneJson(runtimeDefaultsJson.controlled.dns) as NonNullable<MihomoConfig['dns']>
+}
+
+export function getDefaultSnifferConfig(): NonNullable<MihomoConfig['sniffer']> {
+  return cloneJson(runtimeDefaultsJson.controlled.sniffer) as NonNullable<MihomoConfig['sniffer']>
+}
+
 export function createDefaultControledMihomoConfig(
   platform: NodeJS.Platform
 ): Partial<MihomoConfig> {
-  return {
-    'external-controller': '',
-    'external-ui': '',
-    'external-ui-url': 'https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip',
-    'external-ui-name': 'zashboard',
-    'external-controller-cors': {
-      'allow-origins': ['https://metacubex.github.io', 'https://board.zash.run.place'],
-      'allow-private-network': false
-    },
-    secret: '',
-    ipv6: true,
-    mode: 'rule',
-    'mixed-port': 7890,
-    'socks-port': 0,
-    port: 0,
-    'redir-port': 0,
-    'tproxy-port': 0,
-    'allow-lan': false,
-    'unified-delay': false,
-    'tcp-concurrent': false,
-    'log-level': 'info',
-    'find-process-mode': 'always',
-    'interface-name': '',
-    'bind-address': '*',
-    'keep-alive-idle': 0,
-    'keep-alive-interval': 0,
-    'disable-keep-alive': false,
-    'lan-allowed-ips': ['0.0.0.0/0', '::/0'],
-    'lan-disallowed-ips': [],
-    authentication: [],
-    'skip-auth-prefixes': ['127.0.0.1/32'],
-    tun: {
-      enable: false,
-      device: platform === 'darwin' ? undefined : 'mihomo',
-      stack: 'mixed',
-      'auto-route': true,
-      'auto-redirect': false,
-      'auto-detect-interface': true,
-      'dns-hijack': ['any:53'],
-      'route-exclude-address': [],
-      mtu: 1500
-    },
-    dns: {
-      enable: true,
-      ipv6: false,
-      'respect-rules': false,
-      'enhanced-mode': 'fake-ip',
-      'fake-ip-range': '198.18.0.1/16',
-      'fake-ip-filter': ['*', '+.lan', '+.local', 'time.*.com', 'ntp.*.com', '+.market.xiaomi.com'],
-      'use-hosts': false,
-      'use-system-hosts': false,
-      'default-nameserver': ['tls://223.5.5.5'],
-      nameserver: ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query'],
-      'proxy-server-nameserver': [],
-      'direct-nameserver': []
-    },
-    sniffer: {
-      enable: true,
-      'parse-pure-ip': true,
-      'force-dns-mapping': true,
-      'override-destination': false,
-      sniff: {
-        HTTP: {
-          ports: [80, 443],
-          'override-destination': false
-        },
-        TLS: {
-          ports: [443]
-        }
-      },
-      'skip-domain': ['+.push.apple.com'],
-      'skip-dst-address': [
-        '91.105.192.0/23',
-        '91.108.4.0/22',
-        '91.108.8.0/21',
-        '91.108.16.0/21',
-        '91.108.56.0/22',
-        '95.161.64.0/20',
-        '149.154.160.0/20',
-        '185.76.151.0/24',
-        '2001:67c:4e8::/48',
-        '2001:b28:f23c::/47',
-        '2001:b28:f23f::/48',
-        '2a0a:f280:203::/48'
-      ]
-    },
-    profile: {
-      'store-selected': true,
-      'store-fake-ip': true
-    },
-    'geo-auto-update': false,
-    'geo-update-interval': 24,
-    'geodata-mode': false,
-    'geox-url': {
-      geoip: 'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip-lite.dat',
-      geosite: 'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat',
-      mmdb: 'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.metadb',
-      asn: 'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb'
-    }
+  const controlled = cloneJson(runtimeDefaultsJson.controlled) as Partial<MihomoConfig>
+  if (controlled.tun) {
+    controlled.tun.device = getDefaultTunDevice(platform)
   }
+  return controlled
 }
 
-export const defaultProfileConfig: ProfileConfig = {
-  actives: [],
-  items: []
-}
+export const defaultProfileConfig: ProfileConfig = cloneJson(runtimeDefaultsJson.profileConfig)
 
-export const defaultOverrideConfig: OverrideConfig = {
-  items: []
-}
+export const defaultOverrideConfig: OverrideConfig = cloneJson(runtimeDefaultsJson.overrideConfig)
 
-export const defaultProfile: Partial<MihomoConfig> = {
-  proxies: [],
-  'proxy-groups': [],
-  rules: []
-}
+export const defaultProfile: Partial<MihomoConfig> = cloneJson(runtimeDefaultsJson.emptyProfile)

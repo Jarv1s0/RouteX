@@ -1,4 +1,4 @@
-import { C, invokeSafe } from './ipc-core'
+import { C, invokeTyped } from '@renderer/utils/ipc-core'
 import { isTauriVirtualFile, pickTauriFiles, readTauriVirtualFile } from '@renderer/api/desktop'
 
 export async function invokeWithTauriFallback<T>(
@@ -19,7 +19,7 @@ export async function invokeWithTauriFallback<T>(
 
 export async function getFilePath(ext: string[]): Promise<string[] | undefined> {
   return invokeWithTauriFallback(
-    () => invokeSafe(C.getFilePath, ext),
+    () => invokeTyped(C.getFilePath, ext),
     () => pickTauriFiles(ext)
   )
 }
@@ -30,7 +30,7 @@ export async function saveFile(
   ext: string
 ): Promise<boolean> {
   return invokeWithTauriFallback(
-    () => invokeSafe(C.saveFile, content, defaultName, ext),
+    () => invokeTyped(C.saveFile, content, defaultName, ext),
     () => {
       const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
       const url = URL.createObjectURL(blob)
@@ -49,19 +49,19 @@ export async function readTextFile(filePath: string): Promise<string> {
     return (await readTauriVirtualFile(filePath)) || ''
   }
 
-  return invokeSafe(C.readTextFile, filePath)
+  return invokeTyped(C.readTextFile, filePath)
 }
 
 export async function getFileStr(id: string): Promise<string> {
-  return invokeSafe(C.getFileStr, id)
+  return invokeTyped(C.getFileStr, id)
 }
 
 export async function setFileStr(id: string, str: string): Promise<void> {
-  return invokeSafe(C.setFileStr, id, str)
+  return invokeTyped(C.setFileStr, id, str)
 }
 
 export async function convertMrsRuleset(path: string, behavior: string): Promise<string> {
-  return invokeSafe(C.convertMrsRuleset, path, behavior)
+  return invokeTyped(C.convertMrsRuleset, path, behavior)
 }
 
 export async function openFile(
@@ -69,5 +69,5 @@ export async function openFile(
   id: string,
   ext?: 'yaml' | 'js'
 ): Promise<void> {
-  return invokeSafe(C.openFile, type, id, ext)
+  return invokeTyped(C.openFile, type, id, ext)
 }

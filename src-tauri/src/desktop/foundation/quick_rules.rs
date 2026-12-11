@@ -1,4 +1,9 @@
-use crate::desktop::prelude::*;
+use crate::desktop::constants::{GLOBAL_QUICK_RULES_PROFILE_ID, QUICK_RULES_CONFIG_FILE};
+use crate::desktop::core_process::core_request;
+use crate::desktop::foundation::{current_timestamp_ms, invalidate_profile_runtime_config_cache_after};
+use crate::desktop::fs_utils::{read_json_file, storage_file, write_json_file};
+use crate::desktop::models::{CoreState, QuickRule, QuickRuleInput, QuickRuleProfileConfig, QuickRulesConfigData};
+use crate::desktop::profiles::value_name;
 use crate::desktop::*;
 use std::collections::HashMap;
 

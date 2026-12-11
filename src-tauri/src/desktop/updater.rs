@@ -1,4 +1,9 @@
-use super::prelude::*;
+use crate::desktop::common::emit_ipc_event;
+use crate::desktop::config_store::read_app_config_store;
+use crate::desktop::constants::ProxyClientMode;
+use crate::desktop::foundation::{direct_http_client, proxy_http_client};
+use crate::desktop::models::CoreState;
+use crate::desktop::service_config::read_mixed_port;
 use super::*;
 
 pub(crate) fn update_channel(app: &tauri::AppHandle) -> Result<String, String> {
@@ -41,8 +46,7 @@ pub(crate) fn update_manifest_url(app: &tauri::AppHandle) -> Result<String, Stri
         .to_string())
 }
 
-pub(crate) fn update_client(app: &tauri::AppHandle, timeout_secs: u64) -> Result<Client, String> {
-    let controlled_config = read_controlled_config_store(app)?;
+pub(crate) fn update_client(app: &tauri::AppHandle) -> Result<Client, String> {
     let app_config = read_app_config_store(app)?;
     let proxy_host = app_config
         .get("sysProxy")
@@ -52,21 +56,16 @@ pub(crate) fn update_client(app: &tauri::AppHandle, timeout_secs: u64) -> Result
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .unwrap_or("127.0.0.1");
-    let mixed_port = controlled_config
-        .get("mixed-port")
-        .and_then(Value::as_u64)
-        .unwrap_or(7890);
+    let mixed_port = read_mixed_port(app)?;
 
-    let mut client_builder = Client::builder()
-        .timeout(Duration::from_secs(timeout_secs))
-        .no_proxy();
     if mixed_port != 0 {
-        let proxy = reqwest::Proxy::all(format!("http://{proxy_host}:{mixed_port}"))
-            .map_err(|e| e.to_string())?;
-        client_builder = client_builder.proxy(proxy);
+        proxy_http_client(
+            &format!("http://{proxy_host}:{mixed_port}"),
+            ProxyClientMode::AllNoSystemProxy,
+        )
+    } else {
+        Ok(direct_http_client()?.clone())
     }
-
-    client_builder.build().map_err(|e| e.to_string())
 }
 
 pub(crate) fn emit_update_status(
@@ -179,11 +178,7 @@ pub(crate) fn official_updater(
         .map_err(|e| e.to_string())?
         .timeout(Duration::from_secs(timeout_secs));
 
-    let controlled_config = read_controlled_config_store(app)?;
-    let mixed_port = controlled_config
-        .get("mixed-port")
-        .and_then(Value::as_u64)
-        .unwrap_or(7890);
+    let mixed_port = read_mixed_port(app)?;
     if mixed_port != 0 {
         let proxy = reqwest::Url::parse(&format!("http://127.0.0.1:{mixed_port}"))
             .map_err(|e| e.to_string())?;

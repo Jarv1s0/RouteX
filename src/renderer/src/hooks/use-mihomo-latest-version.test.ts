@@ -18,9 +18,9 @@ vi.mock('swr', () => ({
     return { data: undefined }
   }
 }))
-vi.mock('@renderer/utils/mihomo-ipc', () => ({ checkMihomoLatestVersion: vi.fn() }))
+vi.mock('@renderer/api/mihomo', () => ({ checkMihomoLatestVersion: vi.fn() }))
 
-import { checkMihomoLatestVersion } from '@renderer/utils/mihomo-ipc'
+import { checkMihomoLatestVersion } from '@renderer/api/mihomo'
 import { useMihomoLatestVersion } from './use-mihomo-latest-version'
 
 describe('Mihomo latest version check policy', () => {

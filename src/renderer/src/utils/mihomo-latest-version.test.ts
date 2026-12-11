@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./ipc-core', () => ({
   C: { checkMihomoLatestVersion: 'checkMihomoLatestVersion' },
-  invokeSafe: vi.fn()
+  invokeTyped: vi.fn()
 }))
 
 describe('checkMihomoLatestVersion', () => {
@@ -14,9 +14,9 @@ describe('checkMihomoLatestVersion', () => {
   afterEach(() => vi.useRealTimers())
 
   async function setup() {
-    const { invokeSafe } = await import('./ipc-core')
-    const { checkMihomoLatestVersion } = await import('./mihomo-ipc')
-    return { invoke: vi.mocked(invokeSafe), check: checkMihomoLatestVersion }
+    const { invokeTyped } = await import('./ipc-core')
+    const { checkMihomoLatestVersion } = await import('@renderer/api/mihomo')
+    return { invoke: vi.mocked(invokeTyped), check: checkMihomoLatestVersion }
   }
 
   it('shares pending requests and caches success for three minutes', async () => {

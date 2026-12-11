@@ -1,4 +1,8 @@
-use crate::desktop::prelude::*;
+use crate::desktop::constants::ProxyClientMode;
+use crate::desktop::core_process::core_request;
+use crate::desktop::foundation::{default_mixed_port, proxy_http_client};
+use crate::desktop::models::CoreState;
+use crate::desktop::profiles::current_runtime_value;
 use crate::desktop::*;
 
 pub(crate) fn extract_domain(input: &str) -> String {
@@ -80,7 +84,7 @@ pub(crate) fn test_rule_match_value(
     let mixed_port = runtime
         .get("mixed-port")
         .and_then(Value::as_i64)
-        .unwrap_or(7890);
+        .unwrap_or_else(|| default_mixed_port() as i64);
     if mixed_port <= 0 {
         return Ok(Value::Null);
     }
@@ -91,16 +95,15 @@ pub(crate) fn test_rule_match_value(
         format!("http://{domain}/")
     };
 
-    let client = Client::builder()
-        .timeout(Duration::from_secs(3))
-        .proxy(
-            reqwest::Proxy::all(format!("http://127.0.0.1:{mixed_port}"))
-                .map_err(|e| e.to_string())?,
-        )
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = proxy_http_client(
+        &format!("http://127.0.0.1:{mixed_port}"),
+        ProxyClientMode::All,
+    )?;
 
-    let response = client.get(target_url).send();
+    let response = client
+        .get(target_url)
+        .timeout(Duration::from_secs(3))
+        .send();
 
     let target_domain = extract_domain(domain).to_lowercase();
     let item = wait_for_matching_connection(state, &target_domain)?;

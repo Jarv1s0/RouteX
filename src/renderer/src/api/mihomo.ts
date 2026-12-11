@@ -1,10 +1,15 @@
-import { C, invokeSafe, invokeTyped } from './ipc-core'
-import { createDefaultControledMihomoConfig } from '../../../shared/defaults/runtime'
-import { ON, onIpc } from './ipc-channels'
-import { createTauriRuntimeConfig, buildRuntimeGroupsFallback } from './mihomo-config-merge'
-import { mihomoConfigCache } from './mihomo-config-cache'
-import { MihomoSocketManager } from './mihomo-socket-manager'
-import { mergeDeepPlainObject } from './merge-deep-plain-object'
+import { C, invokeTyped } from '@renderer/utils/ipc-core'
+import {
+  createDefaultControledMihomoConfig,
+  DEFAULT_KEEP_ALIVE_IDLE,
+  DEFAULT_KEEP_ALIVE_INTERVAL,
+  DEFAULT_MIXED_PORT
+} from '../../../shared/defaults/runtime'
+import { ON, onIpc } from '@renderer/utils/ipc-channels'
+import { createTauriRuntimeConfig, buildRuntimeGroupsFallback } from '@renderer/utils/mihomo-config-merge'
+import { mihomoConfigCache } from '@renderer/utils/mihomo-config-cache'
+import { MihomoSocketManager } from '@renderer/utils/mihomo-socket-manager'
+import { mergeDeepPlainObject } from '@renderer/utils/merge-deep-plain-object'
 
 export function isExpectedMihomoUnavailableError(error: unknown): boolean {
   const message = `${error ?? ''}`
@@ -32,7 +37,17 @@ function readTauriControledMihomoConfig(): Partial<MihomoConfig> {
   }
 }
 
+export async function getControllerUrl(): Promise<string | null> {
+  return invokeTyped(C.getControllerUrl)
+}
+
 const mihomoSocketManager = new MihomoSocketManager({
+  readAppConfig: async (force) => {
+    const { useAppStore } = await import('@renderer/store/use-app-store')
+    const store = useAppStore.getState()
+    return force ? await store.fetchAppConfig() : await store.ensureAppConfig()
+  },
+  getControllerUrl,
   getRuntimeConfig,
   readTauriControledMihomoConfig,
   invalidateRuntimeConfigCache: () => mihomoConfigCache.invalidateRuntimeConfigCache()
@@ -104,7 +119,7 @@ function createTauriControllerConfig(): ControllerConfigs {
     'socks-port': config['socks-port'] ?? 0,
     'redir-port': config['redir-port'] ?? 0,
     'tproxy-port': config['tproxy-port'] ?? 0,
-    'mixed-port': config['mixed-port'] ?? 7890,
+    'mixed-port': config['mixed-port'] ?? DEFAULT_MIXED_PORT,
     tun: {
       enable: config.tun?.enable ?? false,
       device: config.tun?.device ?? '',
@@ -150,8 +165,8 @@ function createTauriControllerConfig(): ControllerConfigs {
     sniffing: true,
     'global-ua': '',
     'etag-support': false,
-    'keep-alive-idle': config['keep-alive-idle'] ?? 0,
-    'keep-alive-interval': config['keep-alive-interval'] ?? 0,
+    'keep-alive-idle': config['keep-alive-idle'] ?? DEFAULT_KEEP_ALIVE_IDLE,
+    'keep-alive-interval': config['keep-alive-interval'] ?? DEFAULT_KEEP_ALIVE_INTERVAL,
     'disable-keep-alive': config['disable-keep-alive'] ?? false
   }
 }
@@ -164,27 +179,27 @@ export async function ensureMihomoCoreAvailable(
   core: 'mihomo' | 'mihomo-alpha',
   refresh = false
 ): Promise<string> {
-  return invokeSafe(C.ensureMihomoCoreAvailable, core, refresh)
+  return invokeTyped(C.ensureMihomoCoreAvailable, core, refresh)
 }
 
 export async function mihomoVersion(): Promise<ControllerVersion> {
-  return invokeSafe(C.mihomoVersion)
+  return invokeTyped(C.mihomoVersion)
 }
 
 export async function mihomoConfig(): Promise<ControllerConfigs> {
   try {
-    return await invokeSafe(C.mihomoConfig)
+    return await invokeTyped(C.mihomoConfig)
   } catch {
     return createTauriControllerConfig()
   }
 }
 
 export async function mihomoRules(): Promise<ControllerRules> {
-  return mihomoConfigCache.dedupeRequest(C.mihomoRules, () => invokeSafe(C.mihomoRules))
+  return mihomoConfigCache.dedupeRequest(C.mihomoRules, () => invokeTyped(C.mihomoRules))
 }
 
 export async function mihomoProxies(): Promise<ControllerProxies> {
-  return mihomoConfigCache.dedupeRequest(C.mihomoProxies, () => invokeSafe(C.mihomoProxies))
+  return mihomoConfigCache.dedupeRequest(C.mihomoProxies, () => invokeTyped(C.mihomoProxies))
 }
 
 export async function mihomoConnections(): Promise<ControllerConnections> {
@@ -194,7 +209,7 @@ export async function mihomoConnections(): Promise<ControllerConnections> {
 export async function mihomoGroups(): Promise<ControllerMixedGroup[]> {
   return mihomoConfigCache.dedupeRequest(C.mihomoGroups, async () => {
     try {
-      return await invokeSafe(C.mihomoGroups)
+      return await invokeTyped(C.mihomoGroups)
     } catch (error) {
       if (!isExpectedMihomoUnavailableError(error)) {
         throw error
@@ -216,25 +231,25 @@ export async function mihomoCloseConnection(id: string): Promise<void> {
 
 export async function mihomoRuleProviders(): Promise<ControllerRuleProviders> {
   return mihomoConfigCache.dedupeRequest(C.mihomoRuleProviders, () =>
-    invokeSafe(C.mihomoRuleProviders)
+    invokeTyped(C.mihomoRuleProviders)
   )
 }
 
 export async function mihomoProxyProviders(): Promise<ControllerProxyProviders> {
-  return invokeSafe(C.mihomoProxyProviders)
+  return invokeTyped(C.mihomoProxyProviders)
 }
 
 export async function mihomoChangeProxy(
   group: string,
   proxy: string
 ): Promise<ControllerProxiesDetail> {
-  const result = await invokeSafe<ControllerProxiesDetail>(C.mihomoChangeProxy, group, proxy)
+  const result = await invokeTyped(C.mihomoChangeProxy, group, proxy)
   mihomoConfigCache.clearInFlightRequests(C.mihomoProxies)
   return result
 }
 
 export async function mihomoUnfixedProxy(group: string): Promise<ControllerProxiesDetail> {
-  const result = await invokeSafe<ControllerProxiesDetail>(C.mihomoUnfixedProxy, group)
+  const result = await invokeTyped(C.mihomoUnfixedProxy, group)
   mihomoConfigCache.clearInFlightRequests(C.mihomoProxies)
   return result
 }
@@ -242,7 +257,7 @@ export async function mihomoUnfixedProxy(group: string): Promise<ControllerProxi
 export async function mihomoGroupDelay(group: string, url?: string): Promise<ControllerGroupDelay> {
   const requestKey = mihomoConfigCache.createRequestKey(C.mihomoGroupDelay, group, url)
   const result = await mihomoConfigCache.dedupeRequest(requestKey, () =>
-    invokeSafe<ControllerGroupDelay>(C.mihomoGroupDelay, group, url)
+    invokeTyped(C.mihomoGroupDelay, group, url)
   )
   mihomoConfigCache.clearInFlightRequests(C.mihomoProxies)
   return result
@@ -291,9 +306,7 @@ export async function getRuntimeConfig(): Promise<MihomoConfig> {
 }
 
 export async function restartCore(): Promise<void> {
-  const result = (await invokeSafe(C.restartCore)) as
-    | { controller?: string; secret?: string }
-    | undefined
+  const result = await invokeTyped(C.restartCore)
   mihomoConfigCache.clearInFlightRequests(
     C.getRuntimeConfig,
     C.mihomoGroups,
@@ -329,12 +342,12 @@ export function syncAppliedCoreConfig(result?: { controller?: string; secret?: s
 }
 
 export async function mihomoUpdateProxyProviders(name: string): Promise<void> {
-  await invokeSafe(C.mihomoUpdateProxyProviders, name)
+  await invokeTyped(C.mihomoUpdateProxyProviders, name)
   mihomoConfigCache.clearInFlightRequests(C.mihomoProxies)
 }
 
 export async function mihomoUpdateRuleProviders(name: string): Promise<void> {
-  await invokeSafe(C.mihomoUpdateRuleProviders, name)
+  await invokeTyped(C.mihomoUpdateRuleProviders, name)
   mihomoConfigCache.clearInFlightRequests(C.mihomoRuleProviders)
   emitRuleProviderUpdatedEvent(name)
 }
@@ -345,14 +358,14 @@ export async function mihomoProxyDelay(
 ): Promise<ControllerProxiesDelay> {
   const requestKey = mihomoConfigCache.createRequestKey(C.mihomoProxyDelay, proxy, url)
   const result = await mihomoConfigCache.dedupeRequest(requestKey, () =>
-    invokeSafe<ControllerProxiesDelay>(C.mihomoProxyDelay, proxy, url)
+    invokeTyped(C.mihomoProxyDelay, proxy, url)
   )
   mihomoConfigCache.clearInFlightRequests(C.mihomoProxies)
   return result
 }
 
 export async function mihomoToggleRuleDisabled(data: Record<number, boolean>): Promise<void> {
-  await invokeSafe(C.mihomoToggleRuleDisabled, data)
+  await invokeTyped(C.mihomoToggleRuleDisabled, data)
   mihomoConfigCache.clearInFlightRequests(C.mihomoRules)
   emitRuleUsageChangedEvent(data)
 }
@@ -368,7 +381,7 @@ export async function checkMihomoLatestVersion(isAlpha: boolean): Promise<string
     return pending
   }
 
-  const request = invokeSafe<string | null>(C.checkMihomoLatestVersion, isAlpha)
+  const request = invokeTyped(C.checkMihomoLatestVersion, isAlpha)
     .then((result) => {
       if (result) {
         mihomoConfigCache.setCachedLatestVersion(isAlpha, result)
@@ -401,12 +414,12 @@ export async function patchControledMihomoConfig(patch: Partial<MihomoConfig>): 
 }
 
 export async function patchMihomoConfig(patch: Partial<MihomoConfig>): Promise<void> {
-  await invokeSafe(C.patchMihomoConfig, patch)
+  await invokeTyped(C.patchMihomoConfig, patch)
   mihomoConfigCache.clearInFlightRequests(C.getRuntimeConfig, C.mihomoGroups)
 }
 
 export async function reloadCoreConfig(closeConnections = false): Promise<void> {
-  await invokeSafe(C.reloadCoreConfig, closeConnections)
+  await invokeTyped(C.reloadCoreConfig, closeConnections)
   mihomoConfigCache.invalidateRuntimeConfigCache()
   mihomoConfigCache.clearInFlightRequests(C.getRuntimeConfig, C.mihomoGroups)
 }
@@ -454,33 +467,33 @@ export async function mihomoCloseAllConnections(name?: string): Promise<void> {
 }
 
 export async function triggerSysProxy(enable: boolean, onlyActiveDevice: boolean): Promise<void> {
-  return invokeSafe(C.triggerSysProxy, enable, onlyActiveDevice)
+  return invokeTyped(C.triggerSysProxy, enable, onlyActiveDevice)
 }
 
 export async function mihomoDnsQuery(
   name: string,
   type: string
 ): Promise<{ Answer?: { data: string }[] }> {
-  return invokeSafe(C.mihomoDnsQuery, name, type)
+  return invokeTyped(C.mihomoDnsQuery, name, type)
 }
 
 export async function mihomoUpgradeGeo(): Promise<void> {
-  return invokeSafe(C.mihomoUpgradeGeo)
+  return invokeTyped(C.mihomoUpgradeGeo)
 }
 
 export async function mihomoUpgradeGeoFile(
   file: 'geoip' | 'geosite' | 'mmdb' | 'asn',
   url: string
 ): Promise<void> {
-  return invokeSafe(C.mihomoUpgradeGeoFile, file, url)
+  return invokeTyped(C.mihomoUpgradeGeoFile, file, url)
 }
 
 export async function mihomoUpgradeUI(): Promise<void> {
-  return invokeSafe(C.mihomoUpgradeUI)
+  return invokeTyped(C.mihomoUpgradeUI)
 }
 
 export async function mihomoUpgrade(): Promise<void> {
-  return invokeSafe(C.mihomoUpgrade)
+  return invokeTyped(C.mihomoUpgrade)
 }
 
 export async function restartMihomoConnections(): Promise<void> {
@@ -488,19 +501,19 @@ export async function restartMihomoConnections(): Promise<void> {
 }
 
 export async function setupFirewall(): Promise<void> {
-  return invokeSafe(C.setupFirewall)
+  return invokeTyped(C.setupFirewall)
 }
 
 export async function getInterfaces(): Promise<Record<string, NetworkInterfaceInfo[]>> {
-  return invokeSafe(C.getInterfaces)
+  return invokeTyped(C.getInterfaces)
 }
 
 export async function startNetworkDetection(): Promise<void> {
-  return invokeSafe(C.startNetworkDetection)
+  return invokeTyped(C.startNetworkDetection)
 }
 
 export async function stopNetworkDetection(): Promise<void> {
-  return invokeSafe(C.stopNetworkDetection)
+  return invokeTyped(C.stopNetworkDetection)
 }
 
 mihomoSocketManager.installTauriBridgeLifecycle()

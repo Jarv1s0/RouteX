@@ -1,65 +1,65 @@
-import { C, invokeSafe } from './ipc-core'
+import { C, invokeTyped } from '@renderer/utils/ipc-core'
 
 export async function getProfileConfig(force = false): Promise<ProfileConfig> {
-  return invokeSafe(C.getProfileConfig, force)
+  return invokeTyped(C.getProfileConfig, force)
 }
 
 export async function getProfileMergeReport(): Promise<ProfileMergeReport> {
-  return invokeSafe(C.getProfileMergeReport)
+  return invokeTyped(C.getProfileMergeReport)
 }
 
 export async function setProfileMergeTargets(id: string, targets: string[]): Promise<void> {
-  return invokeSafe(C.setProfileMergeTargets, id, targets)
+  return invokeTyped(C.setProfileMergeTargets, id, targets)
 }
 
 export async function setProfileConfig(config: ProfileConfig): Promise<void> {
-  return invokeSafe(C.setProfileConfig, config)
+  return invokeTyped(C.setProfileConfig, config)
 }
 
 export async function getCurrentProfileItem(): Promise<ProfileItem> {
-  return invokeSafe(C.getCurrentProfileItem)
+  return invokeTyped(C.getCurrentProfileItem)
 }
 
 export async function getProfileItem(id: string | undefined): Promise<ProfileItem> {
-  return invokeSafe(C.getProfileItem, id)
+  return invokeTyped(C.getProfileItem, id)
 }
 
 export async function changeCurrentProfile(id: string): Promise<void> {
-  return invokeSafe(C.changeCurrentProfile, id)
+  return invokeTyped(C.changeCurrentProfile, id)
 }
 
 export async function setActiveProfiles(ids: string[], current?: string): Promise<void> {
-  return invokeSafe(C.setActiveProfiles, ids, current)
+  return invokeTyped(C.setActiveProfiles, ids, current)
 }
 
 export async function addProfileItem(item: Partial<ProfileItem>): Promise<void> {
-  return invokeSafe(C.addProfileItem, item)
+  return invokeTyped(C.addProfileItem, item)
 }
 
 export async function removeProfileItem(id: string): Promise<void> {
-  return invokeSafe(C.removeProfileItem, id)
+  return invokeTyped(C.removeProfileItem, id)
 }
 
 export async function updateProfileItem(item: ProfileItem): Promise<void> {
-  return invokeSafe(C.updateProfileItem, item)
+  return invokeTyped(C.updateProfileItem, item)
 }
 
 export async function getProfileStr(id: string): Promise<string> {
-  return invokeSafe(C.getProfileStr, id)
+  return invokeTyped(C.getProfileStr, id)
 }
 
 export async function setProfileStr(id: string, str: string): Promise<void> {
-  return invokeSafe(C.setProfileStr, id, str)
+  return invokeTyped(C.setProfileStr, id, str)
 }
 
 export async function getRawProfileStr(): Promise<string> {
-  return invokeSafe(C.getRawProfileStr)
+  return invokeTyped(C.getRawProfileStr)
 }
 
 export async function getCurrentProfileStr(): Promise<string> {
-  return invokeSafe(C.getCurrentProfileStr)
+  return invokeTyped(C.getCurrentProfileStr)
 }
 
 export async function getGistUrl(): Promise<string> {
-  return invokeSafe(C.getGistUrl)
+  return invokeTyped(C.getGistUrl)
 }

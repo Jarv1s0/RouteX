@@ -1,4 +1,7 @@
-use super::prelude::*;
+use crate::desktop::config_store::{patch_app_config_store, read_app_config_store};
+use crate::desktop::service_client::{run_service_command, run_service_command_capture, service_http_request_json};
+#[cfg(target_os = "windows")]
+use crate::desktop::common::apply_background_command;
 use super::*;
 
 pub(crate) fn read_service_auth_key(app: &tauri::AppHandle) -> Result<Option<String>, String> {

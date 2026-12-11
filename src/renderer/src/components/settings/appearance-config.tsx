@@ -4,21 +4,21 @@ import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
 import { Button, Select, SelectItem, Tab, Tabs, Tooltip } from '@heroui/react'
 import { CircleHelp, CloudDownload, FileInput, FilePenLine } from 'lucide-react'
-import { getFilePath } from '@renderer/utils/file-ipc'
+import { getFilePath } from '@renderer/api/file'
 import {
   applyTheme,
   fetchThemes,
   importThemes,
   resolveThemes,
   writeTheme
-} from '@renderer/utils/theme-ipc'
+} from '@renderer/api/theme'
 import {
   closeFloatingWindow,
   closeTrayIcon,
   setDockVisible,
   showFloatingWindow,
   showTrayIcon
-} from '@renderer/utils/window-ipc'
+} from '@renderer/api/window'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { platform } from '@renderer/utils/init'

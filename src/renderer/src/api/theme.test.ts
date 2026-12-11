@@ -4,7 +4,7 @@ import {
   applyReduceTransparencyClass,
   extractImportedThemeName,
   upsertTauriThemeStyle
-} from './theme-ipc'
+} from './theme'
 
 afterEach(() => {
   document.head.innerHTML = ''

@@ -6,7 +6,7 @@ import { useProfileConfig } from '@renderer/hooks/use-profile-config'
 import SettingItem from '@renderer/components/base/base-setting-item'
 import { useI18n } from '@renderer/i18n'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
-import { getProfileMergeReport, setProfileMergeTargets } from '@renderer/utils/profile-ipc'
+import { getProfileMergeReport, setProfileMergeTargets } from '@renderer/api/profile'
 import { notifyError } from '@renderer/utils/notify'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 

@@ -5,7 +5,7 @@ import {
   restartCore,
   isExpectedMihomoUnavailableError,
   retainTauriMemoryBridge
-} from '@renderer/utils/mihomo-ipc'
+} from '@renderer/api/mihomo'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { RotateCw, Cpu } from 'lucide-react'
 import { useLocation } from 'react-router-dom'

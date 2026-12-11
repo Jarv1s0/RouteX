@@ -1,6 +1,6 @@
 import { ModalBody, Button } from '@heroui/react'
 import { relaunchApp } from '@renderer/api/app'
-import { webdavDelete, webdavRestore } from '@renderer/utils/webdav-ipc'
+import { webdavDelete, webdavRestore } from '@renderer/api/webdav'
 import React, { useState } from 'react'
 import { CloudDownload, Trash2 } from 'lucide-react'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'

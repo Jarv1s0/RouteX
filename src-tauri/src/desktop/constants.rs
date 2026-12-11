@@ -1,4 +1,4 @@
-use super::prelude::*;
+use crate::desktop::foundation::ProfileRuntimeConfigCache;
 use super::*;
 
 pub(crate) const APP_CONFIG_DIR_NAME: &str = "config";
@@ -103,19 +103,27 @@ pub(crate) const ENABLE_LOOPBACK_URL: &str =
     "https://github.com/Kuingsmile/uwp-tool/releases/download/latest/enableLoopback.exe";
 pub(crate) const THEME_ZIP_URL: &str =
     "https://github.com/Jarv1s0/theme-hub/releases/latest/download/themes.zip";
-pub(crate) const NETWORK_CONNECTIVITY_CHECK_URL: &str = "http://cp.cloudflare.com/generate_204";
 pub(crate) const NETWORK_HEALTH_TEST_INTERVAL: Duration = Duration::from_secs(15);
 pub(crate) const NETWORK_HEALTH_TIMEOUT: Duration = Duration::from_secs(5);
 pub(crate) const NETWORK_HEALTH_MAX_HISTORY: usize = 60;
-pub(crate) const MIN_CONNECTION_INTERVAL_MS: u64 = 250;
 pub(crate) const MAX_TRAFFIC_HOURLY_RECORDS: usize = 24 * 7;
 pub(crate) const MAX_TRAFFIC_DAILY_RECORDS: usize = 30;
 
 pub(crate) static APP_STARTED_AT: OnceLock<Instant> = OnceLock::new();
 pub(crate) static ICON_DATA_URL_CACHE: OnceLock<Mutex<lru::LruCache<String, String>>> =
     OnceLock::new();
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum ProxyClientMode {
+    Http,
+    All,
+    AllNoSystemProxy,
+}
+
 pub(crate) static MIHOMO_HTTP_CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
 pub(crate) static EXTERNAL_HTTP_CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
+pub(crate) static DIRECT_HTTP_CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
+pub(crate) static PROXY_HTTP_CLIENTS: OnceLock<Mutex<HashMap<(ProxyClientMode, String), Client>>> =
+    OnceLock::new();
 pub(crate) static PROFILE_RUNTIME_CONFIG_CACHE: OnceLock<Mutex<Option<ProfileRuntimeConfigCache>>> =
     OnceLock::new();
 pub(crate) static PROFILE_RUNTIME_CONFIG_REVISION: AtomicU64 = AtomicU64::new(0);

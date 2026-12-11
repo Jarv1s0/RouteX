@@ -1,7 +1,7 @@
 import { Button } from '@heroui/react'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
-import { closeMainWindow, windowMax, windowMin } from '@renderer/utils/window-ipc'
+import { closeMainWindow, windowMax, windowMin } from '@renderer/api/window'
 import React, { forwardRef, useImperativeHandle, useRef } from 'react'
 import { Minus, Square, X } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'

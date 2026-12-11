@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
 import { useTheme } from 'next-themes'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { applyReduceTransparencyClass, applyTheme } from '@renderer/utils/theme-ipc'
+import { applyReduceTransparencyClass, applyTheme } from '@renderer/api/theme'
 import { DEFAULT_CUSTOM_THEME } from '../../../../shared/defaults/app'
 
 export const WindowThemeBridge: React.FC = () => {

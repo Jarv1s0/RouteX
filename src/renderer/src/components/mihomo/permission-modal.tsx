@@ -14,7 +14,7 @@ import {
   checkElevateTask,
   manualGrantCorePermition,
   revokeCorePermission
-} from '@renderer/utils/service-ipc'
+} from '@renderer/api/service'
 import { platform } from '@renderer/utils/init'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'

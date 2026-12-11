@@ -1,4 +1,15 @@
-use super::prelude::*;
+use crate::desktop::common::{apply_background_command, emit_ipc_event};
+use crate::desktop::config_store::{read_app_config_store, read_controlled_config_store, set_core_mode};
+use crate::desktop::core_process::{restart_core_process, stop_core_process};
+use crate::desktop::dns::recover_dns;
+use crate::desktop::foundation::{default_delay_test_url, default_pac_script, default_sysproxy_bypass, external_http_client, json_array_strings};
+use crate::desktop::models::{CoreState, NetworkDetectionHandle, PacServerHandle, SsidCheckHandle};
+use crate::desktop::monitors::stop_core_events_monitor;
+use crate::desktop::profiles::{current_runtime_value, stop_profile_updater, with_storage_mutation};
+use crate::desktop::service_client::{run_service_command, service_command_args, service_core_status_info};
+use crate::desktop::service_config::{build_sysproxy_signature, read_mixed_port, read_only_active_device, read_sysproxy_value};
+use crate::desktop::shell_tray_menu::refresh_native_tray_menu;
+use crate::desktop::shell_window::stop_lightweight_mode;
 use super::*;
 
 pub(crate) fn stop_pac_server(state: &State<'_, CoreState>) -> Result<(), String> {
@@ -50,15 +61,10 @@ pub(crate) fn start_pac_server(
         .unwrap_or("127.0.0.1")
         .to_string();
     let mixed_port = read_mixed_port(app)?;
-    let default_script = r#"
-function FindProxyForURL(url, host) {
-  return "PROXY 127.0.0.1:%mixed-port%; SOCKS5 127.0.0.1:%mixed-port%; DIRECT;";
-}
-"#;
     let script = sysproxy
         .get("pacScript")
         .and_then(Value::as_str)
-        .unwrap_or(default_script)
+        .unwrap_or_else(|| default_pac_script())
         .replace("%mixed-port%", &mixed_port.to_string());
 
     let listener = TcpListener::bind(format!("{host}:0"))
@@ -319,10 +325,14 @@ pub(crate) fn is_core_running(
 }
 
 pub(crate) fn has_network_connectivity() -> bool {
-    Client::builder()
-        .timeout(Duration::from_secs(2))
-        .build()
-        .and_then(|client| client.get(NETWORK_CONNECTIVITY_CHECK_URL).send())
+    external_http_client()
+        .and_then(|client| {
+            client
+                .get(default_delay_test_url())
+                .timeout(Duration::from_secs(2))
+                .send()
+                .map_err(|e| e.to_string())
+        })
         .map(|response| response.status().is_success() || response.status().as_u16() == 204)
         .unwrap_or(false)
 }

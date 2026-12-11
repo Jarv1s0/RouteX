@@ -1,4 +1,4 @@
-import { mihomoCloseAllConnections, patchMihomoConfig } from './mihomo-ipc'
+import { mihomoCloseAllConnections, patchMihomoConfig } from '@renderer/api/mihomo'
 
 interface ApplyOutboundModeChangeOptions {
   currentMode: OutboundMode

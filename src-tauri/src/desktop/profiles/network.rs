@@ -1,4 +1,7 @@
-use super::super::prelude::*;
+use crate::desktop::config_store::read_app_config_store;
+use crate::desktop::constants::ProxyClientMode;
+use crate::desktop::foundation::{external_http_client, proxy_http_client};
+use crate::desktop::service_config::read_mixed_port;
 use super::super::*;
 
 pub(crate) const DEFAULT_SUBSCRIPTION_USER_AGENT: &str = "clash.meta/alpha-e89af72";
@@ -44,26 +47,18 @@ pub(crate) fn fetch_remote_text(
         return Err("Tauri 宿主暂不支持相对远程地址".to_string());
     }
 
-    let mut client_builder = Client::builder().timeout(Duration::from_secs(30));
-    if options.use_proxy {
-        let controlled_config = read_controlled_config_store(app)?;
-        let mixed_port = controlled_config
-            .get("mixed-port")
-            .and_then(Value::as_u64)
-            .unwrap_or(7890);
+    let client = if options.use_proxy {
+        let mixed_port = read_mixed_port(app)?;
         let proxy_url = format!("http://127.0.0.1:{mixed_port}");
-        let proxy = reqwest::Proxy::all(&proxy_url).map_err(|e| e.to_string())?;
-        client_builder = client_builder.proxy(proxy);
-    }
-
-    let client = client_builder.build().map_err(|e| e.to_string())?;
+        proxy_http_client(&proxy_url, ProxyClientMode::All)?
+    } else {
+        external_http_client()?.clone()
+    };
 
     let response = client
         .get(trimmed)
-        .header(
-            reqwest::header::USER_AGENT,
-            resolve_remote_user_agent(app, options.user_agent)?,
-        )
+        .timeout(Duration::from_secs(30))
+        .header(reqwest::header::USER_AGENT, resolve_remote_user_agent(app, options.user_agent)?)
         .send()
         .map_err(|e| e.to_string())?;
     if !response.status().is_success() {

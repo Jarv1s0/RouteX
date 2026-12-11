@@ -3,7 +3,7 @@ import {
   clearMihomoGroupsRequestCache,
   isExpectedMihomoUnavailableError,
   mihomoGroups
-} from '@renderer/utils/mihomo-ipc'
+} from '@renderer/api/mihomo'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 
 interface GroupsState {

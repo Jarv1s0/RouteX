@@ -1,4 +1,10 @@
-use super::prelude::*;
+use crate::desktop::common::emit_ipc_event;
+use crate::desktop::constants::{APP_CONFIG_FILE, CHAINS_CONFIG_FILE, CONTROLLED_CONFIG_FILE, MAX_TRAFFIC_DAILY_RECORDS, MAX_TRAFFIC_HOURLY_RECORDS, OVERRIDE_CONFIG_FILE, PROFILE_CONFIG_FILE, TRAFFIC_STATS_FILE};
+use crate::desktop::core_process::{core_request, reload_core_config_process, restart_core_process};
+use crate::desktop::foundation::{current_timestamp_ms, default_app_config_json, invalidate_profile_runtime_config_cache, invalidate_profile_runtime_config_cache_after, merge_json, min_connection_interval_ms, normalize_profile_config};
+use crate::desktop::fs_utils::{CONFIG_DIRECTORY_SWAP_LOCK, read_json_file, storage_file, write_json_file};
+use crate::desktop::models::{ChainsConfigData, CoreState, OverrideConfigData, ProfileConfigData, TrafficDailyStats, TrafficHourlyStats, TrafficStatsStore};
+use crate::desktop::shell_surfaces::sync_shell_surfaces;
 use super::*;
 
 pub(crate) fn read_value_store(
@@ -227,11 +233,18 @@ pub(crate) fn patch_app_config_store(
     Ok(value)
 }
 
+pub(crate) fn app_config_bool(config: &Value, key: &str) -> bool {
+    let fallback = default_app_config_json()
+        .get(key)
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    config.get(key).and_then(Value::as_bool).unwrap_or(fallback)
+}
+
 pub(crate) fn app_config_changes_runtime(previous: &Value, next: &Value) -> bool {
-    ["controlDns", "controlSniff"].iter().any(|key| {
-        previous.get(*key).and_then(Value::as_bool).unwrap_or(true)
-            != next.get(*key).and_then(Value::as_bool).unwrap_or(true)
-    })
+    ["controlDns", "controlSniff"]
+        .iter()
+        .any(|key| app_config_bool(previous, key) != app_config_bool(next, key))
 }
 
 pub(crate) fn patch_requires_shell_surface_sync(patch: &Value) -> bool {
@@ -251,11 +264,12 @@ pub(crate) fn patch_requires_shell_surface_sync(patch: &Value) -> bool {
 }
 
 pub(crate) fn read_connection_interval_ms(app: &tauri::AppHandle) -> u64 {
+    let min_interval = min_connection_interval_ms();
     read_app_config_store(app)
         .ok()
         .and_then(|config| config.get("connectionInterval").and_then(Value::as_u64))
-        .map(|value| value.max(MIN_CONNECTION_INTERVAL_MS))
-        .unwrap_or(MIN_CONNECTION_INTERVAL_MS)
+        .map(|value| value.max(min_interval))
+        .unwrap_or(min_interval)
 }
 
 pub(crate) fn read_controlled_config_store(app: &tauri::AppHandle) -> Result<Value, String> {
@@ -270,14 +284,8 @@ pub(crate) fn patch_controlled_config_store(
     let _guard = state.config_write_lock.lock().map_err(|e| e.to_string())?;
     let mut value = read_controlled_config_store(app)?;
     let app_config = read_app_config_store(app)?;
-    let control_dns = app_config
-        .get("controlDns")
-        .and_then(Value::as_bool)
-        .unwrap_or(true);
-    let control_sniff = app_config
-        .get("controlSniff")
-        .and_then(Value::as_bool)
-        .unwrap_or(true);
+    let control_dns = app_config_bool(&app_config, "controlDns");
+    let control_sniff = app_config_bool(&app_config, "controlSniff");
 
     if let Some(object) = value.as_object_mut() {
         if !control_dns {

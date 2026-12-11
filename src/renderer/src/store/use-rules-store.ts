@@ -1,7 +1,10 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { mihomoRules } from '@renderer/api/mihomo'
 
 interface RulesState {
+  rules: ControllerRules | undefined
+  fetchRules: () => Promise<ControllerRules | undefined>
   disabledRules: Record<number, boolean>
   setRuleDisabled: (index: number, disabled: boolean) => void
   setRuleDisabledBatch: (updates: Record<number, boolean>) => void
@@ -9,9 +12,32 @@ interface RulesState {
   resetRules: () => void
 }
 
+let fetchRulesPromise: Promise<ControllerRules | undefined> | null = null
+
 export const useRulesStore = create<RulesState>()(
   persist(
     (set) => ({
+      rules: undefined,
+      fetchRules: async () => {
+        if (fetchRulesPromise) {
+          return await fetchRulesPromise
+        }
+
+        const request = mihomoRules()
+          .then((rules) => {
+            set({ rules })
+            return rules
+          })
+          .catch((): undefined => undefined)
+          .finally(() => {
+            if (fetchRulesPromise === request) {
+              fetchRulesPromise = null
+            }
+          })
+
+        fetchRulesPromise = request
+        return await request
+      },
       disabledRules: {},
       setRuleDisabled: (index, disabled) =>
         set((state) => ({
@@ -31,7 +57,8 @@ export const useRulesStore = create<RulesState>()(
       resetRules: () => set({ disabledRules: {} })
     }),
     {
-      name: 'rules-storage'
+      name: 'rules-storage',
+      partialize: (state) => ({ disabledRules: state.disabledRules })
     }
   )
 )

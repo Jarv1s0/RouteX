@@ -1,4 +1,9 @@
-use super::prelude::*;
+use crate::desktop::config_store::{app_config_bool, read_app_config_store, read_profile_config};
+use crate::desktop::foundation::{
+    default_auto_set_dns_mode, default_delay_test_url, delay_test_timeout_limits,
+    json_array_strings,
+};
+use crate::desktop::profiles::{active_profile_ids, primary_profile_id};
 use super::*;
 
 pub(crate) fn read_core_name(app: &tauri::AppHandle) -> Result<String, String> {
@@ -29,28 +34,24 @@ pub(crate) fn read_safe_paths(app: &tauri::AppHandle) -> Result<Vec<String>, Str
 
 pub(crate) fn read_control_flags(app: &tauri::AppHandle) -> Result<(bool, bool), String> {
     let app_config = read_app_config_store(app)?;
-    let control_dns = app_config
-        .get("controlDns")
-        .and_then(Value::as_bool)
-        .unwrap_or(true);
-    let control_sniff = app_config
-        .get("controlSniff")
-        .and_then(Value::as_bool)
-        .unwrap_or(true);
-    Ok((control_dns, control_sniff))
+    Ok((
+        app_config_bool(&app_config, "controlDns"),
+        app_config_bool(&app_config, "controlSniff"),
+    ))
 }
 
 pub(crate) fn read_auto_set_dns_mode(app: &tauri::AppHandle) -> Result<String, String> {
     Ok(read_app_config_store(app)?
         .get("autoSetDNSMode")
         .and_then(Value::as_str)
-        .unwrap_or("exec")
+        .unwrap_or_else(|| default_auto_set_dns_mode())
         .to_string())
 }
 
 pub(crate) fn normalize_delay_test_timeout(value: Option<i64>) -> i64 {
-    let parsed = value.unwrap_or(5000);
-    parsed.clamp(1000, 15000)
+    let (default_timeout, min_timeout, max_timeout) = delay_test_timeout_limits();
+    let parsed = value.unwrap_or(default_timeout);
+    parsed.clamp(min_timeout, max_timeout)
 }
 
 pub(crate) fn resolve_delay_test_options(
@@ -62,7 +63,7 @@ pub(crate) fn resolve_delay_test_options(
         .get("delayTestUrl")
         .and_then(Value::as_str)
         .filter(|value| !value.is_empty())
-        .unwrap_or("http://cp.cloudflare.com/generate_204");
+        .unwrap_or_else(|| default_delay_test_url());
     let final_url = input_url
         .filter(|value| !value.is_empty())
         .unwrap_or(delay_test_url)

@@ -1,4 +1,13 @@
-use super::prelude::*;
+use crate::desktop::common::{apply_background_command, emit_ipc_event};
+use crate::desktop::config_store::{flush_traffic_stats, read_connection_interval_ms};
+use crate::desktop::constants::{APP_STARTED_AT, NETWORK_HEALTH_MAX_HISTORY, NETWORK_HEALTH_TEST_INTERVAL, NETWORK_HEALTH_TIMEOUT, TRAFFIC_STATS_FILE};
+use crate::desktop::core_process::core_request;
+use crate::desktop::diagnostics::resolve_runtime_file_path;
+use crate::desktop::foundation::{create_id, current_timestamp_ms, default_delay_test_url, external_http_client, mihomo_http_client, platform_name};
+use crate::desktop::fs_utils::{storage_file, write_json_file};
+use crate::desktop::models::{CoreEventsMonitorHandle, CoreState, NetworkHealthMonitorHandle, NetworkHealthState};
+use crate::desktop::resources::resolve_core_binary;
+use crate::desktop::runtime_dir::ensure_runtime_dirs;
 use super::*;
 
 pub(crate) fn current_controller_url(
@@ -88,7 +97,7 @@ pub(crate) fn test_network_latency() -> i64 {
     };
     let started_at = Instant::now();
     match client
-        .head(NETWORK_CONNECTIVITY_CHECK_URL)
+        .head(default_delay_test_url())
         .timeout(NETWORK_HEALTH_TIMEOUT)
         .send()
     {
@@ -308,20 +317,17 @@ pub(crate) fn start_core_events_monitor(
     let (shutdown_tx, shutdown_rx) = mpsc::channel::<()>();
     let app_handle = app.clone();
     let monitor_thread = thread::spawn(move || {
-        let client = match Client::builder()
-            .no_proxy()
-            .timeout(Duration::from_secs(3))
-            .build()
-        {
-            Ok(client) => client,
-            Err(_) => return,
+        let Ok(client) = mihomo_http_client() else {
+            return;
         };
         let connections_url = format!("{controller_url}/connections");
         let mut sampler = TrafficSampler::default();
 
         loop {
             let traffic_path = storage_file(&app_handle, TRAFFIC_STATS_FILE);
-            let mut request = client.get(&connections_url);
+            let mut request = client
+                .get(&connections_url)
+                .timeout(Duration::from_secs(3));
             if !secret.is_empty() {
                 request = request.bearer_auth(&secret);
             }

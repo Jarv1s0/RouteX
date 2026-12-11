@@ -1,4 +1,8 @@
-use crate::desktop::prelude::*;
+use crate::desktop::constants::{
+    DIRECT_HTTP_CLIENT, EXTERNAL_HTTP_CLIENT, MIHOMO_HTTP_CLIENT, PROFILE_RUNTIME_CONFIG_CACHE,
+    PROFILE_RUNTIME_CONFIG_REVISION, PROXY_HTTP_CLIENTS, ProxyClientMode,
+};
+use crate::desktop::profiles::ProfileMergeReport;
 use crate::desktop::*;
 use std::sync::atomic::Ordering as AtomicOrdering;
 
@@ -104,4 +108,47 @@ pub(crate) fn external_http_client() -> Result<&'static Client, String> {
         Ok(client) => Ok(client),
         Err(error) => Err(error.clone()),
     }
+}
+
+pub(crate) fn direct_http_client() -> Result<&'static Client, String> {
+    match DIRECT_HTTP_CLIENT.get_or_init(|| {
+        Client::builder()
+            .no_proxy()
+            .connect_timeout(Duration::from_secs(5))
+            .pool_idle_timeout(Duration::from_secs(15))
+            .build()
+            .map_err(|e| e.to_string())
+    }) {
+        Ok(client) => Ok(client),
+        Err(error) => Err(error.clone()),
+    }
+}
+
+pub(crate) fn proxy_http_client(proxy_url: &str, mode: ProxyClientMode) -> Result<Client, String> {
+    let key = (mode, proxy_url.to_string());
+    let cache = PROXY_HTTP_CLIENTS.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(guard) = cache.lock() {
+        if let Some(client) = guard.get(&key) {
+            return Ok(client.clone());
+        }
+    }
+
+    let mut builder = Client::builder()
+        .connect_timeout(Duration::from_secs(5))
+        .pool_idle_timeout(Duration::from_secs(15));
+    let proxy = match mode {
+        ProxyClientMode::Http => reqwest::Proxy::http(proxy_url),
+        ProxyClientMode::All => reqwest::Proxy::all(proxy_url),
+        ProxyClientMode::AllNoSystemProxy => {
+            builder = builder.no_proxy();
+            reqwest::Proxy::all(proxy_url)
+        }
+    }
+    .map_err(|e| e.to_string())?;
+
+    let client = builder.proxy(proxy).build().map_err(|e| e.to_string())?;
+    if let Ok(mut guard) = cache.lock() {
+        return Ok(guard.entry(key).or_insert_with(|| client).clone());
+    }
+    Ok(client)
 }

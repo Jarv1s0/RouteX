@@ -1,4 +1,12 @@
-use super::prelude::*;
+use crate::desktop::common::apply_background_command;
+use crate::desktop::config_store::read_app_config_store;
+use crate::desktop::foundation::{direct_http_client, json_array_strings};
+use crate::desktop::fs_utils::{app_bin_root_path, app_data_root, ensure_dir, ensure_parent};
+use crate::desktop::models::{GitHubReleaseAsset, GitHubReleaseResponse};
+use crate::desktop::service_config::read_mixed_port;
+use crate::desktop::updater::update_client;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+use crate::desktop::service_tasks::user_home_dir;
 use super::*;
 
 pub(crate) fn command_exists(command: &str) -> bool {
@@ -184,7 +192,6 @@ pub(crate) fn build_proxy_env_command(
     shell_type: &str,
 ) -> Result<String, String> {
     let app_config = read_app_config_store(app)?;
-    let controlled_config = read_controlled_config_store(app)?;
     let sys_proxy = app_config.get("sysProxy").and_then(Value::as_object);
     let host = sys_proxy
         .and_then(|value| value.get("host"))
@@ -192,10 +199,7 @@ pub(crate) fn build_proxy_env_command(
         .filter(|value| !value.trim().is_empty())
         .unwrap_or("127.0.0.1");
     let bypass = json_array_strings(sys_proxy.and_then(|value| value.get("bypass"))).join(",");
-    let mixed_port = controlled_config
-        .get("mixed-port")
-        .and_then(Value::as_u64)
-        .unwrap_or(7890);
+    let mixed_port = read_mixed_port(app)?;
     let proxy_url = format!("http://{host}:{mixed_port}");
 
     format_proxy_env_command(shell_type, &proxy_url, &bypass)
@@ -477,11 +481,12 @@ pub(crate) fn fetch_mihomo_release(
     app: &tauri::AppHandle,
     release_path: &str,
 ) -> Result<GitHubReleaseResponse, String> {
-    let client = update_client(app, 30)?;
+    let client = update_client(app)?;
     let response = client
         .get(format!(
             "https://api.github.com/repos/MetaCubeX/mihomo/releases/{release_path}"
         ))
+        .timeout(Duration::from_secs(30))
         .header(reqwest::header::ACCEPT, "application/vnd.github+json")
         .header(reqwest::header::USER_AGENT, "RouteX-Tauri/1.0")
         .send()
@@ -556,6 +561,7 @@ pub(crate) fn send_with_update_client<T>(
     let send = |client: Client| -> Result<T, String> {
         let response = client
             .get(url)
+            .timeout(Duration::from_secs(timeout_secs))
             .header(reqwest::header::USER_AGENT, "RouteX-Tauri/1.0")
             .send()
             .map_err(|e| e.to_string())?;
@@ -565,13 +571,10 @@ pub(crate) fn send_with_update_client<T>(
         read_response(response)
     };
 
-    match update_client(app, timeout_secs).and_then(send) {
+    match update_client(app).and_then(send) {
         Ok(value) => Ok(value),
         Err(proxy_error) => {
-            let client = Client::builder()
-                .timeout(Duration::from_secs(timeout_secs))
-                .build()
-                .map_err(|e| e.to_string())?;
+            let client = direct_http_client()?.clone();
             send(client).map_err(|direct_error| {
                 format!(
                     "代理{action_label}失败: {proxy_error}; 直连{action_label}失败: {direct_error}"

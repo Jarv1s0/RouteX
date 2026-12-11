@@ -1,4 +1,8 @@
-use crate::desktop::prelude::*;
+use crate::desktop::fs_utils::default_app_data_root;
+#[cfg(target_os = "windows")]
+use crate::desktop::constants::{ROUTEX_AUTORUN_TASK_NAME, ROUTEX_RUN_TASK_NAME};
+#[cfg(target_os = "windows")]
+use crate::desktop::data_migration::ensure_windows_app_data_root_migrated;
 use crate::desktop::*;
 
 pub(crate) fn tauri_build_variant() -> &'static str {

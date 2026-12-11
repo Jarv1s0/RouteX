@@ -7,7 +7,7 @@ import { platform } from '@renderer/utils/init'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { notifyError } from '@renderer/utils/notify'
-import { checkElevateTask } from '@renderer/utils/service-ipc'
+import { checkElevateTask } from '@renderer/api/service'
 import { useI18n } from '@renderer/i18n'
 
 async function showToastError(title: string, description: string): Promise<void> {

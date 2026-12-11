@@ -6,7 +6,7 @@ import BaseEditorModal from '@renderer/components/base/base-editor-modal'
 import type { Language } from '@renderer/components/base/base-editor.shared'
 import { CustomContextMenu, ContextMenuItem } from '@renderer/components/ui/custom-context-menu'
 import { useI18n } from '@renderer/i18n'
-import { convertMrsRuleset, getFileStr, setFileStr } from '@renderer/utils/file-ipc'
+import { convertMrsRuleset, getFileStr, setFileStr } from '@renderer/api/file'
 import { formatErrorMessage, notifyError } from '@renderer/utils/notify'
 
 type ResourceYamlEntry = {

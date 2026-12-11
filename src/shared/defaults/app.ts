@@ -1,6 +1,23 @@
-export const DEFAULT_CUSTOM_THEME = 'default.css'
-export const DEFAULT_SIDER_WIDTH = 220
-export const DEFAULT_DELAY_THRESHOLDS = { good: 200, fair: 500 }
+import appDefaultsJson from './app-defaults.json'
+
+export const DEFAULT_CUSTOM_THEME = appDefaultsJson.defaults.customTheme
+export const DEFAULT_SIDER_WIDTH = appDefaultsJson.defaults.siderWidth
+export const DEFAULT_DELAY_THRESHOLDS = { ...appDefaultsJson.limits.delayThresholds }
+
+export const MIN_CONNECTION_INTERVAL_MS = appDefaultsJson.limits.minConnectionIntervalMs
+export const DEFAULT_AUTO_SET_DNS_MODE = appDefaultsJson.limits.defaultAutoSetDnsMode as
+  | 'none'
+  | 'exec'
+  | 'service'
+export const DEFAULT_DELAY_TEST_URL = appDefaultsJson.limits.defaultDelayTestUrl
+
+export const DEFAULT_DELAY_TEST_CONCURRENCY = appDefaultsJson.limits.delayTestConcurrency.default
+export const MIN_DELAY_TEST_CONCURRENCY = appDefaultsJson.limits.delayTestConcurrency.min
+export const MAX_DELAY_TEST_CONCURRENCY = appDefaultsJson.limits.delayTestConcurrency.max
+
+export const DEFAULT_DELAY_TEST_TIMEOUT = appDefaultsJson.limits.delayTestTimeoutMs.default
+export const MIN_DELAY_TEST_TIMEOUT = appDefaultsJson.limits.delayTestTimeoutMs.min
+export const MAX_DELAY_TEST_TIMEOUT = appDefaultsJson.limits.delayTestTimeoutMs.max
 
 function isLegacyWindowsBuild(osRelease?: string): boolean {
   if (!osRelease) {
@@ -12,43 +29,26 @@ function isLegacyWindowsBuild(osRelease?: string): boolean {
 }
 
 export function createDefaultAppConfig(platform: NodeJS.Platform, osRelease?: string): AppConfig {
+  const { defaults } = appDefaultsJson
   return {
-    core: 'mihomo',
-    updateChannel: 'stable',
-    silentStart: false,
-    appTheme: 'system',
-    language: 'system',
-    useWindowFrame: false,
-    proxyInTray: true,
-    useCustomTrayMenu: false,
-    maxLogDays: 7,
-    proxyCols: 'auto',
-    connectionDirection: 'asc',
-    connectionOrderBy: 'time',
-    connectionInterval: 500,
-    proxyDisplayOrder: 'default',
-    autoCheckUpdate: false,
-    autoCloseConnection: true,
-    hotReloadCoreOnSave: true,
-    autoDelayTestOnShow: true,
-    customTheme: DEFAULT_CUSTOM_THEME,
-    reduceTransparency: false,
-    spinFloatingIcon: false,
-    controlDns: true,
-    controlSniff: true,
-    delayTestConcurrency: 4,
-    delayTestTimeout: 5000,
-    hosts: [],
-    siderWidth: DEFAULT_SIDER_WIDTH,
-    sysProxy: { enable: false, mode: 'manual' },
-    disableLoopbackDetector: false,
-    disableEmbedCA: false,
-    disableSystemCA: false,
-    disableNftables: false,
-    safePaths: [],
-    disableGPU: platform === 'win32' && isLegacyWindowsBuild(osRelease),
-    proxyDisplayLayout: 'double',
-    groupDisplayLayout: 'double',
-    autoLightweightMode: 'core'
+    ...defaults,
+    core: defaults.core as AppConfig['core'],
+    updateChannel: defaults.updateChannel as AppConfig['updateChannel'],
+    appTheme: defaults.appTheme as AppConfig['appTheme'],
+    language: defaults.language as AppConfig['language'],
+    proxyCols: defaults.proxyCols as AppConfig['proxyCols'],
+    connectionDirection: defaults.connectionDirection as AppConfig['connectionDirection'],
+    connectionOrderBy: defaults.connectionOrderBy as AppConfig['connectionOrderBy'],
+    proxyDisplayOrder: defaults.proxyDisplayOrder as AppConfig['proxyDisplayOrder'],
+    proxyDisplayLayout: defaults.proxyDisplayLayout as AppConfig['proxyDisplayLayout'],
+    groupDisplayLayout: defaults.groupDisplayLayout as AppConfig['groupDisplayLayout'],
+    autoLightweightMode: defaults.autoLightweightMode as AppConfig['autoLightweightMode'],
+    hosts: [...defaults.hosts],
+    safePaths: [...defaults.safePaths],
+    sysProxy: {
+      enable: defaults.sysProxy.enable,
+      mode: defaults.sysProxy.mode as NonNullable<AppConfig['sysProxy']>['mode']
+    },
+    disableGPU: platform === 'win32' && isLegacyWindowsBuild(osRelease)
   }
 }

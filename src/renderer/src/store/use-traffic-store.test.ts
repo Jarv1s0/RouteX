@@ -6,8 +6,8 @@ const mocks = vi.hoisted(() => ({
   connections: null as ((snapshot: ControllerConnections) => void) | null,
   stats: vi.fn()
 }))
-vi.mock('@renderer/utils/stats-ipc', () => ({ getTrafficStats: mocks.stats }))
-vi.mock('@renderer/utils/mihomo-ipc', () => ({
+vi.mock('@renderer/api/stats', () => ({ getTrafficStats: mocks.stats }))
+vi.mock('@renderer/api/mihomo', () => ({
   subscribeDesktopTraffic: (handler: typeof mocks.traffic) => {
     mocks.traffic = handler
     return vi.fn()

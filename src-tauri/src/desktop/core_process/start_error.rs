@@ -1,4 +1,4 @@
-use crate::desktop::prelude::*;
+use crate::desktop::foundation::runtime_tun_enabled;
 use crate::desktop::*;
 
 pub(crate) fn validate_runtime_start_log(

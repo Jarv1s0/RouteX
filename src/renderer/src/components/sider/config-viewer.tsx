@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react'
 import BaseEditorModal from '@renderer/components/base/base-editor-modal'
 import { useI18n } from '@renderer/i18n'
-import { getRuntimeConfigStr } from '@renderer/utils/mihomo-ipc'
-import { getOverrideProfileStr } from '@renderer/utils/override-ipc'
-import { getRawProfileStr } from '@renderer/utils/profile-ipc'
+import { getRuntimeConfigStr } from '@renderer/api/mihomo'
+import { getOverrideProfileStr } from '@renderer/api/override'
+import { getRawProfileStr } from '@renderer/api/profile'
 
 interface Props {
   onClose: () => void

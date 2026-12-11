@@ -1,10 +1,10 @@
 import { create } from 'zustand'
-import { getTrafficStats } from '@renderer/utils/stats-ipc'
+import { getTrafficStats } from '@renderer/api/stats'
 import {
   getRecentTauriTrafficPoints,
   resetTauriTrafficRecorder
 } from '@renderer/utils/tauri-traffic-stats'
-import { subscribeDesktopTraffic } from '@renderer/utils/mihomo-ipc'
+import { subscribeDesktopTraffic } from '@renderer/api/mihomo'
 import throttle from '@renderer/utils/throttle'
 import { subscribeConnectionSnapshot } from './use-connections-store'
 

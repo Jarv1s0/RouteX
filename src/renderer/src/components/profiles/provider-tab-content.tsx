@@ -6,7 +6,7 @@ import {
   getRuntimeConfig,
   mihomoProxyProviders,
   mihomoUpdateProxyProviders
-} from '@renderer/utils/mihomo-ipc'
+} from '@renderer/api/mihomo'
 import { getHash } from '@renderer/utils/hash'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'

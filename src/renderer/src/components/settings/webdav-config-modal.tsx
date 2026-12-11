@@ -9,7 +9,7 @@ import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal
 import ModalFormField from '@renderer/components/base/modal-form-field'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { webdavBackup, listWebdavBackups } from '@renderer/utils/webdav-ipc'
+import { webdavBackup, listWebdavBackups } from '@renderer/api/webdav'
 import { toast } from 'sonner'
 import debounce from '@renderer/utils/debounce'
 import WebdavRestoreModal from './webdav-restore-modal'

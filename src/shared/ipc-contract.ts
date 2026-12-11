@@ -1,35 +1,33 @@
-export type ConfigPatch<T> = T extends readonly unknown[]
-  ? T
-  : T extends object
-    ? { [K in keyof T]?: ConfigPatch<T[K]> | null }
-    : T
+import type { IpcInvokeChannel } from './ipc'
+import type { ConfigIpcInvokeContract } from './ipc/contract-config'
+import type { MihomoIpcInvokeContract } from './ipc/contract-mihomo'
+import type { NetworkIpcInvokeContract } from './ipc/contract-network'
+import type { SystemIpcInvokeContract } from './ipc/contract-system'
 
-export interface ConfigChange {
-  app?: Partial<AppConfig>
-  core?: ConfigPatch<MihomoConfig>
-  restart?: boolean
-}
+export type {
+  ConfigPatch,
+  ConfigChange,
+  TrafficStats,
+  IpInfoQuery,
+  IpInfoResult,
+  NetworkHealthStats,
+  ThemeEntry,
+  ServiceStatusValue
+} from './ipc/contract-types'
 
-export interface TrafficStats {
-  hourly: { hour: string; upload: number; download: number }[]
-  daily: { date: string; upload: number; download: number }[]
-  lastUpdate: number
-  sessionUpload: number
-  sessionDownload: number
-}
+export interface IpcInvokeContract
+  extends
+    ConfigIpcInvokeContract,
+    MihomoIpcInvokeContract,
+    NetworkIpcInvokeContract,
+    SystemIpcInvokeContract {}
 
-// Extend this map as domain wrappers migrate from caller-supplied return types.
-export interface IpcInvokeContract {
-  getAppConfig: { args: [force?: boolean]; result: Partial<AppConfig> }
-  patchAppConfig: { args: [patch: Partial<AppConfig>]; result: void }
-  getControledMihomoConfig: { args: [force?: boolean]; result: Partial<MihomoConfig> }
-  patchControledMihomoConfig: { args: [patch: Partial<MihomoConfig>]; result: void }
-  applyConfig: { args: [change: ConfigChange]; result: { controller?: string; secret?: string } }
-  getRuntimeConfig: { args: []; result: Partial<MihomoConfig> }
-  getRuntimeConfigStr: { args: []; result: string }
-  mihomoConnections: { args: []; result: ControllerConnections }
-  mihomoCloseConnection: { args: [id: string]; result: void }
-  mihomoCloseAllConnections: { args: [group?: string]; result: void }
-  getTrafficStats: { args: []; result: TrafficStats }
-  clearTrafficStats: { args: []; result: void }
-}
+type MissingContractChannels = Exclude<IpcInvokeChannel, keyof IpcInvokeContract>
+type ExtraContractChannels = Exclude<keyof IpcInvokeContract, IpcInvokeChannel>
+const _assertExactContractParity: [MissingContractChannels, ExtraContractChannels] extends [
+  never,
+  never
+]
+  ? true
+  : never = true
+void _assertExactContractParity

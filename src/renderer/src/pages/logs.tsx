@@ -29,7 +29,7 @@ import {
   SlidersHorizontal,
   Trash2
 } from 'lucide-react'
-import { saveFile } from '@renderer/utils/file-ipc'
+import { saveFile } from '@renderer/api/file'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { CARD_STYLES } from '@renderer/utils/card-styles'

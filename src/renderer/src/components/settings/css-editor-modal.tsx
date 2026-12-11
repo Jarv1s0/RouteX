@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react'
 import BaseEditorModal from '@renderer/components/base/base-editor-modal'
 import { useI18n } from '@renderer/i18n'
-import { readTheme } from '@renderer/utils/theme-ipc'
+import { readTheme } from '@renderer/api/theme'
 
 interface Props {
   theme: string

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
-import { retainTauriLogsBridge } from '@renderer/utils/mihomo-ipc'
+import { retainTauriLogsBridge } from '@renderer/api/mihomo'
 import throttle from '@renderer/utils/throttle'
 
 interface LogsState {

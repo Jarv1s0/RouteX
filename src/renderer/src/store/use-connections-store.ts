@@ -9,7 +9,7 @@ import {
   onTauriBridgeConnectionsReady,
   retainTauriConnectionsBridge,
   retainTauriMemoryBridge
-} from '@renderer/utils/mihomo-ipc'
+} from '@renderer/api/mihomo'
 
 export interface ExtendedConnection extends ControllerConnectionDetail {
   isActive: boolean

@@ -1,5 +1,5 @@
-import { C, invokeRaw, invokeTyped } from './ipc-core'
-import type { TrafficStats } from '../../../shared/ipc-contract'
+import { C, invokeRawTyped, invokeTyped } from '@renderer/utils/ipc-core'
+import type { NetworkHealthStats, TrafficStats } from '../../../shared/ipc-contract'
 
 let trafficStatsPromise: Promise<TrafficStats> | null = null
 let lastTrafficStatsAt = 0
@@ -44,28 +44,17 @@ export async function clearTrafficStats(): Promise<void> {
 }
 
 export async function startNetworkHealthMonitor(): Promise<void> {
-  return invokeRaw(C.startNetworkHealthMonitor)
+  return invokeRawTyped(C.startNetworkHealthMonitor)
 }
 
 export async function stopNetworkHealthMonitor(): Promise<void> {
-  return invokeRaw(C.stopNetworkHealthMonitor)
+  return invokeRawTyped(C.stopNetworkHealthMonitor)
 }
 
-export async function getNetworkHealthStats(): Promise<{
-  currentLatency: number
-  currentDnsLatency: number
-  avgLatency: number
-  maxLatency: number
-  minLatency: number
-  jitter: number
-  packetLoss: number
-  uptime: number
-  testCount: number
-  failCount: number
-}> {
-  return invokeRaw(C.getNetworkHealthStats)
+export async function getNetworkHealthStats(): Promise<NetworkHealthStats> {
+  return invokeRawTyped(C.getNetworkHealthStats)
 }
 
 export async function getAppUptime(): Promise<number> {
-  return invokeRaw(C.getAppUptime)
+  return invokeRawTyped(C.getAppUptime)
 }

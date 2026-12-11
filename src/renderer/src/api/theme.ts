@@ -1,12 +1,13 @@
-import { C, invokeSafe } from './ipc-core'
+import { C, invokeTyped } from '@renderer/utils/ipc-core'
 import { isTauriVirtualFile, readTauriVirtualFile } from '@renderer/api/desktop'
+import type { ThemeEntry } from '../../../shared/ipc-contract'
 
-export async function resolveThemes(): Promise<{ key: string; label: string; content: string }[]> {
-  return invokeSafe(C.resolveThemes)
+export async function resolveThemes(): Promise<ThemeEntry[]> {
+  return invokeTyped(C.resolveThemes)
 }
 
 export async function fetchThemes(): Promise<void> {
-  return invokeSafe(C.fetchThemes)
+  return invokeTyped(C.fetchThemes)
 }
 
 export function extractImportedThemeName(file: string): string {
@@ -26,18 +27,18 @@ export async function importThemes(files: string[]): Promise<void> {
   for (const file of files) {
     const css = isTauriVirtualFile(file)
       ? await readTauriVirtualFile(file)
-      : await invokeSafe<string>(C.readTextFile, file)
+      : await invokeTyped(C.readTextFile, file)
     const name = extractImportedThemeName(file)
     await writeTheme(name, css || '')
   }
 }
 
 export async function readTheme(theme: string): Promise<string> {
-  return invokeSafe(C.readTheme, theme)
+  return invokeTyped(C.readTheme, theme)
 }
 
 export async function writeTheme(theme: string, css: string): Promise<void> {
-  return invokeSafe(C.writeTheme, theme, css)
+  return invokeTyped(C.writeTheme, theme, css)
 }
 
 const TAURI_THEME_STYLE_ID = 'routex-tauri-theme-style'

@@ -2,7 +2,7 @@ import { notifyError } from '@renderer/utils/notify'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import { mihomoCloseAllConnections, mihomoCloseConnection } from '@renderer/utils/mihomo-ipc'
+import { mihomoCloseAllConnections, mihomoCloseConnection } from '@renderer/api/mihomo'
 import { useCallback, useEffect, useState } from 'react'
 import {
   INITIAL_VISIBLE_RANGE,

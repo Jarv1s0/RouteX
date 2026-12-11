@@ -1,11 +1,12 @@
 {
-  "include": ["scripts/**/*.ts", "src/shared/**/*.ts", "src/shared/**/*.d.ts"],
+  "include": ["scripts/**/*.ts", "src/shared/**/*.ts", "src/shared/**/*.d.ts", "src/shared/**/*.json"],
   "compilerOptions": {
     "composite": true,
     "target": "ES2022",
     "lib": ["ES2022"],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
