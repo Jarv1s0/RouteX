@@ -207,6 +207,34 @@ it('resolves profile-level controller secret from getRuntimeConfig when controll
   secretManager.stopTauriMihomoEventBridge()
 })
 
+it('stops active sockets when appConfigResetEventName fires', async () => {
+  const windowListeners = new Map<string, () => void>()
+  vi.stubGlobal('window', {
+    setTimeout,
+    clearTimeout,
+    addEventListener: (type: string, listener: () => void) => {
+      windowListeners.set(type, listener)
+    }
+  })
+
+  const resetAwareManager = new MihomoSocketManager({
+    readAppConfig: async () => ({ connectionInterval: 500 }),
+    getControllerUrl: async () => null,
+    getRuntimeConfig: async () => ({}) as MihomoConfig,
+    readTauriControledMihomoConfig: () => ({ 'log-level': 'info' }),
+    invalidateRuntimeConfigCache: vi.fn(),
+    appConfigResetEventName: 'routex:app-config-reset'
+  })
+  resetAwareManager.writeTauriControllerUrl('http://127.0.0.1:9094')
+  resetAwareManager.installTauriBridgeLifecycle()
+  resetAwareManager.retainTauriMemoryBridge()
+  await vi.waitFor(() => expect(Socket.instances).toHaveLength(1))
+  const socket = Socket.instances[0]
+
+  windowListeners.get('routex:app-config-reset')?.()
+  expect(socket.close).toHaveBeenCalledOnce()
+})
+
 it('does not replace a coreStarted secret with a stale runtime config response', async () => {
   let resolveRuntimeConfig!: (config: MihomoConfig) => void
   const staleManager = new MihomoSocketManager({

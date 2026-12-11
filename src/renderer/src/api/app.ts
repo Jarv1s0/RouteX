@@ -1,7 +1,6 @@
 import { C, invokeTyped } from '@renderer/utils/ipc-core'
 import type { ConfigChange } from '../../../shared/ipc-contract'
 import { createDefaultAppConfig } from '../../../shared/defaults/app'
-import { stopTauriMihomoEventBridge } from '@renderer/api/mihomo'
 import { mergeDeepPlainObject } from '@renderer/utils/merge-deep-plain-object'
 
 let checkUpdatePromise: Promise<AppVersion | undefined> | null = null
@@ -16,6 +15,7 @@ let pendingNativeTheme: {
 
 const CHECK_UPDATE_CACHE_MS = 60 * 1000
 export const UPDATE_CHECK_RESULT_EVENT = 'routex:update-check-result'
+export const APP_CONFIG_RESET_EVENT = 'routex:app-config-reset'
 
 function mergeAppConfig<T>(target: T, patch: Partial<T>): T {
   return mergeDeepPlainObject(target, patch)
@@ -153,7 +153,9 @@ export async function openConfigDir(): Promise<void> {
 
 export async function resetAppConfig(): Promise<void> {
   await invokeTyped(C.resetAppConfig)
-  stopTauriMihomoEventBridge()
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(APP_CONFIG_RESET_EVENT))
+  }
 }
 
 export async function createHeapSnapshot(): Promise<void> {
