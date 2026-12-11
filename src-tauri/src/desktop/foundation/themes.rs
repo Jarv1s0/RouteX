@@ -1,4 +1,6 @@
-use crate::desktop::prelude::*;
+use crate::desktop::constants::{DEFAULT_THEME_FILE_NAME, THEME_DIR_NAME, THEME_ZIP_URL};
+use crate::desktop::foundation::external_http_client;
+use crate::desktop::fs_utils::{atomic_write_file, ensure_parent, storage_dir, validate_single_path_segment};
 use crate::desktop::*;
 
 pub(crate) const DEFAULT_THEME_CSS: &str = include_str!("default.css");
@@ -117,12 +119,9 @@ pub(crate) fn resolve_theme_entries(app: &tauri::AppHandle) -> Result<Vec<Value>
 }
 
 pub(crate) fn fetch_theme_archive(app: &tauri::AppHandle) -> Result<(), String> {
-    let client = Client::builder()
-        .timeout(Duration::from_secs(30))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let response = client
+    let response = external_http_client()?
         .get(THEME_ZIP_URL)
+        .timeout(Duration::from_secs(30))
         .header(reqwest::header::USER_AGENT, "RouteX-Tauri/1.0")
         .send()
         .map_err(|e| e.to_string())?;

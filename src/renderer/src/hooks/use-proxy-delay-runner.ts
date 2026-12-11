@@ -5,7 +5,7 @@ import {
   mihomoCloseAllConnections,
   mihomoGroupDelay,
   mihomoProxyDelay
-} from '@renderer/utils/mihomo-ipc'
+} from '@renderer/api/mihomo'
 import { useGroupsStore } from '@renderer/store/use-groups-store'
 import { getResolvedProxyTarget } from '@renderer/utils/proxy-delay'
 

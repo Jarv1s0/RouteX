@@ -1,4 +1,6 @@
-use super::prelude::*;
+#[cfg(not(target_os = "windows"))]
+use crate::desktop::resources::resolve_core_binary;
+use crate::desktop::service_tasks::{create_elevate_task, delete_elevate_task};
 use super::*;
 
 #[cfg(not(target_os = "windows"))]

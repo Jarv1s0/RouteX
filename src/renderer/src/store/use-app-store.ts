@@ -8,6 +8,7 @@ interface AppState {
   appConfig: AppConfig | undefined
   setAppConfig: (config: AppConfig) => void
   fetchAppConfig: () => Promise<AppConfig | undefined>
+  ensureAppConfig: () => Promise<AppConfig | undefined>
   patchAppConfig: (value: Partial<AppConfig>) => Promise<void>
   mutateAppConfig: () => void // Alias for fetchAppConfig to keep compatibility
 }
@@ -38,6 +39,15 @@ export const useAppStore = create<AppState>((set, get) => ({
       })
 
     return await fetchAppConfigPromise
+  },
+
+  ensureAppConfig: async () => {
+    const current = get().appConfig
+    if (current) {
+      return current
+    }
+
+    return await get().fetchAppConfig()
   },
 
   patchAppConfig: async (value: Partial<AppConfig>) => {

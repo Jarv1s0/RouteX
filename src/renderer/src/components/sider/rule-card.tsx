@@ -13,12 +13,12 @@ import {
   mihomoUpdateRuleProviders,
   RULE_PROVIDER_UPDATED_EVENT,
   RULE_USAGE_CHANGED_EVENT
-} from '@renderer/utils/mihomo-ipc'
+} from '@renderer/api/mihomo'
 import { scheduleIdleTask } from '@renderer/utils/idle-task'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { useI18n } from '@renderer/i18n'
 import { useRulesStore } from '@renderer/store/use-rules-store'
-import { GLOBAL_QUICK_RULES_PROFILE_ID, getQuickRules } from '@renderer/utils/quick-rules-ipc'
+import { GLOBAL_QUICK_RULES_PROFILE_ID, getQuickRules } from '@renderer/api/quick-rules'
 import { BUILT_IN_RULE_TARGETS } from '@renderer/utils/rule-targets'
 import {
   countRuleProviderRules,

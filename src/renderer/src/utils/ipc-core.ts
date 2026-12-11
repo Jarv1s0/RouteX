@@ -30,6 +30,13 @@ export function invokeTyped<K extends keyof IpcInvokeContract & IpcInvokeChannel
   return invokeSafe<IpcInvokeContract[K]['result']>(channel, ...args)
 }
 
+export function invokeRawTyped<K extends keyof IpcInvokeContract & IpcInvokeChannel>(
+  channel: K,
+  ...args: IpcInvokeContract[K]['args']
+): Promise<IpcInvokeContract[K]['result']> {
+  return invokeRaw<IpcInvokeContract[K]['result']>(channel, ...args)
+}
+
 export function installGlobalAlert(): void {
   if (globalAlertInstalled) {
     return

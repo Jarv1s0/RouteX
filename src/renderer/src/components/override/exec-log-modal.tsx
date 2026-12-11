@@ -1,7 +1,7 @@
 import { ModalBody, Divider } from '@heroui/react'
 import React, { useEffect, useState } from 'react'
 import { FileText } from 'lucide-react'
-import { getOverride } from '@renderer/utils/override-ipc'
+import { getOverride } from '@renderer/api/override'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import EmptyState from '@renderer/components/base/empty-state'
 import { useI18n } from '@renderer/i18n'

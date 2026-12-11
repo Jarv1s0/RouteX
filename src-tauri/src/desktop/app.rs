@@ -1,4 +1,16 @@
-use super::prelude::*;
+use crate::desktop::common::apply_webview_browser_args_to_config;
+use crate::desktop::config_store::initialize_traffic_stats_store;
+use crate::desktop::constants::{APP_STARTED_AT, ROUTEX_STARTUP_ARG};
+use crate::desktop::foundation::global_shortcut_plugin_enabled;
+use crate::desktop::models::CoreState;
+use crate::desktop::network_control::{install_process_signal_handlers, shutdown_runtime_once};
+use crate::desktop::profiles::start_profile_updater;
+use crate::desktop::service_startup::{ensure_elevated_startup, prepare_windows_elevated_startup_before_tauri, wait_for_admin_relaunch_parent_exit};
+use crate::desktop::shell_shortcuts::init_global_shortcuts;
+use crate::desktop::shell_window::{install_main_window_handlers, show_main_window};
+use crate::desktop::startup::{read_startup_alignment_config, run_startup_alignment};
+#[cfg(target_os = "macos")]
+use crate::desktop::shell_app_menu::{build_application_menu, handle_application_menu_event};
 use super::*;
 
 pub fn run() {
@@ -70,9 +82,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            desktop_invoke,
-            desktop_check_update,
-            desktop_get_icon_data_urls
+            crate::desktop::ipc::desktop_invoke,
+            crate::desktop::ipc::desktop_check_update,
+            crate::desktop::ipc::desktop_get_icon_data_urls
         ])
         .build(context)
         .expect("error while building RouteX Tauri shell")

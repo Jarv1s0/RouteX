@@ -8,11 +8,15 @@ import { platform } from '@renderer/utils/init'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { useTrafficStore } from '@renderer/store/use-traffic-store'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import { C, invokeSafe } from '@renderer/utils/ipc-core'
-import { checkUpdate, setNativeTheme, UPDATE_CHECK_RESULT_EVENT } from '@renderer/api/app'
-import { applyReduceTransparencyClass, applyTheme } from '@renderer/utils/theme-ipc'
+import {
+  checkUpdate,
+  mainWindowReady,
+  setNativeTheme,
+  UPDATE_CHECK_RESULT_EVENT
+} from '@renderer/api/app'
+import { applyReduceTransparencyClass, applyTheme } from '@renderer/api/theme'
 import { DEFAULT_CUSTOM_THEME, DEFAULT_SIDER_WIDTH } from '../../shared/defaults/app'
-import { startTauriMihomoEventBridge } from '@renderer/utils/mihomo-ipc'
+import { startTauriMihomoEventBridge } from '@renderer/api/mihomo'
 import { ensureTauriTrafficRecorder } from '@renderer/utils/tauri-traffic-stats'
 import { releaseLogsListeners, retainLogsListeners } from '@renderer/store/use-logs-store'
 import { scheduleIdleTask } from '@renderer/utils/idle-task'
@@ -191,7 +195,7 @@ const App: React.FC = () => {
           return
         }
         mainWindowReadySentRef.current = true
-        void invokeSafe(C.mainWindowReady)
+        void mainWindowReady()
       })
     })
 

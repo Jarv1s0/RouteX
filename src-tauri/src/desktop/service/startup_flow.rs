@@ -1,5 +1,20 @@
 use super::*;
-use crate::desktop::prelude::*;
+use crate::desktop::service_client::read_core_permission_mode;
+use crate::desktop::service_tasks::{ensure_routex_run_binary_for_task, write_elevate_task_params};
+#[cfg(target_os = "windows")]
+use crate::desktop::constants::{APP_CONFIG_FILE, LEGACY_APP_RUNTIME_TASKS_DIR_NAME, ROUTEX_RUN_ARGS_FILE, ROUTEX_RUN_BINARY};
+#[cfg(target_os = "windows")]
+use crate::desktop::data_migration::{ensure_windows_app_data_root_migrated, migrate_app_data_layout};
+#[cfg(target_os = "windows")]
+use crate::desktop::foundation::routex_run_task_name;
+#[cfg(target_os = "windows")]
+use crate::desktop::fs_utils::{app_bin_root_path, app_config_root_path, app_runtime_root_path, ensure_dir, read_json_file};
+#[cfg(target_os = "windows")]
+use crate::desktop::resources::{current_exe_dir, dev_root, push_resource_candidate};
+#[cfg(target_os = "windows")]
+use crate::desktop::service_startup::{relaunch_current_app_as_admin, show_windows_startup_admin_relaunch_failed_dialog, show_windows_startup_relaunch_failed_dialog, show_windows_startup_task_registration_failed_dialog, to_wide_null};
+#[cfg(target_os = "windows")]
+use crate::desktop::service_tasks::{check_elevate_task_matches_current_app, check_windows_process_elevated, create_elevate_task, file_sha256, looks_like_windows_permission_error, schtasks_command, schtasks_output, task_xml_matches_current_exec};
 use crate::desktop::*;
 
 #[cfg(target_os = "windows")]

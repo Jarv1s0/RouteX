@@ -1,6 +1,6 @@
 import { Button, Card, CardBody } from '@heroui/react'
 import { Gauge } from 'lucide-react'
-import { getImageDataURL } from '@renderer/utils/resource-ipc'
+import { getImageDataURL } from '@renderer/api/resource'
 import { useAppStore } from '@renderer/store/use-app-store'
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, memo, useState } from 'react'

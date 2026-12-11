@@ -6,7 +6,7 @@ import SettingItem from '../base/base-setting-item'
 import EditableList from '../base/base-list-editor'
 
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import { triggerSysProxy } from '@renderer/utils/mihomo-ipc'
+import { triggerSysProxy } from '@renderer/api/mihomo'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
 import { Button, Input } from '@heroui/react'
@@ -17,6 +17,7 @@ import { useI18n } from '@renderer/i18n'
 
 import AppSwitch from '@renderer/components/base/app-switch'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { createDefaultControledMihomoConfig, DEFAULT_MIXED_PORT } from '../../../../shared/defaults/runtime'
 
 // 端口输入子组件，整合确认按钮和 Input
 const PortInput: React.FC<{
@@ -72,13 +73,14 @@ const PortSetting: React.FC = () => {
   const { appConfig } = useAppConfig()
   const { sysProxy, onlyActiveDevice = false } = appConfig || {}
   const { controledMihomoConfig } = useControledMihomoConfig()
+  const defaultControlled = createDefaultControledMihomoConfig(platform)
   const {
     authentication = [],
-    'skip-auth-prefixes': skipAuthPrefixes = ['127.0.0.1/32'],
+    'skip-auth-prefixes': skipAuthPrefixes = defaultControlled['skip-auth-prefixes'] ?? ['127.0.0.1/32'],
     'allow-lan': allowLan,
     'lan-allowed-ips': lanAllowedIps = [],
     'lan-disallowed-ips': lanDisallowedIps = [],
-    'mixed-port': mixedPort = 7890,
+    'mixed-port': mixedPort = DEFAULT_MIXED_PORT,
     'socks-port': socksPort = 0,
     port: httpPort = 0,
     'redir-port': redirPort = 0,

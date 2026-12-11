@@ -1,4 +1,10 @@
-use super::prelude::*;
+use crate::desktop::common::apply_background_command;
+use crate::desktop::config_store::read_app_config_store;
+use crate::desktop::foundation::current_timestamp_ms;
+use crate::desktop::resources::resolve_service_binary;
+use crate::desktop::runtime_config::path_delimiter;
+use crate::desktop::service_lifecycle::{parse_service_auth_key, read_service_auth_key};
+use crate::desktop::service_tasks::config_bool_string;
 use super::*;
 
 pub(crate) fn run_service_command(app: &tauri::AppHandle, args: &[String]) -> Result<(), String> {

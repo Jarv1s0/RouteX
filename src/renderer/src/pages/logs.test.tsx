@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   apply: vi.fn()
 }))
 vi.mock('@renderer/utils/core-restart', () => ({ applyConfigChange: mocks.apply }))
-vi.mock('@renderer/utils/file-ipc', () => ({ saveFile: mocks.save }))
+vi.mock('@renderer/api/file', () => ({ saveFile: mocks.save }))
 vi.mock('@renderer/utils/notify', () => ({ notifyError: vi.fn() }))
 vi.mock('@renderer/hooks/use-app-config', () => ({
   useAppConfig: () => ({ appConfig: {}, patchAppConfig: vi.fn() })

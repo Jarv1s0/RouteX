@@ -1,5 +1,5 @@
 use super::http::{http_get_json, http_post_json};
-use crate::desktop::prelude::*;
+use crate::desktop::models::IpInfoQueryInput;
 use crate::desktop::*;
 
 const IP_API_FIELDS: &str =
@@ -254,7 +254,8 @@ pub(crate) fn fetch_ip_info_query(query: &str) -> Result<Value, String> {
             Ok(value) => value,
             Err(primary_err) => {
                 let mut errors = vec![primary_err];
-                let fallbacks: [(&str, String, fn(Value) -> Option<Value>); 3] = [
+                type FallbackGeoProvider = (&'static str, String, fn(Value) -> Option<Value>);
+                let fallbacks: [FallbackGeoProvider; 3] = [
                     (
                         "ipinfo.io",
                         format!("https://ipinfo.io/{ip}/json"),

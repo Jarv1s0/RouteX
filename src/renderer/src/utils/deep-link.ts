@@ -1,8 +1,8 @@
 import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link'
 import { toast } from 'sonner'
-import { addOverrideItem } from './override-ipc'
-import { addProfileItem } from './profile-ipc'
-import { showMainWindow } from './window-ipc'
+import { addOverrideItem } from '@renderer/api/override'
+import { addProfileItem } from '@renderer/api/profile'
+import { showMainWindow } from '@renderer/api/window'
 import { translate } from '@renderer/i18n'
 
 interface InstallConfirmPayload {

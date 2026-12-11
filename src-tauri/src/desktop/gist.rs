@@ -1,21 +1,19 @@
-use super::prelude::*;
+use crate::desktop::config_store::read_app_config_store;
+use crate::desktop::constants::ProxyClientMode;
+use crate::desktop::foundation::{external_http_client, proxy_http_client};
+use crate::desktop::models::{CoreState, GistInfo};
+use crate::desktop::profiles::current_runtime_value;
+use crate::desktop::service_config::read_mixed_port;
 use super::*;
 
 pub(crate) fn github_client(app: &tauri::AppHandle) -> Result<Client, String> {
-    let controlled_config = read_controlled_config_store(app)?;
-    let mixed_port = controlled_config
-        .get("mixed-port")
-        .and_then(Value::as_u64)
-        .unwrap_or(7890);
+    let mixed_port = read_mixed_port(app)?;
 
-    let mut builder = Client::builder().timeout(Duration::from_secs(30));
     if mixed_port != 0 {
-        let proxy = reqwest::Proxy::http(format!("http://127.0.0.1:{mixed_port}"))
-            .map_err(|e| e.to_string())?;
-        builder = builder.proxy(proxy);
+        proxy_http_client(&format!("http://127.0.0.1:{mixed_port}"), ProxyClientMode::Http)
+    } else {
+        Ok(external_http_client()?.clone())
     }
-
-    builder.build().map_err(|e| e.to_string())
 }
 
 pub(crate) fn get_github_token(app: &tauri::AppHandle) -> Result<Option<String>, String> {
@@ -30,6 +28,7 @@ pub(crate) fn list_gists(app: &tauri::AppHandle, token: &str) -> Result<Vec<Gist
     let client = github_client(app)?;
     client
         .get("https://api.github.com/gists")
+        .timeout(Duration::from_secs(30))
         .header(reqwest::header::ACCEPT, "application/vnd.github+json")
         .header(reqwest::header::AUTHORIZATION, format!("Bearer {token}"))
         .header("X-GitHub-Api-Version", "2022-11-28")
@@ -67,6 +66,7 @@ pub(crate) fn upsert_runtime_gist(
     };
 
     request
+        .timeout(Duration::from_secs(30))
         .header(reqwest::header::ACCEPT, "application/vnd.github+json")
         .header(reqwest::header::AUTHORIZATION, format!("Bearer {token}"))
         .header("X-GitHub-Api-Version", "2022-11-28")

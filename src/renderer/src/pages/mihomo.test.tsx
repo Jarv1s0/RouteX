@@ -47,13 +47,13 @@ vi.mock('@renderer/hooks/use-mihomo-latest-version', () => ({
   useMihomoLatestVersion: () => ''
 }))
 vi.mock('@renderer/utils/init', () => ({ platform: 'win32', version: '4.6.0' }))
-vi.mock('@renderer/utils/mihomo-ipc', () => ({
+vi.mock('@renderer/api/mihomo', () => ({
   ensureMihomoCoreAvailable: vi.fn(),
   mihomoUpgrade: vi.fn(),
   mihomoVersion: vi.fn(),
   restartCore: vi.fn()
 }))
-vi.mock('@renderer/utils/service-ipc', () => ({
+vi.mock('@renderer/api/service', () => ({
   manualGrantCorePermition: vi.fn(),
   revokeCorePermission: vi.fn(),
   deleteElevateTask: vi.fn(),

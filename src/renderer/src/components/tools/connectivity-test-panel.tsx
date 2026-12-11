@@ -11,7 +11,7 @@ import {
   X
 } from 'lucide-react'
 import { RemoteImage } from '@renderer/components/base/remote-image'
-import { testConnectivity, checkStreamingUnlock } from '@renderer/utils/tools-ipc'
+import { testConnectivity, checkStreamingUnlock } from '@renderer/api/tools'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
 

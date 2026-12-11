@@ -5,7 +5,7 @@ import SettingItem from '@renderer/components/base/base-setting-item'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { useState, useEffect, useMemo } from 'react'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
-import { mihomoUpgradeGeoFile } from '@renderer/utils/mihomo-ipc'
+import { mihomoUpgradeGeoFile } from '@renderer/api/mihomo'
 import { Check, CloudDownload, X } from 'lucide-react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 

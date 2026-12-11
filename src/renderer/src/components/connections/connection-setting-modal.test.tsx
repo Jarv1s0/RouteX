@@ -28,7 +28,7 @@ vi.mock('@renderer/i18n', () => ({
 
 vi.mock('@renderer/utils/init', () => ({ platform: 'win32', version: '4.6.0' }))
 vi.mock('@renderer/utils/notify', () => ({ notifyError: vi.fn() }))
-vi.mock('@renderer/utils/mihomo-ipc', () => ({
+vi.mock('@renderer/api/mihomo', () => ({
   restartMihomoConnections: mocks.restartMihomoConnections
 }))
 vi.mock('@renderer/hooks/use-app-config', () => ({

@@ -1,4 +1,19 @@
-use super::prelude::*;
+use crate::desktop::common::emit_ipc_event;
+use crate::desktop::config_store::{app_config_bool, apply_configuration_change, patch_app_config_store, read_app_config_store, read_controlled_config_store, read_profile_config, set_core_mode};
+use crate::desktop::constants::{TRAY_MENU_MODE_DIRECT_ID, TRAY_MENU_MODE_GLOBAL_ID, TRAY_MENU_MODE_RULE_ID, TRAY_MENU_OPEN_APP_DIR_ID, TRAY_MENU_OPEN_CORE_DIR_ID, TRAY_MENU_OPEN_LOG_DIR_ID, TRAY_MENU_OPEN_WORK_DIR_ID, TRAY_MENU_QUIT_ID, TRAY_MENU_QUIT_WITHOUT_CORE_ID, TRAY_MENU_RESTART_APP_ID, TRAY_MENU_SHOW_WINDOW_ID, TRAY_MENU_TOGGLE_FLOATING_ID, TRAY_MENU_TOGGLE_SYS_PROXY_ID, TRAY_MENU_TOGGLE_TUN_ID};
+use crate::desktop::core_process::core_request;
+use crate::desktop::dialogs::relaunch_current_app;
+use crate::desktop::fs_utils::app_data_root;
+use crate::desktop::models::CoreState;
+use crate::desktop::monitors::open_path_in_shell;
+use crate::desktop::network_control::trigger_sys_proxy;
+use crate::desktop::profiles::{active_profile_ids, change_current_profile_store, primary_profile_id, restart_core_and_emit, set_active_profiles_store, with_profile_mutation, with_storage_mutation};
+use crate::desktop::resources::{build_proxy_env_command, copy_text_to_clipboard, resolve_core_binary};
+use crate::desktop::runtime_config::{current_runtime_profile_id, read_core_name, read_diff_work_dir, resolve_delay_test_options};
+use crate::desktop::runtime_dir::ensure_runtime_dirs;
+use crate::desktop::shell_surfaces::sync_shell_surfaces;
+use crate::desktop::shell_tray_menu::{parse_tray_copy_env_id, parse_tray_group_proxy_id, parse_tray_group_test_id, parse_tray_profile_current_id, parse_tray_profile_toggle_id, refresh_native_tray_shell};
+use crate::desktop::shell_window::{exit_app, exit_app_without_core, show_main_window};
 use super::*;
 
 pub(crate) fn handle_tray_toggle_floating(app: &tauri::AppHandle) -> Result<(), String> {
@@ -105,11 +120,7 @@ pub(crate) fn handle_tray_change_group_proxy(
         Some(json!({ "name": proxy })),
     )?;
 
-    if read_app_config_store(app)?
-        .get("autoCloseConnection")
-        .and_then(Value::as_bool)
-        .unwrap_or(false)
-    {
+    if app_config_bool(&read_app_config_store(app)?, "autoCloseConnection") {
         let _ = core_request(state, reqwest::Method::DELETE, "/connections", None, None);
     }
 

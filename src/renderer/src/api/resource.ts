@@ -1,4 +1,4 @@
-import { C, invokeSafe } from './ipc-core'
+import { C, invokeTyped } from '@renderer/utils/ipc-core'
 
 function isDirectResource(value: string): boolean {
   return /^data:/i.test(value) || /^https?:\/\//i.test(value)
@@ -9,7 +9,7 @@ function isDataResource(value: string): boolean {
 }
 
 export async function getAppName(appPath: string): Promise<string> {
-  return invokeSafe(C.getAppName, appPath)
+  return invokeTyped(C.getAppName, appPath)
 }
 
 export async function getImageDataURL(url: string): Promise<string> {
@@ -21,7 +21,7 @@ export async function getImageDataURL(url: string): Promise<string> {
     return `data:image/svg+xml;utf8,${url}`
   }
 
-  return invokeSafe(C.getImageDataURL, url)
+  return invokeTyped(C.getImageDataURL, url)
 }
 
 export async function getIconDataURL(appPath: string): Promise<string> {
@@ -29,7 +29,7 @@ export async function getIconDataURL(appPath: string): Promise<string> {
     return appPath
   }
 
-  return invokeSafe(C.getIconDataURL, appPath)
+  return invokeTyped(C.getIconDataURL, appPath)
 }
 
 export async function getIconDataURLs(appPaths: string[]): Promise<Record<string, string>> {
@@ -53,6 +53,6 @@ export async function getIconDataURLs(appPaths: string[]): Promise<Record<string
     return nextIcons
   }
 
-  const resolved = await invokeSafe<Record<string, string>>(C.getIconDataURLs, pendingPaths)
+  const resolved = await invokeTyped(C.getIconDataURLs, pendingPaths)
   return { ...nextIcons, ...resolved }
 }

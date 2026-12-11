@@ -1,4 +1,10 @@
-use super::prelude::*;
+use crate::desktop::common::{default_icon_data_url, guess_mime_from_path, to_data_url};
+use crate::desktop::constants::ICON_DATA_URL_CACHE;
+use crate::desktop::foundation::external_http_client;
+#[cfg(target_os = "macos")]
+use crate::desktop::foundation::current_timestamp_ms;
+#[cfg(target_os = "windows")]
+use crate::desktop::constants::{APP_BIN_DIR_NAME, LEGACY_APP_CORE_DIR_NAME};
 use super::*;
 
 #[cfg(target_os = "windows")]

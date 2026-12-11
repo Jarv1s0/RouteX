@@ -3,7 +3,7 @@ import React, { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BaseEditorModal from '@renderer/components/base/base-editor-modal'
 import { useI18n } from '@renderer/i18n'
-import { getProfileStr, setProfileStr } from '@renderer/utils/profile-ipc'
+import { getProfileStr, setProfileStr } from '@renderer/api/profile'
 
 interface Props {
   id: string

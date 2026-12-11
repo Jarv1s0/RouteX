@@ -6,11 +6,6 @@ const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
   emit: vi.fn()
 }))
-vi.mock('./ipc-core', () => ({
-  C: { getAppConfig: 'getAppConfig' },
-  invokeSafe: mocks.invoke,
-  invokeTyped: mocks.invoke
-}))
 vi.mock('@renderer/api/desktop', () => ({
   desktop: {
     on: (channel: string, listener: (...args: unknown[]) => void) => {
@@ -49,6 +44,8 @@ beforeEach(() => {
   Socket.instances = []
   controlledConfig = { 'log-level': 'info' }
   manager = new MihomoSocketManager({
+    readAppConfig: (force) => mocks.invoke('getAppConfig', force),
+    getControllerUrl: async () => null,
     getRuntimeConfig: async () => ({}) as MihomoConfig,
     readTauriControledMihomoConfig: () => controlledConfig,
     invalidateRuntimeConfigCache: vi.fn()
@@ -189,6 +186,8 @@ it('attaches controller secret token to WebSocket URLs and updates on coreStarte
 
 it('resolves profile-level controller secret from getRuntimeConfig when controlled config has none', async () => {
   const secretManager = new MihomoSocketManager({
+    readAppConfig: async () => ({ connectionInterval: 500 }),
+    getControllerUrl: async () => null,
     getRuntimeConfig: async () =>
       ({
         'external-controller': '127.0.0.1:9092',
@@ -211,6 +210,8 @@ it('resolves profile-level controller secret from getRuntimeConfig when controll
 it('does not replace a coreStarted secret with a stale runtime config response', async () => {
   let resolveRuntimeConfig!: (config: MihomoConfig) => void
   const staleManager = new MihomoSocketManager({
+    readAppConfig: async () => ({ connectionInterval: 500 }),
+    getControllerUrl: async () => null,
     getRuntimeConfig: () =>
       new Promise((resolve) => {
         resolveRuntimeConfig = resolve

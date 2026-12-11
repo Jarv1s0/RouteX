@@ -1,4 +1,5 @@
-use super::prelude::*;
+use crate::desktop::config_store::{read_app_config_store, read_controlled_config_store};
+use crate::desktop::constants::TRAY_ICON_ID;
 use super::*;
 
 pub(crate) fn embedded_app_icon_bytes(file_name: &str) -> Option<&'static [u8]> {

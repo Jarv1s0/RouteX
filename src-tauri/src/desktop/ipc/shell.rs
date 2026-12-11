@@ -1,6 +1,24 @@
-#[allow(clippy::redundant_closure_call)]
-pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'static str, crate::desktop::ipc::IpcHandler>) {
-    map.insert("registerShortcut", |app, window, state, args| { (|| -> Result<Value, String> {
+use crate::desktop::ipc::{ipc_handle, IpcHandler};
+use crate::desktop::common::emit_ipc_event;
+use crate::desktop::config_store::patch_app_config_store;
+use crate::desktop::constants::{FLOATING_WINDOW_LABEL, TRAY_ICON_ID};
+use crate::desktop::monitors::open_external_url;
+use crate::desktop::network_control::{start_network_detection, stop_network_detection, trigger_sys_proxy};
+use crate::desktop::resources::resolve_core_binary;
+use crate::desktop::shell_icons::update_tray_icon_for_state;
+use crate::desktop::shell_shortcuts::register_global_shortcut;
+use crate::desktop::shell_surfaces::{ensure_floating_window, ensure_tray_icon, show_traymenu_window, sync_shell_surfaces};
+use crate::desktop::shell_tray_menu::{hide_traymenu_window, refresh_native_tray_menu};
+use crate::desktop::shell_window::{exit_app, exit_app_without_core, hide_main_window, request_quit_confirmation, resolve_quit_confirmation, show_main_window, trigger_main_window};
+use crate::desktop::startup::should_show_main_window_after_renderer_ready;
+#[cfg(target_os = "windows")]
+use crate::desktop::common::powershell_command;
+#[cfg(target_os = "windows")]
+use crate::desktop::service_tasks::decode_windows_process_output;
+use crate::desktop::*;
+
+pub(super) fn register_shell_handlers(map: &mut HashMap<&'static str, IpcHandler>) {
+    map.insert("registerShortcut", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -19,8 +37,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
                 action
             )?))
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("quitWithoutCore", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("quitWithoutCore", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -29,8 +47,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             exit_app_without_core(app)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("quitConfirmResult", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("quitConfirmResult", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -40,8 +58,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             resolve_quit_confirmation(state, confirmed)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("quitApp", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("quitApp", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -52,8 +70,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             }
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("notDialogQuit", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("notDialogQuit", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -62,8 +80,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             exit_app(app)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("showMainWindow", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("showMainWindow", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -72,8 +90,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             show_main_window(app)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("mainWindowReady", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("mainWindowReady", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -84,8 +102,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             }
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("triggerMainWindow", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("triggerMainWindow", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -94,8 +112,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             trigger_main_window(app)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("closeMainWindow", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("closeMainWindow", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -104,8 +122,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             hide_main_window(app, true)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("windowMin", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("windowMin", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -114,8 +132,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             let _ = window.minimize();
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("windowMax", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("windowMax", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -129,8 +147,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             }
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("setAlwaysOnTop", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("setAlwaysOnTop", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -143,8 +161,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             let _ = window.set_always_on_top(always_on_top);
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("isAlwaysOnTop", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("isAlwaysOnTop", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -152,8 +170,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
          Ok(json!(window
             .is_always_on_top()
             .map_err(|e| e.to_string())?)) 
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("setDockVisible", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("setDockVisible", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -173,8 +191,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             }
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("showFloatingWindow", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("showFloatingWindow", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -185,8 +203,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             let _ = window.set_focus();
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("closeFloatingWindow", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("closeFloatingWindow", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -206,8 +224,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             emit_ipc_event(app, "appConfigUpdated", Value::Null);
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("showTrayIcon", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("showTrayIcon", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -216,8 +234,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             ensure_tray_icon(app)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("closeTrayIcon", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("closeTrayIcon", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -229,8 +247,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             }
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("closeTrayMenuWindow", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("closeTrayMenuWindow", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -239,8 +257,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             hide_traymenu_window(app);
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("updateFloatingWindow", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("updateFloatingWindow", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -250,8 +268,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             emit_ipc_event(app, "controledMihomoConfigUpdated", Value::Null);
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("updateTrayMenu", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("updateTrayMenu", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -264,8 +282,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             emit_ipc_event(app, "groupsUpdated", Value::Null);
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("setupFirewall", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("setupFirewall", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -307,8 +325,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             }
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("startNetworkDetection", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("startNetworkDetection", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -317,8 +335,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             start_network_detection(app, state)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("stopNetworkDetection", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("stopNetworkDetection", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -327,8 +345,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             stop_network_detection(state)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("triggerSysProxy", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("triggerSysProxy", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -342,8 +360,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             trigger_sys_proxy(app, state, enable, only_active_device)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("showContextMenu", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("showContextMenu", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -360,8 +378,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             )?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("openDevTools", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("openDevTools", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -373,8 +391,8 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             }
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("openExternalUrl", |app, window, state, args| { (|| -> Result<Value, String> {
+    }) });
+    map.insert("openExternalUrl", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;
@@ -387,5 +405,5 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             open_external_url(url)?;
             Ok(Value::Null)
         
-    })().map_err(crate::desktop::error::AppError::from) });
+    }) });
 }

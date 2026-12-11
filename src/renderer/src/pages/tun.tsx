@@ -5,33 +5,36 @@ import SettingCard from '@renderer/components/base/base-setting-card'
 import SettingItem from '@renderer/components/base/base-setting-item'
 import EditableList from '@renderer/components/base/base-list-editor'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import { restartCore, setupFirewall } from '@renderer/utils/mihomo-ipc'
+import { restartCore, setupFirewall } from '@renderer/api/mihomo'
 import { platform } from '@renderer/utils/init'
 import React, { Key, useState } from 'react'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
+import { DEFAULT_AUTO_SET_DNS_MODE } from '../../../shared/defaults/app'
+import { createDefaultControledMihomoConfig } from '../../../shared/defaults/runtime'
 
 import AppSwitch from '@renderer/components/base/app-switch'
 const Tun: React.FC = () => {
   const { t } = useI18n()
   const { controledMihomoConfig } = useControledMihomoConfig()
   const { appConfig, patchAppConfig } = useAppConfig()
-  const { autoSetDNSMode = 'exec' } = appConfig || {}
+  const { autoSetDNSMode = DEFAULT_AUTO_SET_DNS_MODE } = appConfig || {}
   const { tun } = controledMihomoConfig || {}
+  const defaultTun = createDefaultControledMihomoConfig(platform).tun
   const [loading, setLoading] = useState(false)
   const {
-    device = platform === 'darwin' ? undefined : 'mihomo',
-    stack = 'mixed',
-    'auto-route': autoRoute = true,
-    'auto-redirect': autoRedirect = false,
-    'auto-detect-interface': autoDetectInterface = true,
-    'dns-hijack': dnsHijack = ['any:53'],
-    'route-exclude-address': routeExcludeAddress = [],
+    device = defaultTun?.device,
+    stack = defaultTun?.stack ?? 'mixed',
+    'auto-route': autoRoute = defaultTun?.['auto-route'] ?? true,
+    'auto-redirect': autoRedirect = defaultTun?.['auto-redirect'] ?? false,
+    'auto-detect-interface': autoDetectInterface = defaultTun?.['auto-detect-interface'] ?? true,
+    'dns-hijack': dnsHijack = defaultTun?.['dns-hijack'] ?? ['any:53'],
+    'route-exclude-address': routeExcludeAddress = defaultTun?.['route-exclude-address'] ?? [],
     'strict-route': strictRoute = false,
     'disable-icmp-forwarding': disableIcmpForwarding = false,
-    mtu = 1500
+    mtu = defaultTun?.mtu ?? 1500
   } = tun || {}
   const [changed, setChanged] = useState(false)
   const [values, originSetValues] = useState({

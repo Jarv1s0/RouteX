@@ -3,7 +3,7 @@ import { ModalBody, Input, Button, Chip } from '@heroui/react'
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { useQueuedSettingSave } from '@renderer/hooks/use-queued-setting-save'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { restartMihomoConnections } from '@renderer/utils/mihomo-ipc'
+import { restartMihomoConnections } from '@renderer/api/mihomo'
 import {
   DndContext,
   closestCenter,
@@ -27,6 +27,7 @@ import { useI18n, type TranslationKey } from '@renderer/i18n'
 import AppSwitch from '@renderer/components/base/app-switch'
 import { useConnectionTable } from '@renderer/hooks/use-connection-table'
 import { DEFAULT_COLUMNS } from '@renderer/components/connections/columns'
+import { MIN_CONNECTION_INTERVAL_MS } from '../../../../shared/defaults/app'
 import {
   MODAL_SECTION_NUMBER_INPUT_CLASSNAMES,
   MODAL_SETTING_BODY_CLASSNAME,
@@ -35,7 +36,7 @@ import {
   ModalSettingSection
 } from '@renderer/components/base/modal-setting-section'
 
-const MIN_CONNECTION_INTERVAL = 500
+const MIN_CONNECTION_INTERVAL = MIN_CONNECTION_INTERVAL_MS
 const NO_CONNECTIONS: ControllerConnectionDetail[] = []
 
 // 所有可用的表格列

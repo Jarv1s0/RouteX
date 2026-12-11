@@ -5,13 +5,19 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
 import InterfaceSelect from '../base/interface-select'
-import { startNetworkDetection, stopNetworkDetection } from '@renderer/utils/mihomo-ipc'
+import { startNetworkDetection, stopNetworkDetection } from '@renderer/api/mihomo'
 import { Button, Input, Tab, Tabs, Tooltip } from '@heroui/react'
 import { useState } from 'react'
 import { CircleHelp } from 'lucide-react'
 import EditableList from '../base/base-list-editor'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { platform } from '@renderer/utils/init'
+import {
+  DEFAULT_KEEP_ALIVE_IDLE,
+  DEFAULT_KEEP_ALIVE_INTERVAL,
+  getDefaultTunDevice
+} from '../../../../shared/defaults/runtime'
 
 import AppSwitch from '@renderer/components/base/app-switch'
 const AdvancedSetting: React.FC = () => {
@@ -25,13 +31,13 @@ const AdvancedSetting: React.FC = () => {
     'find-process-mode': findProcessMode = 'always',
     'interface-name': interfaceName = '',
 
-    'keep-alive-idle': idle = 15,
-    'keep-alive-interval': interval = 15,
+    'keep-alive-idle': idle = DEFAULT_KEEP_ALIVE_IDLE,
+    'keep-alive-interval': interval = DEFAULT_KEEP_ALIVE_INTERVAL,
     profile = {},
     tun = {}
   } = controledMihomoConfig || {}
   const { 'store-selected': storeSelected, 'store-fake-ip': storeFakeIp } = profile
-  const { device = 'mihomo' } = tun
+  const { device = getDefaultTunDevice(platform) } = tun
 
   const {
     networkDetection = false,
@@ -291,7 +297,7 @@ const AdvancedSetting: React.FC = () => {
       <SettingItem title={t('mihomo.outboundInterface')}>
         <InterfaceSelect
           value={interfaceName}
-          exclude={[device, 'lo']}
+          exclude={[device, 'lo'].filter((item): item is string => Boolean(item))}
           onChange={(iface) => onChangeNeedRestart({ 'interface-name': iface })}
         />
       </SettingItem>

@@ -1,4 +1,7 @@
-use super::prelude::*;
+use crate::desktop::constants::ENABLE_LOOPBACK_URL;
+use crate::desktop::foundation::external_http_client;
+use crate::desktop::fs_utils::{app_bin_root_path, app_data_root, ensure_dir, ensure_parent};
+use crate::desktop::resources::resolve_resource_binary;
 use super::*;
 
 use std::net::IpAddr;
@@ -61,12 +64,9 @@ pub(crate) fn runtime_files_dir(app: &tauri::AppHandle) -> Result<PathBuf, Strin
 }
 
 pub(crate) fn download_binary_file(url: &str, target_path: &Path) -> Result<(), String> {
-    let client = Client::builder()
-        .timeout(Duration::from_secs(30))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let response = client
+    let response = external_http_client()?
         .get(url)
+        .timeout(Duration::from_secs(30))
         .header(reqwest::header::USER_AGENT, "RouteX-Tauri/1.0")
         .send()
         .map_err(|e| e.to_string())?;

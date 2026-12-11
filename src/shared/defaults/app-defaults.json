@@ -1,0 +1,62 @@
+{
+  "defaults": {
+    "core": "mihomo",
+    "updateChannel": "stable",
+    "silentStart": false,
+    "appTheme": "system",
+    "language": "system",
+    "useWindowFrame": false,
+    "proxyInTray": true,
+    "useCustomTrayMenu": false,
+    "maxLogDays": 7,
+    "proxyCols": "auto",
+    "connectionDirection": "asc",
+    "connectionOrderBy": "time",
+    "connectionInterval": 500,
+    "proxyDisplayOrder": "default",
+    "autoCheckUpdate": false,
+    "autoCloseConnection": true,
+    "hotReloadCoreOnSave": true,
+    "autoDelayTestOnShow": true,
+    "customTheme": "default.css",
+    "reduceTransparency": false,
+    "spinFloatingIcon": false,
+    "controlDns": true,
+    "controlSniff": true,
+    "delayTestConcurrency": 4,
+    "delayTestTimeout": 5000,
+    "hosts": [],
+    "siderWidth": 220,
+    "sysProxy": {
+      "enable": false,
+      "mode": "manual"
+    },
+    "disableLoopbackDetector": false,
+    "disableEmbedCA": false,
+    "disableSystemCA": false,
+    "disableNftables": false,
+    "safePaths": [],
+    "proxyDisplayLayout": "double",
+    "groupDisplayLayout": "double",
+    "autoLightweightMode": "core"
+  },
+  "limits": {
+    "minConnectionIntervalMs": 500,
+    "defaultAutoSetDnsMode": "exec",
+    "defaultDelayTestUrl": "http://cp.cloudflare.com/generate_204",
+    "delayTestConcurrency": {
+      "default": 4,
+      "min": 1,
+      "max": 8
+    },
+    "delayTestTimeoutMs": {
+      "default": 5000,
+      "min": 1000,
+      "max": 15000
+    },
+    "delayThresholds": {
+      "good": 200,
+      "fair": 500
+    }
+  }
+}

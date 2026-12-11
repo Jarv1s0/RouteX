@@ -6,7 +6,6 @@ import { useSearchParams } from 'react-router-dom'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import ProfileSettingModal from '@renderer/components/profiles/profile-setting-modal'
-import { OverrideConfigProvider } from '@renderer/hooks/use-override-config'
 import { useProfileConfig } from '@renderer/hooks/use-profile-config'
 
 import { ProfileTabContent } from '@renderer/components/profiles/profile-tab-content'
@@ -134,12 +133,4 @@ const ProfilesPage: React.FC = () => {
   )
 }
 
-const Profiles: React.FC = () => {
-  return (
-    <OverrideConfigProvider>
-      <ProfilesPage />
-    </OverrideConfigProvider>
-  )
-}
-
-export default Profiles
+export default ProfilesPage

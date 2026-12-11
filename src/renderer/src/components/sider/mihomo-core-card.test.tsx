@@ -61,7 +61,7 @@ vi.mock('@renderer/utils/ipc-channels', () => ({
     channel === 'mihomoMemory' ? mocks.offMemory : mocks.offCoreStarted
 }))
 
-vi.mock('@renderer/utils/mihomo-ipc', () => ({
+vi.mock('@renderer/api/mihomo', () => ({
   mihomoVersion: mocks.mihomoVersion,
   restartCore: vi.fn(),
   isExpectedMihomoUnavailableError: () => false,

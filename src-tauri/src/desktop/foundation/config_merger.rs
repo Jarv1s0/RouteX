@@ -1,4 +1,4 @@
-use crate::desktop::prelude::*;
+use crate::desktop::models::ProfileConfigData;
 use crate::desktop::*;
 use std::collections::HashSet;
 

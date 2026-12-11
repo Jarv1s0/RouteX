@@ -1,5 +1,22 @@
-#![allow(unused_imports)]
-use super::prelude::*;
+#[cfg(target_os = "macos")]
+use crate::desktop::constants::{APP_MENU_LEARN_MORE_ID, APP_MENU_OPEN_APP_DIR_ID, APP_MENU_OPEN_CORE_DIR_ID, APP_MENU_OPEN_DEVTOOLS_ID, APP_MENU_OPEN_LOG_DIR_ID, APP_MENU_OPEN_WORK_DIR_ID, APP_MENU_QUIT_ID, APP_MENU_QUIT_WITHOUT_CORE_ID, APP_MENU_RELOAD_ID, APP_MENU_REPORT_ISSUE_ID, APP_MENU_RESTART_APP_ID};
+#[cfg(target_os = "macos")]
+use crate::desktop::dialogs::relaunch_current_app;
+#[cfg(target_os = "macos")]
+use crate::desktop::fs_utils::app_data_root;
+#[cfg(target_os = "macos")]
+use crate::desktop::models::CoreState;
+#[cfg(target_os = "macos")]
+use crate::desktop::monitors::{open_external_url, open_path_in_shell};
+#[cfg(target_os = "macos")]
+use crate::desktop::resources::resolve_core_binary;
+#[cfg(target_os = "macos")]
+use crate::desktop::runtime_config::read_core_name;
+#[cfg(target_os = "macos")]
+use crate::desktop::shell_tray_actions::resolve_current_runtime_dirs;
+#[cfg(target_os = "macos")]
+use crate::desktop::shell_window::{ensure_main_window, exit_app, exit_app_without_core, request_quit_confirmation};
+#[cfg(target_os = "macos")]
 use super::*;
 
 #[cfg(target_os = "macos")]

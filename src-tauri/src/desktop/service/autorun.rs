@@ -1,5 +1,12 @@
 use super::*;
-use crate::desktop::prelude::*;
+use crate::desktop::constants::ROUTEX_STARTUP_ARG;
+use crate::desktop::service_tasks::{build_routex_autorun_task_xml, copy_routex_run_binary_for_task, encode_utf16le_with_bom, routex_autorun_task_xml_path};
+#[cfg(target_os = "linux")]
+use crate::desktop::constants::ROUTEX_DESKTOP_NAME;
+#[cfg(target_os = "windows")]
+use crate::desktop::foundation::routex_autorun_task_name;
+#[cfg(target_os = "windows")]
+use crate::desktop::service_tasks::{check_windows_task_matches_current_app, schtasks_command};
 use crate::desktop::*;
 
 pub fn config_bool_string(config: &Value, key: &str) -> String {

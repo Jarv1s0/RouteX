@@ -1,7 +1,7 @@
 import SidebarTrailingSwitch from './sidebar-trailing-switch'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import { triggerSysProxy } from '@renderer/utils/mihomo-ipc'
+import { triggerSysProxy } from '@renderer/api/mihomo'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { Globe } from 'lucide-react'

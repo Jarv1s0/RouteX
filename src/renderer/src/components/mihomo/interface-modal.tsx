@@ -1,6 +1,6 @@
 import { ModalBody, Snippet } from '@heroui/react'
 import React, { useEffect, useState } from 'react'
-import { getInterfaces } from '@renderer/utils/mihomo-ipc'
+import { getInterfaces } from '@renderer/api/mihomo'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'
 

@@ -1,3 +1,17 @@
+use crate::desktop::ipc::{ipc_handle, IpcHandler};
+use crate::desktop::common::emit_ipc_event;
+use crate::desktop::core_process::{core_request, reload_core_config_process, restart_core_process, stop_core_process};
+use crate::desktop::diagnostics::load_mihomo_groups_value;
+use crate::desktop::dialogs::relaunch_current_app;
+use crate::desktop::foundation::{apply_window_theme, merge_json};
+use crate::desktop::fs_utils::{ensure_parent, replace_file_with_rollback};
+use crate::desktop::models::CoreState;
+use crate::desktop::monitors::close_connections_by_group;
+use crate::desktop::profiles::restart_core_and_emit;
+use crate::desktop::resources::{download_mihomo_alpha_core, download_with_update_client, ensure_mihomo_core_available, fetch_mihomo_core_archive, fetch_text_with_update_client, latest_mihomo_version, mihomo_core_target_path, write_mihomo_core_archive};
+use crate::desktop::runtime_config::{read_core_name, resolve_delay_test_options};
+use crate::desktop::*;
+
 fn emit_mihomo_config_updated(app: &tauri::AppHandle) {
     emit_ipc_event(app, "groupsUpdated", Value::Null);
     emit_ipc_event(app, "rulesUpdated", Value::Null);
@@ -143,7 +157,7 @@ fn validate_mmdb_bytes(bytes: &[u8]) -> Result<(), String> {
     }
 }
 
-pub(super) fn validate_geo_data_bytes(key: &str, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn validate_geo_data_bytes(key: &str, bytes: &[u8]) -> Result<(), String> {
     if bytes.is_empty() {
         return Err("Geo 数据库下载结果为空".to_string());
     }
@@ -241,12 +255,11 @@ fn upgrade_geo_data_file(
     Ok(Value::Null)
 }
 
-#[allow(clippy::redundant_closure_call)]
-pub(crate) fn register_mihomo_handlers(
-    map: &mut std::collections::HashMap<&'static str, crate::desktop::ipc::IpcHandler>,
+pub(super) fn register_mihomo_handlers(
+    map: &mut HashMap<&'static str, IpcHandler>,
 ) {
     map.insert("ensureMihomoCoreAvailable", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -260,73 +273,66 @@ pub(crate) fn register_mihomo_handlers(
             }
             let path = ensure_mihomo_core_available(app, core)?;
             Ok(json!(path.to_string_lossy().to_string()))
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoVersion", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
             let _args = args;
             core_request(state, reqwest::Method::GET, "/version", None, None)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoConfig", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
             let _args = args;
             core_request(state, reqwest::Method::GET, "/configs", None, None)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoConnections", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
             let _args = args;
 
             core_request(state, reqwest::Method::GET, "/connections", None, None)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoRules", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
             let _args = args;
             core_request(state, reqwest::Method::GET, "/rules", None, None)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoProxies", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
             let _args = args;
             core_request(state, reqwest::Method::GET, "/proxies", None, None)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoGroups", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
             let _args = args;
 
             load_mihomo_groups_value(app, state)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoProxyProviders", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -338,22 +344,20 @@ pub(crate) fn register_mihomo_handlers(
                 None,
                 None,
             )
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoRuleProviders", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
             let _args = args;
 
             core_request(state, reqwest::Method::GET, "/providers/rules", None, None)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("patchMihomoConfig", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -376,11 +380,10 @@ pub(crate) fn register_mihomo_handlers(
                 emit_mihomo_config_updated(app);
                 Value::Null
             })
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("reloadCoreConfig", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -390,11 +393,10 @@ pub(crate) fn register_mihomo_handlers(
             reload_core_config_process(app, state, close_connections).inspect(|_value| {
                 emit_mihomo_config_updated(app);
             })
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoChangeProxy", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -418,11 +420,10 @@ pub(crate) fn register_mihomo_handlers(
             .inspect(|_value| {
                 emit_ipc_event(app, "groupsUpdated", Value::Null);
             })
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoUnfixedProxy", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -442,11 +443,10 @@ pub(crate) fn register_mihomo_handlers(
             .inspect(|_value| {
                 emit_ipc_event(app, "groupsUpdated", Value::Null);
             })
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoCloseConnection", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -464,11 +464,10 @@ pub(crate) fn register_mihomo_handlers(
                 None,
             )
             .map(|_| Value::Null)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoCloseAllConnections", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -481,11 +480,10 @@ pub(crate) fn register_mihomo_handlers(
                 core_request(state, reqwest::Method::DELETE, "/connections", None, None)
                     .map(|_| Value::Null)
             }
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoProxyDelay", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -504,11 +502,10 @@ pub(crate) fn register_mihomo_handlers(
                 Some(&[("url", url), ("timeout", timeout)]),
                 None,
             )
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoGroupDelay", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -527,11 +524,10 @@ pub(crate) fn register_mihomo_handlers(
                 Some(&[("url", url), ("timeout", timeout)]),
                 None,
             )
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoDnsQuery", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -554,11 +550,10 @@ pub(crate) fn register_mihomo_handlers(
                 Some(&[("name", name), ("type", record_type)]),
                 None,
             )
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoToggleRuleDisabled", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -574,11 +569,10 @@ pub(crate) fn register_mihomo_handlers(
                 emit_ipc_event(app, "rulesUpdated", Value::Null);
                 Value::Null
             })
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoUpdateProxyProviders", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -599,11 +593,10 @@ pub(crate) fn register_mihomo_handlers(
                 emit_ipc_event(app, "groupsUpdated", Value::Null);
                 Value::Null
             })
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoUpdateRuleProviders", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -624,21 +617,19 @@ pub(crate) fn register_mihomo_handlers(
                 emit_ipc_event(app, "rulesUpdated", Value::Null);
                 Value::Null
             })
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoUpgrade", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
             let _args = args;
             upgrade_mihomo_core(app, state, read_core_name(app)? == "mihomo-alpha")
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoUpgradeGeo", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -646,11 +637,10 @@ pub(crate) fn register_mihomo_handlers(
 
             core_request(state, reqwest::Method::POST, "/upgrade/geo", None, None)
                 .map(|_| Value::Null)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoUpgradeGeoFile", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -665,22 +655,20 @@ pub(crate) fn register_mihomo_handlers(
                 .and_then(Value::as_str)
                 .ok_or_else(|| "mihomoUpgradeGeoFile requires url".to_string())?;
             upgrade_geo_data_file(app, state, key, url)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("mihomoUpgradeUI", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
             let _args = args;
             core_request(state, reqwest::Method::POST, "/upgrade/ui", None, None)
                 .map(|_| Value::Null)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("checkMihomoLatestVersion", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -696,11 +684,10 @@ pub(crate) fn register_mihomo_handlers(
                 Ok(text) => Ok(json!(text.trim())),
                 Err(_) => Ok(Value::Null),
             }
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("restartCore", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -710,11 +697,10 @@ pub(crate) fn register_mihomo_handlers(
                 emit_ipc_event(app, "groupsUpdated", Value::Null);
                 emit_ipc_event(app, "rulesUpdated", Value::Null);
             })
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("setNativeTheme", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -723,11 +709,10 @@ pub(crate) fn register_mihomo_handlers(
             let theme = args.first().and_then(Value::as_str);
             apply_window_theme(window, theme);
             Ok(Value::Null)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
     map.insert("relaunchApp", |app, window, state, args| {
-        (|| -> Result<Value, String> {
+        ipc_handle(|| {
             let _app = app;
             let _window = window;
             let _state = state;
@@ -735,7 +720,6 @@ pub(crate) fn register_mihomo_handlers(
 
             relaunch_current_app(app, state)?;
             Ok(Value::Null)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
+        })
     });
 }

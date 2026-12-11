@@ -1,12 +1,15 @@
-import { getAppConfig } from '@renderer/api/app'
-import { isExpectedMihomoUnavailableError, reloadCoreConfig, restartCore } from './mihomo-ipc'
+import {
+  isExpectedMihomoUnavailableError,
+  reloadCoreConfig,
+  restartCore,
+  syncAppliedCoreConfig
+} from '@renderer/api/mihomo'
+import { applyConfig } from '@renderer/api/app'
 import { notifyError } from './notify'
 import { createQueuedAsyncRunner } from './queued-async-runner'
 import { translate } from '@renderer/i18n'
-import { mutate } from 'swr'
-import { C, invokeTyped } from './ipc-core'
-import { getControledMihomoConfig, syncAppliedCoreConfig } from './mihomo-ipc'
 import { useAppStore } from '@renderer/store/use-app-store'
+import { useControledMihomoStore } from '@renderer/store/use-controled-mihomo-store'
 
 import type { ConfigChange } from '../../../shared/ipc-contract'
 export type { ConfigChange } from '../../../shared/ipc-contract'
@@ -15,12 +18,12 @@ export type { ConfigChange } from '../../../shared/ipc-contract'
 // after failure, since the backend may have restored an earlier configuration.
 export async function applyConfigChange(change: ConfigChange): Promise<void> {
   try {
-    const result = await invokeTyped(C.applyConfig, change)
+    const result = await applyConfig(change)
     syncAppliedCoreConfig(result)
   } finally {
     await Promise.allSettled([
-      getAppConfig(true).then((config) => useAppStore.getState().setAppConfig(config)),
-      mutate('getControledMihomoConfig', getControledMihomoConfig(true), { revalidate: false })
+      useAppStore.getState().fetchAppConfig(),
+      useControledMihomoStore.getState().fetchControledMihomoConfig(true)
     ])
   }
 }
@@ -36,7 +39,8 @@ function shouldFallbackToRestart(error: unknown): boolean {
 }
 
 async function applyCoreConfigChange(): Promise<void> {
-  const shouldHotReload = (await getAppConfig().catch(() => undefined))?.hotReloadCoreOnSave ?? true
+  const shouldHotReload =
+    (await useAppStore.getState().ensureAppConfig())?.hotReloadCoreOnSave ?? true
   if (!shouldHotReload) {
     await restartCore()
   } else {

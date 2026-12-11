@@ -1,4 +1,8 @@
-use crate::desktop::prelude::*;
+use crate::desktop::common::apply_background_command;
+use crate::desktop::foundation::default_mixed_port;
+use crate::desktop::geo_detection::is_missing_geo_data_error;
+use crate::desktop::runtime_config::path_delimiter;
+use crate::desktop::runtime_dir::cleanup_runtime_check_cache;
 use crate::desktop::*;
 
 pub(crate) fn check_runtime_profile(
@@ -90,7 +94,7 @@ pub(crate) fn normalize_runtime_config(input: Option<&Value>, controller_address
         .or_insert_with(|| Value::String("info".to_string()));
     config
         .entry("mixed-port".to_string())
-        .or_insert_with(|| Value::Number(7890.into()));
+        .or_insert_with(|| Value::Number(default_mixed_port().into()));
     config
         .entry("ipv6".to_string())
         .or_insert_with(|| Value::Bool(true));

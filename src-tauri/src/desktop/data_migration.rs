@@ -1,4 +1,7 @@
-use super::prelude::*;
+use crate::desktop::constants::{CONTROLLED_CONFIG_FILE, LEGACY_APP_CORE_DIR_NAME, LEGACY_APP_RUNTIME_TASKS_DIR_NAME, LEGACY_APP_RUNTIME_TOOLS_DIR_NAME};
+use crate::desktop::fs_utils::{app_bin_root_path, app_config_root_path, app_runtime_root_path, read_json_file, write_json_file};
+#[cfg(target_os = "windows")]
+use crate::desktop::constants::{LEGACY_WINDOWS_APP_DATA_DIR_NAME, WINDOWS_APP_DATA_DIR_NAME};
 use super::*;
 
 static APP_DATA_LAYOUT_MIGRATION: OnceLock<Result<(), String>> = OnceLock::new();

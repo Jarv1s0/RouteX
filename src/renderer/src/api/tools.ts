@@ -1,28 +1,7 @@
-import { C, invokeRaw, invokeSafe } from './ipc-core'
+import { C, invokeRawTyped, invokeTyped } from '@renderer/utils/ipc-core'
+import type { IpInfoQuery, IpInfoResult } from '../../../shared/ipc-contract'
 
-interface IpInfoQuery {
-  query: string
-  lang?: string
-}
-
-export interface IpInfoResult {
-  status: string
-  message?: string
-  query?: string
-  resolvedIp?: string
-  country?: string
-  countryCode?: string
-  region?: string
-  regionName?: string
-  city?: string
-  zip?: string
-  lat?: number
-  lon?: number
-  timezone?: string
-  isp?: string
-  org?: string
-  as?: string
-}
+export type { IpInfoResult }
 
 let fetchIpInfoPromise: Promise<IpInfoResult> | null = null
 let lastFetchIpInfoAt = 0
@@ -40,7 +19,7 @@ export async function fetchIpInfo(force = false): Promise<IpInfoResult> {
     return fetchIpInfoPromise
   }
 
-  fetchIpInfoPromise = invokeSafe<IpInfoResult>(C.fetchIpInfo)
+  fetchIpInfoPromise = invokeTyped(C.fetchIpInfo)
     .then((result) => {
       if (result.status === 'success') {
         lastFetchIpInfoAt = Date.now()
@@ -56,24 +35,24 @@ export async function fetchIpInfo(force = false): Promise<IpInfoResult> {
 }
 
 export async function fetchBatchIpInfo(queries: IpInfoQuery[]): Promise<IpInfoResult[]> {
-  return invokeSafe(C.fetchBatchIpInfo, queries)
+  return invokeTyped(C.fetchBatchIpInfo, queries)
 }
 
 export async function fetchIpInfoQuery(query: string): Promise<IpInfoResult> {
-  return invokeSafe(C.fetchIpInfoQuery, query)
+  return invokeTyped(C.fetchIpInfoQuery, query)
 }
 
 export async function testRuleMatch(
   domain: string
 ): Promise<{ rule: string; rulePayload: string; proxy: string } | null> {
-  return invokeSafe(C.testRuleMatch, domain)
+  return invokeTyped(C.testRuleMatch, domain)
 }
 
 export async function testConnectivity(
   url: string,
   timeout?: number
 ): Promise<{ success: boolean; latency: number; status?: number; error?: string }> {
-  return invokeRaw(C.testConnectivity, url, timeout)
+  return invokeRawTyped(C.testConnectivity, url, timeout)
 }
 
 export async function checkStreamingUnlock(service: string): Promise<{
@@ -81,12 +60,12 @@ export async function checkStreamingUnlock(service: string): Promise<{
   region?: string
   error?: string
 }> {
-  return invokeRaw(C.checkStreamingUnlock, service)
+  return invokeRawTyped(C.checkStreamingUnlock, service)
 }
 
 export async function httpGet(
   url: string,
   timeout?: number
 ): Promise<{ status: number; data: string; headers: Record<string, string>; error?: string }> {
-  return invokeRaw(C.httpGet, url, timeout)
+  return invokeRawTyped(C.httpGet, url, timeout)
 }

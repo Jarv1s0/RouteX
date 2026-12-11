@@ -11,7 +11,7 @@ import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal
 import ModalFormField from '@renderer/components/base/modal-form-field'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { useGroups } from '@renderer/hooks/use-groups'
-import { addQuickRule, updateQuickRule } from '@renderer/utils/quick-rules-ipc'
+import { addQuickRule, updateQuickRule } from '@renderer/api/quick-rules'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
 import { notifyError } from '@renderer/utils/notify'
 import { COMMON_RULE_TARGETS } from '@renderer/utils/rule-targets'

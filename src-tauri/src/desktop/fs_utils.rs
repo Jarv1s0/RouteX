@@ -1,4 +1,7 @@
-use super::prelude::*;
+use crate::desktop::constants::{APP_BIN_DIR_NAME, APP_CONFIG_DIR_NAME, APP_RUNTIME_DIR_NAME, APP_RUNTIME_LOGS_DIR_NAME, FLOATING_WINDOW_STATE_FILE};
+use crate::desktop::data_migration::ensure_app_data_layout_migrated;
+use crate::desktop::foundation::primary_tauri_app_data_root;
+use crate::desktop::models::FloatingWindowState;
 use super::*;
 
 // Ordinary file operations share access. A validated WebDAV restore holds the

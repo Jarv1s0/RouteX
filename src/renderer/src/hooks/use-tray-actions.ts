@@ -11,14 +11,14 @@ import {
   mihomoGroupDelay,
   patchControledMihomoConfig,
   triggerSysProxy
-} from '@renderer/utils/mihomo-ipc'
+} from '@renderer/api/mihomo'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import {
   closeFloatingWindow,
   showFloatingWindow,
   triggerMainWindow
-} from '@renderer/utils/window-ipc'
-import { checkElevateTask } from '@renderer/utils/service-ipc'
+} from '@renderer/api/window'
+import { checkElevateTask } from '@renderer/api/service'
 import { useI18n } from '@renderer/i18n'
 import { applyOutboundModeChange } from '@renderer/utils/outbound-mode'
 

@@ -1,12 +1,9 @@
-import { C, invokeSafe, invokeTyped } from '@renderer/utils/ipc-core'
-import { emitDesktopEvent } from '@renderer/api/desktop'
-import { IPC_ON_CHANNELS } from '../../../shared/ipc'
+import { C, invokeTyped } from '@renderer/utils/ipc-core'
+import type { ConfigChange } from '../../../shared/ipc-contract'
 import { createDefaultAppConfig } from '../../../shared/defaults/app'
-import { stopTauriMihomoEventBridge } from '@renderer/utils/mihomo-ipc'
+import { stopTauriMihomoEventBridge } from '@renderer/api/mihomo'
 import { mergeDeepPlainObject } from '@renderer/utils/merge-deep-plain-object'
 
-let tauriAppConfigCache: AppConfig | null = null
-let tauriAppConfigPromise: Promise<AppConfig> | null = null
 let checkUpdatePromise: Promise<AppVersion | undefined> | null = null
 let lastCheckUpdateAt = 0
 let lastCheckUpdateResult: AppVersion | undefined
@@ -43,47 +40,33 @@ function emitUpdateCheckResult(result: AppVersion | undefined): void {
 }
 
 export async function checkAutoRun(): Promise<boolean> {
-  return invokeSafe(C.checkAutoRun)
+  return invokeTyped(C.checkAutoRun)
 }
 
 export async function enableAutoRun(): Promise<void> {
-  return invokeSafe(C.enableAutoRun)
+  return invokeTyped(C.enableAutoRun)
 }
 
 export async function disableAutoRun(): Promise<void> {
-  return invokeSafe(C.disableAutoRun)
+  return invokeTyped(C.disableAutoRun)
 }
 
 export async function getAppConfig(force = false): Promise<AppConfig> {
-  if (!force && tauriAppConfigCache) {
-    return tauriAppConfigCache
-  }
-
-  if (!force && tauriAppConfigPromise) {
-    return tauriAppConfigPromise
-  }
-
-  const request = invokeTyped(C.getAppConfig, force)
-    .then((config) => {
-      const normalized = normalizeTauriAppConfig(config)
-      tauriAppConfigCache = normalized
-      return normalized
-    })
-    .finally(() => {
-      if (tauriAppConfigPromise === request) {
-        tauriAppConfigPromise = null
-      }
-    })
-
-  tauriAppConfigPromise = request
-  return request
+  return normalizeTauriAppConfig(await invokeTyped(C.getAppConfig, force))
 }
 
 export async function patchAppConfig(patch: Partial<AppConfig>): Promise<void> {
   await invokeTyped(C.patchAppConfig, patch)
-  tauriAppConfigPromise = null
-  tauriAppConfigCache = mergeAppConfig(tauriAppConfigCache || getDefaultTauriAppConfig(), patch)
-  emitDesktopEvent(IPC_ON_CHANNELS.appConfigUpdated)
+}
+
+export async function applyConfig(
+  change: ConfigChange
+): Promise<{ controller?: string; secret?: string }> {
+  return invokeTyped(C.applyConfig, change)
+}
+
+export async function mainWindowReady(): Promise<void> {
+  return invokeTyped(C.mainWindowReady)
 }
 
 export async function checkUpdate(force = false): Promise<AppVersion | undefined> {
@@ -105,7 +88,7 @@ export async function checkUpdate(force = false): Promise<AppVersion | undefined
     return checkUpdatePromise
   }
 
-  const request = invokeSafe<AppVersion | undefined>(C.checkUpdate)
+  const request = invokeTyped(C.checkUpdate)
     .then((result) => {
       if (generation === updateCheckGeneration) {
         lastCheckUpdateAt = Date.now()
@@ -125,64 +108,56 @@ export async function checkUpdate(force = false): Promise<AppVersion | undefined
 }
 
 export async function downloadAndInstallUpdate(version: string): Promise<void> {
-  return invokeSafe(C.downloadAndInstallUpdate, version)
+  return invokeTyped(C.downloadAndInstallUpdate, version)
 }
 
 export async function cancelUpdate(): Promise<void> {
-  return invokeSafe(C.cancelUpdate)
+  return invokeTyped(C.cancelUpdate)
 }
 
 export async function getVersion(): Promise<string> {
-  return invokeSafe(C.getVersion)
+  return invokeTyped(C.getVersion)
 }
 
 export async function getPlatform(): Promise<NodeJS.Platform> {
-  return invokeSafe(C.platform)
+  return invokeTyped(C.platform)
 }
 
 export async function relaunchApp(): Promise<void> {
-  return invokeSafe(C.relaunchApp)
+  return invokeTyped(C.relaunchApp)
 }
 
 export async function quitWithoutCore(): Promise<void> {
-  return invokeSafe(C.quitWithoutCore)
+  return invokeTyped(C.quitWithoutCore)
 }
 
 export async function quitApp(): Promise<void> {
-  return invokeSafe(C.quitApp)
+  return invokeTyped(C.quitApp)
 }
 
 export async function notDialogQuit(): Promise<void> {
-  return invokeSafe(C.notDialogQuit)
+  return invokeTyped(C.notDialogQuit)
 }
 
 export async function openDevTools(): Promise<void> {
-  return invokeSafe(C.openDevTools)
+  return invokeTyped(C.openDevTools)
 }
 
 export async function openExternalUrl(url: string): Promise<void> {
-  return invokeSafe(C.openExternalUrl, url)
+  return invokeTyped(C.openExternalUrl, url)
 }
 
 export async function openConfigDir(): Promise<void> {
-  return invokeSafe(C.openConfigDir)
+  return invokeTyped(C.openConfigDir)
 }
 
 export async function resetAppConfig(): Promise<void> {
-  await invokeSafe(C.resetAppConfig)
-  tauriAppConfigPromise = null
-  tauriAppConfigCache = getDefaultTauriAppConfig()
+  await invokeTyped(C.resetAppConfig)
   stopTauriMihomoEventBridge()
-  emitDesktopEvent(IPC_ON_CHANNELS.appConfigUpdated)
-  emitDesktopEvent(IPC_ON_CHANNELS.controledMihomoConfigUpdated)
-  emitDesktopEvent(IPC_ON_CHANNELS.profileConfigUpdated)
-  emitDesktopEvent(IPC_ON_CHANNELS.overrideConfigUpdated)
-  emitDesktopEvent(IPC_ON_CHANNELS.groupsUpdated)
-  emitDesktopEvent(IPC_ON_CHANNELS.rulesUpdated)
 }
 
 export async function createHeapSnapshot(): Promise<void> {
-  await invokeSafe<string>(C.createHeapSnapshot)
+  await invokeTyped(C.createHeapSnapshot)
 }
 
 export async function setNativeTheme(theme: 'system' | 'light' | 'dark'): Promise<void> {
@@ -196,7 +171,7 @@ export async function setNativeTheme(theme: 'system' | 'light' | 'dark'): Promis
 
   lastAppliedNativeTheme = null
 
-  const request = invokeSafe<void>(C.setNativeTheme, theme)
+  const request = invokeTyped(C.setNativeTheme, theme)
     .then(() => {
       if (pendingNativeTheme?.promise === request) {
         lastAppliedNativeTheme = theme
@@ -213,11 +188,11 @@ export async function setNativeTheme(theme: 'system' | 'light' | 'dark'): Promis
 }
 
 export async function openUWPTool(): Promise<void> {
-  return invokeSafe(C.openUWPTool)
+  return invokeTyped(C.openUWPTool)
 }
 
 export async function getUserAgent(): Promise<string> {
-  return invokeSafe(C.getUserAgent)
+  return invokeTyped(C.getUserAgent)
 }
 
 export async function registerShortcut(
@@ -225,9 +200,9 @@ export async function registerShortcut(
   newShortcut: string,
   action: string
 ): Promise<boolean> {
-  return invokeSafe(C.registerShortcut, oldShortcut, newShortcut, action)
+  return invokeTyped(C.registerShortcut, oldShortcut, newShortcut, action)
 }
 
 export async function copyEnv(type: 'bash' | 'cmd' | 'powershell' | 'nushell'): Promise<void> {
-  return invokeSafe(C.copyEnv, type)
+  return invokeTyped(C.copyEnv, type)
 }

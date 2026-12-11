@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react'
 import BaseEditorModal from '@renderer/components/base/base-editor-modal'
 import { useI18n } from '@renderer/i18n'
-import { getOverride, setOverride } from '@renderer/utils/override-ipc'
+import { getOverride, setOverride } from '@renderer/api/override'
 
 interface Props {
   id: string

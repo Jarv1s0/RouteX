@@ -1,4 +1,10 @@
-use super::prelude::*;
+use crate::desktop::config_store::{read_app_config_store, read_controlled_config_store, read_profile_config};
+use crate::desktop::constants::{TRAYMENU_WINDOW_LABEL, TRAY_ICON_ID, TRAY_MENU_COPY_ENV_PREFIX, TRAY_MENU_GROUP_PROXY_PREFIX, TRAY_MENU_GROUP_TEST_PREFIX, TRAY_MENU_MODE_DIRECT_ID, TRAY_MENU_MODE_GLOBAL_ID, TRAY_MENU_MODE_RULE_ID, TRAY_MENU_OPEN_APP_DIR_ID, TRAY_MENU_OPEN_CORE_DIR_ID, TRAY_MENU_OPEN_LOG_DIR_ID, TRAY_MENU_OPEN_WORK_DIR_ID, TRAY_MENU_PROFILE_CURRENT_EMPTY_ID, TRAY_MENU_PROFILE_CURRENT_PREFIX, TRAY_MENU_PROFILE_EMPTY_ID, TRAY_MENU_PROFILE_TOGGLE_PREFIX, TRAY_MENU_QUIT_ID, TRAY_MENU_QUIT_WITHOUT_CORE_ID, TRAY_MENU_RESTART_APP_ID, TRAY_MENU_SHOW_WINDOW_ID, TRAY_MENU_TOGGLE_FLOATING_ID, TRAY_MENU_TOGGLE_SYS_PROXY_ID, TRAY_MENU_TOGGLE_TUN_ID};
+use crate::desktop::diagnostics::load_mihomo_groups_value;
+use crate::desktop::foundation::json_array_strings;
+use crate::desktop::models::CoreState;
+use crate::desktop::profiles::{active_profile_ids, primary_profile_id};
+use crate::desktop::shell_icons::update_tray_icon_for_state;
 use super::*;
 
 pub(crate) fn hide_traymenu_window(app: &tauri::AppHandle) {

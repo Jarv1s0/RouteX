@@ -1,10 +1,12 @@
-import { C, invokeSafe, invokeTyped } from './ipc-core'
 import { desktop, emitDesktopEvent } from '@renderer/api/desktop'
 import { IPC_ON_CHANNELS } from '../../../shared/ipc'
+import { MIN_CONNECTION_INTERVAL_MS } from '../../../shared/defaults/app'
 
 type TauriSocketKey = 'memory' | 'logs' | 'connections'
 
 type MihomoSocketManagerOptions = {
+  readAppConfig: (force?: boolean) => Promise<Partial<AppConfig> | undefined>
+  getControllerUrl: () => Promise<string | null>
   getRuntimeConfig: () => Promise<MihomoConfig>
   readTauriControledMihomoConfig: () => Partial<MihomoConfig>
   invalidateRuntimeConfigCache: () => void
@@ -27,7 +29,7 @@ export class MihomoSocketManager {
   private tauriBridgeActiveControllerUrl: string | null = null
   private tauriBridgeReconnectReason = ''
   private connectionSocketRequest = 0
-  private readonly MIN_TAURI_CONNECTION_INTERVAL = 500
+  private readonly MIN_TAURI_CONNECTION_INTERVAL = MIN_CONNECTION_INTERVAL_MS
 
   constructor(private options: MihomoSocketManagerOptions) {}
 
@@ -84,11 +86,11 @@ export class MihomoSocketManager {
     return nextControllerUrl
   }
 
-  private async readTauriConnectionIntervalMs(): Promise<number> {
+  private async readTauriConnectionIntervalMs(forceRefresh = false): Promise<number> {
     try {
-      const appConfig = await invokeTyped(C.getAppConfig)
+      const appConfig = await this.options.readAppConfig(forceRefresh)
       const rawInterval = Number.parseInt(
-        String(appConfig.connectionInterval ?? this.MIN_TAURI_CONNECTION_INTERVAL),
+        String(appConfig?.connectionInterval ?? this.MIN_TAURI_CONNECTION_INTERVAL),
         10
       )
 
@@ -111,7 +113,7 @@ export class MihomoSocketManager {
     if (!this.tauriControllerUrlPromise) {
       this.tauriControllerUrlPromise = (async (): Promise<string | null> => {
         try {
-          const controllerUrl = await invokeSafe<string | null>(C.getControllerUrl)
+          const controllerUrl = await this.options.getControllerUrl()
           if (controllerUrl) {
             this.writeTauriControllerUrl(controllerUrl)
             return controllerUrl
@@ -290,7 +292,8 @@ export class MihomoSocketManager {
       if (this.tauriBridgeActiveControllerUrl) {
         this.startTauriConnectionsSocket(
           this.tauriBridgeActiveControllerUrl,
-          this.tauriBridgeStartVersion
+          this.tauriBridgeStartVersion,
+          true
         )
       }
     })
@@ -341,14 +344,18 @@ export class MihomoSocketManager {
     return url.toString()
   }
 
-  private startTauriConnectionsSocket(controllerUrl: string, version: number): void {
+  private startTauriConnectionsSocket(
+    controllerUrl: string,
+    version: number,
+    forceConfigRefresh = false
+  ): void {
     const request = ++this.connectionSocketRequest
     if (this.tauriConnectionsBridgeRefCount <= 0) {
       this.closeTauriSocket('connections')
       return
     }
 
-    void this.readTauriConnectionIntervalMs().then((connectionInterval) => {
+    void this.readTauriConnectionIntervalMs(forceConfigRefresh).then((connectionInterval) => {
       if (
         this.tauriConnectionsBridgeRefCount <= 0 ||
         request !== this.connectionSocketRequest ||

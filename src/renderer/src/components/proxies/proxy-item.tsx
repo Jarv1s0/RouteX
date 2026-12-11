@@ -1,5 +1,5 @@
 import { Button, Card, CardBody } from '@heroui/react'
-import { mihomoUnfixedProxy } from '@renderer/utils/mihomo-ipc'
+import { mihomoUnfixedProxy } from '@renderer/api/mihomo'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import React, { useEffect, useMemo, useState, memo } from 'react'
 import { Pin } from 'lucide-react'

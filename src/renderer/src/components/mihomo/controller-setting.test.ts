@@ -4,7 +4,7 @@ vi.mock('@renderer/api/app', () => ({
   openExternalUrl: vi.fn()
 }))
 
-vi.mock('@renderer/utils/mihomo-ipc', () => ({
+vi.mock('@renderer/api/mihomo', () => ({
   mihomoUpgradeUI: vi.fn(),
   restartCore: vi.fn()
 }))

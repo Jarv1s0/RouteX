@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { invokeWithTauriFallback } from './file-ipc'
+import { invokeWithTauriFallback } from './file'
 
 it('catches async rejections when Tauri fallback is enabled', async () => {
   const fallback = vi.fn(async () => ['fallback-path'])

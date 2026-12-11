@@ -13,13 +13,13 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 import { platform } from '@renderer/utils/init'
 import { CloudDownload } from 'lucide-react'
-import { relaunchApp, notDialogQuit, patchAppConfig as persistAppConfig } from '@renderer/api/app'
+import { relaunchApp, notDialogQuit } from '@renderer/api/app'
 import {
   ensureMihomoCoreAvailable,
   mihomoUpgrade,
   mihomoVersion,
   restartCore
-} from '@renderer/utils/mihomo-ipc'
+} from '@renderer/api/mihomo'
 import {
   manualGrantCorePermition,
   revokeCorePermission,
@@ -31,7 +31,7 @@ import {
   stopService,
   initService,
   restartService
-} from '@renderer/utils/service-ipc'
+} from '@renderer/api/service'
 import React, { useCallback, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import ControllerSetting from '@renderer/components/mihomo/controller-setting'
@@ -150,7 +150,7 @@ const Mihomo: React.FC = () => {
     try {
       await switchMihomoCore(core, newCore, {
         ensureAvailable: ensureMihomoCoreAvailable,
-        saveCore: (selectedCore) => persistAppConfig({ core: selectedCore }),
+        saveCore: (selectedCore) => patchAppConfig({ core: selectedCore }),
         restart: restartCore
       })
       emitMihomoCoreChanged()

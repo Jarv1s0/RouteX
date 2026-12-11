@@ -1,54 +1,139 @@
-use crate::desktop::prelude::*;
+use crate::desktop::models::ProfileItemData;
+use serde::Deserialize;
+use serde_json::Value;
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+const APP_DEFAULTS_JSON: &str =
+    include_str!("../../../../src/shared/defaults/app-defaults.json");
+const RUNTIME_DEFAULTS_JSON: &str =
+    include_str!("../../../../src/shared/defaults/runtime-defaults.json");
+const SYSPROXY_DEFAULTS_JSON: &str =
+    include_str!("../../../../src/shared/defaults/sysproxy-defaults.json");
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AppDefaultsDocument {
+    limits: AppDefaultLimits,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RangeLimits {
+    default: i64,
+    min: i64,
+    max: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AppDefaultLimits {
+    min_connection_interval_ms: u64,
+    default_auto_set_dns_mode: String,
+    default_delay_test_url: String,
+    delay_test_timeout_ms: RangeLimits,
+}
+
+#[derive(Deserialize)]
+struct RuntimeDefaultsDocument {
+    controlled: RuntimeControlledDefaults,
+}
+
+#[derive(Deserialize)]
+struct RuntimeControlledDefaults {
+    #[serde(rename = "mixed-port")]
+    mixed_port: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SysproxyDefaultsDocument {
+    pac_script: String,
+    bypass: HashMap<String, Vec<String>>,
+}
+
+fn app_defaults() -> &'static AppDefaultsDocument {
+    static PARSED: OnceLock<AppDefaultsDocument> = OnceLock::new();
+    PARSED.get_or_init(|| {
+        serde_json::from_str(APP_DEFAULTS_JSON)
+            .expect("app-defaults.json must match AppDefaultsDocument")
+    })
+}
+
+fn runtime_defaults() -> &'static RuntimeDefaultsDocument {
+    static PARSED: OnceLock<RuntimeDefaultsDocument> = OnceLock::new();
+    PARSED.get_or_init(|| {
+        serde_json::from_str(RUNTIME_DEFAULTS_JSON)
+            .expect("runtime-defaults.json must match RuntimeDefaultsDocument")
+    })
+}
+
+fn sysproxy_defaults() -> &'static SysproxyDefaultsDocument {
+    static PARSED: OnceLock<SysproxyDefaultsDocument> = OnceLock::new();
+    PARSED.get_or_init(|| {
+        serde_json::from_str(SYSPROXY_DEFAULTS_JSON)
+            .expect("sysproxy-defaults.json must match SysproxyDefaultsDocument")
+    })
+}
+
+pub(crate) fn min_connection_interval_ms() -> u64 {
+    app_defaults().limits.min_connection_interval_ms
+}
+
+#[cfg(test)]
+pub(crate) fn default_auto_close_connection() -> bool {
+    default_app_config_json()
+        .get("autoCloseConnection")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
+pub(crate) fn default_auto_set_dns_mode() -> &'static str {
+    app_defaults().limits.default_auto_set_dns_mode.as_str()
+}
+
+pub(crate) fn default_delay_test_url() -> &'static str {
+    app_defaults().limits.default_delay_test_url.as_str()
+}
+
+pub(crate) fn delay_test_timeout_limits() -> (i64, i64, i64) {
+    let limits = &app_defaults().limits.delay_test_timeout_ms;
+    (limits.default, limits.min, limits.max)
+}
+
+pub(crate) fn default_mixed_port() -> u64 {
+    runtime_defaults().controlled.mixed_port
+}
+
+pub(crate) fn default_pac_script() -> &'static str {
+    sysproxy_defaults().pac_script.as_str()
+}
+
+pub(crate) fn default_app_config_json() -> &'static Value {
+    static RAW: OnceLock<Value> = OnceLock::new();
+    RAW.get_or_init(|| {
+        let root: Value = serde_json::from_str(APP_DEFAULTS_JSON)
+            .expect("app-defaults.json must be valid JSON");
+        root.get("defaults")
+            .cloned()
+            .expect("app-defaults.json must contain defaults")
+    })
+}
 
 pub(crate) fn default_sysproxy_bypass() -> Vec<String> {
-    if cfg!(target_os = "linux") {
-        return vec![
-            "localhost".to_string(),
-            ".local".to_string(),
-            "127.0.0.1/8".to_string(),
-            "192.168.0.0/16".to_string(),
-            "10.0.0.0/8".to_string(),
-            "172.16.0.0/12".to_string(),
-            "::1".to_string(),
-        ];
-    }
+    let key = if cfg!(target_os = "linux") {
+        "linux"
+    } else if cfg!(target_os = "macos") {
+        "darwin"
+    } else {
+        "win32"
+    };
 
-    if cfg!(target_os = "macos") {
-        return vec![
-            "127.0.0.1/8".to_string(),
-            "192.168.0.0/16".to_string(),
-            "10.0.0.0/8".to_string(),
-            "172.16.0.0/12".to_string(),
-            "localhost".to_string(),
-            "*.local".to_string(),
-            "*.crashlytics.com".to_string(),
-            "<local>".to_string(),
-        ];
-    }
-
-    vec![
-        "localhost".to_string(),
-        "127.*".to_string(),
-        "192.168.*".to_string(),
-        "10.*".to_string(),
-        "172.16.*".to_string(),
-        "172.17.*".to_string(),
-        "172.18.*".to_string(),
-        "172.19.*".to_string(),
-        "172.20.*".to_string(),
-        "172.21.*".to_string(),
-        "172.22.*".to_string(),
-        "172.23.*".to_string(),
-        "172.24.*".to_string(),
-        "172.25.*".to_string(),
-        "172.26.*".to_string(),
-        "172.27.*".to_string(),
-        "172.28.*".to_string(),
-        "172.29.*".to_string(),
-        "172.30.*".to_string(),
-        "172.31.*".to_string(),
-        "<local>".to_string(),
-    ]
+    sysproxy_defaults()
+        .bypass
+        .get(key)
+        .cloned()
+        .unwrap_or_default()
 }
 
 pub(crate) fn default_empty_profile_item() -> ProfileItemData {

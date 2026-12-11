@@ -1,4 +1,10 @@
-use super::prelude::*;
+use crate::desktop::config_store::read_app_config_store;
+use crate::desktop::constants::SHORTCUT_ACTION_KEYS;
+use crate::desktop::dialogs::relaunch_current_app;
+use crate::desktop::foundation::global_shortcut_plugin_enabled;
+use crate::desktop::models::CoreState;
+use crate::desktop::shell_tray_actions::{handle_tray_change_mode, handle_tray_toggle_floating, handle_tray_toggle_sys_proxy, handle_tray_toggle_tun};
+use crate::desktop::shell_window::{exit_app_without_core, trigger_main_window};
 use super::*;
 
 pub(crate) fn run_shortcut_action(

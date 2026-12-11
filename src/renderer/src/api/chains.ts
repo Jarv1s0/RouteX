@@ -1,21 +1,21 @@
-import { C, invokeSafe } from './ipc-core'
+import { C, invokeTyped } from '@renderer/utils/ipc-core'
 
 export async function getChainsConfig(force = false): Promise<ChainsConfig> {
-  return invokeSafe(C.getChainsConfig, force)
+  return invokeTyped(C.getChainsConfig, force)
 }
 
 export async function getAllChains(): Promise<ChainItem[]> {
-  return invokeSafe(C.getAllChains)
+  return invokeTyped(C.getAllChains)
 }
 
 export async function addChainItem(item: Partial<ChainItem>): Promise<ChainItem> {
-  return invokeSafe(C.addChainItem, item)
+  return invokeTyped(C.addChainItem, item)
 }
 
 export async function updateChainItem(item: ChainItem): Promise<void> {
-  return invokeSafe(C.updateChainItem, item)
+  return invokeTyped(C.updateChainItem, item)
 }
 
 export async function removeChainItem(id: string): Promise<void> {
-  return invokeSafe(C.removeChainItem, id)
+  return invokeTyped(C.removeChainItem, id)
 }

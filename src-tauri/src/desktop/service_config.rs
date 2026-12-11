@@ -1,4 +1,5 @@
-use super::prelude::*;
+use crate::desktop::config_store::{read_app_config_store, read_controlled_config_store};
+use crate::desktop::foundation::{default_mixed_port, default_sysproxy_bypass, json_array_strings};
 use super::*;
 
 pub(crate) fn read_sysproxy_value(app: &tauri::AppHandle) -> Result<Value, String> {
@@ -19,7 +20,7 @@ pub(crate) fn read_mixed_port(app: &tauri::AppHandle) -> Result<u64, String> {
     Ok(read_controlled_config_store(app)?
         .get("mixed-port")
         .and_then(Value::as_u64)
-        .unwrap_or(7890))
+        .unwrap_or_else(default_mixed_port))
 }
 
 pub(crate) fn build_sysproxy_signature(

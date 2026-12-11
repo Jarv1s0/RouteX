@@ -1,45 +1,45 @@
-import { C, invokeSafe } from './ipc-core'
+import { C, invokeTyped } from '@renderer/utils/ipc-core'
 
 export async function getOverrideConfig(force = false): Promise<OverrideConfig> {
-  return invokeSafe(C.getOverrideConfig, force)
+  return invokeTyped(C.getOverrideConfig, force)
 }
 
 export async function setOverrideConfig(config: OverrideConfig): Promise<void> {
-  return invokeSafe(C.setOverrideConfig, config)
+  return invokeTyped(C.setOverrideConfig, config)
 }
 
 export async function getOverrideItem(id: string): Promise<OverrideItem | undefined> {
-  return invokeSafe(C.getOverrideItem, id)
+  return invokeTyped(C.getOverrideItem, id)
 }
 
 export async function addOverrideItem(item: Partial<OverrideItem>): Promise<void> {
-  return invokeSafe(C.addOverrideItem, item)
+  return invokeTyped(C.addOverrideItem, item)
 }
 
 export async function removeOverrideItem(id: string): Promise<void> {
-  return invokeSafe(C.removeOverrideItem, id)
+  return invokeTyped(C.removeOverrideItem, id)
 }
 
 export async function updateOverrideItem(item: OverrideItem): Promise<void> {
-  return invokeSafe(C.updateOverrideItem, item)
+  return invokeTyped(C.updateOverrideItem, item)
 }
 
 export async function getOverride(id: string, ext: 'js' | 'yaml' | 'log'): Promise<string> {
-  return invokeSafe(C.getOverride, id, ext)
+  return invokeTyped(C.getOverride, id, ext)
 }
 
 export async function canRollbackOverride(id: string, ext: 'js' | 'yaml'): Promise<boolean> {
-  return invokeSafe(C.canRollbackOverride, id, ext)
+  return invokeTyped(C.canRollbackOverride, id, ext)
 }
 
 export async function rollbackOverride(id: string, ext: 'js' | 'yaml'): Promise<void> {
-  return invokeSafe(C.rollbackOverride, id, ext)
+  return invokeTyped(C.rollbackOverride, id, ext)
 }
 
 export async function setOverride(id: string, ext: 'js' | 'yaml', str: string): Promise<void> {
-  return invokeSafe(C.setOverride, id, ext, str)
+  return invokeTyped(C.setOverride, id, ext, str)
 }
 
 export async function getOverrideProfileStr(): Promise<string> {
-  return invokeSafe(C.getOverrideProfileStr)
+  return invokeTyped(C.getOverrideProfileStr)
 }

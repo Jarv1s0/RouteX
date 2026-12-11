@@ -50,13 +50,13 @@ vi.mock('@renderer/store/use-rules-store', () => ({
     toggleRuleDisabled: vi.fn()
   })
 }))
-vi.mock('@renderer/utils/mihomo-ipc', () => ({
+vi.mock('@renderer/api/mihomo', () => ({
   getRuntimeConfig: vi.fn(),
   mihomoRuleProviders: vi.fn(),
   mihomoToggleRuleDisabled: mocks.toggle,
   mihomoUpdateRuleProviders: vi.fn()
 }))
-vi.mock('@renderer/utils/quick-rules-ipc', () => ({
+vi.mock('@renderer/api/quick-rules', () => ({
   GLOBAL_QUICK_RULES_PROFILE_ID: 'global',
   getQuickRules: vi.fn(),
   removeQuickRule: vi.fn(),

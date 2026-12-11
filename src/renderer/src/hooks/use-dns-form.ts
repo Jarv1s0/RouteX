@@ -9,6 +9,7 @@ import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-c
 import { useI18n } from '@renderer/i18n'
 import { applyConfigChange } from '@renderer/utils/core-restart'
 import { notifyError } from '@renderer/utils/notify'
+import { getDefaultDnsConfig } from '../../../shared/defaults/runtime'
 
 export type DnsEditorValues = z.infer<typeof dnsFormSchema>
 
@@ -46,32 +47,26 @@ function buildInitialValues(
 ): DnsEditorValues {
   const { hosts = [], controlDns = true } = appConfig || {}
   const { dns } = controledMihomoConfig || {}
+  const defaultDns = getDefaultDnsConfig()
   const {
     listen = '',
-    ipv6 = false,
+    ipv6 = defaultDns.ipv6 ?? false,
     'ipv6-timeout': ipv6Timeout,
     'prefer-h3': preferH3 = false,
-    'fake-ip-range': fakeIPRange = '198.18.0.1/16',
+    'fake-ip-range': fakeIPRange = defaultDns['fake-ip-range'] ?? '198.18.0.1/16',
     'fake-ip-range6': fakeIPRange6 = '',
-    'fake-ip-filter': fakeIPFilter = [
-      '*',
-      '+.lan',
-      '+.local',
-      'time.*.com',
-      'ntp.*.com',
-      '+.market.xiaomi.com'
-    ],
+    'fake-ip-filter': fakeIPFilter = defaultDns['fake-ip-filter'] ?? [],
     'fake-ip-filter-mode': fakeIPFilterMode = 'blacklist',
-    'enhanced-mode': enhancedMode = 'fake-ip',
-    'use-hosts': useHosts = false,
-    'use-system-hosts': useSystemHosts = false,
-    'respect-rules': respectRules = false,
-    'default-nameserver': defaultNameserver = ['tls://223.5.5.5'],
-    nameserver = ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query'],
+    'enhanced-mode': enhancedMode = defaultDns['enhanced-mode'] ?? 'fake-ip',
+    'use-hosts': useHosts = defaultDns['use-hosts'] ?? false,
+    'use-system-hosts': useSystemHosts = defaultDns['use-system-hosts'] ?? false,
+    'respect-rules': respectRules = defaultDns['respect-rules'] ?? false,
+    'default-nameserver': defaultNameserver = defaultDns['default-nameserver'] ?? [],
+    nameserver = defaultDns.nameserver ?? [],
     fallback = [],
     'fallback-filter': fallbackFilter = {},
-    'proxy-server-nameserver': proxyServerNameserver = [],
-    'direct-nameserver': directNameserver = [],
+    'proxy-server-nameserver': proxyServerNameserver = defaultDns['proxy-server-nameserver'] ?? [],
+    'direct-nameserver': directNameserver = defaultDns['direct-nameserver'] ?? [],
     'direct-nameserver-follow-policy': directNameserverFollowPolicy = false,
     'nameserver-policy': nameserverPolicy = {},
     'cache-algorithm': cacheAlgorithm = ''

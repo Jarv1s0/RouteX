@@ -1,4 +1,4 @@
-import { onTauriRealtimeTraffic } from './mihomo-ipc'
+import { onTauriRealtimeTraffic } from '@renderer/api/mihomo'
 
 export interface TauriTrafficHistoryPoint {
   time: string

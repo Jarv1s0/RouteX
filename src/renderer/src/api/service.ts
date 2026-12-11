@@ -1,64 +1,63 @@
-import { C, invokeSafe } from './ipc-core'
+import { C, invokeTyped } from '@renderer/utils/ipc-core'
+import type { ServiceStatusValue } from '../../../shared/ipc-contract'
 
 export async function manualGrantCorePermition(
   cores?: ('mihomo' | 'mihomo-alpha')[]
 ): Promise<void> {
-  return invokeSafe(C.manualGrantCorePermition, cores)
+  return invokeTyped(C.manualGrantCorePermition, cores)
 }
 
 export async function checkCorePermission(): Promise<{
   mihomo: boolean
   'mihomo-alpha': boolean
 }> {
-  return invokeSafe(C.checkCorePermission)
+  return invokeTyped(C.checkCorePermission)
 }
 
 export async function checkElevateTask(): Promise<boolean> {
-  return invokeSafe(C.checkElevateTask)
+  return invokeTyped(C.checkElevateTask)
 }
 
 export async function deleteElevateTask(): Promise<void> {
-  return invokeSafe(C.deleteElevateTask)
+  return invokeTyped(C.deleteElevateTask)
 }
 
 export async function revokeCorePermission(cores?: ('mihomo' | 'mihomo-alpha')[]): Promise<void> {
-  return invokeSafe(C.revokeCorePermission, cores)
+  return invokeTyped(C.revokeCorePermission, cores)
 }
 
-export async function serviceStatus(): Promise<
-  'running' | 'stopped' | 'not-installed' | 'unknown' | 'need-init'
-> {
-  return invokeSafe(C.serviceStatus)
+export async function serviceStatus(): Promise<ServiceStatusValue> {
+  return invokeTyped(C.serviceStatus)
 }
 
 export async function testServiceConnection(): Promise<boolean> {
-  return invokeSafe(C.testServiceConnection)
+  return invokeTyped(C.testServiceConnection)
 }
 
 export async function initService(): Promise<void> {
-  return invokeSafe(C.initService)
+  return invokeTyped(C.initService)
 }
 
 export async function installService(): Promise<void> {
-  return invokeSafe(C.installService)
+  return invokeTyped(C.installService)
 }
 
 export async function uninstallService(): Promise<void> {
-  return invokeSafe(C.uninstallService)
+  return invokeTyped(C.uninstallService)
 }
 
 export async function startService(): Promise<void> {
-  return invokeSafe(C.startService)
+  return invokeTyped(C.startService)
 }
 
 export async function restartService(): Promise<void> {
-  return invokeSafe(C.restartService)
+  return invokeTyped(C.restartService)
 }
 
 export async function stopService(): Promise<void> {
-  return invokeSafe(C.stopService)
+  return invokeTyped(C.stopService)
 }
 
 export async function findSystemMihomo(): Promise<string[]> {
-  return invokeSafe(C.findSystemMihomo)
+  return invokeTyped(C.findSystemMihomo)
 }

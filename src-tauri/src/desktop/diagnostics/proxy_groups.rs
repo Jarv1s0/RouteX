@@ -1,4 +1,6 @@
-use crate::desktop::prelude::{core_request, current_runtime_value, CoreState};
+use crate::desktop::core_process::core_request;
+use crate::desktop::models::CoreState;
+use crate::desktop::profiles::current_runtime_value;
 use crate::desktop::*;
 use std::collections::HashSet;
 

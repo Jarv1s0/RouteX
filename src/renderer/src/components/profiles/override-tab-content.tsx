@@ -3,7 +3,7 @@ import EmptyState from '@renderer/components/base/empty-state'
 import OverrideItemCard from '@renderer/components/override/override-item'
 import OverrideEditInfoModal from '@renderer/components/override/edit-info-modal'
 import { useOverrideConfig } from '@renderer/hooks/use-override-config'
-import { getFilePath, readTextFile } from '@renderer/utils/file-ipc'
+import { getFilePath, readTextFile } from '@renderer/api/file'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -27,7 +27,7 @@ import {
 } from '@renderer/utils/override-format'
 import { useI18n } from '@renderer/i18n'
 import { useProfileConfig } from '@renderer/hooks/use-profile-config'
-import { updateProfileItem } from '@renderer/utils/profile-ipc'
+import { updateProfileItem } from '@renderer/api/profile'
 
 function getFileName(filePath: string): string | undefined {
   return filePath.split('/').pop()?.split('\\').pop()

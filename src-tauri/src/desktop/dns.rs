@@ -1,5 +1,8 @@
-#![allow(unused_imports)]
-use super::prelude::*;
+#[cfg(target_os = "macos")]
+use crate::desktop::config_store::{patch_app_config_store, read_app_config_store};
+#[cfg(target_os = "macos")]
+use crate::desktop::runtime_config::read_auto_set_dns_mode;
+#[cfg(target_os = "macos")]
 use super::*;
 
 #[cfg(target_os = "macos")]
@@ -117,10 +120,7 @@ pub(crate) fn set_dns_macos(_app: &tauri::AppHandle, dns: &str, _mode: &str) -> 
 #[cfg(target_os = "macos")]
 pub(crate) fn set_public_dns_macos(app: &tauri::AppHandle) -> Result<(), String> {
     let app_config = read_app_config_store(app)?;
-    let auto_set_dns_mode = app_config
-        .get("autoSetDNSMode")
-        .and_then(Value::as_str)
-        .unwrap_or("none");
+    let auto_set_dns_mode = read_auto_set_dns_mode(app)?;
     if auto_set_dns_mode == "none" {
         return Ok(());
     }
@@ -128,7 +128,7 @@ pub(crate) fn set_public_dns_macos(app: &tauri::AppHandle) -> Result<(), String>
     let origin_dns = app_config.get("originDNS").and_then(Value::as_str);
     if origin_dns.is_none() || origin_dns == Some("") {
         get_origin_dns_macos(app)?;
-        set_dns_macos(app, "223.5.5.5", auto_set_dns_mode)?;
+        set_dns_macos(app, "223.5.5.5", &auto_set_dns_mode)?;
     }
 
     Ok(())
@@ -137,10 +137,7 @@ pub(crate) fn set_public_dns_macos(app: &tauri::AppHandle) -> Result<(), String>
 #[cfg(target_os = "macos")]
 pub(crate) fn recover_dns_macos(app: &tauri::AppHandle) -> Result<(), String> {
     let app_config = read_app_config_store(app)?;
-    let auto_set_dns_mode = app_config
-        .get("autoSetDNSMode")
-        .and_then(Value::as_str)
-        .unwrap_or("none");
+    let auto_set_dns_mode = read_auto_set_dns_mode(app)?;
     if auto_set_dns_mode == "none" {
         return Ok(());
     }
@@ -149,7 +146,7 @@ pub(crate) fn recover_dns_macos(app: &tauri::AppHandle) -> Result<(), String> {
         return Ok(());
     };
 
-    set_dns_macos(app, origin_dns, auto_set_dns_mode)?;
+    set_dns_macos(app, origin_dns, &auto_set_dns_mode)?;
     set_app_config_partial(app, &json!({ "originDNS": Value::Null }))?;
     Ok(())
 }

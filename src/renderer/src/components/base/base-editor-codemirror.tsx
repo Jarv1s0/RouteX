@@ -34,7 +34,7 @@ import type { BaseEditorProps, Language } from './base-editor.shared'
 import { createMihomoYamlSupport } from '@renderer/utils/mihomo-yaml-language'
 import type { MihomoYamlOptions } from '@renderer/utils/mihomo-yaml-diagnostics'
 import useSWR from 'swr'
-import { mihomoVersion } from '@renderer/utils/mihomo-ipc'
+import { mihomoVersion } from '@renderer/api/mihomo'
 import { onMihomoCoreChanged } from '@renderer/utils/mihomo-core-events'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 

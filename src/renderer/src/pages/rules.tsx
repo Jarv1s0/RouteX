@@ -20,14 +20,14 @@ import {
   mihomoRuleProviders,
   mihomoToggleRuleDisabled,
   mihomoUpdateRuleProviders
-} from '@renderer/utils/mihomo-ipc'
+} from '@renderer/api/mihomo'
 import { getHash } from '@renderer/utils/hash'
 import {
   GLOBAL_QUICK_RULES_PROFILE_ID,
   getQuickRules,
   removeQuickRule,
   updateQuickRule
-} from '@renderer/utils/quick-rules-ipc'
+} from '@renderer/api/quick-rules'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import useSWR from 'swr'
 import { CARD_STYLES } from '@renderer/utils/card-styles'

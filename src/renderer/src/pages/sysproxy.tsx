@@ -6,68 +6,21 @@ import PacEditorModal from '@renderer/components/sysproxy/pac-editor-modal'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
 import { openUWPTool } from '@renderer/api/app'
-import { triggerSysProxy } from '@renderer/utils/mihomo-ipc'
+import { triggerSysProxy } from '@renderer/api/mihomo'
 import React, { Key, useEffect, useState } from 'react'
 import ByPassEditorModal from '@renderer/components/sysproxy/bypass-editor-modal'
 import { CircleHelp } from 'lucide-react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
+import { DEFAULT_PAC_SCRIPT, getDefaultSysproxyBypass } from '../../../shared/defaults/sysproxy'
 
 import AppSwitch from '@renderer/components/base/app-switch'
-const defaultPacScript = `
-function FindProxyForURL(url, host) {
-  return "PROXY 127.0.0.1:%mixed-port%; SOCKS5 127.0.0.1:%mixed-port%; DIRECT;";
-}
-`
 
 const Sysproxy: React.FC = () => {
   const { t } = useI18n()
-  const defaultBypass: string[] =
-    platform === 'linux'
-      ? [
-          'localhost',
-          '.local',
-          '127.0.0.1/8',
-          '192.168.0.0/16',
-          '10.0.0.0/8',
-          '172.16.0.0/12',
-          '::1'
-        ]
-      : platform === 'darwin'
-        ? [
-            '127.0.0.1/8',
-            '192.168.0.0/16',
-            '10.0.0.0/8',
-            '172.16.0.0/12',
-            'localhost',
-            '*.local',
-            '*.crashlytics.com',
-            '<local>'
-          ]
-        : [
-            'localhost',
-            '127.*',
-            '192.168.*',
-            '10.*',
-            '172.16.*',
-            '172.17.*',
-            '172.18.*',
-            '172.19.*',
-            '172.20.*',
-            '172.21.*',
-            '172.22.*',
-            '172.23.*',
-            '172.24.*',
-            '172.25.*',
-            '172.26.*',
-            '172.27.*',
-            '172.28.*',
-            '172.29.*',
-            '172.30.*',
-            '172.31.*',
-            '<local>'
-          ]
+  const defaultPacScript = DEFAULT_PAC_SCRIPT
+  const defaultBypass = getDefaultSysproxyBypass(platform)
 
   const { appConfig, patchAppConfig } = useAppConfig()
   const { sysProxy, onlyActiveDevice = false } =

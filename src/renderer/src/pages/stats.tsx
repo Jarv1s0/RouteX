@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo } from 'react'
 import BasePage from '@renderer/components/base/base-page'
 import { Button, Chip, ModalBody } from '@heroui/react'
-import { clearTrafficStats } from '@renderer/utils/stats-ipc'
+import { clearTrafficStats } from '@renderer/api/stats'
 import { Eraser, ShieldCheck } from 'lucide-react'
 import BaseModal from '@renderer/components/base/base-modal'
 import ConfirmModal from '@renderer/components/base/base-confirm'

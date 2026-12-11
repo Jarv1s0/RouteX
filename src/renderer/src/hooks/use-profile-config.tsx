@@ -1,16 +1,7 @@
-import React, { createContext, useContext, ReactNode, useEffect } from 'react'
-import useSWR from 'swr'
-import {
-  getProfileConfig,
-  setProfileConfig as set,
-  addProfileItem as add,
-  removeProfileItem as remove,
-  updateProfileItem as update,
-  changeCurrentProfile as change,
-  setActiveProfiles as activate
-} from '@renderer/utils/profile-ipc'
-import { ON, SEND, onIpc, sendIpc } from '@renderer/utils/ipc-channels'
-import { useI18n } from '@renderer/i18n'
+import React, { ReactNode } from 'react'
+import { useProfileStore } from '@renderer/store/use-profile-store'
+import { ON } from '@renderer/utils/ipc-channels'
+import { useConfigSubscription } from './use-config-subscription'
 
 interface ProfileConfigContextType {
   profileConfig: ProfileConfig | undefined
@@ -23,117 +14,32 @@ interface ProfileConfigContextType {
   setActiveProfiles: (ids: string[], current?: string) => Promise<boolean>
 }
 
-const ProfileConfigContext = createContext<ProfileConfigContextType | undefined>(undefined)
-
 export const ProfileConfigProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { t } = useI18n()
-  const { data: profileConfig, mutate: mutateProfileConfig } = useSWR('getProfileConfig', () =>
-    getProfileConfig()
-  )
+  const fetchProfileConfig = useProfileStore((state) => state.fetchProfileConfig)
 
-  const syncProfileConfig = React.useCallback((): void => {
-    void mutateProfileConfig()
-    sendIpc(SEND.updateTrayMenu)
-  }, [mutateProfileConfig])
+  useConfigSubscription(ON.profileConfigUpdated, fetchProfileConfig)
 
-  const runProfileMutation = React.useCallback(
-    async (action: () => Promise<void>, errorTitle: string): Promise<boolean> => {
-      try {
-        await action()
-        return true
-      } catch (e) {
-        const { notifyError } = await import('@renderer/utils/notify')
-        notifyError(e, { title: errorTitle })
-        return false
-      } finally {
-        syncProfileConfig()
-      }
-    },
-    [syncProfileConfig]
-  )
-
-  const setProfileConfig = React.useCallback(
-    async (config: ProfileConfig): Promise<boolean> => {
-      return runProfileMutation(() => set(config), t('profiles.saveConfigFailed'))
-    },
-    [runProfileMutation, t]
-  )
-
-  const addProfileItem = React.useCallback(
-    async (item: Partial<ProfileItem>): Promise<boolean> => {
-      return runProfileMutation(() => add(item), t('profiles.addFailed'))
-    },
-    [runProfileMutation, t]
-  )
-
-  const removeProfileItem = React.useCallback(
-    async (id: string): Promise<boolean> => {
-      return runProfileMutation(() => remove(id), t('profiles.deleteFailed'))
-    },
-    [runProfileMutation, t]
-  )
-
-  const updateProfileItem = React.useCallback(
-    async (item: ProfileItem): Promise<boolean> => {
-      return runProfileMutation(() => update(item), t('profiles.updateFailed'))
-    },
-    [runProfileMutation, t]
-  )
-
-  const changeCurrentProfile = React.useCallback(
-    async (id: string): Promise<boolean> => {
-      return runProfileMutation(() => change(id), t('profiles.changeFailed'))
-    },
-    [runProfileMutation, t]
-  )
-
-  const setActiveProfiles = React.useCallback(
-    async (ids: string[], current?: string): Promise<boolean> => {
-      return runProfileMutation(() => activate(ids, current), t('profiles.updateActiveFailed'))
-    },
-    [runProfileMutation, t]
-  )
-
-  useEffect(() => {
-    const handleProfileConfigUpdated = (): void => {
-      void mutateProfileConfig()
-    }
-
-    return onIpc(ON.profileConfigUpdated, handleProfileConfigUpdated)
-  }, [mutateProfileConfig])
-
-  const contextValue = React.useMemo(
-    () => ({
-      profileConfig,
-      setProfileConfig,
-      mutateProfileConfig: syncProfileConfig,
-      addProfileItem,
-      removeProfileItem,
-      updateProfileItem,
-      changeCurrentProfile,
-      setActiveProfiles
-    }),
-    [
-      addProfileItem,
-      changeCurrentProfile,
-      profileConfig,
-      removeProfileItem,
-      setActiveProfiles,
-      setProfileConfig,
-      syncProfileConfig,
-      updateProfileItem
-    ]
-  )
-
-  return (
-    <ProfileConfigContext.Provider value={contextValue}>{children}</ProfileConfigContext.Provider>
-  )
+  return <>{children}</>
 }
 
 export const useProfileConfig = (): ProfileConfigContextType => {
-  const context = useContext(ProfileConfigContext)
-  if (context === undefined) {
-    throw new Error('useProfileConfig must be used within a ProfileConfigProvider')
+  const profileConfig = useProfileStore((state) => state.profileConfig)
+  const setProfileConfig = useProfileStore((state) => state.setProfileConfig)
+  const mutateProfileConfig = useProfileStore((state) => state.mutateProfileConfig)
+  const addProfileItem = useProfileStore((state) => state.addProfileItem)
+  const updateProfileItem = useProfileStore((state) => state.updateProfileItem)
+  const removeProfileItem = useProfileStore((state) => state.removeProfileItem)
+  const changeCurrentProfile = useProfileStore((state) => state.changeCurrentProfile)
+  const setActiveProfiles = useProfileStore((state) => state.setActiveProfiles)
+
+  return {
+    profileConfig,
+    setProfileConfig,
+    mutateProfileConfig,
+    addProfileItem,
+    updateProfileItem,
+    removeProfileItem,
+    changeCurrentProfile,
+    setActiveProfiles
   }
-  return context
 }

@@ -9,7 +9,7 @@ import {
   Chip,
   Divider
 } from '@heroui/react'
-import { serviceStatus, testServiceConnection } from '@renderer/utils/service-ipc'
+import { serviceStatus, testServiceConnection } from '@renderer/api/service'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'

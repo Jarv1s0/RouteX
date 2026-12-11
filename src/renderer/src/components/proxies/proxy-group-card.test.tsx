@@ -9,7 +9,7 @@ vi.mock('@renderer/i18n', () => ({
   useI18n: () => ({ t: (key: string) => key }),
   translate: (key: string) => key
 }))
-vi.mock('@renderer/utils/resource-ipc', () => ({ getImageDataURL: vi.fn() }))
+vi.mock('@renderer/api/resource', () => ({ getImageDataURL: vi.fn() }))
 vi.mock('@renderer/store/use-app-store', () => ({
   useAppStore: (
     selector: (state: {

@@ -18,7 +18,7 @@ import {
   fetchIpInfo as fetchIpInfoIpc,
   fetchIpInfoQuery,
   type IpInfoResult
-} from '@renderer/utils/tools-ipc'
+} from '@renderer/api/tools'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
 

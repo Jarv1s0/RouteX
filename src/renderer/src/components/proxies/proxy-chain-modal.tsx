@@ -7,7 +7,7 @@ import {
   addChainItem,
   updateChainItem,
   removeChainItem
-} from '@renderer/utils/chains-ipc'
+} from '@renderer/api/chains'
 import { useGroups } from '@renderer/hooks/use-groups'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import EmptyState from '@renderer/components/base/empty-state'

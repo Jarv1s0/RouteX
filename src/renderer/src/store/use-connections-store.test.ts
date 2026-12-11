@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@renderer/utils/ipc-channels', () => ({ ON: {}, onIpc: () => vi.fn() }))
-vi.mock('@renderer/utils/mihomo-ipc', () => ({
+vi.mock('@renderer/api/mihomo', () => ({
   mihomoConnections: mocks.snapshot,
   isExpectedMihomoUnavailableError: () => true,
   retainTauriConnectionsBridge: () => {

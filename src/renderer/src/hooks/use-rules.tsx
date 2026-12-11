@@ -1,6 +1,5 @@
-import React, { createContext, useContext, ReactNode } from 'react'
-import useSWR from 'swr'
-import { mihomoRules } from '@renderer/utils/mihomo-ipc'
+import React, { ReactNode } from 'react'
+import { useRulesStore } from '@renderer/store/use-rules-store'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 
 interface RulesContextType {
@@ -8,20 +7,18 @@ interface RulesContextType {
   mutate: () => void
 }
 
-const RulesContext = createContext<RulesContextType | undefined>(undefined)
 const RULE_REFRESH_DEBOUNCE_MS = 150
 const RULES_UPDATED_REFRESH_DELAY_MS = 200
+const MAX_STARTUP_RETRIES = 10
 
 export const RulesProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { data: rules, mutate } = useSWR<ControllerRules>('mihomoRules', mihomoRules, {
-    errorRetryInterval: 200,
-    errorRetryCount: 10,
-    revalidateIfStale: false,
-    revalidateOnMount: true
-  })
+  const fetchRules = useRulesStore((state) => state.fetchRules)
   const refreshTimerRef = React.useRef<number | null>(null)
 
   React.useEffect(() => {
+    let disposed = false
+    let retryCount = 0
+
     const clearRefreshTimer = (): void => {
       if (refreshTimerRef.current === null) {
         return
@@ -31,41 +28,55 @@ export const RulesProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       refreshTimerRef.current = null
     }
 
+    const loadWithRetry = (): void => {
+      void fetchRules().then((result) => {
+        if (!disposed && result === undefined && retryCount < MAX_STARTUP_RETRIES) {
+          retryCount += 1
+          clearRefreshTimer()
+          refreshTimerRef.current = window.setTimeout(() => {
+            refreshTimerRef.current = null
+            loadWithRetry()
+          }, RULES_UPDATED_REFRESH_DELAY_MS)
+        }
+      })
+    }
+
     const scheduleRefresh = (delay = RULE_REFRESH_DEBOUNCE_MS): void => {
       clearRefreshTimer()
       refreshTimerRef.current = window.setTimeout(() => {
         refreshTimerRef.current = null
-        void mutate()
+        void fetchRules()
       }, delay)
     }
 
-    const handleRulesUpdated = (): void => {
+    loadWithRetry()
+
+    const offRulesUpdated = onIpc(ON.rulesUpdated, () => {
       scheduleRefresh(RULES_UPDATED_REFRESH_DELAY_MS)
-    }
-
-    const handleCoreStarted = (): void => {
+    })
+    const offCoreStarted = onIpc(ON.coreStarted, () => {
       scheduleRefresh()
-    }
-
-    const offRulesUpdated = onIpc(ON.rulesUpdated, handleRulesUpdated)
-    const offCoreStarted = onIpc(ON.coreStarted, handleCoreStarted)
+    })
 
     return (): void => {
+      disposed = true
       clearRefreshTimer()
       offRulesUpdated()
       offCoreStarted()
     }
-  }, [mutate])
+  }, [fetchRules])
 
-  const contextValue = React.useMemo(() => ({ rules, mutate }), [rules, mutate])
-
-  return <RulesContext.Provider value={contextValue}>{children}</RulesContext.Provider>
+  return <>{children}</>
 }
 
 export const useRules = (): RulesContextType => {
-  const context = useContext(RulesContext)
-  if (context === undefined) {
-    throw new Error('useRules must be used within an RulesProvider')
+  const rules = useRulesStore((state) => state.rules)
+  const fetchRules = useRulesStore((state) => state.fetchRules)
+
+  return {
+    rules,
+    mutate: () => {
+      void fetchRules()
+    }
   }
-  return context
 }

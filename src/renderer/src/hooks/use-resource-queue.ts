@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getAppName, getIconDataURLs } from '@renderer/utils/resource-ipc'
+import { getAppName, getIconDataURLs } from '@renderer/api/resource'
 
 const VISIBLE_ICON_BATCH_SIZE = 12
 const PRELOAD_ICON_BATCH_SIZE = 2

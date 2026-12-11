@@ -2,12 +2,12 @@
 import { useRef } from 'react'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { mihomoGroupDelay, mihomoProxyDelay } from '@renderer/utils/mihomo-ipc'
+import { mihomoGroupDelay, mihomoProxyDelay } from '@renderer/api/mihomo'
 import { useGroupsStore } from '@renderer/store/use-groups-store'
 import { useProxyAutoDelay } from './use-proxy-auto-delay'
 import { useProxyDelayRunner } from './use-proxy-delay-runner'
 
-vi.mock('@renderer/utils/mihomo-ipc', () => ({
+vi.mock('@renderer/api/mihomo', () => ({
   mihomoProxyDelay: vi.fn(),
   mihomoGroupDelay: vi.fn()
 }))

@@ -43,15 +43,15 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { useI18n } from '@renderer/i18n'
 import AppSwitch from '@renderer/components/base/app-switch'
-import { DEFAULT_DELAY_THRESHOLDS } from '../../../../shared/defaults/app'
-
-const DEFAULT_DELAY_TEST_CONCURRENCY = 4
-const MIN_DELAY_TEST_CONCURRENCY = 1
-const MAX_DELAY_TEST_CONCURRENCY = 8
-
-const DEFAULT_DELAY_TEST_TIMEOUT = 5000
-const MIN_DELAY_TEST_TIMEOUT = 1000
-const MAX_DELAY_TEST_TIMEOUT = 15000
+import {
+  DEFAULT_DELAY_TEST_CONCURRENCY,
+  DEFAULT_DELAY_TEST_TIMEOUT,
+  DEFAULT_DELAY_THRESHOLDS,
+  MAX_DELAY_TEST_CONCURRENCY,
+  MAX_DELAY_TEST_TIMEOUT,
+  MIN_DELAY_TEST_CONCURRENCY,
+  MIN_DELAY_TEST_TIMEOUT
+} from '../../../../shared/defaults/app'
 
 function equalDelayThresholds(
   a: typeof DEFAULT_DELAY_THRESHOLDS,

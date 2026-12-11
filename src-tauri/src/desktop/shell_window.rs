@@ -1,4 +1,7 @@
-use super::prelude::*;
+use crate::desktop::common::{emit_ipc_event, webview_browser_args};
+use crate::desktop::config_store::read_app_config_store;
+use crate::desktop::models::{CoreState, LightweightModeHandle};
+use crate::desktop::network_control::shutdown_runtime_once;
 use super::*;
 
 pub(crate) fn set_main_window_close_allowed(app: &tauri::AppHandle, allowed: bool) {

@@ -1,5 +1,5 @@
 import useSWR from 'swr'
-import { checkMihomoLatestVersion } from '@renderer/utils/mihomo-ipc'
+import { checkMihomoLatestVersion } from '@renderer/api/mihomo'
 
 const CHECK_INTERVAL = 5 * 60 * 1000
 
