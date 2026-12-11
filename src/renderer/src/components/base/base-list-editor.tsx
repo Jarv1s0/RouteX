@@ -1,6 +1,6 @@
 import React from 'react'
 import { Button, Divider, Input, Tooltip } from '@heroui/react'
-import { MdDeleteForever } from 'react-icons/md'
+import { Trash2 } from 'lucide-react'
 import type { ValidationResult } from '@renderer/utils/validate'
 import { translate } from '@renderer/i18n'
 
@@ -263,7 +263,7 @@ const EditableList: React.FC<EditableListProps> = ({
                   color="warning"
                   onPress={() => handleUpdate(idx, '', '')}
                 >
-                  <MdDeleteForever className="text-lg" />
+                  <Trash2 className="text-lg" />
                 </Button>
               )}
             </div>

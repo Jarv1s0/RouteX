@@ -1,9 +1,5 @@
 import { C, invokeSafe } from './ipc-core'
 
-function isTauriHost(): boolean {
-  return __ROUTEX_HOST__ === 'tauri'
-}
-
 function isDirectResource(value: string): boolean {
   return /^data:/i.test(value) || /^https?:\/\//i.test(value)
 }
@@ -17,16 +13,12 @@ export async function getAppName(appPath: string): Promise<string> {
 }
 
 export async function getImageDataURL(url: string): Promise<string> {
-  if (isTauriHost()) {
-    if (isDataResource(url)) {
-      return url
-    }
+  if (isDataResource(url)) {
+    return url
+  }
 
-    if (url.trim().startsWith('<svg')) {
-      return `data:image/svg+xml;utf8,${url}`
-    }
-
-    return invokeSafe(C.getImageDataURL, url)
+  if (url.trim().startsWith('<svg')) {
+    return `data:image/svg+xml;utf8,${url}`
   }
 
   return invokeSafe(C.getImageDataURL, url)
@@ -61,18 +53,6 @@ export async function getIconDataURLs(appPaths: string[]): Promise<Record<string
     return nextIcons
   }
 
-  if (isTauriHost()) {
-    const resolved = await invokeSafe<Record<string, string>>(C.getIconDataURLs, pendingPaths)
-    return { ...nextIcons, ...resolved }
-  }
-
-  const entries = await Promise.all(
-    pendingPaths.map(async (appPath) => [appPath, await getIconDataURL(appPath)] as const)
-  )
-
-  entries.forEach(([appPath, dataUrl]) => {
-    nextIcons[appPath] = dataUrl
-  })
-
-  return nextIcons
+  const resolved = await invokeSafe<Record<string, string>>(C.getIconDataURLs, pendingPaths)
+  return { ...nextIcons, ...resolved }
 }

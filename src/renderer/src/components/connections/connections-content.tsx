@@ -3,7 +3,7 @@ import ConnectionTable from '@renderer/components/connections/connection-table'
 import EmptyState from '@renderer/components/base/empty-state'
 import { Virtuoso } from 'react-virtuoso'
 import React, { useCallback } from 'react'
-import { IoLink } from 'react-icons/io5'
+import { Link } from 'lucide-react'
 import {
   getConnectionHideRule,
   type ConnectionTab,
@@ -112,7 +112,7 @@ export default function ConnectionsContent({
     return (
       <div className="h-full overflow-y-auto">
         <EmptyState
-          icon={<IoLink />}
+          icon={<Link />}
           title={tab === 'active' ? t('connections.emptyActive') : t('connections.emptyClosed')}
           description={t('connections.emptyDescription')}
         />

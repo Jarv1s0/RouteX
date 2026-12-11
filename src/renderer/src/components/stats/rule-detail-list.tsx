@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollShadow } from '@heroui/react'
-import { IoArrowUp, IoArrowDown, IoCheckmark, IoCopy, IoDocumentTextOutline } from 'react-icons/io5'
+import { ArrowDown, ArrowUp, Check, Copy, FileText } from 'lucide-react'
 import EmptyState from '@renderer/components/base/empty-state'
 import { getNodeBadgeClass } from '@renderer/components/connections/shared'
 import { calcTraffic } from '@renderer/utils/calc'
-import { cleanNodeName, getFlag } from '@renderer/utils/flags'
+import FlaggedName from '@renderer/components/base/flagged-name'
 import dayjs from 'dayjs'
 import { useI18n } from '@renderer/i18n'
 import { notifyError } from '@renderer/utils/notify'
@@ -99,7 +99,7 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <IoArrowDown className="text-sm shrink-0 text-purple-500" />
+              <ArrowDown className="text-sm shrink-0 text-purple-500" />
               <div className="flex items-baseline leading-none gap-1 font-mono tabular-nums">
                 <span className="font-semibold text-[13px] text-foreground">
                   {calcTraffic(summary.download)}
@@ -109,7 +109,7 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
             </div>
             <div className="h-3.5 w-px shrink-0 bg-default-200/70 dark:bg-white/10" />
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <IoArrowUp className="text-sm shrink-0 text-sky-500" />
+              <ArrowUp className="text-sm shrink-0 text-sky-500" />
               <div className="flex items-baseline leading-none gap-1 font-mono tabular-nums">
                 <span className="font-semibold text-[13px] text-foreground">
                   {calcTraffic(summary.upload)}
@@ -140,7 +140,7 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
       <div className={`${NEUTRAL_CARD} overflow-hidden flex-1 min-h-0 flex flex-col`}>
         {!details || details.length === 0 ? (
           <div className="h-[300px]">
-            <EmptyState icon={<IoDocumentTextOutline />} title={t('stats.noDetailRecords')} />
+            <EmptyState icon={<FileText />} title={t('stats.noDetailRecords')} />
           </div>
         ) : (
           <ScrollShadow className="max-h-[420px] w-full">
@@ -151,7 +151,6 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
                 const processName = formatProcessDisplayName(hit.process)
                 const hostDisplay = hit.host || 'Unknown Host'
                 const proxyName = hit.proxy || 'DIRECT'
-                const flag = getFlag(proxyName)
                 const isCopied = copiedId === rowKey
 
                 return (
@@ -188,9 +187,9 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
                             }`}
                           >
                             {isCopied ? (
-                              <IoCheckmark className="text-xs" />
+                              <Check className="text-xs" />
                             ) : (
-                              <IoCopy className="text-xs" />
+                              <Copy className="text-xs" />
                             )}
                           </button>
                         )}
@@ -198,14 +197,10 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
 
                       <div className="flex items-center gap-2 min-w-0">
                         <div className={`${getNodeBadgeClass(proxyName)} min-w-0 max-w-full`}>
-                          {flag && (
-                            <span className="flag-emoji text-[12px] leading-none shrink-0">
-                              {flag}
-                            </span>
-                          )}
-                          <span className="text-[11px] leading-4 font-medium truncate">
-                            {cleanNodeName(proxyName)}
-                          </span>
+                          <FlaggedName
+                            name={proxyName}
+                            className="text-[11px] leading-4 font-medium"
+                          />
                         </div>
                       </div>
                     </div>
@@ -217,11 +212,11 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
                       </span>
                       <div className="flex items-center gap-2 text-[11px] font-mono font-medium tabular-nums">
                         <span className="inline-flex items-center gap-0.5 text-sky-500">
-                          <IoArrowUp className="text-[10px] opacity-80" />
+                          <ArrowUp className="text-[10px] opacity-80" />
                           <span>{calcTraffic(hit.upload)}</span>
                         </span>
                         <span className="inline-flex items-center gap-0.5 text-purple-500">
-                          <IoArrowDown className="text-[10px] opacity-80" />
+                          <ArrowDown className="text-[10px] opacity-80" />
                           <span>{calcTraffic(hit.download)}</span>
                         </span>
                       </div>

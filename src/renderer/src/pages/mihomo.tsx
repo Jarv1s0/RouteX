@@ -12,7 +12,7 @@ import PortSetting from '@renderer/components/mihomo/port-setting'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 import { platform } from '@renderer/utils/init'
-import { IoMdCloudDownload } from 'react-icons/io'
+import { CloudDownload } from 'lucide-react'
 import { relaunchApp, notDialogQuit, patchAppConfig as persistAppConfig } from '@renderer/api/app'
 import {
   ensureMihomoCoreAvailable,
@@ -64,7 +64,6 @@ function normalizeMihomoTab(tab: string | null): MihomoTab {
 
 const Mihomo: React.FC = () => {
   const { t } = useI18n()
-  const isTauriHost = __ROUTEX_HOST__ === 'tauri'
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = normalizeMihomoTab(searchParams.get('tab'))
   const dnsEditor = useDnsSettingsEditor()
@@ -371,7 +370,7 @@ const Mihomo: React.FC = () => {
                   isDisabled={switchingCore}
                   onPress={handleCoreUpgrade}
                 >
-                  <IoMdCloudDownload className="text-lg" />
+                  <CloudDownload className="text-lg" />
                 </Button>
               ) : null
             }
@@ -397,7 +396,6 @@ const Mihomo: React.FC = () => {
               aria-label={t('mihomo.selectRunMode')}
               classNames={CARD_STYLES.GLASS_TABS}
               selectedKey={corePermissionMode}
-              disabledKeys={isTauriHost ? [] : ['service']}
               onSelectionChange={(key) => handlePermissionModeChange(key as string)}
             >
               <Tab

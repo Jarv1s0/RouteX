@@ -1,39 +1,27 @@
 import { notifyError } from '@renderer/utils/notify'
-import {
-  Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  Button,
-  Input,
-  Select,
-  SelectItem,
-  Tab,
-  Tabs,
-  Tooltip
-} from '@heroui/react'
+import { ModalBody, Button, Input, Select, SelectItem, Tab, Tabs, Tooltip } from '@heroui/react'
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useQueuedSettingSave } from '@renderer/hooks/use-queued-setting-save'
 import {
-  MdAdd,
-  MdClose,
-  MdDragIndicator,
-  MdLink,
-  MdRefresh,
-  MdRemove,
-  MdSort
-} from 'react-icons/md'
+  ArrowUpDown,
+  GripVertical,
+  Link,
+  Minus,
+  Plus,
+  RefreshCw,
+  X
+} from 'lucide-react'
 import ProxyChainModal from './proxy-chain-modal'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useGroups } from '@renderer/hooks/use-groups'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import EmptyState from '@renderer/components/base/empty-state'
 import {
   MODAL_SECTION_INPUT_CLASSNAMES,
   MODAL_SECTION_NUMBER_INPUT_CLASSNAMES,
   MODAL_SECTION_SELECT_CLASSNAMES,
   MODAL_SECTION_TABS_CLASSNAMES,
   MODAL_SETTING_BODY_CLASSNAME,
-  MODAL_SETTING_HEADER_CLASSNAME,
   MODAL_SETTING_MODAL_OVERRIDES,
   ModalSettingRow,
   ModalSettingSection
@@ -53,13 +41,9 @@ import {
   arrayMove
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import {
-  createSecondaryModalClassNames,
-  getMainPaneModalContentStyle,
-  SECONDARY_MODAL_HEADER_CLASSNAME
-} from '@renderer/utils/modal-styles'
 import { useI18n } from '@renderer/i18n'
 import AppSwitch from '@renderer/components/base/app-switch'
+import { DEFAULT_DELAY_THRESHOLDS } from '../../../../shared/defaults/app'
 
 const DEFAULT_DELAY_TEST_CONCURRENCY = 4
 const MIN_DELAY_TEST_CONCURRENCY = 1
@@ -68,8 +52,6 @@ const MAX_DELAY_TEST_CONCURRENCY = 8
 const DEFAULT_DELAY_TEST_TIMEOUT = 5000
 const MIN_DELAY_TEST_TIMEOUT = 1000
 const MAX_DELAY_TEST_TIMEOUT = 15000
-
-const DEFAULT_DELAY_THRESHOLDS = { good: 200, fair: 500 }
 
 function equalDelayThresholds(
   a: typeof DEFAULT_DELAY_THRESHOLDS,
@@ -117,8 +99,6 @@ const ProxySettingModal: React.FC<Props> = (props) => {
   const { groups: allGroups = [] } = useGroups()
 
   const {
-    collapseSidebar = false,
-    siderWidth = 220,
     proxyCols = 'auto',
     proxyDisplayOrder = 'default',
     autoCloseConnection = true,
@@ -267,23 +247,14 @@ const ProxySettingModal: React.FC<Props> = (props) => {
 
   return (
     <>
-      <Modal
-        backdrop="blur"
-        classNames={createSecondaryModalClassNames(MODAL_SETTING_MODAL_OVERRIDES)}
+      <BaseModal
+        classNames={MODAL_SETTING_MODAL_OVERRIDES}
         size="xl"
-        hideCloseButton
-        isOpen={true}
-        onOpenChange={onClose}
-        scrollBehavior="inside"
+        maxWidthPx={800}
+        onClose={onClose}
       >
-        <ModalContent
-          style={getMainPaneModalContentStyle({ collapseSidebar, siderWidth, maxWidthPx: 800 })}
-        >
-          <ModalHeader className={MODAL_SETTING_HEADER_CLASSNAME}>
-            <span>{t('page.proxies.settings')}</span>
-            <SecondaryModalCloseButton onPress={onClose} />
-          </ModalHeader>
-          <ModalBody className={MODAL_SETTING_BODY_CLASSNAME}>
+        <BaseModalHeader title={t('page.proxies.settings')} variant="compact" onClose={onClose} />
+        <ModalBody className={MODAL_SETTING_BODY_CLASSNAME}>
             <ModalSettingSection title={t('proxies.section.view')}>
               <ModalSettingRow title={t('proxies.columns')}>
                 <Select
@@ -347,7 +318,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                     color="primary"
                     variant="flat"
                     radius="full"
-                    startContent={<MdSort className="text-base" />}
+                    startContent={<ArrowUpDown className="text-base" />}
                     onPress={() => setShowSortModal(true)}
                   >
                     {t('proxies.adjustOrder')}
@@ -358,7 +329,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                     variant="flat"
                     radius="full"
                     isDisabled={groupOrder.length === 0}
-                    startContent={<MdRefresh className="text-base" />}
+                    startContent={<RefreshCw className="text-base" />}
                     onPress={() => {
                       patchAppConfig({ groupOrder: [] }).catch((error) => notifyError(error))
                     }}
@@ -376,7 +347,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                   color="primary"
                   variant="flat"
                   radius="full"
-                  startContent={<MdLink className="text-base" />}
+                  startContent={<Link className="text-base" />}
                   onPress={() => setShowChainModal(true)}
                 >
                   {t('common.manage')}
@@ -437,7 +408,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                             commitUrl('')
                           }}
                         >
-                          <MdClose className="text-sm" />
+                          <X className="text-sm" />
                         </button>
                       </Tooltip>
                     ) : null
@@ -460,7 +431,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                     onPress={() => stepConcurrency(-1)}
                     className="h-8 w-8 min-w-8 bg-default-100/90 text-foreground/80 hover:bg-default-200/80 hover:text-foreground dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
                   >
-                    <MdRemove className="text-base" />
+                    <Minus className="text-base" />
                   </Button>
                   <Input
                     type="number"
@@ -493,7 +464,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                     onPress={() => stepConcurrency(1)}
                     className="h-8 w-8 min-w-8 bg-default-100/90 text-foreground/80 hover:bg-default-200/80 hover:text-foreground dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
                   >
-                    <MdAdd className="text-base" />
+                    <Plus className="text-base" />
                   </Button>
                 </div>
               </ModalSettingRow>
@@ -585,8 +556,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
               </ModalSettingRow>
             </ModalSettingSection>
           </ModalBody>
-        </ModalContent>
-      </Modal>
+      </BaseModal>
       {showChainModal && <ProxyChainModal onClose={() => setShowChainModal(false)} />}
       {showSortModal && (
         <GroupSortModal
@@ -594,8 +564,6 @@ const ProxySettingModal: React.FC<Props> = (props) => {
           groupOrder={groupOrder}
           onClose={() => setShowSortModal(false)}
           patchAppConfig={patchAppConfig}
-          collapseSidebar={collapseSidebar}
-          siderWidth={siderWidth}
           title={t('proxies.adjustGroupOrder')}
           description={t('proxies.dragToReorder')}
         />
@@ -610,8 +578,6 @@ interface GroupSortModalProps {
   groupOrder: string[]
   onClose: () => void
   patchAppConfig: (value: Partial<AppConfig>) => Promise<void>
-  collapseSidebar: boolean
-  siderWidth: number
   title: string
   description: string
 }
@@ -621,8 +587,6 @@ const GroupSortModal: React.FC<GroupSortModalProps> = ({
   groupOrder,
   onClose,
   patchAppConfig,
-  collapseSidebar,
-  siderWidth,
   title,
   description
 }) => {
@@ -657,53 +621,35 @@ const GroupSortModal: React.FC<GroupSortModalProps> = ({
   }
 
   return (
-    <Modal
-      backdrop="blur"
-      classNames={createSecondaryModalClassNames()}
-      size="sm"
-      hideCloseButton
-      isOpen={true}
-      onOpenChange={onClose}
-      scrollBehavior="inside"
-    >
-      <ModalContent
-        style={getMainPaneModalContentStyle({ collapseSidebar, siderWidth, maxWidthPx: 520 })}
-      >
-        <ModalHeader className={SECONDARY_MODAL_HEADER_CLASSNAME}>
-          <div className="min-w-0">
-            <div className="truncate">{title}</div>
-            <div className="mt-0.5 text-xs font-normal text-foreground/75">{description}</div>
+    <BaseModal size="sm" maxWidthPx={520} onClose={onClose}>
+      <BaseModalHeader title={title} subtitle={description} onClose={onClose} />
+      <ModalBody className="px-6 pt-1 pb-6">
+        {sortedGroups.length === 0 ? (
+          <div className="py-6">
+            <EmptyState icon={<ArrowUpDown />} title={t('proxies.noGroupsToSort')} />
           </div>
-          <SecondaryModalCloseButton onPress={onClose} />
-        </ModalHeader>
-        <ModalBody className="px-6 pt-1 pb-6">
-          {sortedGroups.length === 0 ? (
-            <div className="rounded-2xl border border-default-200/60 bg-default-100/40 px-4 py-8 text-center text-sm text-foreground/70 dark:border-white/10 dark:bg-white/[0.03]">
-              {t('proxies.noGroupsToSort')}
-            </div>
-          ) : (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext items={sortedGroupNames} strategy={verticalListSortingStrategy}>
-                <div className="flex max-h-[400px] flex-col gap-1.5 overflow-y-auto pr-1">
-                  {sortedGroups.map((group, index) => (
-                    <SortableGroupItem
-                      key={group.name}
-                      name={group.name}
-                      nodeCount={group.all?.length ?? 0}
-                      index={index}
-                    />
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
-          )}
-        </ModalBody>
-      </ModalContent>
-    </Modal>
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext items={sortedGroupNames} strategy={verticalListSortingStrategy}>
+              <div className="flex max-h-[400px] flex-col gap-1.5 overflow-y-auto pr-1">
+                {sortedGroups.map((group, index) => (
+                  <SortableGroupItem
+                    key={group.name}
+                    name={group.name}
+                    nodeCount={group.all?.length ?? 0}
+                    index={index}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
+      </ModalBody>
+    </BaseModal>
   )
 }
 
@@ -735,7 +681,7 @@ const SortableGroupItem: React.FC<SortableGroupItemProps> = ({ name, nodeCount, 
       {...listeners}
       className="flex items-center gap-2.5 rounded-xl border border-default-200/50 bg-default-100/60 px-3 py-2 cursor-grab transition-colors hover:bg-default-200/60 active:cursor-grabbing dark:border-white/10 dark:bg-white/[0.05] dark:hover:bg-white/[0.09]"
     >
-      <MdDragIndicator className="shrink-0 text-base text-foreground/55" />
+      <GripVertical className="shrink-0 text-base text-foreground/55" />
       <span className="w-5 shrink-0 text-center text-xs font-medium text-foreground/70">
         {index + 1}
       </span>

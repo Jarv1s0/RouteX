@@ -2,7 +2,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { getBoundedDelayChipClassName } from '../utils/delay-color'
+import {
+  getBoundedDelayChipClassName,
+  getBoundedDelayColor,
+  getDelayColorClass
+} from '../utils/delay-color'
 import { getProxyChipClassName, NEUTRAL_CHIP_CLASSNAME } from '../utils/proxy-colors'
 
 const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url))
@@ -21,6 +25,18 @@ const FORBIDDEN_CLASS_RULES: Array<{ name: string; pattern: RegExp }> = [
   {
     name: '中低对比度 default/foreground 文本色阶',
     pattern: /(?<![-\w])text-(?:default|foreground)-(?:300|400|500)(?![-\w])/g
+  },
+  {
+    name: '未定义的自定义滚动条类名 custom-scrollbar',
+    pattern: /(?<![-\w])custom-scrollbar(?![-\w])/g
+  },
+  {
+    name: '未定义的 HeroUI 过渡类名 animate-appearance-in',
+    pattern: /(?<![-\w])animate-appearance-in(?![-\w])/g
+  },
+  {
+    name: '非规范二级弹窗圆角 rounded-[18px]',
+    pattern: /(?<![-\w])rounded-\[18px\](?![-\w])/g
   }
 ]
 
@@ -71,6 +87,30 @@ describe('UI contrast guard', () => {
     expect(violations).toEqual([])
   })
 
+  it('forbids react-icons subpath imports in renderer sources', () => {
+    const sourceFiles = collectRendererSourceFiles(RENDERER_SRC_DIR).filter((filePath) =>
+      /\.(ts|tsx)$/.test(filePath)
+    )
+    const pattern = /from\s+['"]react-icons\/[^'"]+['"]/g
+    const violations: string[] = []
+
+    for (const filePath of sourceFiles) {
+      const content = fs.readFileSync(filePath, 'utf8')
+      const lines = content.split(/\r?\n/)
+
+      lines.forEach((line, index) => {
+        pattern.lastIndex = 0
+        const match = pattern.exec(line)
+        if (match) {
+          const relPath = path.relative(REPO_ROOT, filePath).replace(/\\/g, '/')
+          violations.push(`${relPath}:${index + 1} -> ${match[0]}`)
+        }
+      })
+    }
+
+    expect(violations).toEqual([])
+  })
+
   it('keeps default.css and main.css aligned on foreground fallback variables', () => {
     const mainCss = fs.readFileSync(path.join(RENDERER_SRC_DIR, 'assets/main.css'), 'utf8')
     const defaultCss = fs.readFileSync(
@@ -99,5 +139,7 @@ describe('UI contrast guard', () => {
     expect(getBoundedDelayChipClassName(undefined, 150, 300)).toBe(NEUTRAL_CHIP_CLASSNAME)
     expect(getBoundedDelayChipClassName(-1, 150, 300)).toBe(NEUTRAL_CHIP_CLASSNAME)
     expect(getBoundedDelayChipClassName(120, 150, 300)).toBe('')
+    expect(getBoundedDelayColor(200, 200, 500)).toBe('warning')
+    expect(getDelayColorClass(200, { good: 200, fair: 500 })).toBe('text-warning')
   })
 })

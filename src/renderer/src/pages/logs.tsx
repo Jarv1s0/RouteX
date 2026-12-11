@@ -20,15 +20,15 @@ import {
 } from '@heroui/react'
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
 import {
-  IoArrowDown,
-  IoJournalOutline,
-  IoPause,
-  IoPlay,
-  IoReorderThreeOutline
-} from 'react-icons/io5'
-import { MdTune } from 'react-icons/md'
-import { CgTrash } from 'react-icons/cg'
-import { HiOutlineDownload } from 'react-icons/hi'
+  AlignJustify,
+  ArrowDown,
+  Download,
+  Pause,
+  Play,
+  ScrollText,
+  SlidersHorizontal,
+  Trash2
+} from 'lucide-react'
 import { saveFile } from '@renderer/utils/file-ipc'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
@@ -334,7 +334,7 @@ const Logs: React.FC = () => {
                 title={t('page.logs.settings')}
                 className="h-6 w-6 min-w-0 app-nodrag text-foreground/75 hover:text-foreground"
               >
-                <MdTune className="text-base" />
+                <SlidersHorizontal className="text-base" />
               </Button>
             </PopoverTrigger>
             <PopoverContent>
@@ -351,7 +351,7 @@ const Logs: React.FC = () => {
                       className="w-[54px]"
                       classNames={{
                         ...CARD_STYLES.GLASS_INPUT,
-                        input: `${CARD_STYLES.GLASS_INPUT.input} text-center [&::-webkit-inner-spin-button]:appearance-none`
+                        input: `${CARD_STYLES.GLASS_INPUT.input} text-center`
                       }}
                       aria-label={t('page.logs.retentionDays')}
                       min={1}
@@ -416,7 +416,7 @@ const Logs: React.FC = () => {
               placeholder={t('common.search')}
               title={t('page.logs.searchHint')}
               isInvalid={isInvalidRegex}
-              startIcon={<IoJournalOutline className="text-foreground/60 text-sm shrink-0" />}
+              startIcon={<ScrollText className="text-foreground/60 text-sm shrink-0" />}
               countLabel={`${filteredLogs.length} / ${logs.length}`}
               activeChips={activeChips}
               filterGroups={filterGroups}
@@ -466,7 +466,7 @@ const Logs: React.FC = () => {
                 variant="light"
                 onPress={() => setCompact((prev) => !prev)}
               >
-                <IoReorderThreeOutline className="text-lg" />
+                <AlignJustify className="text-lg" />
               </Button>
 
               <Button
@@ -479,7 +479,7 @@ const Logs: React.FC = () => {
                   setPaused(!paused)
                 }}
               >
-                {paused ? <IoPlay className="text-lg" /> : <IoPause className="text-lg" />}
+                {paused ? <Play className="text-lg" /> : <Pause className="text-lg" />}
               </Button>
 
               <Button
@@ -493,7 +493,7 @@ const Logs: React.FC = () => {
                   setUnreadCount(0)
                 }}
               >
-                <CgTrash className="text-lg" />
+                <Trash2 className="text-lg" />
               </Button>
 
               <Button
@@ -505,7 +505,7 @@ const Logs: React.FC = () => {
                 isDisabled={filteredLogs.length === 0}
                 onPress={handleExportLogs}
               >
-                <HiOutlineDownload className="text-lg" />
+                <Download className="text-lg" />
               </Button>
             </div>
           </div>
@@ -514,7 +514,7 @@ const Logs: React.FC = () => {
         <div className="flex-1 min-h-0 relative">
           {filteredLogs.length === 0 ? (
             <EmptyState
-              icon={<IoJournalOutline />}
+              icon={<ScrollText />}
               title={t('page.logs.emptyTitle')}
               description={t('page.logs.emptyDescription')}
             />
@@ -555,7 +555,7 @@ const Logs: React.FC = () => {
                 size="sm"
                 color="primary"
                 variant="shadow"
-                startContent={<IoArrowDown className="text-sm" />}
+                startContent={<ArrowDown className="text-sm" />}
                 className="h-8 px-3 rounded-full text-xs font-medium"
                 onPress={handleScrollToBottom}
               >

@@ -6,14 +6,9 @@ import { mihomoConfigCache } from './mihomo-config-cache'
 import { MihomoSocketManager } from './mihomo-socket-manager'
 import { mergeDeepPlainObject } from './merge-deep-plain-object'
 
-function isTauriHost(): boolean {
-  return __ROUTEX_HOST__ === 'tauri'
-}
-
 export function isExpectedMihomoUnavailableError(error: unknown): boolean {
   const message = `${error ?? ''}`
   return (
-    message.includes('connect ENOENT \\\\.\\pipe\\RouteX\\mihomo') ||
     message.includes('Mihomo core is not running') ||
     message.includes('socket hang up') ||
     message.includes('connection refused') ||
@@ -87,11 +82,7 @@ export function startTauriMihomoEventBridge(reason = 'manual'): void {
 }
 
 export function onTauriRealtimeTraffic(listener: (info: ControllerTraffic) => void): () => void {
-  if (!isTauriHost()) {
-    return () => undefined
-  }
-
-  return onIpc<[ControllerTraffic]>(ON.mihomoTraffic, (_event, info) => {
+  return onIpc<[ControllerTraffic]>(ON.mihomoTraffic, (info) => {
     listener(info)
   })
 }
@@ -100,16 +91,10 @@ export function subscribeDesktopTraffic(
   listener: (info: ControllerTraffic) => void,
   startBridge = false
 ): () => void {
-  if (isTauriHost()) {
-    if (startBridge) {
-      startTauriMihomoEventBridge()
-    }
-    return onTauriRealtimeTraffic(listener)
+  if (startBridge) {
+    startTauriMihomoEventBridge()
   }
-
-  return onIpc<[ControllerTraffic]>(ON.mihomoTraffic, (_event, info) => {
-    listener(info)
-  })
+  return onTauriRealtimeTraffic(listener)
 }
 
 function createTauriControllerConfig(): ControllerConfigs {
@@ -187,15 +172,11 @@ export async function mihomoVersion(): Promise<ControllerVersion> {
 }
 
 export async function mihomoConfig(): Promise<ControllerConfigs> {
-  if (isTauriHost()) {
-    try {
-      return await invokeSafe(C.mihomoConfig)
-    } catch {
-      return createTauriControllerConfig()
-    }
+  try {
+    return await invokeSafe(C.mihomoConfig)
+  } catch {
+    return createTauriControllerConfig()
   }
-
-  return invokeSafe(C.mihomoConfig)
 }
 
 export async function mihomoRules(): Promise<ControllerRules> {
@@ -212,20 +193,16 @@ export async function mihomoConnections(): Promise<ControllerConnections> {
 
 export async function mihomoGroups(): Promise<ControllerMixedGroup[]> {
   return mihomoConfigCache.dedupeRequest(C.mihomoGroups, async () => {
-    if (isTauriHost()) {
-      try {
-        return await invokeSafe(C.mihomoGroups)
-      } catch (error) {
-        if (!isExpectedMihomoUnavailableError(error)) {
-          throw error
-        }
-
-        const runtime = await getRuntimeConfig()
-        return buildRuntimeGroupsFallback(runtime)
+    try {
+      return await invokeSafe(C.mihomoGroups)
+    } catch (error) {
+      if (!isExpectedMihomoUnavailableError(error)) {
+        throw error
       }
-    }
 
-    return invokeSafe(C.mihomoGroups)
+      const runtime = await getRuntimeConfig()
+      return buildRuntimeGroupsFallback(runtime)
+    }
   })
 }
 
@@ -272,74 +249,51 @@ export async function mihomoGroupDelay(group: string, url?: string): Promise<Con
 }
 
 export async function getRuntimeConfig(): Promise<MihomoConfig> {
-  if (isTauriHost()) {
-    const cachedRuntimeConfig = mihomoConfigCache.getRuntimeConfig()
-    if (cachedRuntimeConfig) {
-      return cachedRuntimeConfig
-    }
-
-    if (mihomoConfigCache.tauriRuntimeConfigPromise) {
-      return mihomoConfigCache.tauriRuntimeConfigPromise
-    }
-
-    const requestRevision = mihomoConfigCache.tauriRuntimeConfigRevision
-    const request = invokeTyped(C.getRuntimeConfig)
-      .then((config) => {
-        const normalized = createTauriRuntimeConfigWrapper(config)
-
-        if (requestRevision === mihomoConfigCache.tauriRuntimeConfigRevision) {
-          mihomoConfigCache.patchControlledConfig(config)
-          mihomoSocketManager.syncTauriControllerUrlFromRuntime(config)
-          mihomoConfigCache.setRuntimeConfig(normalized)
-        }
-
-        return mihomoConfigCache.getRuntimeConfig() || normalized
-      })
-      .catch(() => {
-        const fallback = createTauriRuntimeConfigWrapper()
-
-        if (requestRevision === mihomoConfigCache.tauriRuntimeConfigRevision) {
-          mihomoConfigCache.setRuntimeConfig(fallback)
-        }
-
-        return mihomoConfigCache.getRuntimeConfig() || fallback
-      })
-      .finally(() => {
-        if (mihomoConfigCache.tauriRuntimeConfigPromise === request) {
-          mihomoConfigCache.tauriRuntimeConfigPromise = null
-        }
-      })
-
-    mihomoConfigCache.tauriRuntimeConfigPromise = request
-    return request
+  const cachedRuntimeConfig = mihomoConfigCache.getRuntimeConfig()
+  if (cachedRuntimeConfig) {
+    return cachedRuntimeConfig
   }
 
-  return mihomoConfigCache.dedupeRequest(C.getRuntimeConfig, () => invokeSafe(C.getRuntimeConfig))
+  if (mihomoConfigCache.tauriRuntimeConfigPromise) {
+    return mihomoConfigCache.tauriRuntimeConfigPromise
+  }
+
+  const requestRevision = mihomoConfigCache.tauriRuntimeConfigRevision
+  const request = invokeTyped(C.getRuntimeConfig)
+    .then((config) => {
+      const normalized = createTauriRuntimeConfigWrapper(config)
+
+      if (requestRevision === mihomoConfigCache.tauriRuntimeConfigRevision) {
+        mihomoConfigCache.patchControlledConfig(config)
+        mihomoSocketManager.syncTauriControllerUrlFromRuntime(config)
+        mihomoConfigCache.setRuntimeConfig(normalized)
+      }
+
+      return mihomoConfigCache.getRuntimeConfig() || normalized
+    })
+    .catch(() => {
+      const fallback = createTauriRuntimeConfigWrapper()
+
+      if (requestRevision === mihomoConfigCache.tauriRuntimeConfigRevision) {
+        mihomoConfigCache.setRuntimeConfig(fallback)
+      }
+
+      return mihomoConfigCache.getRuntimeConfig() || fallback
+    })
+    .finally(() => {
+      if (mihomoConfigCache.tauriRuntimeConfigPromise === request) {
+        mihomoConfigCache.tauriRuntimeConfigPromise = null
+      }
+    })
+
+  mihomoConfigCache.tauriRuntimeConfigPromise = request
+  return request
 }
 
 export async function restartCore(): Promise<void> {
-  if (isTauriHost()) {
-    const result = (await invokeSafe(C.restartCore)) as
-      | { controller?: string; secret?: string }
-      | undefined
-    mihomoConfigCache.clearInFlightRequests(
-      C.getRuntimeConfig,
-      C.mihomoGroups,
-      C.mihomoProxies,
-      C.mihomoRules,
-      C.mihomoRuleProviders
-    )
-    if (typeof result?.secret === 'string') {
-      mihomoSocketManager.writeTauriControllerSecret(result.secret)
-    }
-    if (result?.controller) {
-      mihomoSocketManager.writeTauriControllerUrl(`http://${result.controller}`)
-      startTauriMihomoEventBridge()
-    }
-    return
-  }
-
-  await invokeSafe(C.restartCore)
+  const result = (await invokeSafe(C.restartCore)) as
+    | { controller?: string; secret?: string }
+    | undefined
   mihomoConfigCache.clearInFlightRequests(
     C.getRuntimeConfig,
     C.mihomoGroups,
@@ -347,6 +301,13 @@ export async function restartCore(): Promise<void> {
     C.mihomoRules,
     C.mihomoRuleProviders
   )
+  if (typeof result?.secret === 'string') {
+    mihomoSocketManager.writeTauriControllerSecret(result.secret)
+  }
+  if (result?.controller) {
+    mihomoSocketManager.writeTauriControllerUrl(`http://${result.controller}`)
+    startTauriMihomoEventBridge()
+  }
 }
 
 export function syncAppliedCoreConfig(result?: { controller?: string; secret?: string }): void {
@@ -423,91 +384,69 @@ export async function checkMihomoLatestVersion(isAlpha: boolean): Promise<string
 }
 
 export async function getControledMihomoConfig(force = false): Promise<Partial<MihomoConfig>> {
-  if (isTauriHost()) {
-    const config = await invokeTyped(C.getControledMihomoConfig, force)
-    mihomoConfigCache.setControlledConfig(config)
-    mihomoSocketManager.refreshTauriLogsSocket()
-    return readTauriControledMihomoConfig()
-  }
-
-  return invokeSafe(C.getControledMihomoConfig, force)
+  const config = await invokeTyped(C.getControledMihomoConfig, force)
+  mihomoConfigCache.setControlledConfig(config)
+  mihomoSocketManager.refreshTauriLogsSocket()
+  return readTauriControledMihomoConfig()
 }
 
 export async function patchControledMihomoConfig(patch: Partial<MihomoConfig>): Promise<void> {
-  if (isTauriHost()) {
-    await invokeTyped(C.patchControledMihomoConfig, patch)
-    mihomoConfigCache.setControlledConfig(
-      mergeDeepPlainObject(readTauriControledMihomoConfig(), patch)
-    )
-    mihomoSocketManager.refreshTauriLogsSocket()
-    mihomoConfigCache.invalidateRuntimeConfigCache()
-    mihomoConfigCache.clearInFlightRequests(C.getRuntimeConfig, C.mihomoGroups)
-    return
-  }
-
   await invokeTyped(C.patchControledMihomoConfig, patch)
+  mihomoConfigCache.setControlledConfig(
+    mergeDeepPlainObject(readTauriControledMihomoConfig(), patch)
+  )
+  mihomoSocketManager.refreshTauriLogsSocket()
+  mihomoConfigCache.invalidateRuntimeConfigCache()
   mihomoConfigCache.clearInFlightRequests(C.getRuntimeConfig, C.mihomoGroups)
 }
 
 export async function patchMihomoConfig(patch: Partial<MihomoConfig>): Promise<void> {
-  if (isTauriHost()) {
-    await invokeSafe(C.patchMihomoConfig, patch)
-    mihomoConfigCache.clearInFlightRequests(C.getRuntimeConfig, C.mihomoGroups)
-    return
-  }
-
   await invokeSafe(C.patchMihomoConfig, patch)
   mihomoConfigCache.clearInFlightRequests(C.getRuntimeConfig, C.mihomoGroups)
 }
 
 export async function reloadCoreConfig(closeConnections = false): Promise<void> {
   await invokeSafe(C.reloadCoreConfig, closeConnections)
-  if (isTauriHost()) {
-    mihomoConfigCache.invalidateRuntimeConfigCache()
-  }
+  mihomoConfigCache.invalidateRuntimeConfigCache()
   mihomoConfigCache.clearInFlightRequests(C.getRuntimeConfig, C.mihomoGroups)
 }
 
 export async function getRuntimeConfigStr(): Promise<string> {
-  if (isTauriHost()) {
-    const cachedRuntimeConfigStr = mihomoConfigCache.getRuntimeConfigStr()
-    if (cachedRuntimeConfigStr) {
-      return cachedRuntimeConfigStr
-    }
-
-    if (mihomoConfigCache.tauriRuntimeConfigStrPromise) {
-      return mihomoConfigCache.tauriRuntimeConfigStrPromise
-    }
-
-    const requestRevision = mihomoConfigCache.tauriRuntimeConfigRevision
-    const request = invokeSafe<string>(C.getRuntimeConfigStr)
-      .then((configStr) => {
-        if (requestRevision === mihomoConfigCache.tauriRuntimeConfigRevision) {
-          mihomoConfigCache.setRuntimeConfigStr(configStr)
-        }
-
-        return mihomoConfigCache.getRuntimeConfigStr() || configStr
-      })
-      .catch(() => {
-        const fallback = JSON.stringify(createTauriRuntimeConfigWrapper(), null, 2)
-
-        if (requestRevision === mihomoConfigCache.tauriRuntimeConfigRevision) {
-          mihomoConfigCache.setRuntimeConfigStr(fallback)
-        }
-
-        return mihomoConfigCache.getRuntimeConfigStr() || fallback
-      })
-      .finally(() => {
-        if (mihomoConfigCache.tauriRuntimeConfigStrPromise === request) {
-          mihomoConfigCache.tauriRuntimeConfigStrPromise = null
-        }
-      })
-
-    mihomoConfigCache.tauriRuntimeConfigStrPromise = request
-    return request
+  const cachedRuntimeConfigStr = mihomoConfigCache.getRuntimeConfigStr()
+  if (cachedRuntimeConfigStr) {
+    return cachedRuntimeConfigStr
   }
 
-  return invokeTyped(C.getRuntimeConfigStr)
+  if (mihomoConfigCache.tauriRuntimeConfigStrPromise) {
+    return mihomoConfigCache.tauriRuntimeConfigStrPromise
+  }
+
+  const requestRevision = mihomoConfigCache.tauriRuntimeConfigRevision
+  const request = invokeTyped(C.getRuntimeConfigStr)
+    .then((configStr) => {
+      if (requestRevision === mihomoConfigCache.tauriRuntimeConfigRevision) {
+        mihomoConfigCache.setRuntimeConfigStr(configStr)
+      }
+
+      return mihomoConfigCache.getRuntimeConfigStr() || configStr
+    })
+    .catch(() => {
+      const fallback = JSON.stringify(createTauriRuntimeConfigWrapper(), null, 2)
+
+      if (requestRevision === mihomoConfigCache.tauriRuntimeConfigRevision) {
+        mihomoConfigCache.setRuntimeConfigStr(fallback)
+      }
+
+      return mihomoConfigCache.getRuntimeConfigStr() || fallback
+    })
+    .finally(() => {
+      if (mihomoConfigCache.tauriRuntimeConfigStrPromise === request) {
+        mihomoConfigCache.tauriRuntimeConfigStrPromise = null
+      }
+    })
+
+  mihomoConfigCache.tauriRuntimeConfigStrPromise = request
+  return request
 }
 
 export async function mihomoCloseAllConnections(name?: string): Promise<void> {
@@ -545,19 +484,10 @@ export async function mihomoUpgrade(): Promise<void> {
 }
 
 export async function restartMihomoConnections(): Promise<void> {
-  if (isTauriHost()) {
-    startTauriMihomoEventBridge()
-    return
-  }
-
-  return invokeSafe(C.restartMihomoConnections)
+  startTauriMihomoEventBridge()
 }
 
 export async function setupFirewall(): Promise<void> {
-  if (isTauriHost()) {
-    return invokeSafe(C.setupFirewall)
-  }
-
   return invokeSafe(C.setupFirewall)
 }
 

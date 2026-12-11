@@ -9,6 +9,13 @@
 @source '../utils/{card-styles,modal-styles}.ts';
 @custom-variant dark (&:is(.dark *));
 
+@layer base {
+  svg.lucide {
+    width: 1em;
+    height: 1em;
+  }
+}
+
 @font-face {
   font-family: 'twemoji';
   src: url('./twemoji.woff2') format('woff2');
@@ -155,10 +162,6 @@ pre,
     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji' !important;
 }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
 /* 隐藏滚动条 */
 *::-webkit-scrollbar {
   display: none;
@@ -185,11 +188,7 @@ pre,
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 }
 
-/* 输入框聚焦效果 */
-[data-slot='input-wrapper'] {
-  transition: all 0.2s ease;
-}
-
+/* 输入框聚焦与原生外观抑制 */
 [data-slot='input-wrapper'],
 [data-slot='inner-wrapper'],
 [data-slot='input'],
@@ -234,8 +233,16 @@ input[type='number']::-webkit-inner-spin-button {
 
 [data-slot='input-wrapper']:focus,
 [data-slot='input-wrapper']:focus-visible,
+[data-slot='input-wrapper']:focus-within,
 [data-slot='inner-wrapper']:focus,
-[data-slot='inner-wrapper']:focus-visible,
+[data-slot='inner-wrapper']:focus-visible {
+  outline: none !important;
+  outline-style: none !important;
+  outline-width: 0 !important;
+  outline-color: transparent !important;
+  -webkit-focus-ring-color: transparent !important;
+}
+
 [data-slot='input']:focus,
 [data-slot='input']:focus-visible,
 [data-slot='input']:active,
@@ -253,11 +260,6 @@ textarea:focus-visible {
   outline-color: transparent !important;
   -webkit-focus-ring-color: transparent !important;
   border: none !important;
-}
-
-[data-slot='base']:not([data-invalid='true']) [data-slot='input-wrapper']:focus-within {
-  border-color: hsl(var(--heroui-primary));
-  box-shadow: 0 0 0 2px hsl(var(--heroui-primary) / 0.2);
 }
 
 /* 进度条美化 */
@@ -689,7 +691,8 @@ div[data-slot='input-wrapper'] {
   border-color: rgba(255, 255, 255, 0.22);
 }
 
-[data-slot='base']:not([data-invalid='true']) div[data-slot='input-wrapper'][data-focus='true'] {
+[data-slot='base']:not([data-invalid='true'])
+  div[data-slot='input-wrapper']:is([data-focus='true'], :focus-within) {
   background-color: rgba(255, 255, 255, 0.98);
   border-color: hsl(var(--heroui-primary) / 0.5);
   box-shadow:
@@ -699,7 +702,7 @@ div[data-slot='input-wrapper'] {
 
 .dark
   [data-slot='base']:not([data-invalid='true'])
-  div[data-slot='input-wrapper'][data-focus='true'] {
+  div[data-slot='input-wrapper']:is([data-focus='true'], :focus-within) {
   background-color: hsl(var(--heroui-default-100) / 0.65);
 }
 

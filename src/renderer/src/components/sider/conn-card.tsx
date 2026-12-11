@@ -1,5 +1,5 @@
 import { Button, Card, CardBody, Tooltip } from '@heroui/react'
-import { LuCircleArrowDown, LuCircleArrowUp, LuPlug } from 'react-icons/lu'
+import { CircleArrowDown, CircleArrowUp, Plug } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { calcTraffic } from '@renderer/utils/calc'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -166,7 +166,7 @@ const ConnCard: React.FC<Props> = (props) => {
             onMouseEnter={handlePreload}
             onPress={handleNavigate}
           >
-            <LuPlug className="text-[16px]" />
+            <Plug className="text-[16px]" />
           </Button>
         </Tooltip>
       </div>
@@ -193,7 +193,7 @@ const ConnCard: React.FC<Props> = (props) => {
           <div className="flex justify-between items-start relative z-10">
             <div className="flex items-center gap-1.5">
               <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
-                <LuPlug
+                <Plug
                   className={`text-[16px] transition-all duration-150 group-hover:scale-110 group-hover:text-primary ${
                     match ? 'text-primary' : 'text-foreground/80'
                   }`}
@@ -205,11 +205,11 @@ const ConnCard: React.FC<Props> = (props) => {
 
           <div className="flex justify-between items-end relative z-10 mt-auto">
             <div className="flex items-center justify-between w-full">
-              <SidebarTrafficValue value={traffic.upload} tone="upload" icon={LuCircleArrowUp} />
+              <SidebarTrafficValue value={traffic.upload} tone="upload" icon={CircleArrowUp} />
               <SidebarTrafficValue
                 value={traffic.download}
                 tone="download"
-                icon={LuCircleArrowDown}
+                icon={CircleArrowDown}
               />
             </div>
           </div>

@@ -1,13 +1,22 @@
 import { platform } from '@renderer/utils/init'
 import { DEFAULT_SIDER_WIDTH } from '../../../shared/defaults/app'
+import type { ModalProps } from '@heroui/react'
 import type { CSSProperties } from 'react'
 
-type ModalClassNames = Partial<
-  Record<'base' | 'backdrop' | 'wrapper' | 'header' | 'body' | 'footer' | 'closeButton', string>
->
+type ModalClassNames = ModalProps['classNames']
 
-function mergeClassNames(...classes: Array<string | undefined>): string | undefined {
-  const merged = classes.filter(Boolean).join(' ')
+function normalizeSlotClassName(value: unknown): string | undefined {
+  if (!value) return undefined
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) {
+    const parts = value.map(normalizeSlotClassName).filter(Boolean)
+    return parts.length > 0 ? parts.join(' ') : undefined
+  }
+  return undefined
+}
+
+function mergeClassNames(...classes: Array<unknown>): string | undefined {
+  const merged = classes.map(normalizeSlotClassName).filter(Boolean).join(' ')
   return merged || undefined
 }
 
@@ -23,23 +32,27 @@ export const SECONDARY_MODAL_ICON_CLOSE_BUTTON_CLASSNAME =
 export const SECONDARY_MODAL_HEADER_CLASSNAME =
   'flex items-center justify-between gap-3 app-drag px-6 pt-5 pb-3'
 
-export const MAIN_PANE_MODAL_CLASSNAMES: ModalClassNames = {
-  base: `max-w-none w-full ${MODAL_SURFACE_BASE_CLASSNAME}`,
-  backdrop: '!left-[var(--sider-width,0px)] bg-black/40 backdrop-blur-[2px]',
-  closeButton: SECONDARY_MODAL_CLOSE_BUTTON_CLASSNAME
-}
-
 export function createSecondaryModalClassNames(overrides: ModalClassNames = {}): ModalClassNames {
+  const overrideWrapper = normalizeSlotClassName(overrides?.wrapper)
+  const layerClassName = overrideWrapper?.match(/\bz-\S+/)?.[0] ?? 'z-[9999]'
   return {
-    base: mergeClassNames(MODAL_SURFACE_BASE_CLASSNAME, overrides.base),
-    backdrop: mergeClassNames('!left-[var(--sider-width,0px)]', overrides.backdrop),
-    wrapper: overrides.wrapper,
-    header: overrides.header,
-    body: overrides.body,
-    footer: overrides.footer,
-    closeButton: mergeClassNames(SECONDARY_MODAL_CLOSE_BUTTON_CLASSNAME, overrides.closeButton)
+    base: mergeClassNames(MODAL_SURFACE_BASE_CLASSNAME, overrides?.base),
+    backdrop: mergeClassNames(
+      '!left-[var(--sider-width,0px)] bg-black/40 backdrop-blur-[2px]',
+      layerClassName,
+      overrides?.backdrop
+    ),
+    wrapper: mergeClassNames(layerClassName, overrideWrapper),
+    header: overrides?.header,
+    body: overrides?.body,
+    footer: overrides?.footer,
+    closeButton: mergeClassNames(SECONDARY_MODAL_CLOSE_BUTTON_CLASSNAME, overrides?.closeButton)
   }
 }
+
+export const MAIN_PANE_MODAL_CLASSNAMES: ModalClassNames = createSecondaryModalClassNames({
+  base: 'max-w-none w-full'
+})
 
 interface MainPaneModalContentStyleOptions {
   collapseSidebar?: boolean

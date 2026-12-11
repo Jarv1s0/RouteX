@@ -1,23 +1,9 @@
-import {
-  Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  Button,
-  Select,
-  SelectItem
-} from '@heroui/react'
+import { ModalBody, Select, SelectItem } from '@heroui/react'
 import React, { useState, useMemo, useRef, useLayoutEffect, useCallback } from 'react'
-import { IoClose, IoGlobeOutline, IoPerson } from 'react-icons/io5'
-import { TbPlugConnected, TbServer } from 'react-icons/tb'
-import { MdLink } from 'react-icons/md'
+import { Globe, Link, Plug, Server, User } from 'lucide-react'
 import { useGroups } from '@renderer/hooks/use-groups'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
-import {
-  createSecondaryModalClassNames,
-  SECONDARY_MODAL_HEADER_CLASSNAME,
-  SECONDARY_MODAL_ICON_CLOSE_BUTTON_CLASSNAME
-} from '@renderer/utils/modal-styles'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import EmptyState from '@renderer/components/base/empty-state'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
@@ -235,7 +221,6 @@ ScaleWrapper.displayName = 'ScaleWrapper'
 const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
   const { t } = useI18n()
   const { groups } = useGroups()
-  const modalContentStyle = useMainPaneModalContentStyle(1200)
   const [selectedChainId, setSelectedChainId] = useState<string>(
     chains.length > 0 ? chains[0].id : ''
   )
@@ -309,46 +294,25 @@ const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
   }
 
   return (
-    <Modal
-      backdrop="blur"
-      classNames={createSecondaryModalClassNames()}
-      size="5xl"
-      hideCloseButton
-      isOpen={true}
-      onOpenChange={onClose}
-    >
-      <ModalContent
-        className="bg-background/90 dark:bg-content1/80 border border-default-200 dark:border-white/10 shadow-2xl"
-        style={modalContentStyle}
-      >
-        <ModalHeader className={SECONDARY_MODAL_HEADER_CLASSNAME}>
+    <BaseModal size="5xl" scrollBehavior="normal" onClose={onClose}>
+      <BaseModalHeader
+        onClose={onClose}
+        title={
           <div className="flex items-center gap-2">
-            <MdLink className="text-xl text-primary" />
+            <Link className="text-xl text-primary" />
             <span className="font-bold">{t('proxyChains.preview')}</span>
             <span className="text-xs font-medium text-foreground/70 bg-default-100 px-2 py-0.5 rounded-md ml-2">
               {t('proxyChains.totalNodes', { count: chains.length })}
             </span>
           </div>
-          <Button
-            isIconOnly
-            size="sm"
-            variant="light"
-            aria-label={t('common.close')}
-            className={SECONDARY_MODAL_ICON_CLOSE_BUTTON_CLASSNAME}
-            onPress={onClose}
-          >
-            <IoClose className="text-lg" />
-          </Button>
-        </ModalHeader>
-        <ModalBody className="py-6 min-h-[450px] flex flex-col pt-4">
-          {chains.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-foreground/65">
-              <div className="p-4 rounded-full bg-default-100 dark:bg-white/5 mb-4">
-                <TbPlugConnected className="text-5xl opacity-60" />
-              </div>
-              <p className="font-medium text-foreground/80">{t('proxyChains.emptyTitle')}</p>
-            </div>
-          ) : (
+        }
+      />
+      <ModalBody className="py-6 min-h-[450px] flex flex-col pt-4">
+        {chains.length === 0 ? (
+          <div className="flex-1 flex items-center justify-center">
+            <EmptyState icon={<Plug />} title={t('proxyChains.emptyTitle')} />
+          </div>
+        ) : (
             <>
               <div className="flex items-center gap-3 mb-4 select-none px-1">
                 <span className="text-sm font-semibold text-foreground/85 whitespace-nowrap">
@@ -378,7 +342,7 @@ const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
                     <ScaleWrapper>
                       <div className="flex items-center justify-center min-w-max pb-4 px-4">
                         <NodeCard
-                          icon={IoPerson}
+                          icon={User}
                           title={t('proxyChains.user')}
                           name={t('proxyChains.localMachine')}
                           variant="user"
@@ -389,7 +353,7 @@ const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
                         <ConnectionLine delay={0} index={0} />
 
                         <NodeCard
-                          icon={TbServer}
+                          icon={Server}
                           title={t('proxyChains.dialerNode')}
                           name={selectedChain.dialerProxy}
                           variant="dialer"
@@ -401,7 +365,7 @@ const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
                         <ConnectionLine delay={0.4} index={1} />
 
                         <NodeCard
-                          icon={TbServer}
+                          icon={Server}
                           title={t('proxyChains.targetNode')}
                           name={selectedChain.targetProxy}
                           variant="target"
@@ -413,7 +377,7 @@ const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
                         <ConnectionLine delay={0.8} index={2} />
 
                         <NodeCard
-                          icon={IoGlobeOutline}
+                          icon={Globe}
                           title={t('proxyChains.internet')}
                           name={t('proxyChains.destinationSite')}
                           variant="internet"
@@ -441,9 +405,8 @@ const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
               )}
             </>
           )}
-        </ModalBody>
-      </ModalContent>
-    </Modal>
+      </ModalBody>
+    </BaseModal>
   )
 }
 

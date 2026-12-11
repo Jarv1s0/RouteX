@@ -31,10 +31,6 @@ export class MihomoSocketManager {
 
   constructor(private options: MihomoSocketManagerOptions) {}
 
-  private isTauriHost(): boolean {
-    return __ROUTEX_HOST__ === 'tauri'
-  }
-
   private readTauriControllerUrl(): string | null {
     return this.tauriControllerUrl
   }
@@ -179,10 +175,6 @@ export class MihomoSocketManager {
     startSocket: (controllerUrl: string, version: number) => void
     shouldStartSocket?: () => boolean
   }): () => void {
-    if (!this.isTauriHost()) {
-      return () => undefined
-    }
-
     opts.setRefCount(opts.getRefCount() + 1)
     if (this.tauriBridgeActiveControllerUrl) {
       if (!opts.shouldStartSocket || opts.shouldStartSocket()) {
@@ -263,13 +255,13 @@ export class MihomoSocketManager {
   }
 
   public installTauriBridgeLifecycle(): void {
-    if (!this.isTauriHost() || this.tauriBridgeLifecycleInstalled) {
+    if (typeof window === 'undefined' || this.tauriBridgeLifecycleInstalled) {
       return
     }
 
     this.tauriBridgeLifecycleInstalled = true
 
-    desktop.on<[unknown]>(IPC_ON_CHANNELS.coreStarted, (_event, payload) => {
+    desktop.on<[unknown]>(IPC_ON_CHANNELS.coreStarted, (payload) => {
       this.options.invalidateRuntimeConfigCache()
       const record =
         payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null
@@ -462,10 +454,6 @@ export class MihomoSocketManager {
   }
 
   public startTauriMihomoEventBridge(reason = 'manual'): void {
-    if (!this.isTauriHost()) {
-      return
-    }
-
     const controllerUrl = this.readTauriControllerUrl()
     const restart =
       this.tauriBridgeActiveControllerUrl !== controllerUrl || reason.startsWith('core-started')

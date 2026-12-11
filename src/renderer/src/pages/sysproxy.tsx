@@ -9,8 +9,7 @@ import { openUWPTool } from '@renderer/api/app'
 import { triggerSysProxy } from '@renderer/utils/mihomo-ipc'
 import React, { Key, useEffect, useState } from 'react'
 import ByPassEditorModal from '@renderer/components/sysproxy/bypass-editor-modal'
-import { IoIosHelpCircle } from 'react-icons/io'
-import { primaryInputClassNames } from '@renderer/components/settings/advanced-settings'
+import { CircleHelp } from 'lucide-react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
@@ -158,7 +157,7 @@ const Sysproxy: React.FC = () => {
             <Input
               size="sm"
               className="w-[50%]"
-              classNames={primaryInputClassNames}
+              classNames={CARD_STYLES.SETTING_INPUT}
               value={values.host}
               placeholder={t('sysproxy.hostPlaceholder')}
               onValueChange={(v) => {
@@ -213,7 +212,7 @@ const Sysproxy: React.FC = () => {
                     }
                   >
                     <Button isIconOnly size="sm" variant="light">
-                      <IoIosHelpCircle className="text-lg" />
+                      <CircleHelp className="text-lg" />
                     </Button>
                   </Tooltip>
                 }

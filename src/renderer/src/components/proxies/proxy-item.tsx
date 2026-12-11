@@ -1,15 +1,15 @@
 import { Button, Card, CardBody } from '@heroui/react'
 import { mihomoUnfixedProxy } from '@renderer/utils/mihomo-ipc'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import React, { useMemo, useState, memo } from 'react'
-import { FaMapPin } from 'react-icons/fa6'
+import React, { useEffect, useMemo, useState, memo } from 'react'
+import { Pin } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@renderer/store/use-app-store'
 import { getProxyDisplayDelay, getResolvedProxyTarget } from '@renderer/utils/proxy-delay'
 import { useI18n } from '@renderer/i18n'
 import { getDelayColorClass } from '@renderer/utils/delay-color'
-
-const DEFAULT_DELAY_THRESHOLDS = { good: 200, fair: 500 }
+import FlaggedName from '@renderer/components/base/flagged-name'
+import { DEFAULT_DELAY_THRESHOLDS } from '../../../../shared/defaults/app'
 
 interface Props {
   mutateProxies: () => void
@@ -74,6 +74,11 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
   }, [proxy, delayVersion])
 
   const [loading, setLoading] = useState(false)
+  const [proxyIconFailed, setProxyIconFailed] = useState(false)
+
+  useEffect(() => {
+    setProxyIconFailed(false)
+  }, [proxy.icon])
 
   function delayText(delay: number): string {
     if (delay === -1) return t('proxies.test')
@@ -126,15 +131,16 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                       alt=""
                       onError={(e) => {
                         ;(e.target as HTMLImageElement).style.display = 'none'
+                        setProxyIconFailed(true)
                       }}
                     />
                   )}
-                  <span
-                    className="flag-emoji min-w-0 flex-1 truncate font-semibold tracking-wide text-[12.5px] text-foreground"
+                  <FlaggedName
+                    name={proxy.name}
+                    className="min-w-0 flex-1 font-semibold tracking-wide text-[12.5px] text-foreground"
+                    showFlag={!proxy.icon?.trim() || proxyIconFailed}
                     title={proxy.name}
-                  >
-                    {proxy.name}
-                  </span>
+                  />
                 </div>
                 <div className="mt-0.5 flex min-h-5 items-center gap-1.5 leading-5">
                   <span className="inline-flex h-[18px] items-center rounded bg-default-100/80 dark:bg-white/5 px-1.5 text-[9px] font-bold uppercase tracking-wider text-foreground/75">
@@ -143,12 +149,12 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                   {subGroupInfo && (
                     <>
                       <span className="text-foreground/40 text-[10px]">|</span>
-                      <span
-                        className="flag-emoji truncate text-[11px] font-medium tracking-wide leading-5 text-foreground/75"
+                      <FlaggedName
+                        name={subGroupInfo.now}
+                        className="min-w-0 truncate text-[11px] font-medium tracking-wide leading-5 text-foreground/75"
+                        showFlag
                         title={subGroupInfo.now}
-                      >
-                        {subGroupInfo.now}
-                      </span>
+                      />
                     </>
                   )}
                 </div>
@@ -169,7 +175,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                     variant="flat"
                     className="h-[26px] w-[26px] min-w-[26px] p-0 text-xs"
                   >
-                    <FaMapPin className="text-xs" />
+                    <Pin className="text-xs" />
                   </Button>
                 )}
                 <Button
@@ -205,15 +211,16 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                     alt=""
                     onError={(e) => {
                       ;(e.target as HTMLImageElement).style.display = 'none'
+                      setProxyIconFailed(true)
                     }}
                   />
                 )}
-                <span
-                  className="flag-emoji min-w-0 flex-1 truncate font-semibold tracking-wide text-[13px] text-foreground"
+                <FlaggedName
+                  name={proxy.name === 'COMPATIBLE' ? 'DIRECT' : proxy.name}
+                  className="min-w-0 flex-1 font-semibold tracking-wide text-[13px] text-foreground"
+                  showFlag={!proxy.icon?.trim() || proxyIconFailed}
                   title={proxy.name}
-                >
-                  {proxy.name === 'COMPATIBLE' ? 'DIRECT' : proxy.name}
-                </span>
+                />
                 {proxyDisplayLayout === 'single' && (
                   <span
                     className="ml-2 inline-flex h-[18px] items-center rounded bg-default-100/80 dark:bg-white/5 px-1.5 text-[9px] font-bold uppercase tracking-wider text-foreground/75"
@@ -225,12 +232,12 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                 {subGroupInfo && (
                   <>
                     <span className="text-foreground/40 text-[10px] ml-2">|</span>
-                    <span
-                      className="ml-1.5 text-[11.5px] font-medium tracking-wide text-foreground/75 flag-emoji truncate"
+                    <FlaggedName
+                      name={subGroupInfo.now}
+                      className="ml-1.5 min-w-0 truncate text-[11.5px] font-medium tracking-wide text-foreground/75"
+                      showFlag
                       title={subGroupInfo.now}
-                    >
-                      {subGroupInfo.now}
-                    </span>
+                    />
                   </>
                 )}
               </div>
@@ -251,7 +258,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                       variant="flat"
                       className="h-[26px] w-[26px] min-w-[26px] p-0 text-xs"
                     >
-                      <FaMapPin className="text-xs" />
+                      <Pin className="text-xs" />
                     </Button>
                   </div>
                 )}

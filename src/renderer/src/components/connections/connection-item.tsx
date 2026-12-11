@@ -3,9 +3,8 @@ import { calcTraffic } from '@renderer/utils/calc'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import React, { memo, useCallback, useMemo } from 'react'
 import type { PressEvent } from '@react-types/shared'
-import { CgClose, CgTrash } from 'react-icons/cg'
-import { IoEyeOff, IoEye, IoArrowUp, IoArrowDown } from 'react-icons/io5'
-import { getFlag, cleanNodeName } from '@renderer/utils/flags'
+import { ArrowDown, ArrowUp, Eye, EyeOff, Trash2, X } from 'lucide-react'
+import FlaggedName from '@renderer/components/base/flagged-name'
 import { useI18n } from '@renderer/i18n'
 import MihomoIcon from '@renderer/components/base/mihomo-icon'
 import { isMihomoProcessPath } from '@renderer/utils/mihomo-process'
@@ -165,10 +164,12 @@ const ConnectionItemComponent: React.FC<Props> = ({
               <span className="font-semibold text-foreground flex items-center gap-1.5 shrink-0 max-w-[40%] truncate">
                 <span className="truncate">{processName}</span>
                 {isHidden && (
-                  <IoEyeOff
-                    className="text-[12px] text-foreground/60 shrink-0"
+                  <span
+                    className="inline-flex items-center shrink-0 text-foreground/60"
                     title={t('connections.hiddenTitle')}
-                  />
+                  >
+                    <EyeOff className="text-[12px]" />
+                  </span>
                 )}
               </span>
               <span className="text-foreground/55 text-[11px] shrink-0">→</span>
@@ -199,14 +200,10 @@ const ConnectionItemComponent: React.FC<Props> = ({
               <span className="text-foreground/45 text-[10px] shrink-0">•</span>
 
               <div className={`${getNodeBadgeClass(info.chains[0])} min-w-0 max-w-full`}>
-                {getFlag(info.chains[0]) && (
-                  <span className="flag-emoji text-[12px] leading-none shrink-0">
-                    {getFlag(info.chains[0])}
-                  </span>
-                )}
-                <span className="text-[11px] leading-4 font-medium truncate">
-                  {cleanNodeName(info.chains[0])}
-                </span>
+                <FlaggedName
+                  name={info.chains[0]}
+                  className="text-[11px] leading-4 font-medium"
+                />
               </div>
             </div>
           </div>
@@ -236,9 +233,9 @@ const ConnectionItemComponent: React.FC<Props> = ({
                     }
                   >
                     {isHidden ? (
-                      <IoEye className="text-[13px]" />
+                      <Eye className="text-[13px]" />
                     ) : (
-                      <IoEyeOff className="text-[13px]" />
+                      <EyeOff className="text-[13px]" />
                     )}
                   </Button>
                 )}
@@ -251,9 +248,9 @@ const ConnectionItemComponent: React.FC<Props> = ({
                   onPress={handleClose}
                 >
                   {info.isActive ? (
-                    <CgClose className="text-[13px]" />
+                    <X className="text-[13px]" />
                   ) : (
-                    <CgTrash className="text-[13px]" />
+                    <Trash2 className="text-[13px]" />
                   )}
                 </Button>
               </div>
@@ -267,7 +264,7 @@ const ConnectionItemComponent: React.FC<Props> = ({
                     hasSpeed ? 'text-sky-500 font-medium' : 'text-foreground/75'
                   }`}
                 >
-                  <IoArrowUp className="text-[10px] opacity-80" />
+                  <ArrowUp className="text-[10px] opacity-80" />
                   <span>{hasSpeed ? `${uploadSpeed || '0 B'}/s` : uploadTotal || '0 B'}</span>
                 </span>
                 <span
@@ -275,7 +272,7 @@ const ConnectionItemComponent: React.FC<Props> = ({
                     hasSpeed ? 'text-purple-500 font-medium' : 'text-foreground/75'
                   }`}
                 >
-                  <IoArrowDown className="text-[10px] opacity-80" />
+                  <ArrowDown className="text-[10px] opacity-80" />
                   <span>{hasSpeed ? `${downloadSpeed || '0 B'}/s` : downloadTotal || '0 B'}</span>
                 </span>
               </div>

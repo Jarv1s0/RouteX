@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useRef } from 'react'
 import { Card, CardBody, Input, Button, Tabs, Tab, Chip } from '@heroui/react'
-import { IoGlobe, IoSearch, IoLocation, IoCopy, IoCheckmarkCircle, IoShield } from 'react-icons/io5'
+import { CircleCheck, Copy, Globe, MapPin, Search, Shield } from 'lucide-react'
 import * as isIp from 'is-ip'
 import { mihomoDnsQuery } from '@renderer/utils/mihomo-ipc'
 import { fetchBatchIpInfo } from '@renderer/utils/tools-ipc'
@@ -132,7 +132,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="p-1.5 rounded-lg bg-primary/20 shrink-0">
-              <IoGlobe className="text-primary text-base" />
+              <Globe className="text-primary text-base" />
             </div>
             <span className="font-medium text-sm shrink-0">{t('tools.dnsQuery')}</span>
           </div>
@@ -160,7 +160,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
                 variant="light"
                 color="warning"
                 className="h-7 px-2 text-xs shrink-0"
-                startContent={<IoShield className="text-sm" />}
+                startContent={<Shield className="text-sm" />}
                 onPress={() => onTestRule(normalizedDomain)}
               >
                 {t('tools.testRuleForDomain')}
@@ -187,7 +187,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
             isIconOnly
             className="shrink-0"
           >
-            <IoSearch />
+            <Search />
           </Button>
         </div>
 
@@ -209,7 +209,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
                   </span>
                   {(item.country || item.region) && (
                     <div className="flex items-center gap-1 shrink-0">
-                      <IoLocation className="text-primary-500 text-sm" />
+                      <MapPin className="text-primary-500 text-sm" />
                       <span className="text-xs text-primary-600 dark:text-primary-400 font-semibold">
                         {item.country} {item.region}
                       </span>
@@ -227,7 +227,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
                       onPress={() => onInspectIp(item.value)}
                       title={t('tools.inspectIp')}
                     >
-                      <IoLocation className="text-xs text-primary" />
+                      <MapPin className="text-xs text-primary" />
                     </Button>
                   )}
                   <Button
@@ -240,9 +240,9 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
                     title={t('common.copy')}
                   >
                     {copiedIndex === i ? (
-                      <IoCheckmarkCircle className="text-xs" />
+                      <CircleCheck className="text-xs" />
                     ) : (
-                      <IoCopy className="text-xs text-foreground/60" />
+                      <Copy className="text-xs text-foreground/60" />
                     )}
                   </Button>
                 </div>

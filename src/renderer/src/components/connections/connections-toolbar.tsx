@@ -24,19 +24,19 @@ import {
   type ConnectionTab,
   type ConnectionViewMode
 } from '@renderer/components/connections/shared'
-import { CgClose, CgTrash } from 'react-icons/cg'
-import { HiSortAscending, HiSortDescending } from 'react-icons/hi'
 import {
-  IoCheckmark,
-  IoEye,
-  IoEyeOff,
-  IoGrid,
-  IoList,
-  IoPause,
-  IoPlay,
-  IoPulseOutline,
-  IoTimeOutline
-} from 'react-icons/io5'
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  Check,
+  Eye,
+  EyeOff,
+  LayoutGrid,
+  List,
+  Pause,
+  Play,
+  Trash2,
+  X
+} from 'lucide-react'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
 
 interface ConnectionsToolbarProps {
@@ -86,8 +86,8 @@ const NETWORK_FILTER_OPTIONS: Array<{
 ]
 
 const VIEW_MODE_ICONS: Record<ConnectionViewMode, React.ReactNode> = {
-  table: <IoGrid className="text-lg" />,
-  list: <IoList className="text-lg" />
+  table: <LayoutGrid className="text-lg" />,
+  list: <List className="text-lg" />
 }
 
 const COUNT_BADGE_CLASS = 'text-[11px] font-medium leading-none tabular-nums text-current'
@@ -198,8 +198,7 @@ export default function ConnectionsToolbar({
           <Tab
             key="active"
             title={
-              <div className="flex items-center gap-1.5 px-1.5">
-                <IoPulseOutline className="text-base" />
+              <div className="flex items-center gap-1.5">
                 <span>{t('connections.active')}</span>
                 <span className={COUNT_BADGE_CLASS}>{activeCount}</span>
               </div>
@@ -208,8 +207,7 @@ export default function ConnectionsToolbar({
           <Tab
             key="closed"
             title={
-              <div className="flex items-center gap-1.5 px-1.5">
-                <IoTimeOutline className="text-base" />
+              <div className="flex items-center gap-1.5">
                 <span>{t('connections.closed')}</span>
                 {closedCount > 0 && <span className={COUNT_BADGE_CLASS}>{closedCount}</span>}
               </div>
@@ -250,9 +248,9 @@ export default function ConnectionsToolbar({
               className={`text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
             >
               {connectionDirection === 'asc' ? (
-                <HiSortAscending className="text-lg" />
+                <ArrowUpNarrowWide className="text-lg" />
               ) : (
-                <HiSortDescending className="text-lg" />
+                <ArrowDownWideNarrow className="text-lg" />
               )}
             </Button>
           </DropdownTrigger>
@@ -278,7 +276,7 @@ export default function ConnectionsToolbar({
                   key={`order:${option.key}`}
                   endContent={
                     connectionOrderBy === option.key ? (
-                      <IoCheckmark className="text-primary text-sm" />
+                      <Check className="text-primary text-sm" />
                     ) : null
                   }
                 >
@@ -289,10 +287,10 @@ export default function ConnectionsToolbar({
             <DropdownSection title={t('connections.sortDirection')}>
               <DropdownItem
                 key="dir:asc"
-                startContent={<HiSortAscending className="text-base" />}
+                startContent={<ArrowUpNarrowWide className="text-base" />}
                 endContent={
                   connectionDirection === 'asc' ? (
-                    <IoCheckmark className="text-primary text-sm" />
+                    <Check className="text-primary text-sm" />
                   ) : null
                 }
               >
@@ -300,10 +298,10 @@ export default function ConnectionsToolbar({
               </DropdownItem>
               <DropdownItem
                 key="dir:desc"
-                startContent={<HiSortDescending className="text-base" />}
+                startContent={<ArrowDownWideNarrow className="text-base" />}
                 endContent={
                   connectionDirection === 'desc' ? (
-                    <IoCheckmark className="text-primary text-sm" />
+                    <Check className="text-primary text-sm" />
                   ) : null
                 }
               >
@@ -337,10 +335,10 @@ export default function ConnectionsToolbar({
               }
             }}
           >
-            <DropdownItem key="list" startContent={<IoList />}>
+            <DropdownItem key="list" startContent={<List />}>
               {t('connections.cardView')}
             </DropdownItem>
-            <DropdownItem key="table" startContent={<IoGrid />}>
+            <DropdownItem key="table" startContent={<LayoutGrid />}>
               {t('connections.tableView')}
             </DropdownItem>
           </DropdownMenu>
@@ -355,7 +353,7 @@ export default function ConnectionsToolbar({
           title={isPaused ? t('connections.resume') : t('connections.pause')}
           onPress={() => setPaused(!isPaused)}
         >
-          {isPaused ? <IoPlay className="text-lg" /> : <IoPause className="text-lg" />}
+          {isPaused ? <Play className="text-lg" /> : <Pause className="text-lg" />}
         </Button>
 
         <Button
@@ -367,7 +365,7 @@ export default function ConnectionsToolbar({
           title={tab === 'active' ? t('connections.closeAll') : t('connections.clearRecords')}
           onPress={onBulkAction}
         >
-          {tab === 'active' ? <CgClose className="text-lg" /> : <CgTrash className="text-lg" />}
+          {tab === 'active' ? <X className="text-lg" /> : <Trash2 className="text-lg" />}
         </Button>
 
         {hiddenRulesCount > 0 && (
@@ -389,7 +387,7 @@ export default function ConnectionsToolbar({
               }
               onPress={() => setShowHidden(!showHidden)}
             >
-              {showHidden ? <IoEye className="text-lg" /> : <IoEyeOff className="text-lg" />}
+              {showHidden ? <Eye className="text-lg" /> : <EyeOff className="text-lg" />}
             </Button>
             <Button
               size="sm"
@@ -399,7 +397,7 @@ export default function ConnectionsToolbar({
               title={t('connections.clearHidden')}
               onPress={onClearAllHidden}
             >
-              <CgTrash className="text-lg" />
+              <Trash2 className="text-lg" />
             </Button>
           </>
         )}

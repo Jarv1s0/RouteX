@@ -6,10 +6,7 @@ export const MODAL_SECTION_INPUT_CLASSNAMES = {
   inputWrapper: `${CARD_STYLES.FORM_INPUT.inputWrapper} !bg-default-100/80 dark:!bg-white/[0.06] !border-default-200/85 dark:!border-white/12 !shadow-none group-data-[hover=true]:!bg-default-100 dark:group-data-[hover=true]:!bg-white/10 group-data-[focus=true]:!bg-white dark:group-data-[focus=true]:!bg-default-100/60 group-data-[focus=true]:!border-primary/60`
 }
 
-export const MODAL_SECTION_NUMBER_INPUT_CLASSNAMES = {
-  ...MODAL_SECTION_INPUT_CLASSNAMES,
-  input: `${MODAL_SECTION_INPUT_CLASSNAMES.input} [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]`
-}
+export const MODAL_SECTION_NUMBER_INPUT_CLASSNAMES = MODAL_SECTION_INPUT_CLASSNAMES
 
 export const MODAL_SECTION_SELECT_CLASSNAMES = {
   ...CARD_STYLES.FORM_SELECT,
@@ -27,7 +24,6 @@ export const MODAL_SECTION_TABS_CLASSNAMES = {
 }
 
 export const MODAL_SETTING_MODAL_OVERRIDES = {
-  base: 'rounded-[18px]',
   closeButton: 'top-2.5 right-2.5'
 }
 

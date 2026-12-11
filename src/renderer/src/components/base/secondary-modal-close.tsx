@@ -2,7 +2,7 @@ import { Button } from '@heroui/react'
 import { useI18n } from '@renderer/i18n'
 import { SECONDARY_MODAL_ICON_CLOSE_BUTTON_CLASSNAME } from '@renderer/utils/modal-styles'
 import React from 'react'
-import { IoClose } from 'react-icons/io5'
+import { X } from 'lucide-react'
 
 interface Props {
   onPress: () => void
@@ -21,7 +21,7 @@ const SecondaryModalCloseButton: React.FC<Props> = ({ onPress, className }) => {
       className={[SECONDARY_MODAL_ICON_CLOSE_BUTTON_CLASSNAME, className].filter(Boolean).join(' ')}
       onPress={onPress}
     >
-      <IoClose className="text-lg" />
+      <X className="text-lg" />
     </Button>
   )
 }

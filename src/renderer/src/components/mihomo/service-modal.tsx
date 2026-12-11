@@ -1,8 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import {
-  Modal,
-  ModalContent,
-  ModalHeader,
   ModalBody,
   ModalFooter,
   Button,
@@ -12,13 +9,8 @@ import {
   Chip,
   Divider
 } from '@heroui/react'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
 import { serviceStatus, testServiceConnection } from '@renderer/utils/service-ipc'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
-import {
-  createSecondaryModalClassNames,
-  SECONDARY_MODAL_HEADER_CLASSNAME
-} from '@renderer/utils/modal-styles'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
@@ -39,7 +31,6 @@ type ConnectionStatusType = 'connected' | 'disconnected' | 'checking' | 'unknown
 const ServiceModal: React.FC<Props> = (props) => {
   const { t } = useI18n()
   const { onChange, onInit, onInstall, onUninstall, onStart, onStop, onRestart } = props
-  const modalContentStyle = useMainPaneModalContentStyle(450)
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState<ServiceStatusType | null>(null)
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatusType>('checking')
@@ -141,26 +132,15 @@ const ServiceModal: React.FC<Props> = (props) => {
   }
 
   return (
-    <Modal
-      backdrop="blur"
-      hideCloseButton
-      isOpen={true}
+    <BaseModal
+      onClose={() => onChange(false)}
       size="5xl"
-      onOpenChange={onChange}
-      scrollBehavior="inside"
-      classNames={createSecondaryModalClassNames({
-        base: 'max-w-none w-full'
-      })}
+      maxWidthPx={450}
+      classNames={{ base: 'max-w-none w-full' }}
+      contentClassName="w-[450px]"
     >
-      <ModalContent
-        className="w-[450px]"
-        style={modalContentStyle}
-      >
-        <ModalHeader className={SECONDARY_MODAL_HEADER_CLASSNAME}>
-          <span>{t('mihomo.service.title')}</span>
-          <SecondaryModalCloseButton onPress={() => onChange(false)} />
-        </ModalHeader>
-        <ModalBody>
+      <BaseModalHeader title={t('mihomo.service.title')} onClose={() => onChange(false)} />
+      <ModalBody>
           <div className="space-y-4">
             <Card shadow="none" className={CARD_STYLES.MODAL_ITEM_CARD}>
               <CardBody className="py-4">
@@ -333,8 +313,7 @@ const ServiceModal: React.FC<Props> = (props) => {
             </>
           )}
         </ModalFooter>
-      </ModalContent>
-    </Modal>
+    </BaseModal>
   )
 }
 

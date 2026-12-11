@@ -1,8 +1,7 @@
 import React from 'react'
-import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button } from '@heroui/react'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
+import { ModalHeader, ModalBody, ModalFooter, Button } from '@heroui/react'
+import BaseModal from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'
-import { MAIN_PANE_MODAL_CLASSNAMES } from '@renderer/utils/modal-styles'
 
 export interface ConfirmButton {
   key: string
@@ -35,7 +34,6 @@ const ConfirmModal: React.FC<Props> = (props) => {
     buttons,
     className
   } = props
-  const modalContentStyle = useMainPaneModalContentStyle(400)
 
   const renderButtons = () => {
     if (buttons && buttons.length > 0) {
@@ -86,30 +84,22 @@ const ConfirmModal: React.FC<Props> = (props) => {
   }
 
   return (
-    <Modal
-      backdrop="blur"
-      hideCloseButton
-      isOpen={true}
+    <BaseModal
+      onClose={() => onChange(false)}
       size="5xl"
-      onOpenChange={onChange}
-      scrollBehavior="inside"
-      classNames={MAIN_PANE_MODAL_CLASSNAMES}
+      maxWidthPx={400}
+      zIndexClassName="z-[10000]"
+      classNames={{ base: 'max-w-none w-full' }}
+      contentClassName={className}
     >
-      <ModalContent
-        className={className}
-        style={modalContentStyle}
-      >
-        {() => (
-          <div className="animate-pop-in">
-            <ModalHeader>{title}</ModalHeader>
-            <ModalBody>
-              <div className="leading-relaxed">{description}</div>
-            </ModalBody>
-            <ModalFooter className="px-6 pt-2 pb-3 gap-2">{renderButtons()}</ModalFooter>
-          </div>
-        )}
-      </ModalContent>
-    </Modal>
+      <div className="animate-pop-in">
+        <ModalHeader>{title}</ModalHeader>
+        <ModalBody>
+          <div className="leading-relaxed">{description}</div>
+        </ModalBody>
+        <ModalFooter className="px-6 pt-2 pb-3 gap-2">{renderButtons()}</ModalFooter>
+      </div>
+    </BaseModal>
   )
 }
 export default ConfirmModal

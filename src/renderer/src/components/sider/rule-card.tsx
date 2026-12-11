@@ -1,5 +1,5 @@
 import { Button, Tooltip } from '@heroui/react'
-import { LuGitBranch, LuRotateCw } from 'react-icons/lu'
+import { GitBranch, RotateCw } from 'lucide-react'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import useSWR from 'swr'
@@ -106,10 +106,10 @@ const RuleCard: React.FC<Props> = (props) => {
   const match = location.pathname.includes('/rules')
   const disabledRules = useRulesStore((state) => state.disabledRules)
   const [updating, setUpdating] = useState(false)
-  const [startupCountsReady, setStartupCountsReady] = useState(__ROUTEX_HOST__ !== 'tauri')
-  const [ruleCardFetchReady, setRuleCardFetchReady] = useState(__ROUTEX_HOST__ !== 'tauri' || match)
+  const [startupCountsReady, setStartupCountsReady] = useState(false)
+  const [ruleCardFetchReady, setRuleCardFetchReady] = useState(match)
   const [cachedCounts, setCachedCounts] = useState<CachedRuleCardCounts | null>(() =>
-    __ROUTEX_HOST__ === 'tauri' ? readCachedRuleCardCounts() : null
+    readCachedRuleCardCounts()
   )
   const retryTimerRef = useRef<number | null>(null)
   const refreshTimerRef = useRef<number | null>(null)
@@ -278,20 +278,12 @@ const RuleCard: React.FC<Props> = (props) => {
   }, [providerCount, providerSignature, ruleCount])
 
   const displayCounts = useMemo<RuleCardDisplayCounts>(() => {
-    const committedCounts =
-      __ROUTEX_HOST__ === 'tauri'
-        ? cachedCounts
-        : {
-            providerCount,
-            ruleCount
-          }
-
-    if (committedCounts) {
+    if (cachedCounts) {
       return {
         providerText: t('sidebar.ruleProviders', {
-          count: committedCounts.providerCount.toLocaleString()
+          count: cachedCounts.providerCount.toLocaleString()
         }),
-        ruleText: t('sidebar.rulesCount', { count: committedCounts.ruleCount.toLocaleString() })
+        ruleText: t('sidebar.rulesCount', { count: cachedCounts.ruleCount.toLocaleString() })
       }
     }
 
@@ -299,7 +291,7 @@ const RuleCard: React.FC<Props> = (props) => {
       providerText: t('sidebar.ruleProvidersLoading'),
       ruleText: t('sidebar.rulesLoading')
     }
-  }, [cachedCounts, providerCount, ruleCount, t])
+  }, [cachedCounts, t])
 
   useEffect(() => {
     if (ruleCardFetchReady) {
@@ -479,10 +471,6 @@ const RuleCard: React.FC<Props> = (props) => {
   ])
 
   useEffect(() => {
-    if (__ROUTEX_HOST__ !== 'tauri') {
-      return
-    }
-
     if (!providerMap || !runtimeConfig || !rulesData || !quickRulesData) {
       resetStartupCountsState()
       return
@@ -569,7 +557,7 @@ const RuleCard: React.FC<Props> = (props) => {
             onMouseEnter={handlePreload}
             onPress={handleNavigate}
           >
-            <LuGitBranch className="text-[16px]" />
+            <GitBranch className="text-[16px]" />
           </Button>
         </Tooltip>
       </div>
@@ -587,7 +575,7 @@ const RuleCard: React.FC<Props> = (props) => {
       <div className="flex items-center justify-between h-7">
         <div className="flex items-center gap-1.5 flex-1 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none">
           <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
-            <LuGitBranch
+            <GitBranch
               className={`text-[16px] transition-all duration-150 group-hover:scale-110 ${
                 match ? 'text-primary' : 'text-foreground/85 group-hover:text-primary'
               }`}
@@ -611,7 +599,7 @@ const RuleCard: React.FC<Props> = (props) => {
             disabled={updating || updatableProviderNames.length === 0}
             onPress={updateAll}
           >
-            <LuRotateCw
+            <RotateCw
               className={`${compact ? 'text-[13px]' : 'text-[14px]'} ${updating ? 'animate-spin' : ''}`}
             />
           </Button>

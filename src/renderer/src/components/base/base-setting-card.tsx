@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Card, CardBody } from '@heroui/react'
-import { IoChevronForward } from 'react-icons/io5'
+import { ChevronRight } from 'lucide-react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 interface Props {
@@ -77,7 +77,7 @@ const SettingCard: React.FC<Props> = (props) => {
                 )}
               </div>
               {collapsible && (
-                <IoChevronForward
+                <ChevronRight
                   className={`transition-transform duration-300 ease-out ${
                     isDisabled ? 'text-foreground/40' : 'text-foreground/75'
                   } ${isCollapsed ? '' : 'rotate-90'}`}

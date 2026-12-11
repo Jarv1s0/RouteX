@@ -1,35 +1,19 @@
 import { notifyError } from '@renderer/utils/notify'
-import {
-  Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  Button,
-  Input,
-  Tab,
-  Tabs,
-  Tooltip
-} from '@heroui/react'
+import { ModalBody, Button, Input, Tab, Tabs, Tooltip } from '@heroui/react'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useQueuedSettingSave } from '@renderer/hooks/use-queued-setting-save'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { getUserAgent } from '@renderer/api/app'
 import { getGistUrl } from '@renderer/utils/profile-ipc'
-import { IoCheckmark, IoCopyOutline, IoEye, IoEyeOff, IoHelpCircleOutline } from 'react-icons/io5'
-import { MdClose } from 'react-icons/md'
+import { Check, CircleHelp, Copy, Eye, EyeOff, X } from 'lucide-react'
 import { toast } from 'sonner'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
-import {
-  createSecondaryModalClassNames,
-  getMainPaneModalContentStyle
-} from '@renderer/utils/modal-styles'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'
 import AppSwitch from '@renderer/components/base/app-switch'
 import {
   MODAL_SECTION_INPUT_CLASSNAMES,
   MODAL_SECTION_TABS_CLASSNAMES,
   MODAL_SETTING_BODY_CLASSNAME,
-  MODAL_SETTING_HEADER_CLASSNAME,
   MODAL_SETTING_MODAL_OVERRIDES,
   ModalSettingRow,
   ModalSettingSection
@@ -45,8 +29,6 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
   const { appConfig, patchAppConfig } = useAppConfig()
 
   const {
-    collapseSidebar = false,
-    siderWidth = 220,
     profileDisplayDate = 'update',
     userAgent = '',
     diffWorkDir = false,
@@ -176,24 +158,15 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
   const tokenToggleLabel = t(showToken ? 'profiles.hideToken' : 'profiles.showToken')
 
   return (
-    <Modal
-      backdrop="blur"
-      classNames={createSecondaryModalClassNames(MODAL_SETTING_MODAL_OVERRIDES)}
+    <BaseModal
+      classNames={MODAL_SETTING_MODAL_OVERRIDES}
       size="md"
-      hideCloseButton
-      isOpen={true}
-      onOpenChange={onClose}
-      scrollBehavior="inside"
+      maxWidthPx={580}
+      contentClassName="flag-emoji"
+      onClose={onClose}
     >
-      <ModalContent
-        className="flag-emoji"
-        style={getMainPaneModalContentStyle({ collapseSidebar, siderWidth, maxWidthPx: 580 })}
-      >
-        <ModalHeader className={MODAL_SETTING_HEADER_CLASSNAME}>
-          <span>{t('page.profiles.settings')}</span>
-          <SecondaryModalCloseButton onPress={onClose} />
-        </ModalHeader>
-        <ModalBody className={MODAL_SETTING_BODY_CLASSNAME}>
+      <BaseModalHeader title={t('page.profiles.settings')} variant="compact" onClose={onClose} />
+      <ModalBody className={MODAL_SETTING_BODY_CLASSNAME}>
           <ModalSettingSection>
             <ModalSettingRow title={t('profiles.displayDate')}>
               <Tabs
@@ -228,7 +201,7 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
                     aria-label={t('profiles.diffWorkDirHelp')}
                     className="h-6 w-6 min-w-6 text-foreground/65 hover:text-primary"
                   >
-                    <IoHelpCircleOutline className="text-base" />
+                    <CircleHelp className="text-base" />
                   </Button>
                 </Tooltip>
               }
@@ -273,7 +246,7 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
                           commitUa('')
                         }}
                       >
-                        <MdClose className="text-sm" />
+                        <X className="text-sm" />
                       </button>
                     </Tooltip>
                   ) : null
@@ -297,9 +270,9 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
                     }}
                   >
                     {gistCopied ? (
-                      <IoCheckmark className="text-base text-success" />
+                      <Check className="text-base text-success" />
                     ) : (
-                      <IoCopyOutline className="text-sm" />
+                      <Copy className="text-sm" />
                     )}
                   </Button>
                 </Tooltip>
@@ -332,9 +305,9 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
                     onClick={() => setShowToken((prev) => !prev)}
                   >
                     {showToken ? (
-                      <IoEyeOff className="text-base" />
+                      <EyeOff className="text-base" />
                     ) : (
-                      <IoEye className="text-base" />
+                      <Eye className="text-base" />
                     )}
                   </button>
                 }
@@ -342,8 +315,7 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
             </ModalSettingRow>
           </ModalSettingSection>
         </ModalBody>
-      </ModalContent>
-    </Modal>
+    </BaseModal>
   )
 }
 

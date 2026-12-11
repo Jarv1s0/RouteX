@@ -1,8 +1,7 @@
-import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Input, Select, SelectItem } from '@heroui/react'
+import { ModalBody, ModalFooter, Button, Input, Select, SelectItem } from '@heroui/react'
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
-import { IoTrash, IoAdd, IoEye, IoPencil } from 'react-icons/io5'
+import { Eye, Link, Pencil, Plus, Trash2, Unlink } from 'lucide-react'
 import ChainPreviewModal from './chain-preview-modal'
-import { MdLink, MdLinkOff } from 'react-icons/md'
 import {
   getAllChains,
   addChainItem,
@@ -10,20 +9,15 @@ import {
   removeChainItem
 } from '@renderer/utils/chains-ipc'
 import { useGroups } from '@renderer/hooks/use-groups'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
-import { createSecondaryModalClassNames } from '@renderer/utils/modal-styles'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import EmptyState from '@renderer/components/base/empty-state'
+import ModalFormField from '@renderer/components/base/modal-form-field'
 import { restartCoreInBackground } from '@renderer/utils/core-restart'
 import { useI18n } from '@renderer/i18n'
 import { CHAIN_BASE_TARGETS } from '@renderer/utils/rule-targets'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 import AppSwitch from '@renderer/components/base/app-switch'
-const polishedInputClassNames = {
-  input: 'bg-transparent text-foreground text-xs',
-  inputWrapper:
-    'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50 min-h-12'
-}
 
 interface Props {
   onClose: () => void
@@ -32,7 +26,6 @@ interface Props {
 const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
   const { t } = useI18n()
   const { groups = [] } = useGroups()
-  const modalContentStyle = useMainPaneModalContentStyle(900)
   const [chains, setChains] = useState<ChainItem[]>([])
   const [loading, setLoading] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
@@ -163,101 +156,81 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
   )
 
   return (
-    <Modal
-      backdrop="blur"
-      classNames={createSecondaryModalClassNames()}
-      size="2xl"
-      hideCloseButton
-      isOpen={true}
-      onOpenChange={onClose}
-      scrollBehavior="inside"
-    >
-      <ModalContent
-        className="overflow-hidden"
-        style={modalContentStyle}
+    <>
+      <BaseModal
+        size="2xl"
+        maxWidthPx={900}
+        contentClassName="overflow-hidden"
+        onClose={onClose}
       >
-        <ModalHeader className="flex items-start justify-between gap-3 px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-lg font-semibold text-foreground leading-6">
-              {isEditing
-                ? editingChain
-                  ? t('proxyChains.edit')
-                  : t('proxyChains.create')
-                : t('proxyChains.manage')}
-            </div>
-            <p className="mt-1 text-xs text-foreground/70 font-normal leading-5">
-              {isEditing
-                ? t('proxyChains.editHelp')
-                : t('proxyChains.manageHelp', {
-                    count:
-                      chains.length > 0
-                        ? t('proxyChains.countSuffix', { count: chains.length })
-                        : ''
-                  })}
-            </p>
-          </div>
-          <SecondaryModalCloseButton onPress={isEditing ? closeEditor : onClose} />
-        </ModalHeader>
-        <ModalBody className="px-4 py-2">
+        <BaseModalHeader
+          title={
+            isEditing
+              ? editingChain
+                ? t('proxyChains.edit')
+                : t('proxyChains.create')
+              : t('proxyChains.manage')
+          }
+          subtitle={
+            isEditing
+              ? t('proxyChains.editHelp')
+              : t('proxyChains.manageHelp', {
+                  count:
+                    chains.length > 0
+                      ? t('proxyChains.countSuffix', { count: chains.length })
+                      : ''
+                })
+          }
+          onClose={isEditing ? closeEditor : onClose}
+        />
+        <ModalBody className="px-6 py-2">
           {isEditing ? (
             <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <div className="text-xs font-medium text-foreground/80">{t('proxyChains.name')}</div>
+              <ModalFormField label={t('proxyChains.name')}>
                 <Input
                   size="sm"
                   placeholder={t('proxyChains.namePlaceholder')}
                   value={chainName}
-                  classNames={polishedInputClassNames}
+                  classNames={CARD_STYLES.FORM_INPUT}
                   onValueChange={setChainName}
                 />
-              </div>
+              </ModalFormField>
 
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <div className="text-xs font-medium text-foreground/80">
-                    {t('proxyChains.dialer')}
-                  </div>
-                  <Select
-                    size="sm"
-                    placeholder={t('proxyChains.dialerPlaceholder')}
-                    selectedKeys={dialerProxy ? new Set([dialerProxy]) : new Set()}
-                    classNames={CARD_STYLES.GLASS_SELECT}
-                    onSelectionChange={(keys) => setDialerProxy(Array.from(keys)[0] as string)}
-                  >
-                    {allProxies.map((p) => (
-                      <SelectItem key={p}>{p}</SelectItem>
-                    ))}
-                  </Select>
-                </div>
+              <ModalFormField label={t('proxyChains.dialer')}>
+                <Select
+                  size="sm"
+                  placeholder={t('proxyChains.dialerPlaceholder')}
+                  selectedKeys={dialerProxy ? new Set([dialerProxy]) : new Set()}
+                  classNames={CARD_STYLES.FORM_SELECT}
+                  onSelectionChange={(keys) => setDialerProxy(Array.from(keys)[0] as string)}
+                >
+                  {allProxies.map((p) => (
+                    <SelectItem key={p}>{p}</SelectItem>
+                  ))}
+                </Select>
+              </ModalFormField>
 
-                <div className="flex flex-col gap-1.5">
-                  <div className="text-xs font-medium text-foreground/80">
-                    {t('proxyChains.target')}
-                  </div>
-                  <Select
-                    size="sm"
-                    placeholder={t('proxyChains.targetPlaceholder')}
-                    selectedKeys={targetProxy ? new Set([targetProxy]) : new Set()}
-                    classNames={CARD_STYLES.GLASS_SELECT}
-                    onSelectionChange={(keys) => setTargetProxy(Array.from(keys)[0] as string)}
-                  >
-                    {allProxies.map((p) => (
-                      <SelectItem key={p}>{p}</SelectItem>
-                    ))}
-                  </Select>
-                </div>
-              </div>
+              <ModalFormField label={t('proxyChains.target')}>
+                <Select
+                  size="sm"
+                  placeholder={t('proxyChains.targetPlaceholder')}
+                  selectedKeys={targetProxy ? new Set([targetProxy]) : new Set()}
+                  classNames={CARD_STYLES.FORM_SELECT}
+                  onSelectionChange={(keys) => setTargetProxy(Array.from(keys)[0] as string)}
+                >
+                  {allProxies.map((p) => (
+                    <SelectItem key={p}>{p}</SelectItem>
+                  ))}
+                </Select>
+              </ModalFormField>
 
-              <div className="flex flex-col gap-1.5">
-                <div className="text-xs font-medium text-foreground/80">
-                  {t('proxyChains.targetGroups')}
-                </div>
+              <ModalFormField label={t('proxyChains.targetGroups')}>
                 <Select
                   size="sm"
                   placeholder={t('proxyChains.targetGroupsPlaceholder')}
                   selectionMode="multiple"
                   selectedKeys={targetGroups}
-                  classNames={CARD_STYLES.GLASS_SELECT}
+                  classNames={CARD_STYLES.FORM_SELECT}
                   onSelectionChange={(keys) => setTargetGroups(keys as Set<string>)}
                   color="primary"
                   listboxProps={{
@@ -275,17 +248,17 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
                     <SelectItem key={g}>{g}</SelectItem>
                   ))}
                 </Select>
-              </div>
+              </ModalFormField>
             </div>
           ) : (
             <div className="flex flex-col gap-2">
               {chains.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-default-300/70 bg-white/50 px-6 py-10 text-center text-foreground/65 dark:border-white/12 dark:bg-white/[0.03]">
-                  <MdLinkOff className="mx-auto mb-2 text-3xl opacity-60" />
-                  <p className="text-sm font-medium text-foreground/85">
-                    {t('proxyChains.emptyTitle')}
-                  </p>
-                  <p className="mt-1 text-xs">{t('proxyChains.emptyDescription')}</p>
+                <div className="py-6">
+                  <EmptyState
+                    icon={<Unlink />}
+                    title={t('proxyChains.emptyTitle')}
+                    description={t('proxyChains.emptyDescription')}
+                  />
                 </div>
               ) : (
                 chains.map((chain) => (
@@ -294,7 +267,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
                     className={`group flex items-center gap-3 p-3 ${CARD_STYLES.MODAL_ITEM_CARD} transition-[background-color,border-color,box-shadow] duration-200 hover:bg-white hover:border-default-300/90 hover:shadow-md dark:hover:bg-white/[0.07] dark:hover:border-white/18`}
                   >
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <MdLink className="text-lg" />
+                      <Link className="text-lg" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium text-foreground/90 group-hover:text-foreground transition-colors break-all">
@@ -319,7 +292,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
                         variant="flat"
                         color="primary"
                         className="min-w-14 px-3 text-xs font-medium"
-                        startContent={<IoPencil />}
+                        startContent={<Pencil />}
                         onPress={() => openEditor(chain)}
                       >
                         {t('common.edit')}
@@ -332,7 +305,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
                         isLoading={loading}
                         onPress={() => handleDelete(chain.id)}
                       >
-                        <IoTrash className="text-xl" />
+                        <Trash2 className="text-xl" />
                       </Button>
                     </div>
                   </div>
@@ -341,16 +314,23 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
             </div>
           )}
         </ModalBody>
-        <ModalFooter className="py-2 px-4">
+        <ModalFooter className="px-6 pt-2 pb-3 gap-2">
           {isEditing ? (
             <>
-              <Button size="sm" variant="flat" onPress={closeEditor}>
+              <Button
+                size="sm"
+                variant="flat"
+                radius="lg"
+                onPress={closeEditor}
+                className="h-8 px-4 font-medium text-foreground/80"
+              >
                 {t('common.cancel')}
               </Button>
               <Button
                 size="sm"
                 color="primary"
-                className="font-medium px-6"
+                radius="lg"
+                className="h-8 px-5 font-medium shadow-sm"
                 isLoading={loading}
                 isDisabled={!chainName.trim() || !targetProxy || !dialerProxy}
                 onPress={handleSave}
@@ -363,17 +343,20 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
               <Button
                 size="sm"
                 variant="flat"
-                startContent={<IoEye className="text-lg" />}
+                radius="lg"
+                startContent={<Eye className="text-lg" />}
                 isDisabled={chains.length === 0}
                 onPress={() => setShowPreview(true)}
+                className="h-8 px-4 font-medium"
               >
                 {t('proxyChains.preview')}
               </Button>
               <Button
                 size="sm"
                 color="primary"
-                className="font-medium px-6"
-                startContent={<IoAdd />}
+                radius="lg"
+                className="h-8 px-5 font-medium shadow-sm"
+                startContent={<Plus />}
                 onPress={() => openEditor()}
               >
                 {t('proxyChains.create')}
@@ -381,9 +364,9 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
             </div>
           )}
         </ModalFooter>
-      </ModalContent>
+      </BaseModal>
       {showPreview && <ChainPreviewModal chains={chains} onClose={() => setShowPreview(false)} />}
-    </Modal>
+    </>
   )
 }
 

@@ -1,11 +1,11 @@
 import React, { useMemo } from 'react'
 import { ScrollShadow } from '@heroui/react'
-import { MdTimeline } from 'react-icons/md'
-import { IoArrowForward } from 'react-icons/io5'
+import { ArrowRight, Route } from 'lucide-react'
 import { clsx } from 'clsx'
 import dayjs from 'dayjs'
 import { useI18n } from '@renderer/i18n'
 import { getDelayColorClass } from '@renderer/utils/delay-color'
+import { DEFAULT_DELAY_THRESHOLDS } from '../../../../shared/defaults/app'
 
 interface TimelineNodeProps {
   type: 'source' | 'proxy' | 'destination'
@@ -154,7 +154,7 @@ const TimelineNode: React.FC<TimelineNodeProps> = ({
         {/* 次级信息（命中值 / 当前节点 / 端口） */}
         {subtitle && (
           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-foreground/75 min-w-0">
-            <IoArrowForward className="text-[10px] shrink-0 text-primary/70" />
+            <ArrowRight className="text-[10px] shrink-0 text-primary/70" />
             <span className="font-mono truncate text-primary/90 font-medium" title={subtitle}>
               {subtitle}
             </span>
@@ -174,7 +174,7 @@ interface Props {
 export const ConnectionChainPath: React.FC<Props> = ({
   connection,
   groups,
-  delayThresholds = { good: 200, fair: 500 }
+  delayThresholds = DEFAULT_DELAY_THRESHOLDS
 }) => {
   const { t } = useI18n()
   const destination = connection.metadata.host
@@ -209,7 +209,7 @@ export const ConnectionChainPath: React.FC<Props> = ({
     <div className="w-[320px] border-l border-default-200/75 dark:border-white/10 bg-white/55 dark:bg-black/20 p-2.5 flex flex-col min-h-0 relative overflow-hidden">
       <div className="flex items-center gap-2 mb-2.5 px-1 pt-0.5 relative z-10">
         <div className="p-1.5 bg-primary/10 rounded-lg text-primary">
-          <MdTimeline className="text-base" />
+          <Route className="text-base" />
         </div>
         <span className="text-sm font-semibold text-foreground tracking-wide">
           {t('connections.detail.chain')}

@@ -11,7 +11,7 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
 import { Button, Input } from '@heroui/react'
 
-import { FaNetworkWired } from 'react-icons/fa'
+import { Network } from 'lucide-react'
 import InterfaceModal from '@renderer/components/mihomo/interface-modal'
 import { useI18n } from '@renderer/i18n'
 
@@ -190,7 +190,7 @@ const PortSetting: React.FC = () => {
           title={t('mihomo.allowLan')}
           actions={
             <Button size="sm" isIconOnly variant="light" onPress={() => setLanOpen(true)}>
-              <FaNetworkWired className="text-lg" />
+              <Network className="text-lg" />
             </Button>
           }
           divider={!allowLan}

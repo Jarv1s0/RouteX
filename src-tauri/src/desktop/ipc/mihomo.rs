@@ -699,22 +699,6 @@ pub(crate) fn register_mihomo_handlers(
         })()
         .map_err(crate::desktop::error::AppError::from)
     });
-    map.insert("restartMihomoConnections", |app, window, state, args| {
-        (|| -> Result<Value, String> {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            if current_controller_url(state)?.is_some() {
-                start_core_events_monitor(app, state)?;
-            } else {
-                stop_core_events_monitor(state)?;
-            }
-            Ok(Value::Null)
-        })()
-        .map_err(crate::desktop::error::AppError::from)
-    });
     map.insert("restartCore", |app, window, state, args| {
         (|| -> Result<Value, String> {
             let _app = app;

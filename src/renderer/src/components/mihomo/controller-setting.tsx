@@ -8,9 +8,7 @@ import { openExternalUrl } from '@renderer/api/app'
 import { mihomoUpgradeUI } from '@renderer/utils/mihomo-ipc'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import EditableList from '../base/base-list-editor'
-import { IoMdCloudDownload, IoMdRefresh } from 'react-icons/io'
-import { HiExternalLink } from 'react-icons/hi'
-import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai'
+import { CloudDownload, ExternalLink, Eye, EyeOff, RefreshCw } from 'lucide-react'
 import { isValidListenAddress } from '@renderer/utils/validate'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -295,7 +293,7 @@ const ControllerSetting: React.FC = () => {
             variant="light"
             onPress={() => setSecretInput(generateRandomString(32))}
           >
-            <IoMdRefresh className="text-lg" />
+            <RefreshCw className="text-lg" />
           </Button>
         }
         divider
@@ -328,9 +326,9 @@ const ControllerSetting: React.FC = () => {
                 className="text-foreground/65 hover:text-foreground"
               >
                 {showPassword ? (
-                  <AiOutlineEyeInvisible className="w-4 h-4" />
+                  <EyeOff className="w-4 h-4" />
                 ) : (
-                  <AiOutlineEye className="w-4 h-4" />
+                  <Eye className="w-4 h-4" />
                 )}
               </button>
             }
@@ -364,7 +362,7 @@ const ControllerSetting: React.FC = () => {
                 isLoading={upgrading}
                 onPress={upgradeUI}
               >
-                <IoMdCloudDownload className="text-lg" />
+                <CloudDownload className="text-lg" />
               </Button>
               <Button
                 title={t('mihomo.openInBrowser')}
@@ -384,7 +382,7 @@ const ControllerSetting: React.FC = () => {
                   })
                 }}
               >
-                <HiExternalLink className="text-lg" />
+                <ExternalLink className="text-lg" />
               </Button>
             </>
           }

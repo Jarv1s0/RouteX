@@ -1,27 +1,14 @@
-import {
-  Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  Button,
-  Spinner
-} from '@heroui/react'
+import { Button } from '@heroui/react'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { BaseEditor } from '../base/base-editor-lazy'
-import { getFileStr, setFileStr, convertMrsRuleset } from '@renderer/utils/file-ipc'
 import * as yaml from 'js-yaml'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
-import { IoCheckmarkCircle, IoCopy } from 'react-icons/io5'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
-import {
-  createSecondaryModalClassNames,
-  SECONDARY_MODAL_HEADER_CLASSNAME
-} from '@renderer/utils/modal-styles'
-import { useI18n } from '@renderer/i18n'
-import { formatErrorMessage, notifyError } from '@renderer/utils/notify'
+import { CircleCheck, Copy } from 'lucide-react'
+import BaseEditorModal from '@renderer/components/base/base-editor-modal'
+import type { Language } from '@renderer/components/base/base-editor.shared'
 import { CustomContextMenu, ContextMenuItem } from '@renderer/components/ui/custom-context-menu'
-type Language = 'yaml' | 'javascript' | 'css' | 'json' | 'text'
+import { useI18n } from '@renderer/i18n'
+import { convertMrsRuleset, getFileStr, setFileStr } from '@renderer/utils/file-ipc'
+import { formatErrorMessage, notifyError } from '@renderer/utils/notify'
+
 type ResourceYamlEntry = {
   payload?: unknown
 }
@@ -35,13 +22,17 @@ interface Props {
   format?: string
   behavior?: string
 }
-const Viewer: React.FC<Props> = (props) => {
+
+const Viewer: React.FC<Props> = ({
+  type,
+  path,
+  title,
+  format,
+  privderType,
+  behavior,
+  onClose
+}) => {
   const { t } = useI18n()
-  const { type, path, title, format, privderType, behavior, onClose } = props
-  const modalContentStyle = useMainPaneModalContentStyle(undefined, 100)
-  const [currData, setCurrData] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
   const [isCopied, setIsCopied] = useState(false)
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
   const [selectedText, setSelectedText] = useState('')
@@ -50,11 +41,9 @@ const Viewer: React.FC<Props> = (props) => {
     !format || format === 'YamlRule' ? 'yaml' : 'text'
   )
 
-  const getContent = async (): Promise<void> => {
-    setIsLoading(true)
+  const loadContent = useCallback(async (): Promise<string> => {
     try {
       let fileContent: string
-      // 处理 MRS 格式
       if (format === 'MrsRule' || format === 'mrs') {
         fileContent = await convertMrsRuleset(path, behavior || 'domain')
         setLanguage('text')
@@ -82,25 +71,17 @@ const Viewer: React.FC<Props> = (props) => {
         const payload = targetObj?.payload
         if (payload) {
           const payloadKey = privderType === 'proxy-providers' ? 'proxies' : 'rules'
-          setCurrData(yaml.dump({ [payloadKey]: payload }))
-        } else if (targetObj) {
-          setCurrData(yaml.dump(targetObj))
-        } else {
-          setCurrData(fileContent)
+          return yaml.dump({ [payloadKey]: payload })
         }
-      } else {
-        setCurrData(fileContent)
+        if (targetObj) {
+          return yaml.dump(targetObj)
+        }
       }
+      return fileContent
     } catch (error) {
-      setCurrData(`${t('common.operationFailed')}: ${formatErrorMessage(error)}`)
-    } finally {
-      setIsLoading(false)
+      return `${t('common.operationFailed')}: ${formatErrorMessage(error)}`
     }
-  }
-
-  useEffect(() => {
-    getContent()
-  }, [])
+  }, [behavior, format, path, privderType, t, title, type])
 
   useEffect(() => {
     return () => {
@@ -149,101 +130,56 @@ const Viewer: React.FC<Props> = (props) => {
     [markCopied]
   )
 
-  const handleCopy = useCallback(async () => {
-    await copyText(currData)
-  }, [copyText, currData])
-
   const handleEditorContextMenu = useCallback(() => {
     setSelectedText(window.getSelection()?.toString() || '')
   }, [])
 
   return (
-    <Modal
-      backdrop="blur"
-      classNames={createSecondaryModalClassNames({
-        base: 'max-w-none w-full'
-      })}
-      size="5xl"
-      hideCloseButton
-      isOpen={true}
+    <BaseEditorModal
+      title={title}
+      language={language}
+      loadContent={loadContent}
+      readOnly={type !== 'File'}
+      cancelText={t('common.close')}
+      confirmText={t('common.save')}
       isDismissable={!contextMenuOpen}
       isKeyboardDismissDisabled={contextMenuOpen}
-      onOpenChange={onClose}
-      scrollBehavior="inside"
-    >
-      <ModalContent className="flex h-full flex-col overflow-hidden" style={modalContentStyle}>
-        <ModalHeader className={SECONDARY_MODAL_HEADER_CLASSNAME}>
-          <span>{title}</span>
-          <SecondaryModalCloseButton onPress={onClose} />
-        </ModalHeader>
-        <ModalBody className="min-h-0 flex-1 overflow-hidden !px-6 !pt-1 !pb-3">
-          <CustomContextMenu
-            onOpenChange={setContextMenuOpen}
-            items={
-              <ContextMenuItem
-                disabled={isLoading || !currData}
-                onSelect={() => void copyText(selectedText || currData)}
-              >
-                <IoCopy />
-                {t('common.copy')}
-              </ContextMenuItem>
-            }
-          >
-            <div className="h-full min-h-0" onContextMenuCapture={handleEditorContextMenu}>
-              {isLoading ? (
-                <div className="flex flex-col items-center justify-center h-full gap-4">
-                  <Spinner size="lg" />
-                  <p className="text-foreground/75">{t('resources.loading')}</p>
-                </div>
-              ) : (
-                <BaseEditor
-                  language={language}
-                  value={currData}
-                  readOnly={type != 'File'}
-                  compactPadding
-                  onChange={(value) => setCurrData(value)}
-                />
-              )}
-            </div>
-          </CustomContextMenu>
-        </ModalBody>
-        <ModalFooter className="shrink-0 px-6 py-3">
-          <Button
-            size="sm"
-            variant="light"
-            isDisabled={isLoading || !currData}
-            color={isCopied ? 'success' : 'default'}
-            startContent={isCopied ? <IoCheckmarkCircle /> : <IoCopy />}
-            onPress={handleCopy}
-          >
-            {isCopied ? t('common.copied') : t('common.copy')}
-          </Button>
-          <Button size="sm" variant="light" onPress={onClose}>
-            {t('common.close')}
-          </Button>
-          {type == 'File' && (
-            <Button
-              size="sm"
-              color="primary"
-              isLoading={isSaving}
-              onPress={async () => {
-                setIsSaving(true)
-                try {
-                  await setFileStr(path, currData)
-                  onClose()
-                } catch (error) {
-                  notifyError(error)
-                } finally {
-                  setIsSaving(false)
-                }
-              }}
+      bodyClassName="!px-6 !pt-1 !pb-3"
+      onSave={type === 'File' ? (value) => setFileStr(path, value) : undefined}
+      onClose={onClose}
+      bodyWrapper={(editor, currentValue, isLoading) => (
+        <CustomContextMenu
+          onOpenChange={setContextMenuOpen}
+          items={
+            <ContextMenuItem
+              disabled={isLoading || !currentValue}
+              onSelect={() => void copyText(selectedText || currentValue)}
             >
-              {t('common.save')}
-            </Button>
-          )}
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+              <Copy />
+              {t('common.copy')}
+            </ContextMenuItem>
+          }
+        >
+          <div className="h-full min-h-0" onContextMenuCapture={handleEditorContextMenu}>
+            {editor}
+          </div>
+        </CustomContextMenu>
+      )}
+      footerRightExtra={({ value, isLoading }) => (
+        <Button
+          size="sm"
+          variant="flat"
+          radius="lg"
+          isDisabled={isLoading || !value}
+          color={isCopied ? 'success' : 'default'}
+          startContent={isCopied ? <CircleCheck /> : <Copy />}
+          onPress={() => void copyText(value)}
+          className="h-8 px-4 font-medium"
+        >
+          {isCopied ? t('common.copied') : t('common.copy')}
+        </Button>
+      )}
+    />
   )
 }
 

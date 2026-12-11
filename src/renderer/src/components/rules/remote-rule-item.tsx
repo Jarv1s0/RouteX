@@ -1,12 +1,11 @@
 import { Button, Card, CardBody, Chip } from '@heroui/react'
-import { IoMdRefresh } from 'react-icons/io'
-import { CgLoadbarDoc } from 'react-icons/cg'
-import { LuFilePenLine } from 'react-icons/lu'
+import { FilePenLine, FileText, RefreshCw } from 'lucide-react'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import React from 'react'
 import { useGroups } from '@renderer/hooks/use-groups'
 import { useI18n } from '@renderer/i18n'
+import FlaggedName from '@renderer/components/base/flagged-name'
 import { resolveFinalProxyNode } from '@renderer/utils/proxy-groups'
 import { getProxyChipClassName, getProxyColor } from '@renderer/utils/proxy-colors'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -52,7 +51,6 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
     <div className={`w-full px-2 pb-2 ${!enabled ? 'opacity-75' : ''}`}>
       <Card
         shadow="sm"
-        radius="lg"
         className={`group ${CARD_STYLES.MANAGEMENT_CARD} ${CARD_STYLES.MANAGEMENT_NEUTRAL} ${!enabled ? 'grayscale' : ''}`}
       >
         <CardBody className="w-full py-2.5 px-4">
@@ -61,12 +59,9 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
             {rule && onToggle && (
               <AppSwitch
                 size="sm"
+                sizeVariant="xs"
                 isSelected={enabled}
                 onValueChange={() => onToggle()}
-                classNames={{
-                  wrapper: 'h-4 w-7',
-                  thumb: 'h-3 w-3'
-                }}
               />
             )}
 
@@ -81,7 +76,7 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
             <div className="min-w-0 flex-1 flex items-center gap-3">
               {/* 类型列 */}
               <div className="w-[84px] flex-shrink-0">
-                <span className="inline-flex max-w-full items-center truncate rounded-full border border-default-200/80 bg-default-100/70 px-2.5 py-0.5 text-[11px] font-medium tracking-tight text-foreground/80 dark:border-white/10 dark:bg-white/[0.06]">
+                <span className={CARD_STYLES.MANAGEMENT_TYPE_BADGE}>
                   {format === 'PROCESS-NAME-WILDCARD'
                     ? 'PROC-NAME-WILD'
                     : format === 'PROCESS-PATH-WILDCARD'
@@ -119,9 +114,7 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
                     classNames={{ content: 'text-xs' }}
                     className={`max-w-[7rem] ${getProxyChipClassName(rule.proxy)}`}
                   >
-                    <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
-                      {rule.proxy}
-                    </span>
+                    <FlaggedName name={rule.proxy} className="max-w-full text-xs" />
                   </Chip>
                   {currentNode && currentNode !== rule.proxy && (
                     <>
@@ -129,12 +122,10 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
                       <Chip
                         size="sm"
                         variant="flat"
-                        classNames={{ content: 'text-xs flag-emoji' }}
+                        classNames={{ content: 'text-xs' }}
                         className="max-w-[8rem] border border-secondary/20 bg-secondary/10 text-secondary flex-shrink-0"
                       >
-                        <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
-                          {currentNode}
-                        </span>
+                        <FlaggedName name={currentNode} className="max-w-full text-xs" />
                       </Chip>
                     </>
                   )}
@@ -171,9 +162,9 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
                         className="min-w-8 w-8 h-8 text-foreground/65 hover:text-foreground"
                       >
                         {provider.vehicleType === 'File' ? (
-                          <LuFilePenLine className="text-base" />
+                          <FilePenLine className="text-base" />
                         ) : (
-                          <CgLoadbarDoc className="text-base" />
+                          <FileText className="text-base" />
                         )}
                       </Button>
                     )}
@@ -185,7 +176,7 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
                       onPress={onUpdate}
                       className="min-w-8 w-8 h-8 text-foreground/65 hover:text-primary"
                     >
-                      <IoMdRefresh className={`text-base ${updating ? 'animate-spin text-primary' : ''}`} />
+                      <RefreshCw className={`text-base ${updating ? 'animate-spin text-primary' : ''}`} />
                     </Button>
                   </div>
                 </div>

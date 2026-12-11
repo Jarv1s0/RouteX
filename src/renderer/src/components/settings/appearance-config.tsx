@@ -3,7 +3,7 @@ import React, { useEffect, useState, useRef } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
 import { Button, Select, SelectItem, Tab, Tabs, Tooltip } from '@heroui/react'
-import { BiSolidFileImport } from 'react-icons/bi'
+import { CircleHelp, CloudDownload, FileInput, FilePenLine } from 'lucide-react'
 import { getFilePath } from '@renderer/utils/file-ipc'
 import {
   applyTheme,
@@ -24,8 +24,6 @@ import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { platform } from '@renderer/utils/init'
 import { useTheme } from 'next-themes'
 import { DEFAULT_CUSTOM_THEME } from '../../../../shared/defaults/app'
-import { IoIosHelpCircle, IoMdCloudDownload } from 'react-icons/io'
-import { MdEditDocument } from 'react-icons/md'
 import ShortcutConfigModal from './shortcut-config-modal'
 import CSSEditorModal from './css-editor-modal'
 import { useI18n } from '@renderer/i18n'
@@ -106,7 +104,7 @@ const AppearanceConfig: React.FC = () => {
           actions={
             <Tooltip content={t('settings.appearance.showFloatingHelp')}>
               <Button isIconOnly size="sm" variant="light">
-                <IoIosHelpCircle className="text-lg" />
+                <CircleHelp className="text-lg" />
               </Button>
             </Tooltip>
           }
@@ -278,7 +276,7 @@ const AppearanceConfig: React.FC = () => {
                   }
                 }}
               >
-                <IoMdCloudDownload className="text-lg" />
+                <CloudDownload className="text-lg" />
               </Button>
               <Button
                 size="sm"
@@ -296,7 +294,7 @@ const AppearanceConfig: React.FC = () => {
                   }
                 }}
               >
-                <BiSolidFileImport className="text-lg" />
+                <FileInput className="text-lg" />
               </Button>
               <Button
                 size="sm"
@@ -307,7 +305,7 @@ const AppearanceConfig: React.FC = () => {
                   setOpenCSSEditor(true)
                 }}
               >
-                <MdEditDocument className="text-lg" />
+                <FilePenLine className="text-lg" />
               </Button>
             </>
           }

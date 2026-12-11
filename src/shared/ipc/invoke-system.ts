@@ -1,5 +1,4 @@
 export const SYSTEM_IPC_INVOKE_CHANNELS = {
-  applyTheme: 'applyTheme',
   cancelUpdate: 'cancelUpdate',
   checkCorePermission: 'checkCorePermission',
   checkElevateTask: 'checkElevateTask',
@@ -32,7 +31,6 @@ export const SYSTEM_IPC_INVOKE_CHANNELS = {
   getTrafficStats: 'getTrafficStats',
   getUserAgent: 'getUserAgent',
   getVersion: 'getVersion',
-  importThemes: 'importThemes',
   initService: 'initService',
   installService: 'installService',
   isAlwaysOnTop: 'isAlwaysOnTop',
@@ -61,7 +59,6 @@ export const SYSTEM_IPC_INVOKE_CHANNELS = {
   setAlwaysOnTop: 'setAlwaysOnTop',
   setDockVisible: 'setDockVisible',
   setNativeTheme: 'setNativeTheme',
-  setTitleBarOverlay: 'setTitleBarOverlay',
   setupFirewall: 'setupFirewall',
   showContextMenu: 'showContextMenu',
   showFloatingWindow: 'showFloatingWindow',

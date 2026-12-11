@@ -53,7 +53,7 @@ describe('OutboundModeSwitcher', () => {
 
   afterEach(cleanup)
 
-  it('does not subscribe to groups store updates and calls store fetchGroups on mode change', async () => {
+  it('does not subscribe to groups store updates and switches outbound mode via header dropdown', async () => {
     let renderCount = 0
     const SpyWrapper = (): React.JSX.Element => {
       renderCount += 1
@@ -71,18 +71,6 @@ describe('OutboundModeSwitcher', () => {
       })
     })
     expect(renderCount).toBe(1)
-
-    await act(async () => {
-      fireEvent.click(screen.getByText('outbound.global'))
-    })
-
-    expect(mocks.applyOutboundModeChange).toHaveBeenCalledTimes(1)
-    expect(mocks.fetchGroups).toHaveBeenCalledTimes(1)
-    expect(mocks.sendIpc).toHaveBeenCalledWith('updateTrayMenu')
-  })
-
-  it('renders compact dropdown in headerMode and switches outbound mode on selection', async () => {
-    render(<OutboundModeSwitcher headerMode />)
 
     const trigger = screen.getByRole('button', { name: /outbound\.rule/i })
     await act(async () => {

@@ -1,4 +1,3 @@
-import type { DesktopTitleBarOverlayOptions } from '../../../shared/types/desktop-bridge'
 import { C, invokeSafe } from './ipc-core'
 
 export async function showContextMenu(): Promise<void> {
@@ -31,10 +30,6 @@ export async function setAlwaysOnTop(alwaysOnTop: boolean): Promise<void> {
 
 export async function isAlwaysOnTop(): Promise<boolean> {
   return invokeSafe(C.isAlwaysOnTop)
-}
-
-export async function setTitleBarOverlay(overlay: DesktopTitleBarOverlayOptions): Promise<void> {
-  return invokeSafe(C.setTitleBarOverlay, overlay)
 }
 
 export async function showTrayIcon(): Promise<void> {

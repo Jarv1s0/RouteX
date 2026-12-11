@@ -19,10 +19,6 @@ vi.mock('@renderer/hooks/use-controled-mihomo-config', () => ({
 vi.mock('@renderer/utils/core-restart', () => ({ applyConfigChange: vi.fn() }))
 vi.mock('@renderer/utils/notify', () => ({ notifyError: vi.fn() }))
 vi.mock('@renderer/utils/init', () => ({ platform: 'win32', version: '' }))
-vi.mock('@renderer/components/settings/advanced-settings', () => ({
-  primaryInputClassNames: {},
-  secondaryInputClassNames: {}
-}))
 vi.mock('@renderer/i18n', () => ({
   useI18n: () => ({ t: (key: string) => key }),
   translate: (key: string) => key

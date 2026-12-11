@@ -1,6 +1,5 @@
 import { Tab, Tabs } from '@heroui/react'
 import BasePage from '@renderer/components/base/base-page'
-import { IoSettingsOutline, IoBuildOutline } from 'react-icons/io5'
 import GeneralConfig from '@renderer/components/settings/general-config'
 import AdvancedSettings from '@renderer/components/settings/advanced-settings'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -22,28 +21,12 @@ const Settings: React.FC = () => {
             panel: 'pt-2 px-0'
           }}
         >
-          <Tab
-            key="general"
-            title={
-              <div className="flex items-center gap-2">
-                <IoSettingsOutline className="text-lg" />
-                <span>{t('page.settings.general')}</span>
-              </div>
-            }
-          >
+          <Tab key="general" title={t('page.settings.general')}>
             <div className="flex flex-col gap-2">
               <GeneralConfig />
             </div>
           </Tab>
-          <Tab
-            key="advanced"
-            title={
-              <div className="flex items-center gap-2">
-                <IoBuildOutline className="text-lg" />
-                <span>{t('page.settings.advanced')}</span>
-              </div>
-            }
-          >
+          <Tab key="advanced" title={t('page.settings.advanced')}>
             <div className="flex flex-col">
               <AdvancedSettings />
             </div>

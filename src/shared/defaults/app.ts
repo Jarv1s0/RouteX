@@ -1,5 +1,6 @@
 export const DEFAULT_CUSTOM_THEME = 'default.css'
 export const DEFAULT_SIDER_WIDTH = 220
+export const DEFAULT_DELAY_THRESHOLDS = { good: 200, fair: 500 }
 
 function isLegacyWindowsBuild(osRelease?: string): boolean {
   if (!osRelease) {
@@ -38,21 +39,6 @@ export function createDefaultAppConfig(platform: NodeJS.Platform, osRelease?: st
     delayTestConcurrency: 4,
     delayTestTimeout: 5000,
     hosts: [],
-    siderOrder: [
-      'sysproxy',
-      'tun',
-      'dns',
-      'sniff',
-      'proxy',
-      'connection',
-      'profile',
-      'mihomo',
-      'rule',
-      'override',
-      'log',
-      'stats',
-      'tools'
-    ],
     siderWidth: DEFAULT_SIDER_WIDTH,
     sysProxy: { enable: false, mode: 'manual' },
     disableLoopbackDetector: false,
@@ -63,7 +49,6 @@ export function createDefaultAppConfig(platform: NodeJS.Platform, osRelease?: st
     disableGPU: platform === 'win32' && isLegacyWindowsBuild(osRelease),
     proxyDisplayLayout: 'double',
     groupDisplayLayout: 'double',
-    mapCardStatus: 'col-span-1',
     autoLightweightMode: 'core'
   }
 }

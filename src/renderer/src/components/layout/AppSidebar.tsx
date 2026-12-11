@@ -1,17 +1,13 @@
 import React from 'react'
 import { useLocation } from 'react-router-dom'
 import { Button } from '@heroui/react'
-import { IoSettings } from 'react-icons/io5'
+import { ChartColumn, FileText, Map as MapIcon, Settings, Wrench } from 'lucide-react'
 import ProfileCard from '@renderer/components/sider/profile-card'
 import ProxyCard from '@renderer/components/sider/proxy-card'
 import RuleCard from '@renderer/components/sider/rule-card'
 import ConnCard from '@renderer/components/sider/conn-card'
-import LogCard from '@renderer/components/sider/log-card'
 import MihomoCoreCard from '@renderer/components/sider/mihomo-core-card'
-import StatsCard from '@renderer/components/sider/stats-card'
-import ToolsCard from '@renderer/components/sider/tools-card'
-import MapCard from '@renderer/components/sider/map-card'
-import SettingsCard from '@renderer/components/sider/settings-card'
+import SidebarNavCard from '@renderer/components/sider/sidebar-nav-card'
 import SidebarNameplate from '@renderer/components/sider/sidebar-nameplate'
 import UpdaterButton from '@renderer/components/updater/updater-button'
 import MihomoIcon from '@renderer/components/base/mihomo-icon'
@@ -20,7 +16,50 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
-import { useI18n } from '@renderer/i18n'
+import { useI18n, type TranslationKey } from '@renderer/i18n'
+
+interface SidebarNavItemConfig {
+  labelKey: TranslationKey
+  path: string
+  icon: React.ComponentType<{ className?: string }>
+  iconOnlySizeClass?: string
+  showInNarrowList?: boolean
+}
+
+const SIDEBAR_NAV_ITEMS: SidebarNavItemConfig[] = [
+  {
+    labelKey: 'sidebar.stats',
+    path: '/stats',
+    icon: ChartColumn,
+    iconOnlySizeClass: 'text-[17px]',
+    showInNarrowList: true
+  },
+  {
+    labelKey: 'sidebar.topology',
+    path: '/map',
+    icon: MapIcon,
+    showInNarrowList: true
+  },
+  {
+    labelKey: 'sidebar.logs',
+    path: '/logs',
+    icon: FileText,
+    iconOnlySizeClass: 'text-[17px]',
+    showInNarrowList: true
+  },
+  {
+    labelKey: 'sidebar.tools',
+    path: '/tools',
+    icon: Wrench,
+    showInNarrowList: true
+  },
+  {
+    labelKey: 'sidebar.settings',
+    path: '/settings',
+    icon: Settings,
+    showInNarrowList: false
+  }
+]
 
 interface LatestVersion {
   version: string
@@ -61,17 +100,23 @@ const AppSidebar = React.forwardRef<HTMLDivElement, AppSidebarProps>(
           <div className="app-drag flex justify-center items-center z-40 bg-transparent h-[49px] shrink-0">
             {platform !== 'darwin' && <MihomoIcon className="h-[32px] leading-[32px] text-lg" />}
           </div>
-          <div className="app-nodrag flex-1 overflow-y-auto no-scrollbar px-1">
+          <div className="app-nodrag flex-1 overflow-y-auto px-1">
             <div className="flex flex-col gap-2 py-1">
               <ProxyCard iconOnly />
               <ConnCard iconOnly />
               <ProfileCard iconOnly />
               <RuleCard iconOnly />
               <MihomoCoreCard iconOnly />
-              <StatsCard iconOnly />
-              <MapCard iconOnly />
-              <LogCard iconOnly />
-              <ToolsCard iconOnly />
+              {SIDEBAR_NAV_ITEMS.filter((item) => item.showInNarrowList).map((item) => (
+                <SidebarNavCard
+                  key={item.path}
+                  iconOnly
+                  label={t(item.labelKey)}
+                  path={item.path}
+                  icon={item.icon}
+                  iconOnlySizeClass={item.iconOnlySizeClass}
+                />
+              ))}
             </div>
           </div>
           <div className="app-nodrag p-2 flex flex-col items-center gap-2 shrink-0 border-t border-divider">
@@ -87,7 +132,7 @@ const AppSidebar = React.forwardRef<HTMLDivElement, AppSidebarProps>(
               onPress={handleSettingsNavigate}
               title={t('sidebar.settings')}
             >
-              <IoSettings className="text-[20px]" />
+              <Settings className="text-[20px]" />
             </Button>
           </div>
         </div>
@@ -98,7 +143,7 @@ const AppSidebar = React.forwardRef<HTMLDivElement, AppSidebarProps>(
       <div
         ref={ref}
         style={{ width: 'var(--sider-width)' }}
-        className="side relative z-[80] h-full shrink-0 overflow-y-auto no-scrollbar pointer-events-auto bg-default-100/50 backdrop-blur-xl border-r border-default-200/50 dark:border-white/5 shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_1px_0_rgba(255,255,255,0.05)] transition-[width] duration-300 flex flex-col"
+        className="side relative z-[80] h-full shrink-0 overflow-y-auto pointer-events-auto bg-default-100/50 backdrop-blur-xl border-r border-default-200/50 dark:border-white/5 shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_1px_0_rgba(255,255,255,0.05)] transition-[width] duration-300 flex flex-col"
       >
         {/* 保留顶部拖拽条与 macOS 无边框红绿灯安全区，去除重复的品牌/设置顶栏 */}
         <div
@@ -127,11 +172,16 @@ const AppSidebar = React.forwardRef<HTMLDivElement, AppSidebarProps>(
           <div
             className={`flex shrink-0 flex-col gap-1.5 px-2 py-2 ${CARD_STYLES.ROUNDED} ${CARD_STYLES.SIDEBAR_SECTION}`}
           >
-            <StatsCard className={fillCardClassName} />
-            <MapCard className={fillCardClassName} />
-            <LogCard className={fillCardClassName} />
-            <ToolsCard className={fillCardClassName} />
-            <SettingsCard className={fillCardClassName} />
+            {SIDEBAR_NAV_ITEMS.map((item) => (
+              <SidebarNavCard
+                key={item.path}
+                className={fillCardClassName}
+                label={t(item.labelKey)}
+                path={item.path}
+                icon={item.icon}
+                iconOnlySizeClass={item.iconOnlySizeClass}
+              />
+            ))}
           </div>
 
           <SidebarNameplate latest={latest} />

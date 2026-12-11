@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Accordion, AccordionItem, Button, Chip, ScrollShadow } from '@heroui/react'
-import { IoCheckmarkCircle, IoClose, IoRefresh } from 'react-icons/io5'
+import { CircleCheck, Layers, RefreshCw, X } from 'lucide-react'
+import EmptyState from '@renderer/components/base/empty-state'
+import { DEFAULT_DELAY_THRESHOLDS } from '../../shared/defaults/app'
 import { useAppConfig } from './hooks/use-app-config'
 import { useControledMihomoConfig } from './hooks/use-controled-mihomo-config'
 import { useGroups } from './hooks/use-groups'
@@ -24,7 +26,7 @@ const TrayMenuApp: React.FC = () => {
   const { groups } = useGroups()
   const { appConfig } = useAppConfig()
   const { controledMihomoConfig } = useControledMihomoConfig()
-  const { sysProxy } = appConfig || {}
+  const { sysProxy, delayThresholds = DEFAULT_DELAY_THRESHOLDS } = appConfig || {}
   const { tun, mode } = controledMihomoConfig || {}
 
   const [traffic, setTraffic] = useState<TrafficData>({ up: 0, down: 0 })
@@ -109,7 +111,7 @@ const TrayMenuApp: React.FC = () => {
               onPress={handleRefresh}
               className="h-8 min-w-8 w-8 rounded-full bg-white/65 text-foreground/85 shadow-sm hover:bg-white dark:bg-white/6 dark:hover:bg-white/12"
             >
-              <IoRefresh className="text-base" />
+              <RefreshCw className="text-base" />
             </Button>
             <Button
               size="sm"
@@ -118,7 +120,7 @@ const TrayMenuApp: React.FC = () => {
               onPress={handleClose}
               className="h-8 min-w-8 w-8 rounded-full bg-white/65 text-foreground/85 shadow-sm hover:bg-danger/10 hover:text-danger dark:bg-white/6 dark:hover:bg-danger/12"
             >
-              <IoClose className="text-base" />
+              <X className="text-base" />
             </Button>
           </div>
         </div>
@@ -211,9 +213,7 @@ const TrayMenuApp: React.FC = () => {
 
         <ScrollShadow className="traymenu-scroll flex-1 overflow-y-auto px-2 pb-2 pt-1">
           {!groups || groups.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-sm text-foreground/65">
-              {t('common.noData')}
-            </div>
+            <EmptyState compact icon={<Layers />} title={t('common.noData')} />
           ) : (
             <Accordion
               selectionMode="multiple"
@@ -251,13 +251,21 @@ const TrayMenuApp: React.FC = () => {
                           }}
                           className="h-6 min-w-6 w-6 rounded-full bg-white/70 shadow-sm hover:bg-white dark:bg-white/6 dark:hover:bg-white/12"
                         >
-                          <IoRefresh className="text-xs" />
+                          <RefreshCw className="text-xs" />
                         </Button>
                         <Chip
                           size="sm"
-                          color={getBoundedDelayColor(getCurrentDelay(group), 150, 300)}
+                          color={getBoundedDelayColor(
+                            getCurrentDelay(group),
+                            delayThresholds.good,
+                            delayThresholds.fair
+                          )}
                           variant="flat"
-                          className={`h-5 min-w-[56px] rounded-full text-[10px] ${getBoundedDelayChipClassName(getCurrentDelay(group), 150, 300)}`}
+                          className={`h-5 min-w-[56px] rounded-full text-[10px] ${getBoundedDelayChipClassName(
+                            getCurrentDelay(group),
+                            delayThresholds.good,
+                            delayThresholds.fair
+                          )}`}
                         >
                           {formatDelay(getCurrentDelay(group))}
                         </Chip>
@@ -281,7 +289,7 @@ const TrayMenuApp: React.FC = () => {
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-2">
                             {isActive && (
-                              <IoCheckmarkCircle className="shrink-0 text-sm text-primary" />
+                              <CircleCheck className="shrink-0 text-sm text-primary" />
                             )}
                             <span
                               className={`truncate text-xs ${isActive ? 'font-medium text-primary' : ''}`}
@@ -291,9 +299,17 @@ const TrayMenuApp: React.FC = () => {
                           </div>
                           <Chip
                             size="sm"
-                            color={getBoundedDelayColor(delay, 150, 300)}
+                            color={getBoundedDelayColor(
+                              delay,
+                              delayThresholds.good,
+                              delayThresholds.fair
+                            )}
                             variant="flat"
-                            className={`h-5 min-w-[52px] shrink-0 rounded-full text-[10px] ${getBoundedDelayChipClassName(delay, 150, 300)}`}
+                            className={`h-5 min-w-[52px] shrink-0 rounded-full text-[10px] ${getBoundedDelayChipClassName(
+                              delay,
+                              delayThresholds.good,
+                              delayThresholds.fair
+                            )}`}
                           >
                             {formatDelay(delay)}
                           </Chip>

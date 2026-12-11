@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Button, Input, Popover, PopoverContent, PopoverTrigger } from '@heroui/react'
-import { IoClose, IoCloseCircle, IoFunnelOutline, IoSearchOutline } from 'react-icons/io5'
+import { CircleX, Filter, Search, X } from 'lucide-react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
 
@@ -101,7 +101,7 @@ const ToolbarFilterInput: React.FC<ToolbarFilterInputProps> = ({
           } ${inputWrapperClassName}`
         }}
         startContent={
-          startIcon ?? <IoSearchOutline className="text-foreground/60 text-sm shrink-0" />
+          startIcon ?? <Search className="text-foreground/60 text-sm shrink-0" />
         }
         endContent={
           <div className="flex items-center gap-1 shrink-0">
@@ -114,7 +114,7 @@ const ToolbarFilterInput: React.FC<ToolbarFilterInputProps> = ({
                 className="min-w-6 w-6 h-6 rounded-full text-foreground/60 hover:text-foreground"
                 onPress={() => onValueChange('')}
               >
-                <IoCloseCircle className="text-base" />
+                <CircleX className="text-base" />
               </Button>
             )}
             {countLabel !== undefined && countLabel !== null && (
@@ -141,7 +141,7 @@ const ToolbarFilterInput: React.FC<ToolbarFilterInputProps> = ({
             onClick={chip.onRemove}
             className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/15 transition-colors cursor-pointer"
           >
-            <IoClose className="text-xs" />
+            <X className="text-xs" />
           </button>
         </span>
       ))}
@@ -169,7 +169,7 @@ const ToolbarFilterInput: React.FC<ToolbarFilterInputProps> = ({
                   : 'text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10'
               }`}
             >
-              <IoFunnelOutline size={16} className="[&_path]:[stroke-width:44]" />
+              <Filter className="w-4 h-4" />
             </Button>
           </PopoverTrigger>
           <PopoverContent>

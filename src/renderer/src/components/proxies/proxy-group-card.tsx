@@ -1,13 +1,15 @@
 import { Button, Card, CardBody } from '@heroui/react'
-import { MdOutlineSpeed } from 'react-icons/md'
+import { Gauge } from 'lucide-react'
 import { getImageDataURL } from '@renderer/utils/resource-ipc'
 import { useAppStore } from '@renderer/store/use-app-store'
 import { useShallow } from 'zustand/react/shallow'
-import { useEffect, memo, useMemo, useState } from 'react'
-import { addFlag, removeFlag } from '@renderer/utils/flags'
+import { useEffect, memo, useState } from 'react'
+import { normalizeNodeName } from '@renderer/utils/flags'
+import CountryFlag from '@renderer/components/base/country-flag'
 import { useI18n } from '@renderer/i18n'
 import { getDelayColorClass } from '@renderer/utils/delay-color'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { DEFAULT_DELAY_THRESHOLDS } from '../../../../shared/defaults/app'
 
 function isRemoteIcon(value: string): boolean {
   return /^https?:\/\//i.test(value)
@@ -59,10 +61,6 @@ function getCurrentProxyIcon(group: ControllerMixedGroup): string {
   )
 
   return currentProxy?.icon?.trim() || ''
-}
-
-function getIconImageSrc(icon: string): string {
-  return icon.startsWith('<svg') ? toSvgDataUrl(icon) : icon
 }
 
 function isAutoGroupType(type: string): boolean {
@@ -158,8 +156,6 @@ export const GroupIconBadge: React.FC<{
   )
 }
 
-const DEFAULT_DELAY_THRESHOLDS = { good: 200, fair: 500 }
-
 interface Props {
   group: ControllerMixedGroup
   active: boolean
@@ -183,10 +179,13 @@ const ProxyGroupCardComponent: React.FC<Props> = ({
   const delayThresholds = useAppStore(
     useShallow((state) => state.appConfig?.delayThresholds ?? DEFAULT_DELAY_THRESHOLDS)
   )
-  const currentProxyIcon = useMemo(() => getCurrentProxyIcon(group), [group.all, group.now])
-  const currentProxyLabel = currentProxyIcon
-    ? removeFlag(group.now).trim() || group.now
-    : addFlag(group.now)
+  const currentProxyName = normalizeNodeName(group.now)
+  const currentProxyIcon = getCurrentProxyIcon(group)
+  const [currentProxyIconFailed, setCurrentProxyIconFailed] = useState(false)
+
+  useEffect(() => {
+    setCurrentProxyIconFailed(false)
+  }, [currentProxyIcon])
 
   const totalCount = (group.all || []).length
   const delayColor = getDelayColorClass(currentDelay, delayThresholds, 'text-foreground/65')
@@ -248,7 +247,7 @@ const ProxyGroupCardComponent: React.FC<Props> = ({
                 {delaying ? (
                   <div className="w-3.5 h-3.5 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
                 ) : (
-                  <MdOutlineSpeed className="text-[16px]" />
+                  <Gauge className="text-[16px]" />
                 )}
               </Button>
             </div>
@@ -279,25 +278,29 @@ const ProxyGroupCardComponent: React.FC<Props> = ({
           </div>
 
           <div className="flex items-center justify-end gap-1.5 min-w-0 max-w-[72%]">
-            {currentProxyIcon && (
+            {currentProxyIcon && !currentProxyIconFailed ? (
               <img
                 className="w-3.5 h-3.5 shrink-0 object-contain"
-                src={getIconImageSrc(currentProxyIcon)}
+                src={
+                  currentProxyIcon.startsWith('<svg')
+                    ? toSvgDataUrl(currentProxyIcon)
+                    : currentProxyIcon
+                }
                 alt=""
-                onError={(e) => {
-                  ;(e.currentTarget as HTMLImageElement).style.display = 'none'
-                }}
+                onError={() => setCurrentProxyIconFailed(true)}
               />
+            ) : (
+              <CountryFlag flag={currentProxyName.flag} />
             )}
             <span
-              className={`flag-emoji min-w-0 truncate text-xs font-medium leading-4 transition-colors duration-150 ${
+              className={`min-w-0 truncate text-xs font-medium leading-4 transition-colors duration-150 ${
                 currentDelay === 0
                   ? 'text-foreground/60'
                   : 'text-foreground/80 group-hover:text-foreground'
               }`}
               title={group.now}
             >
-              {currentProxyLabel}
+              {currentProxyName.label}
             </span>
           </div>
         </div>

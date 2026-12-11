@@ -4,8 +4,7 @@ import React, {
   type CSSProperties,
   type ComponentPropsWithoutRef
 } from 'react'
-import { HiSortAscending, HiSortDescending } from 'react-icons/hi'
-import { IoPinOutline } from 'react-icons/io5'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Pin } from 'lucide-react'
 import { TableVirtuoso, type ItemProps } from 'react-virtuoso'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -157,9 +156,9 @@ function ConnectionTableComponent({
                       {direction && (
                         <>
                           {direction === 'asc' ? (
-                            <HiSortAscending className="shrink-0 text-primary" />
+                            <ArrowUpNarrowWide className="shrink-0 text-primary" />
                           ) : (
-                            <HiSortDescending className="shrink-0 text-primary" />
+                            <ArrowDownWideNarrow className="shrink-0 text-primary" />
                           )}
                           {table.state.sorting.length > 1 && (
                             <span className="text-[10px] text-primary">
@@ -178,7 +177,7 @@ function ConnectionTableComponent({
                         column.pin(pin === false ? 'start' : pin === 'start' ? 'end' : false)
                       }
                     >
-                      <IoPinOutline size={12} />
+                      <Pin className="w-3 h-3" />
                     </button>
                   </div>
                   {column.getCanResize() && (

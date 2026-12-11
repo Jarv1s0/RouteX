@@ -11,10 +11,6 @@ const MAX_RECENT_TRAFFIC_POINTS = 60
 let recentTrafficPoints: TauriTrafficHistoryPoint[] = []
 let trafficRecorderUnsubscribe: (() => void) | null = null
 
-function isTauriHost(): boolean {
-  return __ROUTEX_HOST__ === 'tauri'
-}
-
 function getTimeKey(date = new Date()): string {
   return date.toTimeString().split(' ')[0]
 }
@@ -38,7 +34,7 @@ function pushRecentTrafficPoint(traffic: { up: number; down: number }, now = new
 }
 
 export function ensureTauriTrafficRecorder(): void {
-  if (!isTauriHost() || trafficRecorderUnsubscribe) {
+  if (trafficRecorderUnsubscribe) {
     return
   }
 

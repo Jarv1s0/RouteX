@@ -4,8 +4,16 @@
 @source '../../../../node_modules/@heroui/theme/dist/components/{accordion,button,chip,scroll-shadow,toggle}.js';
 @source '../traymenu.tsx';
 @source '../TrayMenuApp.tsx';
+@source '../components/base/empty-state.tsx';
 @source '../components/base/error-boundary.tsx';
 @custom-variant dark (&:is(.dark *));
+
+@layer base {
+  svg.lucide {
+    width: 1em;
+    height: 1em;
+  }
+}
 
 :root,
 .light,

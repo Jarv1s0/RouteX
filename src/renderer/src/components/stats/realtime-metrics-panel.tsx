@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody } from '@heroui/react'
-import { IoHardwareChip, IoLink } from 'react-icons/io5'
+import { Cpu, Link } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import type { EChartsCoreOption } from 'echarts/core'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
@@ -254,7 +254,7 @@ const RealtimeMetricsPanel: React.FC = () => {
     <div className="grid h-full grid-cols-1 gap-2">
       <MiniMetricChart
         title={t('stats.connections')}
-        icon={IoLink}
+        icon={Link}
         minInterval={1}
         metrics={[
           {
@@ -284,7 +284,7 @@ const RealtimeMetricsPanel: React.FC = () => {
       />
       <MiniMetricChart
         title={t('stats.memory')}
-        icon={IoHardwareChip}
+        icon={Cpu}
         metrics={[
           {
             label: t('stats.current'),

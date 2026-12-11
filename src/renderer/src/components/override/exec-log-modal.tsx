@@ -1,12 +1,9 @@
-import { Modal, ModalContent, ModalHeader, ModalBody, Divider } from '@heroui/react'
+import { ModalBody, Divider } from '@heroui/react'
 import React, { useEffect, useState } from 'react'
+import { FileText } from 'lucide-react'
 import { getOverride } from '@renderer/utils/override-ipc'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
-import {
-  createSecondaryModalClassNames,
-  SECONDARY_MODAL_HEADER_CLASSNAME
-} from '@renderer/utils/modal-styles'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import EmptyState from '@renderer/components/base/empty-state'
 import { useI18n } from '@renderer/i18n'
 
 interface Props {
@@ -17,7 +14,6 @@ interface Props {
 const ExecLogModal: React.FC<Props> = (props) => {
   const { id, onClose } = props
   const { t } = useI18n()
-  const modalContentStyle = useMainPaneModalContentStyle(720)
   const [logs, setLogs] = useState<string[]>([])
 
   const getLog = async (): Promise<void> => {
@@ -29,31 +25,23 @@ const ExecLogModal: React.FC<Props> = (props) => {
   }, [])
 
   return (
-    <Modal
-      backdrop="blur"
-      classNames={createSecondaryModalClassNames()}
-      hideCloseButton
-      isOpen={true}
-      onOpenChange={onClose}
-      scrollBehavior="inside"
-    >
-      <ModalContent style={modalContentStyle}>
-        <ModalHeader className={SECONDARY_MODAL_HEADER_CLASSNAME}>
-          <span>{t('override.execLog')}</span>
-          <SecondaryModalCloseButton onPress={onClose} />
-        </ModalHeader>
-        <ModalBody className="pb-6">
-          {logs.map((log) => {
-            return (
-              <>
-                <small className="break-all select-text">{log}</small>
-                <Divider />
-              </>
-            )
-          })}
-        </ModalBody>
-      </ModalContent>
-    </Modal>
+    <BaseModal onClose={onClose} maxWidthPx={720}>
+      <BaseModalHeader title={t('override.execLog')} onClose={onClose} />
+      <ModalBody className="pb-6">
+        {logs.length === 0 ? (
+          <div className="py-6">
+            <EmptyState compact icon={<FileText />} title={t('common.noData')} />
+          </div>
+        ) : (
+          logs.map((log, index) => (
+            <React.Fragment key={`${index}-${log}`}>
+              <small className="break-all select-text">{log}</small>
+              <Divider />
+            </React.Fragment>
+          ))
+        )}
+      </ModalBody>
+    </BaseModal>
   )
 }
 

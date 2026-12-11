@@ -26,7 +26,6 @@ const tsIpcFiles = [
 
 const sendChannelsFile = 'src/shared/ipc/send-channels.ts'
 const desktopBridgeFile = 'src/renderer/src/api/desktop.ts'
-const globalConfirmModalsFile = 'src/renderer/src/components/base/GlobalConfirmModals.tsx'
 
 function readRepoFile(relativePath) {
   return fs.readFileSync(path.join(repoRoot, relativePath), 'utf8')
@@ -83,17 +82,6 @@ function collectTauriSendForwardTargets() {
   return { sendChannels, invokeTargets }
 }
 
-function collectLocalCustomEventResultChannels() {
-  const channels = new Set()
-  const source = readRepoFile(globalConfirmModalsFile)
-  for (const match of source.matchAll(
-    /dispatchInstallConfirmResult\(\s*['"]routex:([^'"]+)['"]/g
-  )) {
-    channels.add(match[1])
-  }
-  return channels
-}
-
 function difference(left, right) {
   return [...left].filter((item) => !right.has(item)).sort()
 }
@@ -102,14 +90,10 @@ const rustChannels = collectRustChannels()
 const tsChannels = collectTypescriptChannels()
 const tsSendChannels = collectTypescriptSendChannels()
 const tauriSendForward = collectTauriSendForwardTargets()
-const localCustomEventResultChannels = collectLocalCustomEventResultChannels()
 const declaredTauriChannels = new Set([...tsChannels, ...tauriSendForward.invokeTargets])
 const missingRustHandlers = difference(tsChannels, rustChannels)
 const missingTypescriptDeclarations = difference(rustChannels, declaredTauriChannels)
-const handledSendChannels = new Set([
-  ...tauriSendForward.sendChannels,
-  ...localCustomEventResultChannels
-])
+const handledSendChannels = new Set(tauriSendForward.sendChannels)
 const missingTauriSendForwards = difference(tsSendChannels, handledSendChannels)
 const missingRustHandlersForSendForwards = difference(tauriSendForward.invokeTargets, rustChannels)
 

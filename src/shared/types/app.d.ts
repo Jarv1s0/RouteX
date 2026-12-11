@@ -42,21 +42,7 @@ interface AppConfig {
   spinFloatingIcon?: boolean
   disableTray?: boolean
   showFloatingWindow?: boolean
-  connectionCardStatus?: CardStatus
-  dnsCardStatus?: CardStatus
-  logCardStatus?: CardStatus
   pauseSSID?: string[]
-  mihomoCoreCardStatus?: CardStatus
-  overrideCardStatus?: CardStatus
-  profileCardStatus?: CardStatus
-  proxyCardStatus?: CardStatus
-  ruleCardStatus?: CardStatus
-  sniffCardStatus?: CardStatus
-  statsCardStatus?: CardStatus
-  toolsCardStatus?: CardStatus
-  mapCardStatus?: CardStatus
-  sysproxyCardStatus?: CardStatus
-  tunCardStatus?: CardStatus
   githubToken?: string
   autoLightweight?: boolean
   autoLightweightDelay?: number
@@ -67,7 +53,6 @@ interface AppConfig {
   originDNS?: string
   useWindowFrame: boolean
   proxyInTray: boolean
-  siderOrder: string[]
   siderWidth: number
   appTheme: AppTheme
   language?: AppLanguage

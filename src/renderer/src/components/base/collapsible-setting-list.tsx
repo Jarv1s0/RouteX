@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Divider } from '@heroui/react'
-import { IoChevronForward } from 'react-icons/io5'
+import { ChevronRight } from 'lucide-react'
 
 import SettingItem from '@renderer/components/base/base-setting-item'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -54,7 +54,7 @@ const CollapsibleSettingList: React.FC<CollapsibleSettingListProps> = ({
           }`}
         >
           <span>{countLabel}</span>
-          <IoChevronForward
+          <ChevronRight
             className={`text-base transition-transform duration-300 ease-out ${
               expanded ? 'rotate-90' : ''
             }`}

@@ -53,9 +53,6 @@ beforeEach(() => {
     readTauriControledMihomoConfig: () => controlledConfig,
     invalidateRuntimeConfigCache: vi.fn()
   })
-  vi.spyOn(manager as unknown as { isTauriHost: () => boolean }, 'isTauriHost').mockReturnValue(
-    true
-  )
   manager.writeTauriControllerUrl('http://127.0.0.1:9090')
   manager.installTauriBridgeLifecycle()
   manager.startTauriMihomoEventBridge()
@@ -163,7 +160,7 @@ it('attaches controller secret token to WebSocket URLs and updates on coreStarte
     'ws://127.0.0.1:9090/connections?interval=500&token=my-secret'
   ])
 
-  mocks.listeners.get('core-started')!(undefined, {
+  mocks.listeners.get('core-started')!({
     controller: '127.0.0.1:9091',
     secret: 'rotated secret+1'
   })
@@ -174,7 +171,7 @@ it('attaches controller secret token to WebSocket URLs and updates on coreStarte
     'ws://127.0.0.1:9091/connections?interval=500&token=rotated+secret%2B1'
   ])
 
-  mocks.listeners.get('core-started')!(undefined, {
+  mocks.listeners.get('core-started')!({
     controller: '127.0.0.1:9091',
     secret: ''
   })
@@ -200,10 +197,6 @@ it('resolves profile-level controller secret from getRuntimeConfig when controll
     readTauriControledMihomoConfig: () => ({ 'log-level': 'info' }),
     invalidateRuntimeConfigCache: vi.fn()
   })
-  vi.spyOn(
-    secretManager as unknown as { isTauriHost: () => boolean },
-    'isTauriHost'
-  ).mockReturnValue(true)
   secretManager.writeTauriControllerUrl('http://127.0.0.1:9092')
   secretManager.startTauriMihomoEventBridge()
   const release = secretManager.retainTauriMemoryBridge()
@@ -225,15 +218,11 @@ it('does not replace a coreStarted secret with a stale runtime config response',
     readTauriControledMihomoConfig: () => ({ 'log-level': 'info' }),
     invalidateRuntimeConfigCache: vi.fn()
   })
-  vi.spyOn(
-    staleManager as unknown as { isTauriHost: () => boolean },
-    'isTauriHost'
-  ).mockReturnValue(true)
   staleManager.writeTauriControllerUrl('http://127.0.0.1:9093')
   staleManager.installTauriBridgeLifecycle()
   const release = staleManager.retainTauriMemoryBridge()
 
-  mocks.listeners.get('core-started')!(undefined, {
+  mocks.listeners.get('core-started')!({
     controller: '127.0.0.1:9093',
     secret: 'current-secret'
   })

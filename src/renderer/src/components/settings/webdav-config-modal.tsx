@@ -1,26 +1,21 @@
 import { notifyError } from '@renderer/utils/notify'
 import React, { useState, useEffect, useMemo } from 'react'
 import {
-  Modal,
-  ModalContent,
-  ModalHeader,
   ModalBody,
   Button,
   Input
 } from '@heroui/react'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import ModalFormField from '@renderer/components/base/modal-form-field'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { webdavBackup, listWebdavBackups } from '@renderer/utils/webdav-ipc'
 import { toast } from 'sonner'
 import debounce from '@renderer/utils/debounce'
 import WebdavRestoreModal from './webdav-restore-modal'
-import {
-  createSecondaryModalClassNames,
-  getMainPaneModalContentStyle
-} from '@renderer/utils/modal-styles'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
-import { IoCloudUploadOutline, IoCloudDownloadOutline, IoEye, IoEyeOff } from 'react-icons/io5'
+import { CloudDownload, CloudUpload, Eye, EyeOff } from 'lucide-react'
 
 interface Props {
   isOpen: boolean
@@ -39,8 +34,7 @@ const WebdavFieldInput: React.FC<{
   endContent?: React.ReactNode
   onValueChange: (field: WebdavField, value: string) => void
 }> = ({ title, field, value, type = 'text', placeholder, endContent, onValueChange }) => (
-  <div className="flex flex-col gap-1.5">
-    <label className="text-xs font-semibold text-foreground/85">{title}</label>
+  <ModalFormField label={title}>
     <Input
       size="sm"
       type={type}
@@ -51,15 +45,13 @@ const WebdavFieldInput: React.FC<{
       value={value}
       onValueChange={(nextValue) => onValueChange(field, nextValue)}
     />
-  </div>
+  </ModalFormField>
 )
 
 const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
   const { t } = useI18n()
   const { appConfig, patchAppConfig } = useAppConfig()
   const {
-    collapseSidebar = false,
-    siderWidth = 220,
     webdavUrl = '',
     webdavUsername = '',
     webdavPassword = '',
@@ -122,25 +114,16 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
 
   return (
     <>
-      <Modal
+      <BaseModal
         isOpen={isOpen}
-        onOpenChange={onOpenChange}
+        onClose={() => onOpenChange(false)}
         size="2xl"
-        backdrop="blur"
-        scrollBehavior="inside"
-        classNames={createSecondaryModalClassNames()}
+        maxWidthPx={540}
       >
-        <ModalContent
-          style={getMainPaneModalContentStyle({ collapseSidebar, siderWidth, maxWidthPx: 540 })}
-        >
-          {(onClose) => (
-            <>
-              <ModalHeader className="px-6 py-3">
-                <span className="text-base font-bold text-foreground">
-                  {t('settings.webdav.title')}
-                </span>
-              </ModalHeader>
-              <ModalBody className="px-6 pt-3 pb-2">
+        {(onClose) => (
+          <>
+            <BaseModalHeader title={t('settings.webdav.title')} onClose={onClose} />
+            <ModalBody className="px-6 pt-3 pb-2">
                 <div className="flex flex-col">
                   <WebdavFieldInput
                     title={t('settings.webdav.url')}
@@ -182,9 +165,9 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
                           onClick={() => setShowPassword((prev) => !prev)}
                         >
                           {showPassword ? (
-                            <IoEyeOff className="text-base" />
+                            <EyeOff className="text-base" />
                           ) : (
-                            <IoEye className="text-base" />
+                            <Eye className="text-base" />
                           )}
                         </button>
                       }
@@ -199,7 +182,7 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
                       variant="flat"
                       radius="lg"
                       isLoading={backuping}
-                      startContent={!backuping ? <IoCloudUploadOutline className="text-base" /> : undefined}
+                      startContent={!backuping ? <CloudUpload className="text-base" /> : undefined}
                       onPress={handleBackup}
                       className="h-9 font-medium"
                     >
@@ -210,7 +193,7 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
                       color="secondary"
                       variant="flat"
                       radius="lg"
-                      startContent={<IoCloudDownloadOutline className="text-base" />}
+                      startContent={<CloudDownload className="text-base" />}
                       onPress={handleOpenRestore}
                       className="h-9 font-medium"
                     >
@@ -219,11 +202,10 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
                   </div>
                 </div>
               </ModalBody>
-              <SecondaryModalFooter confirmText={t('common.done')} onConfirm={onClose} />
-            </>
-          )}
-        </ModalContent>
-      </Modal>
+            <SecondaryModalFooter confirmText={t('common.done')} onConfirm={onClose} />
+          </>
+        )}
+      </BaseModal>
       {restoreOpen && (
         <WebdavRestoreModal filenames={filenames} onClose={() => setRestoreOpen(false)} />
       )}

@@ -3,7 +3,7 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
 import { closeMainWindow, windowMax, windowMin } from '@renderer/utils/window-ipc'
 import React, { forwardRef, useImperativeHandle, useRef } from 'react'
-import { VscChromeClose, VscChromeMaximize, VscChromeMinimize } from 'react-icons/vsc'
+import { Minus, Square, X } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import OutboundModeSwitcher from '@renderer/components/sider/outbound-mode-switcher'
@@ -50,9 +50,9 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
               <div
                 className={`relative flex items-center p-0.5 gap-0.5 overflow-visible rounded-full mr-1 antialiased ${CARD_STYLES.GLASS_CONTROL}`}
               >
-                <SysproxySwitcher headerMode />
-                <TunSwitcher headerMode />
-                <OutboundModeSwitcher headerMode />
+                <SysproxySwitcher />
+                <TunSwitcher />
+                <OutboundModeSwitcher />
               </div>
 
               {!useWindowFrame && platform !== 'darwin' && (
@@ -66,7 +66,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
                     variant="light"
                     onPress={() => windowMin()}
                   >
-                    <VscChromeMinimize className="w-4 h-4 text-foreground" />
+                    <Minus className="w-4 h-4 text-foreground" />
                   </Button>
                   <Button
                     size="sm"
@@ -76,7 +76,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
                     variant="light"
                     onPress={() => windowMax()}
                   >
-                    <VscChromeMaximize className="w-4 h-4 text-foreground" />
+                    <Square className="w-3.5 h-3.5 text-foreground" />
                   </Button>
                   <Button
                     size="sm"
@@ -86,7 +86,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
                     variant="light"
                     onPress={() => closeMainWindow()}
                   >
-                    <VscChromeClose className="w-4 h-4" />
+                    <X className="w-4 h-4" />
                   </Button>
                 </>
               )}
@@ -96,10 +96,10 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
 
         {/* {(props.showDivider ?? true) && <Divider />} */}
       </div>
-      <div className="content h-[calc(100vh-49px)] overflow-y-auto custom-scrollbar relative">
+      <div className="content h-[calc(100vh-49px)] overflow-y-auto relative">
         {props.children}
         {props.footer && (
-          <div className="sticky bottom-0 z-30 flex justify-end px-3 pb-3 pointer-events-none animate-appearance-in">
+          <div className="sticky bottom-0 z-30 flex justify-end px-3 pb-3 pointer-events-none">
             <div className="pointer-events-auto flex items-center gap-2 app-nodrag">
               {props.footer}
             </div>

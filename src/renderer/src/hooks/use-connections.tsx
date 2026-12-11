@@ -1,12 +1,6 @@
-import React, { ReactNode } from 'react'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
 
-// Backward compatibility: Provider is now a no-op fragment
-export const ConnectionsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  return <>{children}</>
-}
-
-// Hook now proxies to the store
+// Hook proxies to the connections store
 export const useConnections = () => {
   const connections = useConnectionsStore((state) => state.activeConnections)
   const connectionCount = useConnectionsStore((state) => state.connectionCount)

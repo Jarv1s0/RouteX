@@ -1,16 +1,11 @@
-import React, { ReactNode, useEffect } from 'react'
+import { useEffect } from 'react'
 import {
   releaseGroupsListeners,
   retainGroupsListeners,
   useGroupsStore
 } from '@renderer/store/use-groups-store'
 
-// Backward compatibility: Provider is now a no-op fragment
-export const GroupsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  return <>{children}</>
-}
-
-// Hook now proxies to the store
+// Hook proxies to the groups store
 export const useGroups = () => {
   const groups = useGroupsStore((state) => state.groups)
   const isLoading = useGroupsStore((state) => state.isLoading)

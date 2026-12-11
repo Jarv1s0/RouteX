@@ -1,23 +1,13 @@
 import { notifyError } from '@renderer/utils/notify'
 import React, { useState, useEffect, KeyboardEvent } from 'react'
-import {
-  Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  Button,
-  Input
-} from '@heroui/react'
+import { ModalBody, Button, Input } from '@heroui/react'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { platform } from '@renderer/utils/init'
 import { registerShortcut } from '@renderer/api/app'
-import { MdCheck, MdKeyboard, MdRestore } from 'react-icons/md'
-import {
-  createSecondaryModalClassNames,
-  getMainPaneModalContentStyle
-} from '@renderer/utils/modal-styles'
+import { Check, Keyboard, RotateCcw } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
 
 interface Props {
@@ -130,7 +120,7 @@ const ShortcutInput: React.FC<{
                 className="h-6 w-6 min-w-6"
                 onPress={handleSave}
               >
-                <MdCheck size={14} />
+                <Check className="w-3.5 h-3.5" />
               </Button>
             )}
             {inputValue && (
@@ -141,7 +131,7 @@ const ShortcutInput: React.FC<{
                 className="h-6 w-6 min-w-6 text-foreground/60 hover:text-danger"
                 onPress={() => setInputValue('')}
               >
-                <MdRestore size={14} />
+                <RotateCcw className="w-3.5 h-3.5" />
               </Button>
             )}
           </div>
@@ -152,7 +142,7 @@ const ShortcutInput: React.FC<{
             'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50'
         }}
         startContent={
-          <MdKeyboard
+          <Keyboard
             className={`text-xl transition-colors ${isFocused ? 'text-primary' : 'text-foreground/50'}`}
           />
         }
@@ -165,8 +155,6 @@ const ShortcutConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
   const { t } = useI18n()
   const { appConfig, patchAppConfig } = useAppConfig()
   const {
-    collapseSidebar = false,
-    siderWidth = 220,
     showWindowShortcut = '',
     showFloatingWindowShortcut = '',
     triggerSysProxyShortcut = '',
@@ -223,52 +211,39 @@ const ShortcutConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
   ]
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      size="4xl"
-      backdrop="blur"
-      classNames={createSecondaryModalClassNames()}
-    >
-      <ModalContent
-        style={getMainPaneModalContentStyle({ collapseSidebar, siderWidth, maxWidthPx: 900 })}
-      >
-        {(onClose) => (
-          <>
-            <ModalHeader className="flex flex-col gap-1 py-2 px-4">
-              <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
-                {t('settings.shortcut.title')}
-              </span>
-              <span className="text-small text-foreground/70 font-normal">
-                {t('settings.shortcut.description')}
-              </span>
-            </ModalHeader>
-            <ModalBody className="py-2 px-4">
-              <div className="grid grid-cols-2 gap-2">
-                {items.map((item) => (
-                  <div
-                    key={item.action}
-                    className="group flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-content1/50 hover:bg-content1 border border-default-100 hover:border-default-200 transition-all duration-300 shadow-sm hover:shadow-md"
-                  >
-                    <span className="whitespace-nowrap shrink-0 text-sm font-medium text-foreground/90 group-hover:text-foreground transition-colors">
-                      {item.title}
-                    </span>
-                    <div className="w-52">
-                      <ShortcutInput
-                        value={item.value}
-                        action={item.action}
-                        patchAppConfig={patchAppConfig}
-                      />
-                    </div>
+    <BaseModal isOpen={isOpen} size="4xl" maxWidthPx={900} onClose={() => onOpenChange(false)}>
+      {(onClose) => (
+        <>
+          <BaseModalHeader
+            title={t('settings.shortcut.title')}
+            subtitle={t('settings.shortcut.description')}
+            onClose={onClose}
+          />
+          <ModalBody className="py-2 px-6">
+            <div className="grid grid-cols-2 gap-2">
+              {items.map((item) => (
+                <div
+                  key={item.action}
+                  className="group flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-content1/50 hover:bg-content1 border border-default-100 hover:border-default-200 transition-all duration-300 shadow-sm hover:shadow-md"
+                >
+                  <span className="whitespace-nowrap shrink-0 text-sm font-medium text-foreground/90 group-hover:text-foreground transition-colors">
+                    {item.title}
+                  </span>
+                  <div className="w-52">
+                    <ShortcutInput
+                      value={item.value}
+                      action={item.action}
+                      patchAppConfig={patchAppConfig}
+                    />
                   </div>
-                ))}
-              </div>
-            </ModalBody>
-            <SecondaryModalFooter confirmText={t('common.done')} onConfirm={onClose} />
-          </>
-        )}
-      </ModalContent>
-    </Modal>
+                </div>
+              ))}
+            </div>
+          </ModalBody>
+          <SecondaryModalFooter confirmText={t('common.done')} onConfirm={onClose} />
+        </>
+      )}
+    </BaseModal>
   )
 }
 

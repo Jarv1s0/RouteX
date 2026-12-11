@@ -1,8 +1,5 @@
 import React, { useEffect, useState } from 'react'
 import {
-  Modal,
-  ModalContent,
-  ModalHeader,
   ModalBody,
   ModalFooter,
   Button,
@@ -12,7 +9,6 @@ import {
   Chip,
   Divider
 } from '@heroui/react'
-import { useMainPaneModalContentStyle } from '@renderer/hooks/use-main-pane-modal-style'
 import {
   checkCorePermission,
   checkElevateTask,
@@ -20,11 +16,7 @@ import {
   revokeCorePermission
 } from '@renderer/utils/service-ipc'
 import { platform } from '@renderer/utils/init'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
-import {
-  createSecondaryModalClassNames,
-  SECONDARY_MODAL_HEADER_CLASSNAME
-} from '@renderer/utils/modal-styles'
+import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
@@ -38,7 +30,6 @@ interface Props {
 const PermissionModal: React.FC<Props> = (props) => {
   const { t } = useI18n()
   const { onChange, onRevoke, onGrant } = props
-  const modalContentStyle = useMainPaneModalContentStyle(450)
   const [loading, setLoading] = useState<{ mihomo?: boolean; 'mihomo-alpha'?: boolean }>({})
   const [hasPermission, setHasPermission] = useState<
     { mihomo: boolean; 'mihomo-alpha': boolean } | boolean | null
@@ -122,28 +113,18 @@ const PermissionModal: React.FC<Props> = (props) => {
   }
 
   return (
-    <Modal
-      backdrop="blur"
-      hideCloseButton
-      isOpen={true}
+    <BaseModal
+      onClose={() => onChange(false)}
       size="5xl"
-      onOpenChange={onChange}
-      scrollBehavior="inside"
-      classNames={createSecondaryModalClassNames({
-        base: 'max-w-none w-full'
-      })}
+      maxWidthPx={450}
+      classNames={{ base: 'max-w-none w-full' }}
+      contentClassName="w-[450px]"
     >
-      <ModalContent
-        className="w-[450px]"
-        style={modalContentStyle}
-      >
-        <ModalHeader className={SECONDARY_MODAL_HEADER_CLASSNAME}>
-          <span>
-            {isWindows ? t('mihomo.permission.taskTitle') : t('mihomo.permission.coreTitle')}
-          </span>
-          <SecondaryModalCloseButton onPress={() => onChange(false)} />
-        </ModalHeader>
-        <ModalBody>
+      <BaseModalHeader
+        title={isWindows ? t('mihomo.permission.taskTitle') : t('mihomo.permission.coreTitle')}
+        onClose={() => onChange(false)}
+      />
+      <ModalBody>
           <div className="space-y-4">
             {isWindows ? (
               <>
@@ -344,8 +325,7 @@ const PermissionModal: React.FC<Props> = (props) => {
               )
             })()}
         </ModalFooter>
-      </ModalContent>
-    </Modal>
+    </BaseModal>
   )
 }
 

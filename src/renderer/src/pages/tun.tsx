@@ -9,10 +9,6 @@ import { restartCore, setupFirewall } from '@renderer/utils/mihomo-ipc'
 import { platform } from '@renderer/utils/init'
 import React, { Key, useState } from 'react'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import {
-  primaryInputClassNames,
-  primaryNumberInputClassNames
-} from '@renderer/components/settings/advanced-settings'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
@@ -158,7 +154,7 @@ const Tun: React.FC = () => {
                   <Input
                     size="sm"
                     className="w-[100px]"
-                    classNames={primaryInputClassNames}
+                    classNames={CARD_STYLES.SETTING_INPUT}
                     value={values.device}
                     onValueChange={(v) => {
                       setValues({ ...values, device: v })
@@ -219,7 +215,7 @@ const Tun: React.FC = () => {
                 size="sm"
                 type="number"
                 className="w-[100px]"
-                classNames={primaryNumberInputClassNames}
+                classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
                 value={values.mtu.toString()}
                 onValueChange={(v) => {
                   setValues({ ...values, mtu: parseInt(v) })
@@ -230,7 +226,7 @@ const Tun: React.FC = () => {
               <Input
                 size="sm"
                 className="w-[50%]"
-                classNames={primaryInputClassNames}
+                classNames={CARD_STYLES.SETTING_INPUT}
                 value={values.dnsHijack.join(',')}
                 onValueChange={(v) => {
                   const arr = v !== '' ? v.split(',') : []
@@ -244,7 +240,7 @@ const Tun: React.FC = () => {
               placeholder={t('tun.routeExcludeAddressPlaceholder')}
               onChange={(list) => setValues({ ...values, routeExcludeAddress: list as string[] })}
               divider={false}
-              inputClassNames={primaryInputClassNames}
+              inputClassNames={CARD_STYLES.SETTING_INPUT}
             />
           </SettingCard>
         </div>

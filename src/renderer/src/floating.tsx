@@ -1,41 +1,14 @@
-import React, { useEffect } from 'react'
+import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { ThemeProvider as NextThemesProvider } from 'next-themes'
 import { HeroUIProvider } from '@heroui/react'
 import '@renderer/assets/floating.css'
 import FloatingApp from '@renderer/FloatingApp'
 import ErrorBoundary from './components/base/error-boundary'
+import { WindowThemeBridge } from './components/base/window-theme-bridge'
 import { AppConfigProvider } from './hooks/use-app-config'
 import { ControledMihomoConfigProvider } from './hooks/use-controled-mihomo-config'
-import { useTheme } from 'next-themes'
-import { useAppConfig } from './hooks/use-app-config'
-import { applyReduceTransparencyClass, applyTheme } from './utils/theme-ipc'
 import { I18nProvider } from './i18n'
-import { DEFAULT_CUSTOM_THEME } from '../../shared/defaults/app'
-
-const FloatingWindowThemeBridge: React.FC = () => {
-  const { appConfig } = useAppConfig()
-  const { setTheme } = useTheme()
-
-  useEffect(() => {
-    if (!appConfig) {
-      return
-    }
-
-    setTheme(appConfig.appTheme || 'system')
-    applyReduceTransparencyClass(appConfig.reduceTransparency)
-  }, [appConfig, setTheme])
-
-  useEffect(() => {
-    if (__ROUTEX_HOST__ !== 'tauri' || !appConfig) {
-      return
-    }
-
-    void applyTheme(appConfig.customTheme || DEFAULT_CUSTOM_THEME)
-  }, [appConfig])
-
-  return null
-}
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <HeroUIProvider>
@@ -44,7 +17,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
         <AppConfigProvider>
           <I18nProvider>
             <ControledMihomoConfigProvider>
-              <FloatingWindowThemeBridge />
+              <WindowThemeBridge />
               <FloatingApp />
             </ControledMihomoConfigProvider>
           </I18nProvider>

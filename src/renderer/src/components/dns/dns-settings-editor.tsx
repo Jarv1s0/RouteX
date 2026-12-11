@@ -7,7 +7,6 @@ import CollapsibleSettingList, {
 import EditableList from '@renderer/components/base/base-list-editor'
 import SettingCard from '@renderer/components/base/base-setting-card'
 import SettingItem from '@renderer/components/base/base-setting-item'
-import { primaryInputClassNames } from '@renderer/components/settings/advanced-settings'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
 import {
@@ -96,7 +95,7 @@ export const DnsSettingsFormFields: React.FC<{ editor: DnsSettingsEditorState }>
                   ? 'border-red-500 ring-1 ring-red-500 rounded-lg'
                   : '')
               }
-              classNames={!dnsFieldsDisabled && listenError ? undefined : primaryInputClassNames}
+              classNames={!dnsFieldsDisabled && listenError ? undefined : CARD_STYLES.SETTING_INPUT}
               isDisabled={dnsFieldsDisabled}
               placeholder={t('dns.placeholder.listen')}
               value={values.listen}
@@ -125,7 +124,7 @@ export const DnsSettingsFormFields: React.FC<{ editor: DnsSettingsEditorState }>
                   : '')
               }
               classNames={
-                !dnsFieldsDisabled && ipv6TimeoutError ? undefined : primaryInputClassNames
+                !dnsFieldsDisabled && ipv6TimeoutError ? undefined : CARD_STYLES.SETTING_INPUT
               }
               isDisabled={dnsFieldsDisabled}
               placeholder={t('dns.placeholder.ipv6Timeout')}
@@ -180,7 +179,7 @@ export const DnsSettingsFormFields: React.FC<{ editor: DnsSettingsEditorState }>
                       : '')
                   }
                   classNames={
-                    !dnsFieldsDisabled && fakeIPRangeError ? undefined : primaryInputClassNames
+                    !dnsFieldsDisabled && fakeIPRangeError ? undefined : CARD_STYLES.SETTING_INPUT
                   }
                   isDisabled={dnsFieldsDisabled}
                   placeholder={t('dns.placeholder.fakeIpRange4')}
@@ -217,7 +216,7 @@ export const DnsSettingsFormFields: React.FC<{ editor: DnsSettingsEditorState }>
                         : '')
                     }
                     classNames={
-                      !dnsFieldsDisabled && fakeIPRange6Error ? undefined : primaryInputClassNames
+                      !dnsFieldsDisabled && fakeIPRange6Error ? undefined : CARD_STYLES.SETTING_INPUT
                     }
                     isDisabled={dnsFieldsDisabled}
                     placeholder={t('dns.placeholder.fakeIpRange6')}
@@ -247,7 +246,7 @@ export const DnsSettingsFormFields: React.FC<{ editor: DnsSettingsEditorState }>
                 }}
                 placeholder={t('dns.placeholder.fakeIpFilter')}
                 divider={false}
-                inputClassNames={primaryInputClassNames}
+                inputClassNames={CARD_STYLES.SETTING_INPUT}
                 isDisabled={dnsFieldsDisabled}
               />
             </CollapsibleSettingList>
@@ -259,55 +258,55 @@ export const DnsSettingsFormFields: React.FC<{ editor: DnsSettingsEditorState }>
           isDisabled={dnsFieldsDisabled}
           hasError={defaultNameserverHasError}
         >
-          <EditableList
-            items={values.defaultNameserver}
-            validate={(part) => isValidDnsServer(part as string, true)}
-            onChange={(list) => {
-              setValues({ ...values, defaultNameserver: list as string[] })
-            }}
-            placeholder={t('dns.placeholder.baseNameserver')}
-            divider={false}
-            inputClassNames={primaryInputClassNames}
+            <EditableList
+              items={values.defaultNameserver}
+              validate={(part) => isValidDnsServer(part as string, true)}
+              onChange={(list) => {
+                setValues({ ...values, defaultNameserver: list as string[] })
+              }}
+              placeholder={t('dns.placeholder.baseNameserver')}
+              divider={false}
+              inputClassNames={CARD_STYLES.SETTING_INPUT}
+              isDisabled={dnsFieldsDisabled}
+            />
+          </CollapsibleSettingList>
+          <CollapsibleSettingList
+            title={t('dns.defaultNameserver')}
+            divider
+            countLabel={t('dns.serverCount', { count: values.nameserver.length })}
             isDisabled={dnsFieldsDisabled}
-          />
-        </CollapsibleSettingList>
-        <CollapsibleSettingList
-          title={t('dns.defaultNameserver')}
-          divider
-          countLabel={t('dns.serverCount', { count: values.nameserver.length })}
-          isDisabled={dnsFieldsDisabled}
-          hasError={nameserverHasError}
-        >
-          <EditableList
-            items={values.nameserver}
-            validate={(part) => isValidDnsServer(part as string)}
-            onChange={(list) => {
-              setValues({ ...values, nameserver: list as string[] })
-            }}
-            placeholder={t('dns.placeholder.nameserver')}
+            hasError={nameserverHasError}
+          >
+            <EditableList
+              items={values.nameserver}
+              validate={(part) => isValidDnsServer(part as string)}
+              onChange={(list) => {
+                setValues({ ...values, nameserver: list as string[] })
+              }}
+              placeholder={t('dns.placeholder.nameserver')}
+              divider={false}
+              inputClassNames={CARD_STYLES.SETTING_INPUT}
+              isDisabled={dnsFieldsDisabled}
+            />
+          </CollapsibleSettingList>
+          <CollapsibleSettingList
+            title={t('dns.fallback')}
             divider={false}
-            inputClassNames={primaryInputClassNames}
+            countLabel={t('dns.serverCount', { count: values.fallback.length })}
             isDisabled={dnsFieldsDisabled}
-          />
-        </CollapsibleSettingList>
-        <CollapsibleSettingList
-          title={t('dns.fallback')}
-          divider={false}
-          countLabel={t('dns.serverCount', { count: values.fallback.length })}
-          isDisabled={dnsFieldsDisabled}
-          hasError={fallbackHasError}
-        >
-          <EditableList
-            items={values.fallback}
-            validate={(part) => isValidDnsServer(part as string)}
-            onChange={(list) => {
-              setValues({ ...values, fallback: list as string[] })
-            }}
-            placeholder={t('dns.placeholder.nameserver')}
-            divider={false}
-            inputClassNames={primaryInputClassNames}
-            isDisabled={dnsFieldsDisabled}
-          />
+            hasError={fallbackHasError}
+          >
+            <EditableList
+              items={values.fallback}
+              validate={(part) => isValidDnsServer(part as string)}
+              onChange={(list) => {
+                setValues({ ...values, fallback: list as string[] })
+              }}
+              placeholder={t('dns.placeholder.nameserver')}
+              divider={false}
+              inputClassNames={CARD_STYLES.SETTING_INPUT}
+              isDisabled={dnsFieldsDisabled}
+            />
         </CollapsibleSettingList>
       </SettingCard>
       <AdvancedDnsSetting

@@ -153,13 +153,6 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             .is_always_on_top()
             .map_err(|e| e.to_string())?)) 
     })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("setTitleBarOverlay", |app, window, state, args| { (|| -> Result<Value, String> {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(Value::Null) 
-    })().map_err(crate::desktop::error::AppError::from) });
     map.insert("setDockVisible", |app, window, state, args| { (|| -> Result<Value, String> {
         let _app = app;
         let _window = window;
@@ -269,21 +262,6 @@ pub(crate) fn register_shell_handlers(map: &mut std::collections::HashMap<&'stat
             emit_ipc_event(app, "appConfigUpdated", Value::Null);
             emit_ipc_event(app, "controledMihomoConfigUpdated", Value::Null);
             emit_ipc_event(app, "groupsUpdated", Value::Null);
-            Ok(Value::Null)
-        
-    })().map_err(crate::desktop::error::AppError::from) });
-    map.insert("updateTaskbarIcon", |app, window, state, args| { (|| -> Result<Value, String> {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            #[cfg(target_os = "windows")]
-            {
-                let icon_kind = args.first().and_then(Value::as_str).unwrap_or("default");
-                let (window_icon, tray_icon) = windows_shell_icon_names_from_kind(icon_kind);
-                set_windows_shell_icon_from_paths(app, window_icon, tray_icon)?;
-            }
             Ok(Value::Null)
         
     })().map_err(crate::desktop::error::AppError::from) });

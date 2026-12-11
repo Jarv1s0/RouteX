@@ -21,7 +21,6 @@ const mocks = vi.hoisted(() => ({
   }
 }))
 
-vi.stubGlobal('__ROUTEX_HOST__', 'tauri')
 vi.stubGlobal(
   'ResizeObserver',
   class {
