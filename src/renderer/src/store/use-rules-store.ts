@@ -4,6 +4,7 @@ import { mihomoRules } from '@renderer/api/mihomo'
 
 interface RulesState {
   rules: ControllerRules | undefined
+  rulesError: unknown
   fetchRules: () => Promise<ControllerRules | undefined>
   disabledRules: Record<number, boolean>
   setRuleDisabled: (index: number, disabled: boolean) => void
@@ -18,6 +19,7 @@ export const useRulesStore = create<RulesState>()(
   persist(
     (set) => ({
       rules: undefined,
+      rulesError: undefined,
       fetchRules: async () => {
         if (fetchRulesPromise) {
           return await fetchRulesPromise
@@ -25,10 +27,13 @@ export const useRulesStore = create<RulesState>()(
 
         const request = mihomoRules()
           .then((rules) => {
-            set({ rules })
+            set({ rules, rulesError: undefined })
             return rules
           })
-          .catch((): undefined => undefined)
+          .catch((error: unknown): undefined => {
+            set({ rulesError: error })
+            return undefined
+          })
           .finally(() => {
             if (fetchRulesPromise === request) {
               fetchRulesPromise = null

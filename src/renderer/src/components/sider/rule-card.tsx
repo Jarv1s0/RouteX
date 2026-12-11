@@ -8,7 +8,6 @@ import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import {
   getRuntimeConfig,
   isExpectedMihomoUnavailableError,
-  mihomoRules,
   mihomoRuleProviders,
   mihomoUpdateRuleProviders,
   RULE_PROVIDER_UPDATED_EVENT,
@@ -105,6 +104,9 @@ const RuleCard: React.FC<Props> = (props) => {
   const location = useLocation()
   const match = location.pathname.includes('/rules')
   const disabledRules = useRulesStore((state) => state.disabledRules)
+  const rulesData = useRulesStore((state) => state.rules)
+  const rulesError = useRulesStore((state) => state.rulesError)
+  const mutateRules = useRulesStore((state) => state.fetchRules)
   const [updating, setUpdating] = useState(false)
   const [startupCountsReady, setStartupCountsReady] = useState(false)
   const [ruleCardFetchReady, setRuleCardFetchReady] = useState(match)
@@ -174,7 +176,7 @@ const RuleCard: React.FC<Props> = (props) => {
     data: runtimeConfig,
     error: runtimeConfigError,
     mutate: mutateRuntimeConfig
-  } = useSWR(ruleCardFetchReady ? 'ruleCardRuntimeConfig' : null, getRuntimeConfig, {
+  } = useSWR(ruleCardFetchReady ? 'runtimeConfig' : null, getRuntimeConfig, {
     shouldRetryOnError: false,
     refreshInterval: match ? 30000 : 0
   })
@@ -184,13 +186,6 @@ const RuleCard: React.FC<Props> = (props) => {
       .map(([index]) => Number.parseInt(index, 10))
       .filter(Number.isInteger)
   }, [disabledRules])
-  const {
-    data: rulesData,
-    error: rulesError,
-    mutate: mutateRules
-  } = useSWR(ruleCardFetchReady ? 'mihomoRules' : null, mihomoRules, {
-    shouldRetryOnError: false
-  })
   const { data: quickRulesData, mutate: mutateQuickRules } = useSWR(
     ruleCardFetchReady ? QUICK_RULES_SWR_KEY : null,
     () => getQuickRules(GLOBAL_QUICK_RULES_PROFILE_ID),
@@ -295,6 +290,9 @@ const RuleCard: React.FC<Props> = (props) => {
 
   useEffect(() => {
     if (ruleCardFetchReady) {
+      if (rulesData === undefined) {
+        void mutateRules()
+      }
       return
     }
 
@@ -308,7 +306,7 @@ const RuleCard: React.FC<Props> = (props) => {
         setRuleCardFetchReady(true)
       }
     }, RULE_CARD_IDLE_REFRESH_DELAY_MS)
-  }, [match, ruleCardFetchReady])
+  }, [match, mutateRules, ruleCardFetchReady, rulesData])
 
   const commitRuleCardCounts = useCallback((counts: CachedRuleCardCounts): void => {
     if (

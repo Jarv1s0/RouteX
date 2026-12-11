@@ -162,7 +162,7 @@ const RulesPage: React.FC = () => {
     errorRetryInterval: 200,
     errorRetryCount: 10
   })
-  const { data: runtimeConfig } = useSWR('rulesRuntimeConfig', getRuntimeConfig)
+  const { data: runtimeConfig } = useSWR('runtimeConfig', getRuntimeConfig)
   const quickRulesProfileId = GLOBAL_QUICK_RULES_PROFILE_ID
   const { data: quickRulesData, mutate: mutateQuickRules } = useSWR(
     ['quickRules', quickRulesProfileId],
