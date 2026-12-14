@@ -1,33 +1,10 @@
-import rawSchema from 'meta-json-schema/schemas/meta-json-schema.json'
-import { version as schemaVersion } from 'meta-json-schema/package.json'
 import { isMap, isSeq, isScalar, parseDocument } from 'yaml'
+import { mihomoSchema as rawSchema, type MihomoSchema } from '../../../shared/mihomo-schema'
+
+export { MIHOMO_SCHEMA_VERSION, type MihomoSchema } from '../../../shared/mihomo-schema'
 
 export type YamlPath = (string | number)[]
-export interface MihomoSchema {
-  $ref?: string
-  type?: string | string[]
-  title?: string
-  description?: string
-  markdownDescription?: string
-  deprecationMessage?: string
-  doNotSuggest?: boolean
-  enum?: unknown[]
-  const?: unknown
-  default?: unknown
-  properties?: Record<string, MihomoSchema>
-  patternProperties?: Record<string, MihomoSchema>
-  additionalProperties?: boolean | MihomoSchema
-  items?: MihomoSchema
-  allOf?: MihomoSchema[]
-  anyOf?: MihomoSchema[]
-  oneOf?: MihomoSchema[]
-  if?: MihomoSchema
-  then?: MihomoSchema
-  else?: MihomoSchema
-  required?: string[]
-}
-export const MIHOMO_SCHEMA_VERSION = schemaVersion
-const rootSchema = rawSchema as MihomoSchema
+const rootSchema = rawSchema
 
 function reference(ref: string): MihomoSchema | undefined {
   if (!ref.startsWith('#/')) return
@@ -280,7 +257,29 @@ export function yamlCompletionContext(
   }
 }
 
-export function minimumMihomoVersion(path: YamlPath, value: unknown): string | undefined {
+export function minimumMihomoVersion(
+  path: YamlPath,
+  value: unknown,
+  data?: unknown
+): string | undefined {
+  if (path.length === 2 && path[0] === 'dns' && path[1] === 'fake-ip-disable-mapping')
+    return '1.19.35'
+  if (path[0] === 'proxies' && typeof path[1] === 'number') {
+    const proxy = (data as { proxies?: MihomoProxyConfig[] } | undefined)?.proxies?.[path[1]]
+    if (
+      (proxy?.type === 'snell' && path.length === 3 && path[2] === 'userkey') ||
+      (proxy?.type === 'gost-relay' &&
+        path.length === 3 &&
+        (path[2] === 'ws' || path[2] === 'ws-opts')) ||
+      (proxy?.type === 'vless' &&
+        path[2] === 'xhttp-opts' &&
+        ((path.length === 4 && path[3] === 'max-receive-buffer-per-stream') ||
+          (path.length === 5 &&
+            path[3] === 'download-settings' &&
+            path[4] === 'max-receive-buffer-per-stream')))
+    )
+      return '1.19.35'
+  }
   if (path[0] === 'tun' || (path[0] === 'listeners' && typeof path[1] === 'number')) {
     if (path.at(-1) === 'dns-mode') return '1.19.33'
     if (path.at(-1) === 'congestion-controller' || (path.at(-1) === 'stack' && value === 'mips'))

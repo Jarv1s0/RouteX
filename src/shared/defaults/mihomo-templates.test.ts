@@ -50,4 +50,18 @@ describe('Mihomo v1.19 YAML snippets', () => {
     const config = load(snippets.get('mihomo-tun-dns-mode')!) as Partial<MihomoConfig>
     expect(config.tun?.['dns-mode']).toBe('')
   })
+  it('keeps v1.19.35 defaults and places new options at the correct nesting levels', () => {
+    const dns = load(snippets.get('mihomo-fake-ip-disable-mapping')!) as Partial<MihomoConfig>
+    expect(dns.dns).toMatchObject({
+      'enhanced-mode': 'fake-ip',
+      'fake-ip-disable-mapping': false
+    })
+    const xhttp = load(snippets.get('mihomo-xhttp-receive-window')!) as MihomoProxyConfig
+    expect(xhttp['xhttp-opts']?.['max-receive-buffer-per-stream']).toBe(0)
+    expect(xhttp['xhttp-opts']?.['download-settings']).toBeUndefined()
+    const [gost] = load(snippets.get('mihomo-gost-websocket-proxy')!) as MihomoProxyConfig[]
+    expect(gost).toMatchObject({ type: 'gost-relay', ws: true, 'ws-opts': { path: '/ws' } })
+    const [snell] = load(snippets.get('mihomo-snell-v6-userkey')!) as MihomoProxyConfig[]
+    expect(snell).toMatchObject({ type: 'snell', version: 6, userkey: '${userkey}' })
+  })
 })

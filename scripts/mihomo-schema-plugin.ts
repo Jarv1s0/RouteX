@@ -1,13 +1,8 @@
-import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import Ajv from 'ajv'
 import standaloneCode from 'ajv/dist/standalone/index.js'
 import type { Plugin } from 'vite'
+import { mihomoSchema } from '../src/shared/mihomo-schema'
 
-const require = createRequire(import.meta.url)
-const schema = JSON.parse(
-  readFileSync(require.resolve('meta-json-schema/schemas/meta-json-schema.json'), 'utf8')
-)
 let compiled: string | undefined
 
 // Compile at build/test time: the production CSP deliberately forbids unsafe-eval.
@@ -26,7 +21,7 @@ export function mihomoSchemaPlugin(): Plugin {
           allErrors: true,
           code: { source: true, esm: true }
         })
-        compiled = standaloneCode(ajv, ajv.compile(schema)).replace(
+        compiled = standaloneCode(ajv, ajv.compile(mihomoSchema)).replace(
           /const (\w+) = require\("([^"]+)"\)\.default;/g,
           'import $1 from "$2.js";'
         )
