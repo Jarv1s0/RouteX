@@ -4,6 +4,7 @@ use crate::desktop::config_store::patch_app_config_store;
 use crate::desktop::constants::{FLOATING_WINDOW_LABEL, TRAY_ICON_ID};
 use crate::desktop::monitors::open_external_url;
 use crate::desktop::network_control::{start_network_detection, stop_network_detection, trigger_sys_proxy};
+#[cfg(target_os = "windows")]
 use crate::desktop::resources::resolve_core_binary;
 use crate::desktop::shell_icons::update_tray_icon_for_state;
 use crate::desktop::shell_shortcuts::register_global_shortcut;

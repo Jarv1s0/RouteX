@@ -1,4 +1,6 @@
-use crate::desktop::common::{apply_background_command, emit_ipc_event};
+#[cfg(target_os = "windows")]
+use crate::desktop::common::apply_background_command;
+use crate::desktop::common::emit_ipc_event;
 use crate::desktop::config_store::{read_app_config_store, read_controlled_config_store, set_core_mode};
 use crate::desktop::core_process::{restart_core_process, stop_core_process};
 use crate::desktop::dns::recover_dns;
