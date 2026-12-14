@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { diagnoseMihomoYaml } from './mihomo-yaml-diagnostics'
-import { completeMihomoYaml } from './mihomo-yaml-completions'
+import { completeMihomoYaml, hoverMihomoYaml } from './mihomo-yaml-completions'
 import {
   inspectYaml,
   schemaAtPath,
@@ -26,6 +26,93 @@ describe('Mihomo YAML language support', () => {
     expect(labels(text)).toContain('cipher')
     expect(labels(text)).not.toContain('uuid')
     expect(labels('proxy-providers:\n  provider:\n    type: http\n    ')).toContain('url')
+  })
+  it('completes the v1.19.35 fields within their protocol and nested settings', () => {
+    expect(labels('dns:\n  fake-ip-dis')).toContain('fake-ip-disable-mapping')
+    const snell = 'proxies:\n  - name: local\n    type: snell\n    '
+    expect(labels(snell)).toContain('userkey')
+    expect(labels(snell + 'version: ')).toContain('6')
+    const gost = 'proxies:\n  - name: local\n    type: gost-relay\n    '
+    expect(labels(gost)).toEqual(expect.arrayContaining(['ws', 'ws-opts']))
+    expect(labels(gost + 'ws-opts:\n      ')).toEqual(expect.arrayContaining(['path', 'headers']))
+    expect(labels(gost + 'ws: ')).toEqual(expect.arrayContaining(['true', 'false']))
+    const xhttp = 'proxies:\n  - name: local\n    type: vless\n    xhttp-opts:\n      '
+    expect(labels(xhttp)).toContain('max-receive-buffer-per-stream')
+    expect(labels(xhttp + 'download-settings:\n        ')).toContain(
+      'max-receive-buffer-per-stream'
+    )
+    expect(labels('proxies:\n  - type: ss\n    ')).not.toContain('userkey')
+  })
+  it('accepts Snell v6 and validates both XHTTP receive window bounds', () => {
+    const snell =
+      'proxies:\n  - name: local\n    type: snell\n    server: 127.0.0.1\n    port: 443\n    psk: test-key-12-bytes\n    version: 6\n    userkey: client\n'
+    expect(diagnoseMihomoYaml(snell, { version: 'v1.19.35' })).toEqual([])
+    const xhttp =
+      'proxies:\n  - name: local\n    type: vless\n    server: 127.0.0.1\n    port: 443\n    uuid: 00000000-0000-4000-8000-000000000001\n    network: xhttp\n    xhttp-opts:\n'
+    expect(
+      diagnoseMihomoYaml(
+        xhttp +
+          '      max-receive-buffer-per-stream: 0\n      download-settings:\n        max-receive-buffer-per-stream: 2147483647\n',
+        { version: 'v1.19.35' }
+      )
+    ).toEqual([])
+    for (const value of [-1, 2147483648, 1.5]) {
+      for (const fields of [
+        `      max-receive-buffer-per-stream: ${value}\n`,
+        `      download-settings:\n        max-receive-buffer-per-stream: ${value}\n`
+      ]) {
+        expect(
+          diagnoseMihomoYaml(xhttp + fields, { version: 'v1.19.35' }).some((item) =>
+            item.message.includes('max-receive-buffer-per-stream')
+          )
+        ).toBe(true)
+      }
+    }
+  })
+  it('validates the new DNS and GOST fields without logging supplied values', () => {
+    for (const source of [
+      'dns:\n  fake-ip-disable-mapping: wrong\n',
+      'proxies:\n  - type: gost-relay\n    name: local\n    server: 127.0.0.1\n    port: 443\n    ws: wrong\n',
+      'proxies:\n  - type: gost-relay\n    name: local\n    server: 127.0.0.1\n    port: 443\n    ws-opts:\n      path: 123\n'
+    ]) {
+      const results = diagnoseMihomoYaml(source)
+      expect(results.some((item) => item.message.includes('类型应为'))).toBe(true)
+      expect(results.some((item) => item.message.includes('wrong'))).toBe(false)
+    }
+  })
+  it('warns on v1.19.35 fields for older cores and exposes their version in hover', () => {
+    const source = [
+      'dns:',
+      '  fake-ip-disable-mapping: false',
+      'proxies:',
+      '  - type: snell',
+      '    userkey: client',
+      '  - type: gost-relay',
+      '    ws: true',
+      '    ws-opts:',
+      '      path: /ws',
+      '  - type: vless',
+      '    xhttp-opts:',
+      '      max-receive-buffer-per-stream: 0',
+      '      download-settings:',
+      '        max-receive-buffer-per-stream: 8388608'
+    ].join('\n')
+    const versionWarnings = (version: string) =>
+      diagnoseMihomoYaml(source, { version, mode: 'merge' }).filter((item) =>
+        item.message.includes('当前为')
+      )
+    expect(versionWarnings('v1.19.34')).toHaveLength(6)
+    expect(versionWarnings('v1.19.35')).toEqual([])
+    expect(versionWarnings('alpha-abc123')).toEqual([])
+    expect(hoverMihomoYaml(source, source.indexOf('userkey'))?.description).toContain(
+      'Mihomo ≥ 1.19.35'
+    )
+    const unrelated = 'proxies:\n  - type: ss\n    ws: true\n    userkey: custom\n'
+    expect(
+      diagnoseMihomoYaml(unrelated, { version: 'v1.19.34', mode: 'merge' }).some((item) =>
+        item.message.includes('当前为')
+      )
+    ).toBe(false)
   })
   it('inserts valid quoted keys with auto-closing quotes and keeps existing values', () => {
     for (const source of [

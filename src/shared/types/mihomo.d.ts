@@ -63,7 +63,22 @@ interface MihomoProxyConfig {
   port?: number
   username?: string
   password?: string
+  userkey?: string
   udp?: boolean
+  ws?: boolean
+  'ws-opts'?: {
+    [key: string]: unknown
+    path?: string
+    headers?: Record<string, string>
+  }
+  'xhttp-opts'?: {
+    [key: string]: unknown
+    'max-receive-buffer-per-stream'?: number
+    'download-settings'?: {
+      [key: string]: unknown
+      'max-receive-buffer-per-stream'?: number
+    }
+  }
   'client-fingerprint'?: string
   'skip-cert-verify'?: boolean
   'name-cert-verify'?: string
@@ -245,6 +260,7 @@ interface MihomoDNSConfig {
   'fake-ip-range6'?: string
   'fake-ip-filter'?: string[]
   'fake-ip-filter-mode'?: FilterMode
+  'fake-ip-disable-mapping'?: boolean
   'use-hosts'?: boolean
   'use-system-hosts'?: boolean
   'respect-rules'?: boolean

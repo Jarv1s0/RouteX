@@ -162,7 +162,7 @@ export function diagnoseMihomoYaml(
         severity: 'warning',
         message: field.deprecationMessage
       })
-    const minimum = minimumMihomoVersion(entry.path, entry.value)
+    const minimum = minimumMihomoVersion(entry.path, entry.value, data)
     if (minimum && stableVersionBefore(options.version, minimum))
       diagnostics.push({
         from: entry.keyFrom,

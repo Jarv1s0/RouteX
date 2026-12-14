@@ -288,5 +288,54 @@ ip-stack:
     snippet: `tun:
   # disabled / native / hijack; empty preserves legacy behavior
   dns-mode: ""`
+  },
+  {
+    label: 'mihomo-fake-ip-disable-mapping',
+    detail: 'Fake-IP real IP mapping (v1.19.35)',
+    info: 'Disable redir-host mapping in fake-ip mode. False preserves existing behavior.',
+    snippet: `dns:
+  enhanced-mode: fake-ip
+  fake-ip-disable-mapping: false`
+  },
+  {
+    label: 'mihomo-xhttp-receive-window',
+    detail: 'XHTTP HTTP/2 receive window (v1.19.35)',
+    info: 'HTTP/2 only, in bytes (0–2147483647). Zero uses the library default. Download settings inherit when omitted; explicit zero restores the default.',
+    snippet: `xhttp-opts:
+  max-receive-buffer-per-stream: 0
+  # download-settings:
+  #   max-receive-buffer-per-stream: 8388608`
+  },
+  {
+    label: 'mihomo-gost-websocket-proxy',
+    detail: 'GOST WebSocket outbound (v1.19.35)',
+    info: 'Combine ws with tls and mux for WSS, MWS, or MWSS. Match the path and Host header to the server.',
+    snippet: `- name: \${name}
+  type: gost-relay
+  server: \${server}
+  port: \${port}
+  username: \${username}
+  password: \${password}
+  ws: true
+  ws-opts:
+    path: /ws
+    headers:
+      Host: \${host}
+  tls: true
+  udp: true
+  skip-cert-verify: false`
+  },
+  {
+    label: 'mihomo-snell-v6-userkey',
+    detail: 'Snell v6 user key (v1.19.35)',
+    info: 'Optional ClientID for Snell v6, at most 255 bytes. The v6 PSK must be 12–255 bytes.',
+    snippet: `- name: \${name}
+  type: snell
+  server: \${server}
+  port: \${port}
+  psk: "\${psk_12_to_255_bytes}"
+  version: 6
+  userkey: "\${userkey}"
+  udp: true`
   }
 ] as const

@@ -48,7 +48,7 @@ export function completeMihomoYaml(text: string, position: number) {
       if (!['string', 'number', 'boolean'].includes(typeof value)) continue
       const label = String(value)
       const quote = text[location.from - 1]
-      const minimum = minimumMihomoVersion(location.path, value)
+      const minimum = minimumMihomoVersion(location.path, value, location.data)
       options.push({
         label,
         type: typeof value === 'boolean' ? 'keyword' : 'enum',
@@ -77,7 +77,7 @@ export function hoverMihomoYaml(text: string, position: number) {
   if (!entry) return null
   const field = schemaAtPath(entry.path, data)
   if (!field) return null
-  const minimum = minimumMihomoVersion(entry.path, entry.value)
+  const minimum = minimumMihomoVersion(entry.path, entry.value, data)
   return {
     from: entry.keyFrom,
     to: entry.keyTo,
