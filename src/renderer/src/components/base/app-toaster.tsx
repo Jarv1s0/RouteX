@@ -1,7 +1,8 @@
+import { createPortal } from 'react-dom'
 import { Toaster } from 'sonner'
 
 const AppToaster: React.FC = () => {
-  return (
+  return createPortal(
     <Toaster
       position="bottom-right"
       className="[font-family:inherit]! [@media(max-width:600px)]:w-auto! [@media(max-width:600px)]:right-(--mobile-offset-right)!"
@@ -20,7 +21,8 @@ const AppToaster: React.FC = () => {
         }
       }}
       style={{ zIndex: 99999 }}
-    />
+    />,
+    document.body
   )
 }
 
