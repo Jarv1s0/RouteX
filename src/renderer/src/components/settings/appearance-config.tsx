@@ -2,8 +2,9 @@ import { notifyError } from '@renderer/utils/notify'
 import React, { useEffect, useState, useRef } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
-import { Button, Select, SelectItem, Tab, Tabs, Tooltip } from '@heroui/react'
-import { CircleHelp, CloudDownload, FileInput, FilePenLine } from 'lucide-react'
+import { Button, Select, SelectItem, Tab, Tabs } from '@heroui/react'
+import { CloudDownload, FileInput, FilePenLine } from 'lucide-react'
+import HelpTooltip from '../base/help-tooltip'
 import { getFilePath } from '@renderer/api/file'
 import {
   applyTheme,
@@ -101,13 +102,7 @@ const AppearanceConfig: React.FC = () => {
       <SettingCard title={t('settings.appearance.title')}>
         <SettingItem
           title={t('settings.appearance.showFloating')}
-          actions={
-            <Tooltip content={t('settings.appearance.showFloatingHelp')}>
-              <Button isIconOnly size="sm" variant="light">
-                <CircleHelp className="text-lg" />
-              </Button>
-            </Tooltip>
-          }
+          actions={<HelpTooltip content={t('settings.appearance.showFloatingHelp')} />}
           divider
         >
           <AppSwitch

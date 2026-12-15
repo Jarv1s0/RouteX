@@ -1,9 +1,10 @@
-import { Button, Select, SelectItem, Spinner, Tooltip } from '@heroui/react'
-import { ChevronRight, CircleHelp, GitMerge, TriangleAlert } from 'lucide-react'
+import { Button, Select, SelectItem, Spinner } from '@heroui/react'
+import { ChevronRight, GitMerge, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import useSWR from 'swr'
 import { useProfileConfig } from '@renderer/hooks/use-profile-config'
 import SettingItem from '@renderer/components/base/base-setting-item'
+import HelpTooltip from '@renderer/components/base/help-tooltip'
 import { useI18n } from '@renderer/i18n'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { getProfileMergeReport, setProfileMergeTargets } from '@renderer/api/profile'
@@ -263,25 +264,16 @@ export default function ProfileMergePanel(): React.JSX.Element {
               <SettingItem
                 title={t('profiles.merge.targets')}
                 actions={
-                  <Tooltip
+                  <HelpTooltip
                     placement="bottom"
+                    ariaLabel={t('profiles.merge.targetsHelpLabel')}
                     content={
                       <div className="max-w-80 space-y-2 p-1 text-xs leading-relaxed">
                         <p>{t('profiles.merge.targetsHelp')}</p>
                         <p>{t('profiles.merge.filtersHelp')}</p>
                       </div>
                     }
-                  >
-                    <Button
-                      isIconOnly
-                      size="sm"
-                      variant="light"
-                      className="h-6 w-6 min-w-6 text-foreground/65 hover:text-foreground"
-                      aria-label={t('profiles.merge.targetsHelpLabel')}
-                    >
-                      <CircleHelp className="text-base" />
-                    </Button>
-                  </Tooltip>
+                  />
                 }
               >
                 <div className="flex min-w-0 w-[65%] flex-wrap items-center justify-end gap-2">

@@ -1,5 +1,6 @@
-import { Button, Input, Tab, Tabs, Tooltip } from '@heroui/react'
+import { Button, Input, Tab, Tabs } from '@heroui/react'
 import BasePage, { FLOATING_ACTION_BUTTON_CLASS } from '@renderer/components/base/base-page'
+import HelpTooltip from '@renderer/components/base/help-tooltip'
 import SettingCard from '@renderer/components/base/base-setting-card'
 import SettingItem from '@renderer/components/base/base-setting-item'
 import PacEditorModal from '@renderer/components/sysproxy/pac-editor-modal'
@@ -9,7 +10,6 @@ import { openUWPTool } from '@renderer/api/app'
 import { triggerSysProxy } from '@renderer/api/mihomo'
 import React, { Key, useEffect, useState } from 'react'
 import ByPassEditorModal from '@renderer/components/sysproxy/bypass-editor-modal'
-import { CircleHelp } from 'lucide-react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
@@ -156,19 +156,7 @@ const Sysproxy: React.FC = () => {
               </SettingItem>
               <SettingItem
                 title={t('sysproxy.onlyActiveDevice')}
-                actions={
-                  <Tooltip
-                    content={
-                      <>
-                        <div>{t('sysproxy.onlyActiveDeviceHelp')}</div>
-                      </>
-                    }
-                  >
-                    <Button isIconOnly size="sm" variant="light">
-                      <CircleHelp className="text-lg" />
-                    </Button>
-                  </Tooltip>
-                }
+                actions={<HelpTooltip content={t('sysproxy.onlyActiveDeviceHelp')} />}
                 divider
               >
                 <AppSwitch

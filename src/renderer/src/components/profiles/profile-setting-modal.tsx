@@ -5,11 +5,12 @@ import { useQueuedSettingSave } from '@renderer/hooks/use-queued-setting-save'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { getUserAgent } from '@renderer/api/app'
 import { getGistUrl } from '@renderer/api/profile'
-import { Check, CircleHelp, Copy, Eye, EyeOff, X } from 'lucide-react'
+import { Check, Copy, Eye, EyeOff, X } from 'lucide-react'
 import { toast } from 'sonner'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'
 import AppSwitch from '@renderer/components/base/app-switch'
+import HelpTooltip from '@renderer/components/base/help-tooltip'
 import {
   MODAL_SECTION_INPUT_CLASSNAMES,
   MODAL_SECTION_TABS_CLASSNAMES,
@@ -192,18 +193,10 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
             <ModalSettingRow
               title={t('profiles.diffWorkDir')}
               titleActions={
-                <Tooltip content={t('profiles.diffWorkDirHelp')} className="max-w-[260px]">
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    variant="light"
-                    radius="full"
-                    aria-label={t('profiles.diffWorkDirHelp')}
-                    className="h-6 w-6 min-w-6 text-foreground/65 hover:text-primary"
-                  >
-                    <CircleHelp className="text-base" />
-                  </Button>
-                </Tooltip>
+                <HelpTooltip
+                  content={t('profiles.diffWorkDirHelp')}
+                  tooltipClassName="max-w-[260px]"
+                />
               }
             >
               <AppSwitch

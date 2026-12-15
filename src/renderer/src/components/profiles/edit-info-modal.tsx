@@ -5,18 +5,18 @@ import {
   Dropdown,
   DropdownTrigger,
   DropdownMenu,
-  DropdownItem,
-  Tooltip
+  DropdownItem
 } from '@heroui/react'
 import React, { useState } from 'react'
 import SettingItem from '../base/base-setting-item'
 import { useOverrideConfig } from '@renderer/hooks/use-override-config'
-import { CircleHelp, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
 
 import AppSwitch from '@renderer/components/base/app-switch'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import HelpTooltip from '@renderer/components/base/help-tooltip'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
@@ -169,11 +169,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
                           disabled={values.locked}
                         />
                         {values.locked && (
-                          <Tooltip content={t('profiles.remoteManagedInterval')}>
-                            <Button isIconOnly size="sm" variant="light">
-                              <CircleHelp className="text-lg" />
-                            </Button>
-                          </Tooltip>
+                          <HelpTooltip content={t('profiles.remoteManagedInterval')} />
                         )}
                       </div>
                     )}

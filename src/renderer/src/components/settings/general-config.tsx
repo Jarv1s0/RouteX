@@ -28,8 +28,9 @@ import {
   openUWPTool
 } from '@renderer/api/app'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { CircleHelp, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import ConfirmModal from '../base/base-confirm'
+import HelpTooltip from '../base/help-tooltip'
 import { toast } from 'sonner'
 import { platform } from '@renderer/utils/init'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
@@ -303,13 +304,7 @@ const GeneralConfig: React.FC = () => {
         </SettingItem>
         <SettingItem
           title={t('settings.clash.autoLightweight')}
-          actions={
-            <Tooltip content={t('settings.clash.autoLightweightHelp')}>
-              <Button isIconOnly size="sm" variant="light">
-                <CircleHelp className="text-lg" />
-              </Button>
-            </Tooltip>
-          }
+          actions={<HelpTooltip content={t('settings.clash.autoLightweightHelp')} />}
           divider
         >
           <div className="flex items-center gap-2">
@@ -328,13 +323,7 @@ const GeneralConfig: React.FC = () => {
         {platform === 'win32' && (
           <SettingItem
             title={t('settings.system.disableGpu')}
-            actions={
-              <Tooltip content={t('settings.system.disableGpuHelp')}>
-                <Button isIconOnly size="sm" variant="light">
-                  <CircleHelp className="text-lg" />
-                </Button>
-              </Tooltip>
-            }
+            actions={<HelpTooltip content={t('settings.system.disableGpuHelp')} />}
             divider
           >
             <AppSwitch
@@ -369,18 +358,7 @@ const GeneralConfig: React.FC = () => {
         </SettingItem>
         <SettingItem
           title={t('settings.system.softwareUpdate')}
-          actions={
-            <Tooltip content={t('settings.system.updateChannelHelp')}>
-              <Button
-                isIconOnly
-                size="sm"
-                variant="light"
-                aria-label={t('settings.system.updateChannelHelp')}
-              >
-                <CircleHelp className="text-lg" />
-              </Button>
-            </Tooltip>
-          }
+          actions={<HelpTooltip content={t('settings.system.updateChannelHelp')} />}
         >
           <div className="flex items-center justify-end gap-2">
             <Tooltip content={t('settings.system.checkNow')}>
@@ -456,13 +434,7 @@ const GeneralConfig: React.FC = () => {
 
         <SettingItem
           title={t('settings.clash.hotReloadOnSave')}
-          actions={
-            <Tooltip content={t('settings.clash.hotReloadOnSaveHelp')}>
-              <Button isIconOnly size="sm" variant="light">
-                <CircleHelp className="text-lg" />
-              </Button>
-            </Tooltip>
-          }
+          actions={<HelpTooltip content={t('settings.clash.hotReloadOnSaveHelp')} />}
           divider
         >
           <AppSwitch

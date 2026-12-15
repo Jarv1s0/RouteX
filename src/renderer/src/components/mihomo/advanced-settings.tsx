@@ -6,9 +6,9 @@ import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
 import InterfaceSelect from '../base/interface-select'
 import { startNetworkDetection, stopNetworkDetection } from '@renderer/api/mihomo'
-import { Button, Input, Tab, Tabs, Tooltip } from '@heroui/react'
+import { Button, Input, Tab, Tabs } from '@heroui/react'
+import HelpTooltip from '../base/help-tooltip'
 import { useState } from 'react'
-import { CircleHelp } from 'lucide-react'
 import EditableList from '../base/base-list-editor'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -94,13 +94,7 @@ const AdvancedSetting: React.FC = () => {
       </SettingItem>
       <SettingItem
         title={t('mihomo.unifiedDelay')}
-        actions={
-          <Tooltip content={t('mihomo.unifiedDelayHelp')}>
-            <Button isIconOnly size="sm" variant="light">
-              <CircleHelp className="text-lg" />
-            </Button>
-          </Tooltip>
-        }
+        actions={<HelpTooltip content={t('mihomo.unifiedDelayHelp')} />}
         divider
       >
         <AppSwitch
@@ -113,13 +107,7 @@ const AdvancedSetting: React.FC = () => {
       </SettingItem>
       <SettingItem
         title={t('mihomo.tcpConcurrent')}
-        actions={
-          <Tooltip content={t('mihomo.tcpConcurrentHelp')}>
-            <Button isIconOnly size="sm" variant="light">
-              <CircleHelp className="text-lg" />
-            </Button>
-          </Tooltip>
-        }
+        actions={<HelpTooltip content={t('mihomo.tcpConcurrentHelp')} />}
         divider
       >
         <AppSwitch
@@ -203,13 +191,7 @@ const AdvancedSetting: React.FC = () => {
       )}
       <SettingItem
         title={t('mihomo.stopCoreWhenOffline')}
-        actions={
-          <Tooltip content={t('mihomo.stopCoreWhenOfflineHelp')}>
-            <Button isIconOnly size="sm" variant="light">
-              <CircleHelp className="text-lg" />
-            </Button>
-          </Tooltip>
-        }
+        actions={<HelpTooltip content={t('mihomo.stopCoreWhenOfflineHelp')} />}
         divider
       >
         <AppSwitch

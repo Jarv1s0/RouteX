@@ -10,8 +10,8 @@ import {
   ROUTEX_BUILD_NUMBER,
   ROUTEX_BUILD_VARIANT
 } from '../../../../shared/build'
-import { CircleHelp } from 'lucide-react'
 import ConfirmModal from '../base/base-confirm'
+import HelpTooltip from '../base/help-tooltip'
 import { useI18n } from '@renderer/i18n'
 
 import AppearanceConfig from './appearance-config'
@@ -56,13 +56,7 @@ const AdvancedSettings: React.FC = () => {
 
         <SettingItem
           title={t('settings.advanced.resetApp')}
-          actions={
-            <Tooltip content={t('settings.advanced.resetAppHelp')}>
-              <Button isIconOnly size="sm" variant="light">
-                <CircleHelp className="text-lg" />
-              </Button>
-            </Tooltip>
-          }
+          actions={<HelpTooltip content={t('settings.advanced.resetAppHelp')} />}
           divider
         >
           <Button
@@ -77,13 +71,7 @@ const AdvancedSettings: React.FC = () => {
 
         <SettingItem
           title={t('settings.advanced.quitWithoutCore')}
-          actions={
-            <Tooltip content={t('settings.advanced.quitWithoutCoreHelp')}>
-              <Button isIconOnly size="sm" variant="light">
-                <CircleHelp className="text-lg" />
-              </Button>
-            </Tooltip>
-          }
+          actions={<HelpTooltip content={t('settings.advanced.quitWithoutCoreHelp')} />}
           divider
         >
           <Button size="sm" color="danger" className="bg-danger/80" onPress={quitWithoutCore}>
