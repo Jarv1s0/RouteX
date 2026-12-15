@@ -47,7 +47,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
             <div className="flex items-center gap-1.5 mr-2 ml-1.5 h-full app-nodrag">
               <div className="flex items-center gap-2 mr-1">
                 <div
-                  className={`relative flex h-8 items-center gap-0.5 overflow-visible rounded-full px-1 antialiased !bg-white/55 dark:!bg-white/[0.06] !border-white/75 dark:!border-white/12 ${CARD_STYLES.GLASS_CONTROL}`}
+                  className={`${CARD_STYLES.TOPBAR_CAPSULE} gap-0.5 overflow-visible px-1`}
                 >
                   <SysproxySwitcher />
                   <div

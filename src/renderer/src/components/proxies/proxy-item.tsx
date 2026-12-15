@@ -9,6 +9,8 @@ import { getProxyDisplayDelay, getResolvedProxyTarget } from '@renderer/utils/pr
 import { useI18n } from '@renderer/i18n'
 import { getDelayColorClass } from '@renderer/utils/delay-color'
 import FlaggedName from '@renderer/components/base/flagged-name'
+import { getFlag } from '@renderer/utils/flags'
+import CountryFlag from '@renderer/components/base/country-flag'
 import { DEFAULT_DELAY_THRESHOLDS } from '../../../../shared/defaults/app'
 
 interface Props {
@@ -96,6 +98,11 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
   }
 
   const fixed = group.fixed && group.fixed === proxy.name
+  const groupFlag = subGroupInfo ? getFlag(proxy.name) : ''
+  const currentNodeFlag = getFlag(subGroupInfo ? subGroupInfo.now : proxy.name)
+  const showNodeFlag = subGroupInfo
+    ? !groupFlag || groupFlag !== currentNodeFlag
+    : !proxy.icon?.trim() || proxyIconFailed
 
   return (
     <Card
@@ -107,7 +114,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
       className={`group relative overflow-hidden border antialiased
         ${
           fixed
-            ? 'rt-glass-selected-secondary backdrop-blur-md bg-secondary/10 border border-secondary/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_2px_10px_rgba(0,0,0,0.05)] transition-all duration-150 ease-out data-[pressed=true]:scale-[0.98]'
+            ? CARD_STYLES.PROXY_ITEM_FIXED
             : selected
               ? CARD_STYLES.PROXY_ITEM_SELECTED
               : CARD_STYLES.PROXY_ITEM_CARD
@@ -118,88 +125,114 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
     >
       <CardBody className="py-2 px-2.5">
         <div
-          className={`flex ${proxyDisplayLayout === 'double' ? 'gap-1' : 'justify-between items-center'}`}
+          className={`flex ${proxyDisplayLayout === 'double' ? 'flex-col gap-1' : 'justify-between items-center'}`}
         >
           {proxyDisplayLayout === 'double' ? (
             <>
-              <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                <div className="flex-1 min-w-0 overflow-hidden whitespace-nowrap text-sm flex items-center gap-1.5">
-                  {proxy.icon && (
-                    <img
-                      className={`w-4 h-4 shrink-0 object-contain drop-shadow-sm transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none ${displayDelay === 0 ? 'opacity-50' : ''}`}
-                      src={proxy.icon}
-                      alt=""
-                      onError={(e) => {
-                        ;(e.target as HTMLImageElement).style.display = 'none'
-                        setProxyIconFailed(true)
-                      }}
-                    />
-                  )}
-                  <FlaggedName
-                    name={proxy.name}
-                    className="min-w-0 flex-1 font-semibold tracking-wide text-[12.5px] text-foreground"
-                    showFlag={!proxy.icon?.trim() || proxyIconFailed}
-                    title={proxy.name}
-                  />
-                </div>
-                <div className="mt-0.5 flex min-h-5 items-center gap-1.5 leading-5">
-                  <span className="inline-flex h-[18px] items-center rounded bg-default-100/80 dark:bg-white/5 px-1.5 text-[9px] font-bold uppercase tracking-wider text-foreground/75">
-                    {proxy.type === 'Compatible' ? 'Direct' : proxy.type}
-                  </span>
+              <div className="flex min-w-0 items-center justify-between gap-1.5">
+                <div className="flex min-w-0 flex-1 items-center gap-1.5">
                   {subGroupInfo && (
                     <>
-                      <span className="text-foreground/40 text-[10px]">|</span>
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                        {proxy.icon && !proxyIconFailed && (
+                          <img
+                            className={`h-4 w-4 object-contain drop-shadow-sm transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none ${displayDelay === 0 ? 'opacity-50' : ''}`}
+                            src={proxy.icon}
+                            alt=""
+                            onError={(e) => {
+                              ;(e.target as HTMLImageElement).style.display = 'none'
+                              setProxyIconFailed(true)
+                            }}
+                          />
+                        )}
+                        {(!proxy.icon?.trim() || proxyIconFailed) && (
+                          <CountryFlag flag={groupFlag} />
+                        )}
+                      </span>
                       <FlaggedName
-                        name={subGroupInfo.now}
-                        className="min-w-0 truncate text-[11px] font-medium tracking-wide leading-5 text-foreground/75"
-                        showFlag
-                        title={subGroupInfo.now}
+                        name={proxy.name}
+                        className="min-w-0 truncate text-[12.5px] font-semibold text-foreground"
+                        showFlag={false}
+                        title={proxy.name}
                       />
                     </>
                   )}
+                  <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-foreground/65">
+                    {proxy.type === 'Compatible' ? 'Direct' : proxy.type}
+                  </span>
+                </div>
+                <div
+                  className="flex shrink-0 items-center justify-center gap-1"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  {fixed && (
+                    <Button
+                      isIconOnly
+                      aria-label={t('proxies.unfix')}
+                      title={t('proxies.unfix')}
+                      color="danger"
+                      onPress={async () => {
+                        await mihomoUnfixedProxy(group.name)
+                        mutateProxies()
+                      }}
+                      variant="flat"
+                      className="h-[26px] w-[26px] min-w-[26px] p-0 text-xs"
+                    >
+                      <Pin className="text-xs" />
+                    </Button>
+                  )}
+                  <Button
+                    title={proxy.type}
+                    isDisabled={loading}
+                    onPress={onDelay}
+                    variant="light"
+                    className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 transition-all"
+                  >
+                    {loading ? (
+                      <div className="w-3.5 h-3.5 rounded-full border-[1.5px] border-current border-t-transparent animate-spin opacity-70" />
+                    ) : (
+                      <span
+                        className={getDelayColorClass(
+                          displayDelay,
+                          delayThresholds,
+                          'text-foreground/75'
+                        )}
+                      >
+                        {delayText(displayDelay)}
+                      </span>
+                    )}
+                  </Button>
                 </div>
               </div>
-              <div
-                className="flex items-center justify-center gap-1 shrink-0"
-                onClick={(event) => event.stopPropagation()}
-              >
-                {fixed && (
-                  <Button
-                    isIconOnly
-                    aria-label={t('proxies.unfix')}
-                    title={t('proxies.unfix')}
-                    color="danger"
-                    onPress={async () => {
-                      await mihomoUnfixedProxy(group.name)
-                      mutateProxies()
-                    }}
-                    variant="flat"
-                    className="h-[26px] w-[26px] min-w-[26px] p-0 text-xs"
-                  >
-                    <Pin className="text-xs" />
-                  </Button>
+              <div className="flex min-w-0 items-center gap-1.5">
+                {subGroupInfo ? (
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                    {showNodeFlag && <CountryFlag flag={currentNodeFlag} />}
+                  </span>
+                ) : (
+                  <>
+                    {proxy.icon && !proxyIconFailed && (
+                      <img
+                        className={`h-4 w-4 shrink-0 object-contain drop-shadow-sm transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none ${displayDelay === 0 ? 'opacity-50' : ''}`}
+                        src={proxy.icon}
+                        alt=""
+                        onError={(e) => {
+                          ;(e.target as HTMLImageElement).style.display = 'none'
+                          setProxyIconFailed(true)
+                        }}
+                      />
+                    )}
+                    {(!proxy.icon?.trim() || proxyIconFailed) && (
+                      <CountryFlag flag={currentNodeFlag} />
+                    )}
+                  </>
                 )}
-                <Button
-                  title={proxy.type}
-                  isDisabled={loading}
-                  onPress={onDelay}
-                  variant="light"
-                  className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 transition-all"
-                >
-                  {loading ? (
-                    <div className="w-3.5 h-3.5 rounded-full border-[1.5px] border-current border-t-transparent animate-spin opacity-70" />
-                  ) : (
-                    <span
-                      className={getDelayColorClass(
-                        displayDelay,
-                        delayThresholds,
-                        'text-foreground/75'
-                      )}
-                    >
-                      {delayText(displayDelay)}
-                    </span>
-                  )}
-                </Button>
+                <FlaggedName
+                  name={subGroupInfo ? subGroupInfo.now : proxy.name}
+                  className="min-w-0 flex-1 font-medium tracking-wide text-[12.5px] text-foreground/85"
+                  showFlag={false}
+                  title={subGroupInfo ? subGroupInfo.now : proxy.name}
+                />
               </div>
             </>
           ) : (

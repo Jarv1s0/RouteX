@@ -722,13 +722,13 @@ html.reduce-transparency.dark .rt-glass-list:hover {
 html.reduce-transparency .rt-glass-selected,
 html.reduce-transparency .rt-glass-selected-secondary {
   background-color: color-mix(in srgb, hsl(var(--heroui-primary)) 12%, hsl(var(--heroui-content1)));
-  border-color: hsl(var(--heroui-primary) / 0.5);
+  border-color: transparent;
   backdrop-filter: none;
 }
 
 html.reduce-transparency .rt-glass-selected:hover {
   background-color: color-mix(in srgb, hsl(var(--heroui-primary)) 18%, hsl(var(--heroui-content1)));
-  border-color: hsl(var(--heroui-primary) / 0.65);
+  border-color: transparent;
 }
 
 html.reduce-transparency .rt-glass-selected-secondary {
@@ -737,7 +737,7 @@ html.reduce-transparency .rt-glass-selected-secondary {
     hsl(var(--heroui-secondary)) 12%,
     hsl(var(--heroui-content1))
   );
-  border-color: hsl(var(--heroui-secondary) / 0.5);
+  border-color: transparent;
 }
 
 html.reduce-transparency .rt-glass-selected-secondary:hover {
@@ -746,7 +746,7 @@ html.reduce-transparency .rt-glass-selected-secondary:hover {
     hsl(var(--heroui-secondary)) 18%,
     hsl(var(--heroui-content1))
   );
-  border-color: hsl(var(--heroui-secondary) / 0.65);
+  border-color: transparent;
 }
 
 html.reduce-transparency .rt-glass-control:not([data-slot='input-wrapper']) {
