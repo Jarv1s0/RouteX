@@ -131,9 +131,9 @@ export const CARD_STYLES = {
   SIDEBAR_ITEM:
     'border border-transparent hover:bg-white/55 dark:hover:bg-white/[0.08] hover:border-white/60 dark:hover:border-white/15 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none',
 
-  // Sidebar active state: Match mode switcher active pill
+  // Sidebar active state: Match the lightweight TUN capsule highlight
   SIDEBAR_ACTIVE:
-    'rt-glass-selected border border-primary/20 dark:border-primary/30 bg-primary/15 dark:bg-primary/20 hover:bg-primary/[0.18] dark:hover:bg-primary/[0.24] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-[background-color,border-color,transform,opacity] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none',
+    'border border-transparent bg-primary/[0.09] dark:bg-primary/[0.18] hover:bg-primary/[0.13] dark:hover:bg-primary/[0.24] shadow-none transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none',
 
   // Glass card style (used for tooltips etc)
   GLASS_CARD:

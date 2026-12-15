@@ -75,7 +75,7 @@ const SidebarNavCard: React.FC<Props> = ({
       <span
         className={`text-sm font-medium transition-all duration-150 motion-reduce:transition-none ${
           match
-            ? 'text-foreground'
+            ? 'text-primary'
             : 'text-foreground/90 group-hover:text-foreground group-hover:translate-x-0.5'
         }`}
       >
