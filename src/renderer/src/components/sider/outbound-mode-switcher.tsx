@@ -82,9 +82,8 @@ const OutboundModeSwitcher: React.FC = () => {
           type="button"
           disabled={switching}
           className={clsx(
-            'flex h-8 items-center gap-1.5 rounded-full pl-2.5 pr-2 cursor-pointer transition-[background-color,border-color,color] duration-150 select-none antialiased',
-            CARD_STYLES.GLASS_CONTROL,
-            '!bg-white/60 hover:!bg-white/80 !border-white/80 dark:!bg-white/[0.06] dark:hover:!bg-white/[0.1] dark:!border-white/12',
+            CARD_STYLES.TOPBAR_CAPSULE,
+            'gap-1.5 pl-2.5 pr-2 cursor-pointer select-none',
             activeMode.colorClass,
             switching && 'opacity-60 cursor-wait'
           )}

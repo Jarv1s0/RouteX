@@ -14,6 +14,7 @@ import {
   getBoundedDelayColor
 } from './utils/delay-color'
 import { useTrayActions } from './hooks/use-tray-actions'
+import { CARD_STYLES } from './utils/card-styles'
 
 import AppSwitch from '@renderer/components/base/app-switch'
 interface TrafficData {
@@ -284,7 +285,7 @@ const TrayMenuApp: React.FC = () => {
                           className={`
                           flex cursor-pointer items-center justify-between rounded-2xl px-3 py-2
                           transition-colors duration-150
-                          ${isActive ? 'border border-primary/25 bg-primary/12 shadow-[0_10px_24px_rgba(14,165,233,0.12)]' : 'border border-transparent bg-white/54 hover:border-default-200/80 hover:bg-white/82 dark:bg-white/[0.03] dark:hover:border-white/10 dark:hover:bg-white/[0.06]'}
+                          ${isActive ? `border ${CARD_STYLES.CONNECTION_ITEM_SELECTED}` : 'border border-transparent bg-white/54 hover:border-default-200/80 hover:bg-white/82 dark:bg-white/[0.03] dark:hover:border-white/10 dark:hover:bg-white/[0.06]'}
                         `}
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-2">
