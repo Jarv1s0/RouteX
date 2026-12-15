@@ -160,6 +160,7 @@ const ConnCard: React.FC<Props> = (props) => {
           <Button
             size="sm"
             isIconOnly
+            aria-label={t('sidebar.connections')}
             color={match ? 'primary' : 'default'}
             variant={match ? 'solid' : 'light'}
             onFocus={handlePreload}

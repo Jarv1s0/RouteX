@@ -133,8 +133,10 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
             isLoading={ruleLoading}
             onPress={() => void runRuleTest(ruleQuery)}
             isIconOnly
+            aria-label={t('common.search')}
+            title={t('common.search')}
           >
-            <Search />
+            <Search className="text-base" />
           </Button>
         </div>
 
@@ -168,6 +170,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
                   color={copiedField === 'rule' ? 'success' : 'default'}
                   className="h-5 w-5 min-w-5"
                   onPress={() => void handleCopy(fullRuleText, 'rule')}
+                  aria-label={t('common.copy')}
                   title={t('common.copy')}
                 >
                   {copiedField === 'rule' ? (
@@ -194,6 +197,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
                   color={copiedField === 'proxy' ? 'success' : 'default'}
                   className="h-5 w-5 min-w-5"
                   onPress={() => void handleCopy(ruleResult.proxy, 'proxy')}
+                  aria-label={t('common.copy')}
                   title={t('common.copy')}
                 >
                   {copiedField === 'proxy' ? (

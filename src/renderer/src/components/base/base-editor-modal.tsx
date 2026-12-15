@@ -1,10 +1,11 @@
-import { Button, ModalBody, ModalFooter, Spinner, Tab, Tabs } from '@heroui/react'
+import { ModalBody, Spinner, Tab, Tabs } from '@heroui/react'
 import React, { useEffect, useRef, useState } from 'react'
 import AppSwitch from '@renderer/components/base/app-switch'
 import { BaseEditor } from '@renderer/components/base/base-editor-lazy'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import type { Language } from '@renderer/components/base/base-editor.shared'
 import ConfirmModal from '@renderer/components/base/base-confirm'
+import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { MODAL_SECTION_TABS_CLASSNAMES } from '@renderer/components/base/modal-setting-section'
 import { useI18n } from '@renderer/i18n'
 import { notifyError } from '@renderer/utils/notify'
@@ -185,6 +186,7 @@ const BaseEditorModal: React.FC<BaseEditorModalProps> = ({
           description={t('override.unsavedDescription')}
           confirmText={t('override.discardChanges')}
           cancelText={t('override.continueEditing')}
+          confirmColor="danger"
           onChange={setIsConfirmOpen}
           onConfirm={onClose}
         />
@@ -203,67 +205,55 @@ const BaseEditorModal: React.FC<BaseEditorModalProps> = ({
       <ModalBody className={['flex-1 min-h-0 overflow-hidden', bodyClassName].filter(Boolean).join(' ')}>
         {bodyWrapper ? bodyWrapper(editorNode, currData, isLoading) : editorNode}
       </ModalBody>
-      <ModalFooter className="px-6 pt-2 pb-3 flex items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          {enableDiff && (
+      <SecondaryModalFooter
+        leftContent={
+          enableDiff || footerLeftExtra ? (
             <>
-              <AppSwitch size="sm" isSelected={isDiff} onValueChange={setIsDiff}>
-                {diffSources ? t('configViewer.diffToggle') : t('override.showChanges')}
-              </AppSwitch>
-              <AppSwitch
-                size="sm"
-                isSelected={sideBySide}
-                isDisabled={!isDiff}
-                onValueChange={setSideBySide}
-              >
-                {t('override.sideBySide')}
-              </AppSwitch>
-              {diffSources && diffSources.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-foreground/75">{t('configViewer.diffSource')}</span>
-                  <Tabs
+              {enableDiff && (
+                <>
+                  <AppSwitch size="sm" isSelected={isDiff} onValueChange={setIsDiff}>
+                    {diffSources ? t('configViewer.diffToggle') : t('override.showChanges')}
+                  </AppSwitch>
+                  <AppSwitch
                     size="sm"
-                    classNames={MODAL_SECTION_TABS_CLASSNAMES}
-                    selectedKey={activeDiffSource?.key || diffSources[0].key}
+                    isSelected={sideBySide}
                     isDisabled={!isDiff}
-                    onSelectionChange={(key) => setSelectedDiffKey(String(key))}
+                    onValueChange={setSideBySide}
                   >
-                    {diffSources.map((source) => (
-                      <Tab key={source.key} title={source.label} />
-                    ))}
-                  </Tabs>
-                </div>
+                    {t('override.sideBySide')}
+                  </AppSwitch>
+                  {diffSources && diffSources.length > 0 && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-foreground/75">
+                        {t('configViewer.diffSource')}
+                      </span>
+                      <Tabs
+                        size="sm"
+                        classNames={MODAL_SECTION_TABS_CLASSNAMES}
+                        selectedKey={activeDiffSource?.key || diffSources[0].key}
+                        isDisabled={!isDiff}
+                        onSelectionChange={(key) => setSelectedDiffKey(String(key))}
+                      >
+                        {diffSources.map((source) => (
+                          <Tab key={source.key} title={source.label} />
+                        ))}
+                      </Tabs>
+                    </div>
+                  )}
+                </>
               )}
+              {footerLeftExtra}
             </>
-          )}
-          {footerLeftExtra}
-        </div>
-        <div className="flex items-center gap-2">
-          {resolvedFooterRightExtra}
-          <Button
-            size="sm"
-            variant="flat"
-            radius="lg"
-            onPress={handleClose}
-            className="h-8 px-4 font-medium text-foreground/80"
-          >
-            {cancelText ?? (readOnly ? t('common.close') : t('common.cancel'))}
-          </Button>
-          {!readOnly && onSave && (
-            <Button
-              size="sm"
-              color="primary"
-              radius="lg"
-              isLoading={saving}
-              isDisabled={(requireModifiedToSave && !isModified) || saving || isLoading}
-              onPress={() => void handleSave()}
-              className="h-8 px-5 font-medium shadow-sm"
-            >
-              {confirmText ?? t('common.save')}
-            </Button>
-          )}
-        </div>
-      </ModalFooter>
+          ) : null
+        }
+        extraActions={resolvedFooterRightExtra}
+        cancelText={cancelText ?? (readOnly ? t('common.close') : t('common.cancel'))}
+        onCancel={handleClose}
+        confirmText={!readOnly && onSave ? (confirmText ?? t('common.save')) : undefined}
+        confirmLoading={saving}
+        confirmDisabled={(requireModifiedToSave && !isModified) || saving || isLoading}
+        onConfirm={() => void handleSave()}
+      />
     </BaseModal>
   )
 }

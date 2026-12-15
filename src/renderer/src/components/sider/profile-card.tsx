@@ -9,6 +9,7 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { useI18n } from '@renderer/i18n'
+import { handleKeyboardActivate } from '@renderer/utils/keyboard'
 
 const ConfigViewer = React.lazy(() => import('./config-viewer'))
 const RELATIVE_TIME_RANGES: Array<[Intl.RelativeTimeFormatUnit, number]> = [
@@ -99,13 +100,14 @@ const ProfileCard: React.FC<Props> = (props) => {
           <Button
             size="sm"
             isIconOnly
+            aria-label={t('sidebar.profiles')}
             color={match ? 'primary' : 'default'}
             variant={match ? 'solid' : 'light'}
             onFocus={handlePreload}
             onMouseEnter={handlePreload}
             onPress={handleNavigate}
           >
-            <Rss className="text-[17px]" />
+            <Rss className="text-[16px]" />
           </Button>
         </Tooltip>
       </div>
@@ -114,11 +116,14 @@ const ProfileCard: React.FC<Props> = (props) => {
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       className={`profile-card flex min-h-0 flex-col ${compact ? 'justify-between gap-1.5 px-3 py-2' : 'gap-1.5 p-2 px-3'} ${className} rounded-xl cursor-pointer group ${
         match ? CARD_STYLES.SIDEBAR_ACTIVE : CARD_STYLES.SIDEBAR_ITEM
       }`}
       onMouseEnter={handlePreload}
       onClick={handleNavigate}
+      onKeyDown={(event) => handleKeyboardActivate(event, handleNavigate)}
     >
       {showRuntimeConfig && (
         <Suspense fallback={null}>
@@ -149,6 +154,7 @@ const ProfileCard: React.FC<Props> = (props) => {
           <Button
             isIconOnly
             size="sm"
+            aria-label={t('sidebar.runtimeConfig')}
             className={`${compact ? 'w-5 h-5' : 'w-6 h-6'} min-w-0`}
             title={t('sidebar.runtimeConfig')}
             variant="light"
@@ -165,8 +171,9 @@ const ProfileCard: React.FC<Props> = (props) => {
               <Button
                 isIconOnly
                 size="sm"
+                aria-label={t('common.update')}
                 className={`${compact ? 'w-5 h-5' : 'w-6 h-6'} min-w-0`}
-                disabled={updating}
+                isDisabled={updating}
                 variant="light"
                 onPress={async () => {
                   setUpdating(true)
@@ -193,8 +200,11 @@ const ProfileCard: React.FC<Props> = (props) => {
           <span>
             {calcTraffic(usage)} / {calcTraffic(total)}
           </span>
-          <span
+          <button
+            type="button"
+            aria-label={t('profiles.displayDate')}
             className="cursor-pointer hover:text-primary transition-colors hover:underline"
+            onKeyDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation()
               patchAppConfig({
@@ -207,7 +217,7 @@ const ProfileCard: React.FC<Props> = (props) => {
                 ? formatShortDateFromUnixSeconds(extra.expire)
                 : t('sidebar.longTerm')
               : formatRelativeTime(info.updated, relativeTimeFormatter, t)}
-          </span>
+          </button>
         </div>
       )}
 

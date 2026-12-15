@@ -523,6 +523,7 @@ const RulesPage: React.FC = () => {
                 title={t('page.rules.delete')}
                 confirmText={t('common.delete')}
                 cancelText={t('common.cancel')}
+                confirmColor="danger"
                 onChange={(open) => {
                   if (!open) setPendingDeleteQuickRule(null)
                 }}

@@ -18,12 +18,14 @@ vi.mock('@heroui/react', () => ({
     children,
     onPress,
     isIconOnly: _isIconOnly,
+    isDisabled,
     ...props
   }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
     onPress?: () => void
     isIconOnly?: boolean
+    isDisabled?: boolean
   }) => (
-    <button type="button" onClick={onPress} {...props}>
+    <button type="button" onClick={onPress} disabled={isDisabled} {...props}>
       {children}
     </button>
   ),

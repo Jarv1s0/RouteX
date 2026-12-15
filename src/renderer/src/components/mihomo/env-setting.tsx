@@ -9,9 +9,11 @@ import { platform } from '@renderer/utils/init'
 import { useI18n } from '@renderer/i18n'
 import { emitMihomoCoreChanged } from '@renderer/utils/mihomo-core-events'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { areStringArraysEqual } from '@renderer/utils/array'
 import { notifyError } from '@renderer/utils/notify'
 
 import AppSwitch from '@renderer/components/base/app-switch'
+import { SubListPanel, SubPanel } from '@renderer/components/base/sub-panel'
 const EnvSetting: React.FC = () => {
   const { t } = useI18n()
   const { appConfig } = useAppConfig()
@@ -86,34 +88,30 @@ const EnvSetting: React.FC = () => {
         />
       </SettingItem>
       {safePathsInput.length > 0 && (
-        <div className={`text-sm text-foreground/85 ${CARD_STYLES.SUB_PANEL} p-1 mt-2 mb-4`}>
-          <div className="ml-2 text-sm">
-            <SettingItem title={t('mihomo.safePathList')}>
-              {safePathsInput.join('') != safePaths.join('') && (
-                <Button
-                  size="sm"
-                  color="primary"
-                  radius="full"
-                  onPress={() => {
-                    handleConfigChangeWithRestart('safePaths', safePathsInput)
-                  }}
-                >
-                  {t('common.confirm')}
-                </Button>
-              )}
-            </SettingItem>
-            <div className={`text-xs text-foreground/75 ${CARD_STYLES.SUB_LIST_PANEL} p-2 mt-1`}>
-              <div className="ml-6">
-                <EditableList
-                  items={safePathsInput}
-                  onChange={(items) => setSafePathsInput(items as string[])}
-                  divider={false}
-                  inputClassNames={CARD_STYLES.SETTING_INPUT}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
+        <SubPanel className="p-1" contentClassName="text-sm">
+          <SettingItem title={t('mihomo.safePathList')}>
+            {!areStringArraysEqual(safePathsInput, safePaths) && (
+              <Button
+                size="sm"
+                color="primary"
+                radius="full"
+                onPress={() => {
+                  handleConfigChangeWithRestart('safePaths', safePathsInput)
+                }}
+              >
+                {t('common.confirm')}
+              </Button>
+            )}
+          </SettingItem>
+          <SubListPanel indent>
+            <EditableList
+              items={safePathsInput}
+              onChange={(items) => setSafePathsInput(items as string[])}
+              divider={false}
+              inputClassNames={CARD_STYLES.SETTING_INPUT}
+            />
+          </SubListPanel>
+        </SubPanel>
       )}
     </SettingCard>
   )

@@ -29,7 +29,7 @@ import { useConnectionTable } from '@renderer/hooks/use-connection-table'
 import { DEFAULT_COLUMNS } from '@renderer/components/connections/columns'
 import { MIN_CONNECTION_INTERVAL_MS } from '../../../../shared/defaults/app'
 import {
-  MODAL_SECTION_NUMBER_INPUT_CLASSNAMES,
+  MODAL_SECTION_INPUT_CLASSNAMES,
   MODAL_SETTING_BODY_CLASSNAME,
   MODAL_SETTING_MODAL_OVERRIDES,
   ModalSettingRow,
@@ -231,7 +231,7 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
                 size="sm"
                 aria-label={t('connections.refreshInterval')}
                 className="w-full sm:w-[136px]"
-                classNames={MODAL_SECTION_NUMBER_INPUT_CLASSNAMES}
+                classNames={MODAL_SECTION_INPUT_CLASSNAMES}
                 min={MIN_CONNECTION_INTERVAL}
                 value={intervalInput}
                 placeholder={t('connections.defaultInterval', { value: MIN_CONNECTION_INTERVAL })}

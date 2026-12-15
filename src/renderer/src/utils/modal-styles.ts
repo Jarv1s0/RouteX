@@ -50,10 +50,6 @@ export function createSecondaryModalClassNames(overrides: ModalClassNames = {}):
   }
 }
 
-export const MAIN_PANE_MODAL_CLASSNAMES: ModalClassNames = createSecondaryModalClassNames({
-  base: 'max-w-none w-full'
-})
-
 interface MainPaneModalContentStyleOptions {
   collapseSidebar?: boolean
   siderWidth?: number

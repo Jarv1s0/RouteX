@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import {
   ModalBody,
-  ModalFooter,
   Button,
   Spinner,
   Card,
@@ -11,6 +10,7 @@ import {
 } from '@heroui/react'
 import { serviceStatus, testServiceConnection } from '@renderer/api/service'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
@@ -230,89 +230,83 @@ const ServiceModal: React.FC<Props> = (props) => {
             </div>
           </div>
         </ModalBody>
-        <ModalFooter className="px-6 pt-2 pb-3 gap-2">
-          <Button
-            size="sm"
-            variant="flat"
-            radius="lg"
-            onPress={() => onChange(false)}
-            isDisabled={loading}
-            className="h-8 px-4 font-medium text-foreground/80"
-          >
-            {t('common.close')}
-          </Button>
-
-          {status === 'unknown' ? null : status === 'not-installed' ? (
-            <Button
-              size="sm"
-              color="primary"
-              variant="solid"
-              radius="lg"
-              onPress={() => handleAction(onInstall)}
-              isLoading={loading}
-              className="h-8 px-4 font-medium shadow-sm"
-            >
-              {t('mihomo.service.install')}
-            </Button>
-          ) : (
-            <>
+        <SecondaryModalFooter
+          cancelText={t('common.close')}
+          cancelDisabled={loading}
+          onCancel={() => onChange(false)}
+          extraActions={
+            status === 'unknown' ? null : status === 'not-installed' ? (
               <Button
                 size="sm"
                 color="primary"
-                variant="flat"
+                variant="solid"
                 radius="lg"
-                onPress={() => handleAction(onInit)}
+                onPress={() => handleAction(onInstall)}
                 isLoading={loading}
+                className="h-8 px-4 font-medium shadow-sm"
               >
-                {t('mihomo.service.init')}
+                {t('mihomo.service.install')}
               </Button>
-              <Button
-                size="sm"
-                color="primary"
-                variant="flat"
-                radius="lg"
-                onPress={() => handleAction(onRestart)}
-                isLoading={loading}
-              >
-                {t('mihomo.service.restart')}
-              </Button>
-              {status === 'running' || status === 'need-init' ? (
+            ) : (
+              <>
                 <Button
                   size="sm"
-                  color="warning"
+                  color="primary"
                   variant="flat"
                   radius="lg"
-                  onPress={() => handleAction(onStop)}
+                  onPress={() => handleAction(onInit)}
                   isLoading={loading}
                 >
-                  {t('mihomo.service.stop')}
+                  {t('mihomo.service.init')}
                 </Button>
-              ) : (
                 <Button
                   size="sm"
-                  color="success"
-                  variant="solid"
+                  color="primary"
+                  variant="flat"
                   radius="lg"
-                  onPress={() => handleAction(onStart, true)}
+                  onPress={() => handleAction(onRestart)}
                   isLoading={loading}
-                  className="h-8 px-4 font-medium shadow-sm"
                 >
-                  {t('mihomo.service.start')}
+                  {t('mihomo.service.restart')}
                 </Button>
-              )}
-              <Button
-                size="sm"
-                color="danger"
-                variant="flat"
-                radius="lg"
-                onPress={() => handleAction(onUninstall)}
-                isLoading={loading}
-              >
-                {t('mihomo.service.uninstall')}
-              </Button>
-            </>
-          )}
-        </ModalFooter>
+                {status === 'running' || status === 'need-init' ? (
+                  <Button
+                    size="sm"
+                    color="warning"
+                    variant="flat"
+                    radius="lg"
+                    onPress={() => handleAction(onStop)}
+                    isLoading={loading}
+                  >
+                    {t('mihomo.service.stop')}
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    color="success"
+                    variant="solid"
+                    radius="lg"
+                    onPress={() => handleAction(onStart, true)}
+                    isLoading={loading}
+                    className="h-8 px-4 font-medium shadow-sm"
+                  >
+                    {t('mihomo.service.start')}
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  color="danger"
+                  variant="flat"
+                  radius="lg"
+                  onPress={() => handleAction(onUninstall)}
+                  isLoading={loading}
+                >
+                  {t('mihomo.service.uninstall')}
+                </Button>
+              </>
+            )
+          }
+        />
     </BaseModal>
   )
 }

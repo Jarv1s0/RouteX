@@ -200,7 +200,7 @@ const GeoData: React.FC = () => {
               size="sm"
               type="number"
               className="w-[100px]"
-              classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
+              classNames={CARD_STYLES.SETTING_INPUT}
               value={geoUpdateInterval.toString()}
               onValueChange={(v) => {
                 patchControledMihomoConfig({ 'geo-update-interval': parseInt(v) }).catch((error) =>

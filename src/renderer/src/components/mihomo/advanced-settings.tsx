@@ -8,6 +8,8 @@ import InterfaceSelect from '../base/interface-select'
 import { startNetworkDetection, stopNetworkDetection } from '@renderer/api/mihomo'
 import { Button, Input, Tab, Tabs } from '@heroui/react'
 import HelpTooltip from '../base/help-tooltip'
+import { SubListPanel, SubPanel } from '@renderer/components/base/sub-panel'
+import { areStringArraysEqual } from '@renderer/utils/array'
 import { useState } from 'react'
 import EditableList from '../base/base-list-editor'
 import { useI18n } from '@renderer/i18n'
@@ -128,9 +130,8 @@ const AdvancedSetting: React.FC = () => {
         />
       </SettingItem>
       {!disableKeepAlive && (
-        <div className={`text-sm text-foreground/85 ${CARD_STYLES.SUB_PANEL} p-3 mt-2 mb-4`}>
-          <div className="ml-4 text-sm">
-            <SettingItem title={t('mihomo.keepAliveInterval')}>
+        <SubPanel contentClassName="ml-4 text-sm">
+          <SettingItem title={t('mihomo.keepAliveInterval')}>
               <div className="flex items-center">
                 {intervalInput !== interval && (
                   <Button
@@ -149,7 +150,7 @@ const AdvancedSetting: React.FC = () => {
                   size="sm"
                   type="number"
                   className="w-[100px]"
-                  classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
+                  classNames={CARD_STYLES.SETTING_INPUT}
                   value={intervalInput.toString()}
                   min={0}
                   onValueChange={(v) => {
@@ -177,7 +178,7 @@ const AdvancedSetting: React.FC = () => {
                   size="sm"
                   type="number"
                   className="w-[100px]"
-                  classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
+                  classNames={CARD_STYLES.SETTING_INPUT}
                   value={idleInput.toString()}
                   min={0}
                   onValueChange={(v) => {
@@ -186,8 +187,7 @@ const AdvancedSetting: React.FC = () => {
                 />
               </div>
             </SettingItem>
-          </div>
-        </div>
+          </SubPanel>
       )}
       <SettingItem
         title={t('mihomo.stopCoreWhenOffline')}
@@ -208,9 +208,8 @@ const AdvancedSetting: React.FC = () => {
         />
       </SettingItem>
       {networkDetection && (
-        <div className={`text-sm text-foreground/85 ${CARD_STYLES.SUB_PANEL} p-3 mt-2 mb-4`}>
-          <div className="ml-4 text-sm">
-            <SettingItem title={t('mihomo.networkDetectionInterval')}>
+        <SubPanel contentClassName="ml-4 text-sm">
+          <SettingItem title={t('mihomo.networkDetectionInterval')}>
               <div className="flex items-center">
                 {detectionInterval !== networkDetectionInterval && (
                   <Button
@@ -234,7 +233,7 @@ const AdvancedSetting: React.FC = () => {
                   size="sm"
                   type="number"
                   className="w-[100px]"
-                  classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
+                  classNames={CARD_STYLES.SETTING_INPUT}
                   endContent={t('common.seconds')}
                   value={detectionInterval.toString()}
                   min={1}
@@ -245,7 +244,7 @@ const AdvancedSetting: React.FC = () => {
               </div>
             </SettingItem>
             <SettingItem title={t('mihomo.networkDetectionBypass')}>
-              {bypass.length != networkDetectionBypass.length && (
+              {!areStringArraysEqual(bypass, networkDetectionBypass) && (
                 <Button
                   size="sm"
                   color="primary"
@@ -263,17 +262,14 @@ const AdvancedSetting: React.FC = () => {
                 </Button>
               )}
             </SettingItem>
-            <div className={`text-xs text-foreground/75 ${CARD_STYLES.SUB_LIST_PANEL} p-2 mt-1`}>
-              <div className="ml-6">
-                <EditableList
-                  items={bypass}
-                  onChange={(list) => setBypass(list as string[])}
-                  inputClassNames={CARD_STYLES.SETTING_INPUT}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
+            <SubListPanel indent>
+              <EditableList
+                items={bypass}
+                onChange={(list) => setBypass(list as string[])}
+                inputClassNames={CARD_STYLES.SETTING_INPUT}
+              />
+            </SubListPanel>
+        </SubPanel>
       )}
 
       <SettingItem title={t('mihomo.outboundInterface')}>

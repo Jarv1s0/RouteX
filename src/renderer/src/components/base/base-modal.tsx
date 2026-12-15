@@ -104,7 +104,7 @@ export const BaseModalHeader: React.FC<BaseModalHeaderProps> = ({
   return (
     <ModalHeader className={[baseHeaderClass, className].filter(Boolean).join(' ')}>
       <div className="min-w-0 flex-1">
-        <div className="truncate">{title}</div>
+        <div className={typeof title === 'string' ? 'truncate' : 'min-w-0'}>{title}</div>
         {subtitle && (
           <div className="mt-0.5 text-xs font-normal text-foreground/70">{subtitle}</div>
         )}

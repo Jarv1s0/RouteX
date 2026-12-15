@@ -87,11 +87,11 @@ describe('UI contrast guard', () => {
     expect(violations).toEqual([])
   })
 
-  it('forbids react-icons subpath imports in renderer sources', () => {
+  it('forbids react-icons imports in renderer sources', () => {
     const sourceFiles = collectRendererSourceFiles(RENDERER_SRC_DIR).filter((filePath) =>
       /\.(ts|tsx)$/.test(filePath)
     )
-    const pattern = /from\s+['"]react-icons\/[^'"]+['"]/g
+    const pattern = /from\s+['"]react-icons(?:\/[^'"]+)?['"]/g
     const violations: string[] = []
 
     for (const filePath of sourceFiles) {

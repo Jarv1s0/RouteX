@@ -1,5 +1,4 @@
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import SidebarTrailingSwitch from './sidebar-trailing-switch'
 import { Network } from 'lucide-react'
 import { applyConfigChange } from '@renderer/utils/core-restart'
 import React from 'react'
@@ -9,6 +8,7 @@ import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { notifyError } from '@renderer/utils/notify'
 import { checkElevateTask } from '@renderer/api/service'
 import { useI18n } from '@renderer/i18n'
+import SidebarStatusCapsule from './sidebar-status-capsule'
 
 async function showToastError(title: string, description: string): Promise<void> {
   const { toast } = await import('sonner')
@@ -69,21 +69,14 @@ const TunSwitcher: React.FC = () => {
   const isSelected = enable ?? false
 
   return (
-    <div
-      onMouseEnter={handlePreload}
-      onClick={() => navigateSidebarRoute('/tun')}
-      className={`flex h-8 items-center gap-1 px-2.5 rounded-full cursor-pointer transition-[background-color,color] duration-150 select-none ${
-        isSelected
-          ? 'bg-background dark:bg-default-100 text-primary font-medium'
-          : 'text-foreground/75 hover:text-foreground font-normal'
-      }`}
-    >
-      <Network className="text-[14px] text-current" strokeWidth={isSelected ? 2 : 1.75} />
-      <span className="text-[12px] leading-none text-current">TUN</span>
-      <div onClick={(e) => e.stopPropagation()} className="ml-0.5 flex items-center">
-        <SidebarTrailingSwitch isSelected={isSelected} onValueChange={onChange} size="sm" />
-      </div>
-    </div>
+    <SidebarStatusCapsule
+      icon={Network}
+      label="TUN"
+      isSelected={isSelected}
+      onNavigate={() => navigateSidebarRoute('/tun')}
+      onPreload={handlePreload}
+      onValueChange={onChange}
+    />
   )
 }
 

@@ -1,27 +1,21 @@
-import { Button, Input } from '@heroui/react'
+import { Button } from '@heroui/react'
 import BasePage from '@renderer/components/base/base-page'
 import EmptyState from '@renderer/components/base/empty-state'
-import SecondaryModalCloseButton from '@renderer/components/base/secondary-modal-close'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
+import type { VirtuosoHandle } from 'react-virtuoso'
+import GroupNodesPanel from '@renderer/components/proxies/group-nodes-panel'
 import ProxyItem from '@renderer/components/proxies/proxy-item'
 import ProxySettingModal from '@renderer/components/proxies/proxy-setting-modal'
-import { Gauge, Link, Search, SlidersHorizontal, Zap } from 'lucide-react'
+import { Link, SlidersHorizontal, Zap } from 'lucide-react'
 import { useGroups } from '@renderer/hooks/use-groups'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import {
-  GroupIconBadge,
-  ProxyGroupCard,
-  getGroupStatusDotClass
-} from '@renderer/components/proxies/proxy-group-card'
+import { ProxyGroupCard, getGroupStatusDotClass } from '@renderer/components/proxies/proxy-group-card'
 import { ProxyCardSkeleton } from '@renderer/components/base/skeleton'
 import { useI18n } from '@renderer/i18n'
 import { ProxyNodeItem, useProxyListModel } from '@renderer/hooks/use-proxy-list-model'
 import { useProxyDelayRunner } from '@renderer/hooks/use-proxy-delay-runner'
 import { useProxyAutoDelay } from '@renderer/hooks/use-proxy-auto-delay'
-import { CARD_STYLES } from '@renderer/utils/card-styles'
-import FlaggedName from '@renderer/components/base/flagged-name'
 import { DEFAULT_DELAY_TEST_CONCURRENCY } from '../../../shared/defaults/app'
 
 const PUSH_DRAWER_BREAKPOINT = 620
@@ -117,56 +111,6 @@ const ProxyRowChunk = memo(
 )
 
 ProxyRowChunk.displayName = 'ProxyRowChunk'
-
-const VirtuosoFooter: React.FC = () => <div className="h-3" />
-const VIRTUOSO_COMPONENTS = { Footer: VirtuosoFooter }
-
-interface GroupDetailSummaryProps {
-  group: ControllerMixedGroup
-  liveCount: number
-  statusDotClass: string
-}
-
-const GroupDetailSummary: React.FC<GroupDetailSummaryProps> = ({
-  group,
-  liveCount,
-  statusDotClass
-}) => (
-  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-    <GroupIconBadge icon={group.icon} active size="lg" />
-    <div className="flex flex-col min-w-0">
-      <div className="flex items-center gap-2 min-w-0">
-        <span
-          className="truncate font-bold text-[15px] leading-tight text-foreground"
-          title={group.name}
-        >
-          {group.name}
-        </span>
-        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-foreground/65">
-          {group.type}
-        </span>
-      </div>
-      <div className="mt-0.5 flex items-center gap-2 min-w-0 text-xs text-foreground/75">
-        <span className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums">
-          <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
-          {liveCount}
-          <span className="opacity-45">/</span>
-          {(group.all || []).length}
-        </span>
-        {group.now && (
-          <>
-            <span className="text-foreground/40">·</span>
-            <FlaggedName
-              name={group.now}
-              className="text-foreground/85"
-              title={group.now}
-            />
-          </>
-        )}
-      </div>
-    </div>
-  </div>
-)
 
 const Proxies: React.FC = () => {
   const { t } = useI18n()
@@ -409,12 +353,12 @@ const Proxies: React.FC = () => {
             size="sm"
             isIconOnly
             variant="light"
-            className="h-7 w-7 min-w-7 rounded-lg app-nodrag text-foreground/75 hover:text-foreground"
+            className="h-6 w-6 min-w-0 app-nodrag text-foreground/75 hover:text-foreground"
             title={t('page.proxies.settings')}
             aria-label={t('page.proxies.settings')}
             onPress={() => setIsSettingModalOpen(true)}
           >
-            <SlidersHorizontal className="text-[17px]" />
+            <SlidersHorizontal className="text-base" />
           </Button>
         </div>
       }
@@ -422,7 +366,7 @@ const Proxies: React.FC = () => {
       {isSettingModalOpen && <ProxySettingModal onClose={() => setIsSettingModalOpen(false)} />}
       {mode === 'direct' ? (
         <EmptyState
-          icon={<Zap className="!text-[40px] text-teal-500" />}
+          icon={<Zap className="text-teal-500" />}
           title={t('page.proxies.directMode')}
           description={t('page.proxies.directModeDescription')}
         />
@@ -436,72 +380,25 @@ const Proxies: React.FC = () => {
         </div>
       ) : renderGroups.length === 0 ? (
         <EmptyState
-          icon={<Link className="!text-[40px] text-foreground/50" />}
+          icon={<Link />}
           title={t('page.proxies.emptyTitle')}
           description={t('page.proxies.emptyDescription')}
         />
       ) : isSingleGroupMode && singleGroup ? (
-        <div className="h-[calc(100vh-49px)] flex flex-col overflow-hidden">
-          <div className="shrink-0 px-2 pt-2">
-            <div
-              className={`w-full flex flex-wrap items-center justify-between gap-2 ${CARD_STYLES.GLASS_TOOLBAR}`}
-            >
-              <GroupDetailSummary
-                group={singleGroup}
-                liveCount={singleMetrics.liveCount}
-                statusDotClass={singleStatusDotClass}
-              />
-              <div className="flex items-center gap-2 shrink-0">
-                <Input
-                  variant="flat"
-                  size="sm"
-                  value={searchQuery}
-                  placeholder={t('page.proxies.searchNodes')}
-                  aria-label={t('page.proxies.searchNodes')}
-                  isClearable
-                  onValueChange={setSearchQuery}
-                  startContent={<Search className="text-foreground/60 text-sm shrink-0" />}
-                  className="w-[150px] sm:w-[190px]"
-                  classNames={CARD_STYLES.GLASS_INPUT}
-                />
-                <Button
-                  variant="flat"
-                  color="primary"
-                  size="sm"
-                  isIconOnly
-                  radius="lg"
-                  aria-label={t('proxies.testGroup')}
-                  title={t('proxies.testGroup')}
-                  className={`h-8 w-8 min-w-8 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON} bg-primary/10 hover:bg-primary/20 text-primary shadow-sm`}
-                  onPress={() => void onGroupDelay(singleGroup)}
-                  isDisabled={!!delaying[singleGroup.name]}
-                >
-                  {delaying[singleGroup.name] ? (
-                    <div className="w-4 h-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-                  ) : (
-                    <Gauge className="text-lg" />
-                  )}
-                </Button>
-              </div>
-            </div>
-          </div>
-          <div className="flex-1 min-h-0">
-            {proxyChunks.length === 0 ? (
-              <EmptyState
-                icon={<Search className="!text-[36px] text-foreground/50" />}
-                title={t('page.proxies.noMatchingNodes')}
-                description={t('page.proxies.noMatchingNodesDescription')}
-              />
-            ) : (
-              <Virtuoso
-                ref={virtuosoRef}
-                data={proxyChunks}
-                itemContent={renderChunk}
-                components={VIRTUOSO_COMPONENTS}
-              />
-            )}
-          </div>
-        </div>
+        <GroupNodesPanel
+          variant="single"
+          group={singleGroup}
+          liveCount={singleMetrics.liveCount}
+          statusDotClass={singleStatusDotClass}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+          delaying={!!delaying[singleGroup.name]}
+          onTestDelay={() => void onGroupDelay(singleGroup)}
+          showList
+          proxyChunks={proxyChunks}
+          renderChunk={renderChunk}
+          virtuosoRef={virtuosoRef}
+        />
       ) : (
         <div ref={splitContainerRef} className="relative h-[calc(100vh-49px)] flex overflow-hidden">
           <div
@@ -552,99 +449,32 @@ const Proxies: React.FC = () => {
                     }`
               }
             >
-              <div className="h-full w-full min-w-[320px] flex flex-col overflow-hidden">
-                <div className="shrink-0 px-4 py-3 border-b border-default-200/50 dark:border-white/10 flex items-center justify-between gap-2">
-                  <GroupDetailSummary
-                    group={drawerGroup}
-                    liveCount={drawerMetrics.liveCount}
-                    statusDotClass={drawerStatusDotClass}
-                  />
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <Button
-                      variant={showDrawerSearch || searchQuery ? 'flat' : 'light'}
-                      color={showDrawerSearch || searchQuery ? 'primary' : 'default'}
-                      size="sm"
-                      isIconOnly
-                      radius="full"
-                      aria-label={t('page.proxies.searchNodes')}
-                      title={t('page.proxies.searchNodes')}
-                      aria-expanded={showDrawerSearch}
-                      className={
-                        showDrawerSearch || searchQuery
-                          ? 'h-8 w-8 min-w-8 rounded-full bg-primary/10 hover:bg-primary/20 text-primary shadow-sm'
-                          : 'h-8 w-8 min-w-8 rounded-full bg-default-100/70 text-foreground/75 shadow-sm transition-all duration-150 hover:bg-default-200/70 hover:text-foreground'
-                      }
-                      onPress={() => {
-                        setShowDrawerSearch((prev) => {
-                          const next = !prev
-                          if (!next) {
-                            setSearchQuery('')
-                          }
-                          return next
-                        })
-                      }}
-                    >
-                      <Search className="text-[17px]" />
-                    </Button>
-                    <Button
-                      variant="flat"
-                      color="primary"
-                      size="sm"
-                      isIconOnly
-                      radius="full"
-                      aria-label={t('proxies.testGroup')}
-                      title={t('proxies.testGroup')}
-                      className="h-8 w-8 min-w-8 rounded-full bg-primary/10 hover:bg-primary/20 text-primary shadow-sm"
-                      onPress={() => void onGroupDelay(drawerGroup)}
-                      isDisabled={!!delaying[drawerGroup.name]}
-                    >
-                      {delaying[drawerGroup.name] ? (
-                        <div className="w-4 h-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-                      ) : (
-                        <Gauge className="text-lg" />
-                      )}
-                    </Button>
-                    <SecondaryModalCloseButton onPress={closeDrawer} />
-                  </div>
-                </div>
-
-                {showDrawerSearch && (
-                  <div className="shrink-0 px-2 pt-2 pb-0.5 animate-fade-in">
-                    <Input
-                      ref={drawerSearchInputRef}
-                      variant="flat"
-                      size="sm"
-                      value={searchQuery}
-                      placeholder={t('page.proxies.searchNodes')}
-                      aria-label={t('page.proxies.searchNodes')}
-                      isClearable
-                      onValueChange={setSearchQuery}
-                      startContent={<Search className="text-foreground/60 text-sm shrink-0" />}
-                      classNames={CARD_STYLES.GLASS_INPUT}
-                    />
-                  </div>
-                )}
-
-                <div className="flex-1 min-h-0">
-                  {activeGroup ? (
-                    proxyChunks.length === 0 ? (
-                      <EmptyState
-                        icon={<Search className="!text-[36px] text-foreground/50" />}
-                        title={t('page.proxies.noMatchingNodes')}
-                        description={t('page.proxies.noMatchingNodesDescription')}
-                      />
-                    ) : (
-                      <Virtuoso
-                        ref={virtuosoRef}
-                        data={proxyChunks}
-                        itemContent={renderChunk}
-                        components={VIRTUOSO_COMPONENTS}
-                      />
-                    )
-                  ) : null}
-                </div>
-              </div>
+              <GroupNodesPanel
+                variant="drawer"
+                group={drawerGroup}
+                liveCount={drawerMetrics.liveCount}
+                statusDotClass={drawerStatusDotClass}
+                searchQuery={searchQuery}
+                onSearchQueryChange={setSearchQuery}
+                showDrawerSearch={showDrawerSearch}
+                onToggleDrawerSearch={() => {
+                  setShowDrawerSearch((prev) => {
+                    const next = !prev
+                    if (!next) {
+                      setSearchQuery('')
+                    }
+                    return next
+                  })
+                }}
+                drawerSearchInputRef={drawerSearchInputRef}
+                delaying={!!delaying[drawerGroup.name]}
+                onTestDelay={() => void onGroupDelay(drawerGroup)}
+                onClose={closeDrawer}
+                showList={Boolean(activeGroup)}
+                proxyChunks={proxyChunks}
+                renderChunk={renderChunk}
+                virtuosoRef={virtuosoRef}
+              />
             </aside>
           )}
         </div>

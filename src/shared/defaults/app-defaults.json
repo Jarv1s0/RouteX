@@ -5,7 +5,6 @@
     "silentStart": false,
     "appTheme": "system",
     "language": "system",
-    "useWindowFrame": false,
     "proxyInTray": true,
     "useCustomTrayMenu": false,
     "maxLogDays": 7,

@@ -3,18 +3,14 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 import React from 'react'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { useLocation } from 'react-router-dom'
+import { handleKeyboardActivate } from '@renderer/utils/keyboard'
 
-export interface SidebarNavItemProps {
+interface Props {
   iconOnly?: boolean
   className?: string
-}
-
-interface Props extends SidebarNavItemProps {
-  iconOnly?: boolean
   label: string
   path: string
   icon: React.ComponentType<{ className?: string }>
-  iconOnlySizeClass?: string
 }
 
 const SidebarNavCard: React.FC<Props> = ({
@@ -22,7 +18,6 @@ const SidebarNavCard: React.FC<Props> = ({
   label,
   path,
   icon: Icon,
-  iconOnlySizeClass = 'text-[16px]',
   className = ''
 }) => {
   const location = useLocation()
@@ -33,14 +28,6 @@ const SidebarNavCard: React.FC<Props> = ({
   const handlePreload = (): void => {
     preloadSidebarRoute(path)
   }
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    if (event.key !== 'Enter' && event.key !== ' ') {
-      return
-    }
-
-    event.preventDefault()
-    handleNavigate()
-  }
 
   if (iconOnly) {
     return (
@@ -49,13 +36,14 @@ const SidebarNavCard: React.FC<Props> = ({
           <Button
             size="sm"
             isIconOnly
+            aria-label={label}
             color={match ? 'primary' : 'default'}
             variant={match ? 'solid' : 'light'}
             onFocus={handlePreload}
             onMouseEnter={handlePreload}
             onPress={handleNavigate}
           >
-            <Icon className={iconOnlySizeClass} />
+            <Icon className="text-[16px]" />
           </Button>
         </Tooltip>
       </div>
@@ -71,7 +59,7 @@ const SidebarNavCard: React.FC<Props> = ({
       onClick={handleNavigate}
       onMouseEnter={handlePreload}
       onMouseDown={handlePreload}
-      onKeyDown={handleKeyDown}
+      onKeyDown={(event) => handleKeyboardActivate(event, handleNavigate)}
       role="button"
       tabIndex={0}
     >

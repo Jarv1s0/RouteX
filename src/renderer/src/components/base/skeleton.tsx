@@ -3,7 +3,7 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 export const ProxyCardSkeleton: React.FC = () => {
   return (
-    <Card className={`${CARD_STYLES.GLASS_CARD} w-full`} shadow="sm">
+    <Card className={`${CARD_STYLES.PROXY_ITEM_CARD} w-full`} shadow="sm">
       <CardBody className="p-3">
         <div className="flex justify-between items-start gap-3">
           <div className="flex flex-col gap-2 flex-1">

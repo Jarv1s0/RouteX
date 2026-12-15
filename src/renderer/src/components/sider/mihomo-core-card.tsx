@@ -14,6 +14,7 @@ import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { useI18n } from '@renderer/i18n'
+import { handleKeyboardActivate } from '@renderer/utils/keyboard'
 import { hasMihomoUpdate } from '@renderer/utils/mihomo-version'
 import { onMihomoCoreChanged } from '@renderer/utils/mihomo-core-events'
 import { useMihomoLatestVersion } from '@renderer/hooks/use-mihomo-latest-version'
@@ -132,6 +133,7 @@ const MihomoCoreCard: React.FC<Props> = (props) => {
           <Button
             size="sm"
             isIconOnly
+            aria-label={t('sidebar.core')}
             color={match ? 'primary' : 'default'}
             variant={match ? 'solid' : 'light'}
             onFocus={handlePreload}
@@ -147,11 +149,14 @@ const MihomoCoreCard: React.FC<Props> = (props) => {
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       className={`mihomo-core-card flex min-h-0 flex-col ${compact ? 'justify-between gap-1.5 px-3 py-2' : 'gap-1.5 p-2 px-3'} ${className} rounded-xl cursor-pointer group ${
         match ? CARD_STYLES.SIDEBAR_ACTIVE : CARD_STYLES.SIDEBAR_ITEM
       }`}
       onMouseEnter={handlePreload}
       onClick={handleNavigate}
+      onKeyDown={(event) => handleKeyboardActivate(event, handleNavigate)}
     >
       <div className="flex items-center justify-between h-7">
         <div className="flex items-center gap-1.5 flex-1 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none">
@@ -175,9 +180,11 @@ const MihomoCoreCard: React.FC<Props> = (props) => {
           <Button
             isIconOnly
             size="sm"
+            aria-label={t('mihomo.service.restart')}
+            title={t('mihomo.service.restart')}
             className={`${compact ? 'w-5 h-5' : 'w-6 h-6'} min-w-0`}
             variant="light"
-            disabled={restarting}
+            isDisabled={restarting}
             onPress={async () => {
               try {
                 setRestarting(true)

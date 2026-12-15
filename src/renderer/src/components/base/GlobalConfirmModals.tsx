@@ -121,7 +121,6 @@ const GlobalConfirmModals: React.FC = () => {
           title={t('confirm.quitTitle')}
           description={
             <div>
-              <p></p>
               <p className="text-sm text-foreground/80 mt-2">{t('confirm.quitDescription')}</p>
               <p className="text-sm text-foreground/65 mt-1">
                 {t('confirm.quitShortcut', {
@@ -132,6 +131,7 @@ const GlobalConfirmModals: React.FC = () => {
           }
           confirmText={t('common.quit')}
           cancelText={t('common.cancel')}
+          confirmColor="danger"
           onChange={(open) => {
             if (!open) {
               handleQuitConfirm(false)
@@ -151,7 +151,7 @@ const GlobalConfirmModals: React.FC = () => {
               <p className="text-sm text-foreground/80 mb-2">
                 {t('confirm.link')}: {profileInstallData.url}
               </p>
-              <p className="text-sm text-orange-500 mt-2">{t('confirm.profileTrustWarning')}</p>
+              <p className="text-sm text-warning mt-2">{t('confirm.profileTrustWarning')}</p>
             </div>
           }
           confirmText={t('common.import')}
@@ -162,7 +162,6 @@ const GlobalConfirmModals: React.FC = () => {
             }
           }}
           onConfirm={() => handleProfileInstallConfirm(true)}
-          className="w-[500px]"
         />
       )}
       {showOverrideInstallConfirm && overrideInstallData && (
@@ -176,7 +175,7 @@ const GlobalConfirmModals: React.FC = () => {
               <p className="text-sm text-foreground/80 mb-2">
                 {t('confirm.link')}: {overrideInstallData.url}
               </p>
-              <p className="text-sm text-orange-500 mt-2">{t('confirm.overrideTrustWarning')}</p>
+              <p className="text-sm text-warning mt-2">{t('confirm.overrideTrustWarning')}</p>
             </div>
           }
           confirmText={t('common.import')}

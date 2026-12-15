@@ -1,6 +1,9 @@
 import React from 'react'
-import { ModalHeader, ModalBody, ModalFooter, Button } from '@heroui/react'
+import { ModalHeader, ModalBody, Button, type ButtonProps } from '@heroui/react'
 import BaseModal from '@renderer/components/base/base-modal'
+import SecondaryModalFooter, {
+  SECONDARY_MODAL_ACTION_CLASSNAMES
+} from '@renderer/components/base/secondary-modal-footer'
 import { useI18n } from '@renderer/i18n'
 
 export interface ConfirmButton {
@@ -17,6 +20,7 @@ interface Props {
   description?: React.ReactNode
   confirmText?: string
   cancelText?: string
+  confirmColor?: ButtonProps['color']
   onConfirm?: () => void | Promise<void>
   buttons?: ConfirmButton[]
   className?: string
@@ -30,57 +34,17 @@ const ConfirmModal: React.FC<Props> = (props) => {
     description,
     confirmText = t('common.confirm'),
     cancelText = t('common.cancel'),
+    confirmColor = 'primary',
     onConfirm,
     buttons,
     className
   } = props
 
-  const renderButtons = () => {
-    if (buttons && buttons.length > 0) {
-      return buttons.map((button) => (
-        <Button
-          key={button.key}
-          size="sm"
-          radius="lg"
-          color={button.color || 'primary'}
-          variant={button.variant || 'solid'}
-          onPress={async () => {
-            await button.onPress()
-            onChange(false)
-          }}
-        >
-          {button.text}
-        </Button>
-      ))
+  const handleConfirm = async (): Promise<void> => {
+    if (onConfirm) {
+      await onConfirm()
     }
-
-    return (
-      <>
-        <Button
-          size="sm"
-          variant="flat"
-          radius="lg"
-          onPress={() => onChange(false)}
-          className="h-8 px-4 font-medium text-foreground/80"
-        >
-          {cancelText}
-        </Button>
-        <Button
-          size="sm"
-          color="danger"
-          radius="lg"
-          className="h-8 px-5 font-medium shadow-sm"
-          onPress={async () => {
-            if (onConfirm) {
-              await onConfirm()
-            }
-            onChange(false)
-          }}
-        >
-          {confirmText}
-        </Button>
-      </>
-    )
+    onChange(false)
   }
 
   return (
@@ -97,7 +61,38 @@ const ConfirmModal: React.FC<Props> = (props) => {
         <ModalBody>
           <div className="leading-relaxed">{description}</div>
         </ModalBody>
-        <ModalFooter className="px-6 pt-2 pb-3 gap-2">{renderButtons()}</ModalFooter>
+        {buttons && buttons.length > 0 ? (
+          <SecondaryModalFooter>
+            {buttons.map((button) => (
+              <Button
+                key={button.key}
+                size="sm"
+                radius="lg"
+                color={button.color || 'primary'}
+                variant={button.variant || 'solid'}
+                className={
+                  button.variant && button.variant !== 'solid'
+                    ? SECONDARY_MODAL_ACTION_CLASSNAMES.cancel
+                    : SECONDARY_MODAL_ACTION_CLASSNAMES.confirm
+                }
+                onPress={async () => {
+                  await button.onPress()
+                  onChange(false)
+                }}
+              >
+                {button.text}
+              </Button>
+            ))}
+          </SecondaryModalFooter>
+        ) : (
+          <SecondaryModalFooter
+            cancelText={cancelText}
+            onCancel={() => onChange(false)}
+            confirmText={confirmText}
+            confirmColor={confirmColor}
+            onConfirm={() => void handleConfirm()}
+          />
+        )}
       </div>
     </BaseModal>
   )

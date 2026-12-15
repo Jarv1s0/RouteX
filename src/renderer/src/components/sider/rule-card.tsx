@@ -16,6 +16,7 @@ import {
 import { scheduleIdleTask } from '@renderer/utils/idle-task'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { useI18n } from '@renderer/i18n'
+import { handleKeyboardActivate } from '@renderer/utils/keyboard'
 import { useRulesStore } from '@renderer/store/use-rules-store'
 import { GLOBAL_QUICK_RULES_PROFILE_ID, getQuickRules } from '@renderer/api/quick-rules'
 import { BUILT_IN_RULE_TARGETS } from '@renderer/utils/rule-targets'
@@ -549,6 +550,7 @@ const RuleCard: React.FC<Props> = (props) => {
           <Button
             size="sm"
             isIconOnly
+            aria-label={t('sidebar.rules')}
             color={match ? 'primary' : 'default'}
             variant={match ? 'solid' : 'light'}
             onFocus={handlePreload}
@@ -564,11 +566,14 @@ const RuleCard: React.FC<Props> = (props) => {
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       className={`rule-card flex min-h-0 flex-col ${compact ? 'justify-between gap-1.5 px-3 py-2' : 'gap-1.5 p-2 px-3'} ${className} rounded-xl cursor-pointer group ${
         match ? CARD_STYLES.SIDEBAR_ACTIVE : CARD_STYLES.SIDEBAR_ITEM
       }`}
       onMouseEnter={handlePreload}
       onClick={handleNavigate}
+      onKeyDown={(event) => handleKeyboardActivate(event, handleNavigate)}
     >
       <div className="flex items-center justify-between h-7">
         <div className="flex items-center gap-1.5 flex-1 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none">
@@ -592,9 +597,11 @@ const RuleCard: React.FC<Props> = (props) => {
           <Button
             isIconOnly
             size="sm"
+            aria-label={t('common.updateAll')}
+            title={t('common.updateAll')}
             className={`${compact ? 'w-5 h-5' : 'w-6 h-6'} min-w-0`}
             variant="light"
-            disabled={updating || updatableProviderNames.length === 0}
+            isDisabled={updating || updatableProviderNames.length === 0}
             onPress={updateAll}
           >
             <RotateCw

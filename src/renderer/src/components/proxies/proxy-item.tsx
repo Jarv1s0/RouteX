@@ -166,6 +166,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                 {fixed && (
                   <Button
                     isIconOnly
+                    aria-label={t('proxies.unfix')}
                     title={t('proxies.unfix')}
                     color="danger"
                     onPress={async () => {
@@ -249,6 +250,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                   <div className="flex items-center">
                     <Button
                       isIconOnly
+                      aria-label={t('proxies.unfix')}
                       title={t('proxies.unfix')}
                       color="danger"
                       onPress={async () => {

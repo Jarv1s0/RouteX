@@ -84,6 +84,7 @@ const ProfilesPage: React.FC = () => {
       {activeTab === 'profiles' && (
         <Button
           size="sm"
+          aria-label={t('page.profiles.settings')}
           title={t('page.profiles.settings')}
           className="h-6 w-6 min-w-0 app-nodrag text-foreground/75 hover:text-foreground"
           variant="light"

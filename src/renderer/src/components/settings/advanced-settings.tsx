@@ -46,6 +46,7 @@ const AdvancedSettings: React.FC = () => {
           description={<>{t('settings.advanced.confirmResetDescription')}</>}
           confirmText={t('settings.advanced.confirmDelete')}
           cancelText={t('common.cancel')}
+          confirmColor="danger"
           onConfirm={resetAppConfig}
         />
       )}

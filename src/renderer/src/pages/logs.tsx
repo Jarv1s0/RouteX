@@ -472,6 +472,7 @@ const Logs: React.FC = () => {
               <Button
                 size="sm"
                 isIconOnly
+                aria-label={paused ? t('page.logs.resume') : t('page.logs.pause')}
                 title={paused ? t('page.logs.resume') : t('page.logs.pause')}
                 className={`min-w-8 w-8 h-8 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON} transition-transform active:scale-95 ${paused ? 'text-warning bg-warning/10' : 'text-primary bg-primary/10'}`}
                 variant="light"
@@ -485,6 +486,7 @@ const Logs: React.FC = () => {
               <Button
                 size="sm"
                 isIconOnly
+                aria-label={t('page.logs.clear')}
                 title={t('page.logs.clear')}
                 className={`min-w-8 w-8 h-8 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON} text-foreground/70 hover:text-danger hover:bg-danger/10 transition-colors`}
                 variant="light"
@@ -499,6 +501,7 @@ const Logs: React.FC = () => {
               <Button
                 size="sm"
                 isIconOnly
+                aria-label={t('page.logs.export')}
                 title={t('page.logs.export')}
                 className={`min-w-8 w-8 h-8 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON} text-foreground/70 hover:text-primary hover:bg-primary/10 transition-colors`}
                 variant="light"

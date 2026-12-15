@@ -36,13 +36,8 @@ interface Props {
   onClose: () => void
 }
 
-const EditInfoModal: React.FC<Props> = (props) => {
+const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) => {
   const { t } = useI18n()
-  const { item, updateOverrideConfig: _unused, ...rest } = props as Props & {
-    updateOverrideConfig?: never
-  }
-  void _unused
-  const { updateProfileItem, onClose } = rest
   const { overrideConfig } = useOverrideConfig()
   const { items: overrideItems = [] } = overrideConfig || {}
   const [values, setValues] = useState({ ...item, autoUpdate: item.autoUpdate ?? true })
@@ -166,7 +161,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
                             const parsed = parseInt(v)
                             setValues({ ...values, interval: isNaN(parsed) ? undefined : parsed })
                           }}
-                          disabled={values.locked}
+                          isDisabled={values.locked}
                         />
                         {values.locked && (
                           <HelpTooltip content={t('profiles.remoteManagedInterval')} />
@@ -217,6 +212,8 @@ const EditInfoModal: React.FC<Props> = (props) => {
                         color="danger"
                         variant="light"
                         size="sm"
+                        aria-label={t('common.delete')}
+                        title={t('common.delete')}
                         className="min-w-0 w-7 h-7 ml-2"
                         onPress={() => {
                           setValues({
@@ -225,7 +222,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
                           })
                         }}
                       >
-                        <Trash2 className="text-lg" />
+                        <Trash2 className="text-base" />
                       </Button>
                     </div>
                   )
@@ -237,9 +234,10 @@ const EditInfoModal: React.FC<Props> = (props) => {
                       size="sm"
                       variant="bordered"
                       color="primary"
+                      aria-label={t('common.create')}
                       className="border-dashed border-2 border-primary/30 text-primary hover:border-primary/60 hover:bg-primary/5 rounded-xl"
                     >
-                      <Plus />
+                      <Plus className="text-base" />
                     </Button>
                   </DropdownTrigger>
                   <DropdownMenu

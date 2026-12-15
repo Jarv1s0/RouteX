@@ -18,7 +18,6 @@ import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal
 import EmptyState from '@renderer/components/base/empty-state'
 import {
   MODAL_SECTION_INPUT_CLASSNAMES,
-  MODAL_SECTION_NUMBER_INPUT_CLASSNAMES,
   MODAL_SECTION_SELECT_CLASSNAMES,
   MODAL_SECTION_TABS_CLASSNAMES,
   MODAL_SETTING_BODY_CLASSNAME,
@@ -439,8 +438,8 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                     aria-label={t('proxies.delayTestConcurrency')}
                     className="w-[68px]"
                     classNames={{
-                      ...MODAL_SECTION_NUMBER_INPUT_CLASSNAMES,
-                      input: `${MODAL_SECTION_NUMBER_INPUT_CLASSNAMES.input} text-center font-medium`
+                      ...MODAL_SECTION_INPUT_CLASSNAMES,
+                      input: `${MODAL_SECTION_INPUT_CLASSNAMES.input} text-center font-medium`
                     }}
                     min={MIN_DELAY_TEST_CONCURRENCY}
                     max={MAX_DELAY_TEST_CONCURRENCY}
@@ -478,7 +477,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                   size="sm"
                   aria-label={t('proxies.delayTestTimeout')}
                   className="w-full sm:w-[136px]"
-                  classNames={MODAL_SECTION_NUMBER_INPUT_CLASSNAMES}
+                  classNames={MODAL_SECTION_INPUT_CLASSNAMES}
                   min={MIN_DELAY_TEST_TIMEOUT}
                   max={MAX_DELAY_TEST_TIMEOUT}
                   value={timeoutInput}
@@ -505,7 +504,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                       type="number"
                       aria-label={t('proxies.delayExcellent')}
                       className="w-[108px]"
-                      classNames={MODAL_SECTION_NUMBER_INPUT_CLASSNAMES}
+                      classNames={MODAL_SECTION_INPUT_CLASSNAMES}
                       min={1}
                       max={14999}
                       value={goodThreshold}
@@ -533,7 +532,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                       type="number"
                       aria-label={t('proxies.delayGood')}
                       className="w-[108px]"
-                      classNames={MODAL_SECTION_NUMBER_INPUT_CLASSNAMES}
+                      classNames={MODAL_SECTION_INPUT_CLASSNAMES}
                       min={2}
                       max={15000}
                       value={fairThreshold}

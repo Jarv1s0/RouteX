@@ -12,16 +12,21 @@ const InterfaceSelect: React.FC<{
   const [ifaces, setIfaces] = useState<string[]>([])
   useEffect(() => {
     const fetchInterfaces = async (): Promise<void> => {
-      const names = Object.keys(await getInterfaces())
-      setIfaces(names.filter((name) => !exclude.includes(name)))
+      try {
+        const names = Object.keys(await getInterfaces())
+        setIfaces(names.filter((name) => !exclude.includes(name)))
+      } catch {
+        // 忽略网络接口读取失败，保留默认禁用选项
+      }
     }
-    fetchInterfaces()
+    void fetchInterfaces()
   }, [])
 
   return (
     <Select
       size="sm"
-      className="w-[300px]"
+      aria-label={t('mihomo.outboundInterface')}
+      className="w-full max-w-[300px]"
       classNames={CARD_STYLES.GLASS_SELECT}
       selectedKeys={new Set([value])}
       disallowEmptySelection={true}

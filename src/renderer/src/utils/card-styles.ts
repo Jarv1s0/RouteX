@@ -62,8 +62,6 @@ export const CARD_STYLES = {
 
   SETTING_INPUT: SETTING_INPUT_STYLE,
 
-  SETTING_NUMBER_INPUT: SETTING_INPUT_STYLE,
-
   SUB_PANEL:
     'rounded-xl border border-default-200/50 bg-default-100/45 dark:border-white/[0.06] dark:bg-white/[0.04]',
 
@@ -147,7 +145,7 @@ export const CARD_STYLES = {
   MANAGEMENT_TYPE_BADGE:
     'inline-flex max-w-full items-center truncate rounded-full border border-default-200/80 bg-default-100/70 px-2.5 py-0.5 text-[11px] font-medium tracking-tight text-foreground/80 dark:border-white/10 dark:bg-white/[0.06]',
   MANAGEMENT_ACTION_BUTTON: 'h-[28px] w-[28px] min-w-[28px] rounded-full p-0',
-  MANAGEMENT_ACTION_ICON: 'text-[21px] text-foreground',
+  MANAGEMENT_ACTION_ICON: 'text-[17px] text-foreground/75',
   MANAGEMENT_STATUS_BUTTON: 'h-6 min-w-0 px-3 text-[12px]',
   MANAGEMENT_STATUS_INACTIVE:
     'border-default-200 bg-default-100/70 text-foreground/75 shadow-none hover:border-default-300 hover:bg-default-200/70 hover:text-foreground dark:border-white/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.09]',

@@ -43,7 +43,7 @@ const SettingCard: React.FC<Props> = (props) => {
               role={collapsible ? 'button' : undefined}
               tabIndex={collapsible ? 0 : undefined}
               aria-expanded={collapsible ? !isCollapsed : undefined}
-              onClick={toggleExpanded}
+              onClick={collapsible ? toggleExpanded : undefined}
               onKeyDown={(event) => {
                 if (collapsible && (event.key === 'Enter' || event.key === ' ')) {
                   event.preventDefault()

@@ -36,23 +36,6 @@ export function getDelayColorClass(
   }
 }
 
-export function getDelayColor(
-  delay: number | null | undefined,
-  thresholds: DelayThresholds
-): 'primary' | 'success' | 'warning' | 'danger' {
-  switch (resolveDelayLevel(delay, thresholds)) {
-    case 'unknown':
-      return 'primary'
-    case 'good':
-      return 'success'
-    case 'fair':
-      return 'warning'
-    case 'timeout':
-    case 'poor':
-      return 'danger'
-  }
-}
-
 export function getBoundedDelayColor(
   delay: number | undefined,
   goodLimit: number,
