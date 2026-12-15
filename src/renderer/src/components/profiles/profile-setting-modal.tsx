@@ -5,12 +5,13 @@ import { useQueuedSettingSave } from '@renderer/hooks/use-queued-setting-save'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { getUserAgent } from '@renderer/api/app'
 import { getGistUrl } from '@renderer/api/profile'
-import { Check, Copy, Eye, EyeOff, X } from 'lucide-react'
+import { Check, Copy, X } from 'lucide-react'
 import { toast } from 'sonner'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'
 import AppSwitch from '@renderer/components/base/app-switch'
 import HelpTooltip from '@renderer/components/base/help-tooltip'
+import PasswordInput from '@renderer/components/base/password-input'
 import {
   MODAL_SECTION_INPUT_CLASSNAMES,
   MODAL_SECTION_TABS_CLASSNAMES,
@@ -38,7 +39,6 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
 
   const [ua, setUa] = useState(userAgent ?? '')
   const [token, setToken] = useState(githubToken ?? '')
-  const [showToken, setShowToken] = useState(false)
   const [gistCopied, setGistCopied] = useState(false)
   const [defaultUserAgent, setDefaultUserAgent] = useState<string>('')
   const userAgentFetched = useRef(false)
@@ -156,7 +156,6 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
   const uaPlaceholder = defaultUserAgent
     ? t('connections.defaultInterval', { value: defaultUserAgent })
     : undefined
-  const tokenToggleLabel = t(showToken ? 'profiles.hideToken' : 'profiles.showToken')
 
   return (
     <BaseModal
@@ -271,10 +270,11 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
                 </Tooltip>
               }
             >
-              <Input
-                type={showToken ? 'text' : 'password'}
+              <PasswordInput
                 size="sm"
                 aria-label={t('profiles.syncGist')}
+                showLabel={t('profiles.showToken')}
+                hideLabel={t('profiles.hideToken')}
                 className="w-full sm:w-[260px]"
                 classNames={MODAL_SECTION_INPUT_CLASSNAMES}
                 value={token}
@@ -289,21 +289,6 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
                     commitToken(token)
                   }
                 }}
-                endContent={
-                  <button
-                    type="button"
-                    aria-label={tokenToggleLabel}
-                    title={tokenToggleLabel}
-                    className="rounded-full p-0.5 text-foreground/60 transition-colors hover:bg-default-200/70 hover:text-foreground"
-                    onClick={() => setShowToken((prev) => !prev)}
-                  >
-                    {showToken ? (
-                      <EyeOff className="text-base" />
-                    ) : (
-                      <Eye className="text-base" />
-                    )}
-                  </button>
-                }
               />
             </ModalSettingRow>
           </ModalSettingSection>

@@ -6,8 +6,6 @@ export const MODAL_SECTION_INPUT_CLASSNAMES = {
   inputWrapper: `${CARD_STYLES.FORM_INPUT.inputWrapper} !bg-default-100/80 dark:!bg-white/[0.06] !border-default-200/85 dark:!border-white/12 !shadow-none group-data-[hover=true]:!bg-default-100 dark:group-data-[hover=true]:!bg-white/10 group-data-[focus=true]:!bg-white dark:group-data-[focus=true]:!bg-default-100/60 group-data-[focus=true]:!border-primary/60`
 }
 
-export const MODAL_SECTION_NUMBER_INPUT_CLASSNAMES = MODAL_SECTION_INPUT_CLASSNAMES
-
 export const MODAL_SECTION_SELECT_CLASSNAMES = {
   ...CARD_STYLES.FORM_SELECT,
   trigger: `${CARD_STYLES.FORM_SELECT.trigger} !bg-default-100/80 dark:!bg-white/[0.06] !border-default-200/85 dark:!border-white/12 !shadow-none data-[hover=true]:!bg-default-100 dark:data-[hover=true]:!bg-white/10 data-[open=true]:!bg-white dark:data-[open=true]:!bg-default-100/80`

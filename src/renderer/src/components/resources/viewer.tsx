@@ -172,7 +172,7 @@ const Viewer: React.FC<Props> = ({
           radius="lg"
           isDisabled={isLoading || !value}
           color={isCopied ? 'success' : 'default'}
-          startContent={isCopied ? <CircleCheck /> : <Copy />}
+          startContent={isCopied ? <CircleCheck className="text-base" /> : <Copy className="text-base" />}
           onPress={() => void copyText(value)}
           className="h-8 px-4 font-medium"
         >

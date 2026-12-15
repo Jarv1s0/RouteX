@@ -117,6 +117,8 @@ const ShortcutInput: React.FC<{
                 size="sm"
                 variant="flat"
                 color="success"
+                aria-label={t('common.save')}
+                title={t('common.save')}
                 className="h-6 w-6 min-w-6"
                 onPress={handleSave}
               >
@@ -128,6 +130,8 @@ const ShortcutInput: React.FC<{
                 isIconOnly
                 size="sm"
                 variant="light"
+                aria-label={t('common.reset')}
+                title={t('common.reset')}
                 className="h-6 w-6 min-w-6 text-foreground/60 hover:text-danger"
                 onPress={() => setInputValue('')}
               >

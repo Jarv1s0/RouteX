@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import {
   ModalBody,
-  ModalFooter,
   Button,
   Card,
   CardBody,
@@ -17,6 +16,7 @@ import {
 } from '@renderer/api/service'
 import { platform } from '@renderer/utils/init'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
@@ -284,47 +284,43 @@ const PermissionModal: React.FC<Props> = (props) => {
             )}
           </div>
         </ModalBody>
-        <ModalFooter className="px-6 pt-2 pb-3 gap-2">
-          <Button
-            size="sm"
-            variant="flat"
-            radius="lg"
-            onPress={() => onChange(false)}
-            isDisabled={Object.values(loading).some((v) => v)}
-            className="h-8 px-4 font-medium text-foreground/80"
-          >
-            {t('common.close')}
-          </Button>
-          {isWindows &&
-            (() => {
-              const hasAnyPermission = typeof hasPermission === 'boolean' ? hasPermission : false
-              const isLoading = Object.values(loading).some((v) => v)
+        <SecondaryModalFooter
+          cancelText={t('common.close')}
+          cancelDisabled={Object.values(loading).some((v) => v)}
+          onCancel={() => onChange(false)}
+          extraActions={
+            isWindows
+              ? (() => {
+                  const hasAnyPermission = typeof hasPermission === 'boolean' ? hasPermission : false
+                  const isLoading = Object.values(loading).some((v) => v)
 
-              return hasAnyPermission ? (
-                <Button
-                  size="sm"
-                  color="warning"
-                  radius="lg"
-                  onPress={() => handleAction(onRevoke)}
-                  isLoading={isLoading}
-                  className="h-8 px-4 font-medium shadow-sm"
-                >
-                  {t('mihomo.permission.unregisterTask')}
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  color="primary"
-                  radius="lg"
-                  onPress={() => handleAction(onGrant)}
-                  isLoading={isLoading}
-                  className="h-8 px-4 font-medium shadow-sm"
-                >
-                  {t('mihomo.permission.registerTask')}
-                </Button>
-              )
-            })()}
-        </ModalFooter>
+                  return hasAnyPermission ? (
+                    <Button
+                      size="sm"
+                      color="warning"
+                      radius="lg"
+                      onPress={() => handleAction(onRevoke)}
+                      isLoading={isLoading}
+                      className="h-8 px-4 font-medium shadow-sm"
+                    >
+                      {t('mihomo.permission.unregisterTask')}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      color="primary"
+                      radius="lg"
+                      onPress={() => handleAction(onGrant)}
+                      isLoading={isLoading}
+                      className="h-8 px-4 font-medium shadow-sm"
+                    >
+                      {t('mihomo.permission.registerTask')}
+                    </Button>
+                  )
+                })()
+              : null
+          }
+        />
     </BaseModal>
   )
 }

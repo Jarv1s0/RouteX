@@ -185,9 +185,11 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
             isLoading={dnsLoading}
             onPress={handleDnsQuery}
             isIconOnly
+            aria-label={t('common.search')}
+            title={t('common.search')}
             className="shrink-0"
           >
-            <Search />
+            <Search className="text-base" />
           </Button>
         </div>
 
@@ -225,6 +227,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
                       variant="light"
                       className="h-6 w-6 min-w-6"
                       onPress={() => onInspectIp(item.value)}
+                      aria-label={t('tools.inspectIp')}
                       title={t('tools.inspectIp')}
                     >
                       <MapPin className="text-xs text-primary" />
@@ -237,6 +240,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
                     color={copiedIndex === i ? 'success' : 'default'}
                     className="h-6 w-6 min-w-6"
                     onPress={() => void handleCopy(item.value, i)}
+                    aria-label={t('common.copy')}
                     title={t('common.copy')}
                   >
                     {copiedIndex === i ? (

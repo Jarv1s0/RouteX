@@ -48,10 +48,12 @@ const WebdavRestoreModal: React.FC<Props> = (props) => {
                 {filename}
               </Button>
               <Button
+                isIconOnly
                 size="sm"
-                color="warning"
+                color="danger"
                 variant="flat"
-                className="min-w-8 px-2"
+                aria-label={t('common.delete')}
+                title={t('common.delete')}
                 onPress={async () => {
                   try {
                     await webdavDelete(filename)
@@ -61,7 +63,7 @@ const WebdavRestoreModal: React.FC<Props> = (props) => {
                   }
                 }}
               >
-                <Trash2 className="text-lg" />
+                <Trash2 className="text-base" />
               </Button>
             </div>
           ))

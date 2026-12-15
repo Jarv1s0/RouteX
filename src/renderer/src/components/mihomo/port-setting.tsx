@@ -16,6 +16,8 @@ import InterfaceModal from '@renderer/components/mihomo/interface-modal'
 import { useI18n } from '@renderer/i18n'
 
 import AppSwitch from '@renderer/components/base/app-switch'
+import { SubListPanel, SubPanel } from '@renderer/components/base/sub-panel'
+import { areStringArraysEqual } from '@renderer/utils/array'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { createDefaultControledMihomoConfig, DEFAULT_MIXED_PORT } from '../../../../shared/defaults/runtime'
 
@@ -41,7 +43,7 @@ const PortInput: React.FC<{
         size="sm"
         type="number"
         className="w-[100px]"
-        classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
+        classNames={CARD_STYLES.SETTING_INPUT}
         value={value.toString()}
         max={65535}
         min={0}
@@ -49,23 +51,6 @@ const PortInput: React.FC<{
       />
     </div>
   </SettingItem>
-)
-
-// 子面板容器，统一嵌套区域的视觉样式
-const SubPanel: React.FC<{ children: React.ReactNode; className?: string }> = ({
-  children,
-  className = ''
-}) => (
-  <div className={`text-sm text-foreground/85 ${CARD_STYLES.SUB_PANEL} p-3 mt-2 mb-4 ${className}`}>
-    <div className="ml-2">{children}</div>
-  </div>
-)
-
-// 子面板内的列表容器
-const ListPanel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className={`text-xs text-foreground/75 ${CARD_STYLES.SUB_LIST_PANEL} p-2 mt-1 mb-0 [&>div]:!mt-0`}>
-    {children}
-  </div>
 )
 
 const PortSetting: React.FC = () => {
@@ -208,7 +193,7 @@ const PortSetting: React.FC = () => {
           <SubPanel>
             {/* 允许的 IP */}
             <SettingItem title={t('mihomo.lanAllowedIps')} divider>
-              {lanAllowedIpsInput.join('') !== lanAllowedIps.join('') && (
+              {!areStringArraysEqual(lanAllowedIpsInput, lanAllowedIps) && (
                 <Button
                   size="sm"
                   color="primary"
@@ -219,7 +204,7 @@ const PortSetting: React.FC = () => {
                 </Button>
               )}
             </SettingItem>
-            <ListPanel>
+            <SubListPanel>
               <EditableList
                 items={lanAllowedIpsInput}
                 onChange={(items) => setLanAllowedIpsInput(items as string[])}
@@ -227,11 +212,11 @@ const PortSetting: React.FC = () => {
                 divider={false}
                 inputClassNames={CARD_STYLES.SETTING_INPUT}
               />
-            </ListPanel>
+            </SubListPanel>
 
             {/* 禁止的 IP */}
             <SettingItem title={t('mihomo.lanDisallowedIps')}>
-              {lanDisallowedIpsInput.join('') !== lanDisallowedIps.join('') && (
+              {!areStringArraysEqual(lanDisallowedIpsInput, lanDisallowedIps) && (
                 <Button
                   size="sm"
                   color="primary"
@@ -244,7 +229,7 @@ const PortSetting: React.FC = () => {
                 </Button>
               )}
             </SettingItem>
-            <ListPanel>
+            <SubListPanel>
               <EditableList
                 items={lanDisallowedIpsInput}
                 onChange={(items) => setLanDisallowedIpsInput(items as string[])}
@@ -252,7 +237,7 @@ const PortSetting: React.FC = () => {
                 divider={false}
                 inputClassNames={CARD_STYLES.SETTING_INPUT}
               />
-            </ListPanel>
+            </SubListPanel>
           </SubPanel>
         )}
 
@@ -278,7 +263,7 @@ const PortSetting: React.FC = () => {
           <SubPanel>
             {/* 验证列表 */}
             <SettingItem title={t('mihomo.userAuthList')} divider>
-              {authenticationInput.join() !== authentication.join() && (
+              {!areStringArraysEqual(authenticationInput, authentication) && (
                 <Button
                   size="sm"
                   color="primary"
@@ -289,7 +274,7 @@ const PortSetting: React.FC = () => {
                 </Button>
               )}
             </SettingItem>
-            <ListPanel>
+            <SubListPanel>
               <EditableList
                 items={authenticationInput}
                 onChange={(items) => setAuthenticationInput(items as string[])}
@@ -300,11 +285,11 @@ const PortSetting: React.FC = () => {
                 divider={false}
                 inputClassNames={CARD_STYLES.SETTING_INPUT}
               />
-            </ListPanel>
+            </SubListPanel>
 
             {/* 跳过验证的 IP */}
             <SettingItem title={t('mihomo.skipAuthIps')}>
-              {skipAuthPrefixesInput.join('') !== skipAuthPrefixes.join('') && (
+              {!areStringArraysEqual(skipAuthPrefixesInput, skipAuthPrefixes) && (
                 <Button
                   size="sm"
                   color="primary"
@@ -317,7 +302,7 @@ const PortSetting: React.FC = () => {
                 </Button>
               )}
             </SettingItem>
-            <ListPanel>
+            <SubListPanel>
               <EditableList
                 items={skipAuthPrefixesInput}
                 onChange={(items) => setSkipAuthPrefixesInput(items as string[])}
@@ -326,7 +311,7 @@ const PortSetting: React.FC = () => {
                 divider={false}
                 inputClassNames={CARD_STYLES.SETTING_INPUT}
               />
-            </ListPanel>
+            </SubListPanel>
           </SubPanel>
         )}
       </SettingCard>

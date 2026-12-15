@@ -213,6 +213,7 @@ const Stats: React.FC = () => {
             color="default"
             isIconOnly
             className="h-6 w-6 min-w-0 app-nodrag text-foreground/75 hover:text-foreground"
+            aria-label={t('page.stats.clear')}
             title={t('page.stats.clear')}
             isLoading={clearingStats}
             onPress={() => setShowClearConfirm(true)}
@@ -229,6 +230,7 @@ const Stats: React.FC = () => {
           description={t('page.stats.confirmClearDescription')}
           confirmText={t('page.stats.confirmClear')}
           cancelText={t('common.cancel')}
+          confirmColor="danger"
           onConfirm={handleClearStats}
         />
       )}

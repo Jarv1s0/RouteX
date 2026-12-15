@@ -51,7 +51,6 @@ interface AppConfig {
   diffWorkDir?: boolean
   autoSetDNSMode?: 'none' | 'exec' | 'service'
   originDNS?: string
-  useWindowFrame: boolean
   proxyInTray: boolean
   siderWidth: number
   appTheme: AppTheme

@@ -19,6 +19,8 @@ const Connections: React.FC = () => {
             size="sm"
             isIconOnly
             variant="light"
+            aria-label={t('page.connections.settings')}
+            title={t('page.connections.settings')}
             onPress={() => setIsSettingModalOpen(true)}
             className="h-6 w-6 min-w-0 app-nodrag text-foreground/75 hover:text-foreground"
           >

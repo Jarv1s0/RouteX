@@ -10,9 +10,9 @@ const TrafficProgress: React.FC<Props> = ({ value, isActive = false, className =
   // 根据使用量返回颜色
   const getColor = useMemo(() => {
     if (isActive) return 'bg-primary-foreground'
-    if (value < 70) return 'bg-gradient-to-r from-green-400 to-green-500'
-    if (value < 90) return 'bg-gradient-to-r from-yellow-400 to-orange-400'
-    return 'bg-gradient-to-r from-orange-500 to-red-500'
+    if (value < 70) return 'bg-success'
+    if (value < 90) return 'bg-warning'
+    return 'bg-danger'
   }, [value, isActive])
 
   return (

@@ -197,9 +197,7 @@ const EditableList: React.FC<EditableListProps> = ({
                       <Input
                         size="sm"
                         fullWidth
-                        className={
-                          showPart1Error ? 'border-red-500 ring-1 ring-red-500 rounded-lg' : ''
-                        }
+                        isInvalid={showPart1Error}
                         classNames={inputClassNames}
                         isDisabled={inputDisabled}
                         placeholder={placeholder}
@@ -221,9 +219,7 @@ const EditableList: React.FC<EditableListProps> = ({
                       <Input
                         size="sm"
                         fullWidth
-                        className={
-                          showPart2Error ? 'border-red-500 ring-1 ring-red-500 rounded-lg' : ''
-                        }
+                        isInvalid={showPart2Error}
                         classNames={inputClassNames}
                         isDisabled={inputDisabled}
                         placeholder={part2Placeholder}
@@ -245,9 +241,7 @@ const EditableList: React.FC<EditableListProps> = ({
                   <Input
                     size="sm"
                     fullWidth
-                    className={
-                      showPart1Error ? 'border-red-500 ring-1 ring-red-500 rounded-lg' : ''
-                    }
+                    isInvalid={showPart1Error}
                     classNames={inputClassNames}
                     isDisabled={inputDisabled}
                     placeholder={placeholder}
@@ -258,12 +252,15 @@ const EditableList: React.FC<EditableListProps> = ({
               )}
               {idx < processedItems.length && !inputDisabled && (
                 <Button
+                  isIconOnly
                   size="sm"
                   variant="flat"
-                  color="warning"
+                  color="danger"
+                  aria-label={translate('common.delete')}
+                  title={translate('common.delete')}
                   onPress={() => handleUpdate(idx, '', '')}
                 >
-                  <Trash2 className="text-lg" />
+                  <Trash2 className="text-base" />
                 </Button>
               )}
             </div>

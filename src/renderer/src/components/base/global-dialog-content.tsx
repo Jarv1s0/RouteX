@@ -90,26 +90,30 @@ const GlobalDialogContent: React.FC<GlobalDialogContentProps> = ({ isOpen, detai
         <span>{details.title}</span>
       </ModalHeader>
       <ModalBody className="py-6">
-        <div className="max-h-[300px] overflow-y-auto p-2 bg-default-100/50 dark:bg-default-50/20 rounded-xl border border-white/5">
+        <div className="max-h-[300px] overflow-y-auto p-2 bg-default-100/50 dark:bg-default-50/20 rounded-xl border border-default-200/60 dark:border-white/10">
           <Code className="whitespace-pre-wrap break-all bg-transparent shadow-none text-foreground/85">
             {details.content}
           </Code>
         </div>
       </ModalBody>
-      <ModalFooter>
+      <ModalFooter className="gap-2">
         <Button
+          size="sm"
+          radius="lg"
           variant="light"
           onPress={handleCopy}
-          className="font-medium text-foreground/75"
-          startContent={!isCopied && <Copy className="w-[18px] h-[18px]" />}
+          className="h-8 px-4 font-medium text-foreground/75"
+          startContent={!isCopied && <Copy className="text-base" />}
         >
           {isCopied ? t('common.copied') : t('common.copy')}
         </Button>
         <Button
+          size="sm"
+          radius="lg"
           color={dialogUi.buttonColor}
           variant="light"
           onPress={handleClose}
-          className="font-medium"
+          className="h-8 px-4 font-medium"
         >
           {t('common.close')}
         </Button>

@@ -1,5 +1,4 @@
 import { Button } from '@heroui/react'
-import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
 import { closeMainWindow, windowMax, windowMin } from '@renderer/api/window'
 import React, { forwardRef, useImperativeHandle, useRef } from 'react'
@@ -18,16 +17,13 @@ interface Props {
   contentClassName?: string
   className?: string
   headerClassName?: string
-  showDivider?: boolean
 }
 
 export const FLOATING_ACTION_BUTTON_CLASS =
-  'app-nodrag h-8 min-w-[72px] rounded-lg px-3 text-sm font-medium shadow-[0_5px_12px_rgba(23,201,100,0.18)]'
+  'app-nodrag h-8 min-w-[72px] rounded-lg px-3 text-sm font-medium shadow-sm shadow-primary/25'
 
 const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
-  const { appConfig } = useAppConfig()
   const { t } = useI18n()
-  const { useWindowFrame = false } = appConfig || {}
 
   const contentRef = useRef<HTMLDivElement>(null)
   useImperativeHandle(ref, () => {
@@ -41,27 +37,36 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
       >
         <div className="app-drag p-2 flex justify-between h-[48px]">
           <div className="title h-full flex items-center select-none">
-            <div className="w-1 h-4 bg-primary rounded-full mr-3 shadow-[0_0_10px_rgba(0,111,238,0.4)]" />
-            <span className="text-lg font-bold tracking-tight text-foreground">{props.title}</span>
+            <div className="w-1 h-4 bg-primary rounded-full mr-3 shadow-[0_0_10px_hsl(var(--heroui-primary)/0.4)]" />
+            <div className="flex items-center text-lg font-bold tracking-tight text-foreground">
+              {props.title}
+            </div>
           </div>
           <div className="header flex gap-0 h-full items-center">
             {props.header}
             <div className="flex items-center gap-1.5 mr-2 ml-1.5 h-full app-nodrag">
-              <div
-                className={`relative flex items-center p-0.5 gap-0.5 overflow-visible rounded-full mr-1 antialiased ${CARD_STYLES.GLASS_CONTROL}`}
-              >
-                <SysproxySwitcher />
-                <TunSwitcher />
+              <div className="flex items-center gap-2 mr-1">
+                <div
+                  className={`relative flex h-8 items-center gap-0.5 overflow-visible rounded-full px-1 antialiased !bg-white/55 dark:!bg-white/[0.06] !border-white/75 dark:!border-white/12 ${CARD_STYLES.GLASS_CONTROL}`}
+                >
+                  <SysproxySwitcher />
+                  <div
+                    className="mx-0.5 h-3.5 w-px shrink-0 bg-foreground/10 dark:bg-white/10"
+                    aria-hidden="true"
+                  />
+                  <TunSwitcher />
+                </div>
                 <OutboundModeSwitcher />
               </div>
 
-              {!useWindowFrame && platform !== 'darwin' && (
+              {platform !== 'darwin' && (
                 <>
                   <div className="w-px h-4 bg-default-200/50 mx-1" />
                   <Button
                     size="sm"
                     className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:bg-default-200 active:scale-90 transition-all"
                     isIconOnly
+                    aria-label={t('basePage.minimize')}
                     title={t('basePage.minimize')}
                     variant="light"
                     onPress={() => windowMin()}
@@ -72,6 +77,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
                     size="sm"
                     className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:bg-default-200 active:scale-90 transition-all"
                     isIconOnly
+                    aria-label={t('basePage.maximize')}
                     title={t('basePage.maximize')}
                     variant="light"
                     onPress={() => windowMax()}
@@ -80,8 +86,9 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   </Button>
                   <Button
                     size="sm"
-                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:!bg-red-500 hover:!text-white active:scale-90 transition-all"
+                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:!bg-danger hover:!text-danger-foreground active:scale-90 transition-all"
                     isIconOnly
+                    aria-label={t('basePage.close')}
                     title={t('basePage.close')}
                     variant="light"
                     onPress={() => closeMainWindow()}
@@ -94,7 +101,6 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
           </div>
         </div>
 
-        {/* {(props.showDivider ?? true) && <Divider />} */}
       </div>
       <div className="content h-[calc(100vh-49px)] overflow-y-auto relative">
         {props.children}

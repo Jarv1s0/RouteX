@@ -218,7 +218,7 @@ const Tun: React.FC = () => {
                 size="sm"
                 type="number"
                 className="w-[100px]"
-                classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
+                classNames={CARD_STYLES.SETTING_INPUT}
                 value={values.mtu.toString()}
                 onValueChange={(v) => {
                   setValues({ ...values, mtu: parseInt(v) })

@@ -3,7 +3,7 @@ import { Divider } from '@heroui/react'
 import { ChevronRight } from 'lucide-react'
 
 import SettingItem from '@renderer/components/base/base-setting-item'
-import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { SubPanel } from '@renderer/components/base/sub-panel'
 
 export const getDisabledSettingTitle = (
   title: React.ReactNode,
@@ -62,13 +62,12 @@ const CollapsibleSettingList: React.FC<CollapsibleSettingListProps> = ({
         </div>
       </SettingItem>
       {expanded && (
-        <div
-          className={`mt-1 ${CARD_STYLES.SUB_PANEL} p-2 text-xs text-foreground/80 ${
-            isDisabled ? 'opacity-70' : ''
-          }`}
+        <SubPanel
+          indent={false}
+          className={`mt-1 mb-0 p-2 text-xs text-foreground/80 ${isDisabled ? 'opacity-70' : ''}`}
         >
           {children}
-        </div>
+        </SubPanel>
       )}
       {divider && <Divider className="my-2 bg-default-200/50" />}
     </>

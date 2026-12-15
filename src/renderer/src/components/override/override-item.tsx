@@ -304,6 +304,7 @@ const OverrideItem: React.FC<Props> = (props) => {
           title={t('override.deleteTitle')}
           confirmText={t('settings.advanced.confirmDelete')}
           cancelText={t('common.cancel')}
+          confirmColor="danger"
           onConfirm={() => {
             void removeOverrideItem(info.id).then((success) => {
               if (success === false) return
@@ -328,7 +329,7 @@ const OverrideItem: React.FC<Props> = (props) => {
         }}
       >
         {updating && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/60">
+          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-background/60">
             <Spinner size="sm" />
           </div>
         )}
@@ -350,8 +351,10 @@ const OverrideItem: React.FC<Props> = (props) => {
                     size="sm"
                     variant="light"
                     color="default"
+                    aria-label={t('common.update')}
+                    title={t('common.update')}
                     className={CARD_STYLES.MANAGEMENT_ACTION_BUTTON}
-                    disabled={updating || rollingBack}
+                    isDisabled={updating || rollingBack}
                     onPress={async () => {
                       setUpdating(true)
                       try {
@@ -379,6 +382,7 @@ const OverrideItem: React.FC<Props> = (props) => {
                       size="sm"
                       variant="light"
                       color="default"
+                      aria-label={t('common.manage')}
                       className={CARD_STYLES.MANAGEMENT_ACTION_BUTTON}
                     >
                       <EllipsisVertical className={CARD_STYLES.MANAGEMENT_ACTION_ICON} />

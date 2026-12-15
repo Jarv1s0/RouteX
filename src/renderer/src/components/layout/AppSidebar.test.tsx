@@ -36,10 +36,6 @@ vi.mock('@renderer/routes', () => ({
   preloadSidebarRoute: mocks.preloadSidebarRoute
 }))
 
-vi.mock('@renderer/hooks/use-app-config', () => ({
-  useAppConfig: () => ({ appConfig: { useWindowFrame: false } })
-}))
-
 vi.mock('@renderer/utils/init', () => ({
   platform: 'win32'
 }))

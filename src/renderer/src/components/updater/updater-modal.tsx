@@ -1,13 +1,10 @@
-import {
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  Button,
-  Progress
-} from '@heroui/react'
+import { ModalHeader, ModalBody, Button, Progress } from '@heroui/react'
 import React, { Suspense, useState } from 'react'
 import { downloadAndInstallUpdate } from '@renderer/api/app'
 import BaseModal from '@renderer/components/base/base-modal'
+import SecondaryModalFooter, {
+  SECONDARY_MODAL_ACTION_CLASSNAMES
+} from '@renderer/components/base/secondary-modal-footer'
 import { Download, X } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
 import { notifyError } from '@renderer/utils/notify'
@@ -59,8 +56,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
       maxWidthPx={560}
       viewportPaddingPx={48}
       classNames={{
-        body: 'p-0',
-        footer: 'px-5 py-4'
+        body: 'p-0'
       }}
       contentClassName="w-full max-h-[min(720px,calc(100vh-96px))]"
     >
@@ -107,10 +103,8 @@ const UpdaterModal: React.FC<Props> = (props) => {
             </Suspense>
           </div>
         </ModalBody>
-        <ModalFooter
-          className={`px-6 pt-2 pb-3 ${updateStatus?.downloading ? 'flex-col items-stretch gap-3' : 'gap-2'}`}
-        >
-          {updateStatus?.downloading ? (
+        {updateStatus?.downloading ? (
+          <SecondaryModalFooter className="flex-col items-stretch gap-3">
             <div className="w-full space-y-2 px-1">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-foreground/85">{t('updater.downloadProgress')}</span>
@@ -131,38 +125,24 @@ const UpdaterModal: React.FC<Props> = (props) => {
                   variant="flat"
                   radius="lg"
                   onPress={handleCancel}
-                  className="h-8 px-4 font-medium text-foreground/80"
+                  className={SECONDARY_MODAL_ACTION_CLASSNAMES.cancel}
                 >
                   {t('common.cancel')}
                 </Button>
               </div>
             </div>
-          ) : (
-            <>
-              <Button
-                size="sm"
-                variant="flat"
-                radius="lg"
-                onPress={handleCancel}
-                startContent={<X />}
-                className="h-8 px-4 font-medium text-foreground/80"
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                size="sm"
-                color="primary"
-                radius="lg"
-                isLoading={downloading}
-                startContent={<Download />}
-                onPress={onUpdate}
-                className="h-8 px-5 font-medium shadow-sm"
-              >
-                {t('updater.updateNow')}
-              </Button>
-            </>
-          )}
-        </ModalFooter>
+          </SecondaryModalFooter>
+        ) : (
+          <SecondaryModalFooter
+            cancelText={t('common.cancel')}
+            cancelStartContent={<X className="text-base" />}
+            onCancel={handleCancel}
+            confirmText={t('updater.updateNow')}
+            confirmLoading={downloading}
+            confirmStartContent={<Download className="text-base" />}
+            onConfirm={() => void onUpdate()}
+          />
+        )}
     </BaseModal>
   )
 }

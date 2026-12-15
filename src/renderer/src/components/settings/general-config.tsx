@@ -31,6 +31,7 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { RefreshCw } from 'lucide-react'
 import ConfirmModal from '../base/base-confirm'
 import HelpTooltip from '../base/help-tooltip'
+import { areStringArraysEqual } from '@renderer/utils/array'
 import { toast } from 'sonner'
 import { platform } from '@renderer/utils/init'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
@@ -252,7 +253,7 @@ const GeneralConfig: React.FC = () => {
                     <Input
                       size="sm"
                       className="w-full sm:w-[120px]"
-                      classNames={CARD_STYLES.SETTING_NUMBER_INPUT}
+                      classNames={CARD_STYLES.SETTING_INPUT}
                       type="number"
                       endContent={t('settings.clash.seconds')}
                       value={appConfig?.autoLightweightDelay?.toString()}
@@ -447,7 +448,7 @@ const GeneralConfig: React.FC = () => {
         </SettingItem>
         <SettingItem title={t('settings.clash.pauseBySsid')} divider>
           <div className="flex items-center gap-2">
-            {pauseSSIDInput.join('') !== pauseSSIDArray.join('') && (
+            {!areStringArraysEqual(pauseSSIDInput, pauseSSIDArray) && (
               <Button
                 size="sm"
                 color="primary"

@@ -118,12 +118,11 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
 
               {/* 操作按钮组：默认浅灰，悬停行时显现，删除悬停变红 */}
               <div className="ml-2 flex items-center flex-shrink-0 gap-1 pr-1 opacity-55 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                <Tooltip content={t('common.edit')} delay={500}>
+                <Tooltip content={t('page.rules.edit')} delay={500}>
                   <Button
                     isIconOnly
                     size="sm"
                     variant="light"
-                    title={t('page.rules.edit')}
                     aria-label={t('page.rules.edit')}
                     className="min-w-8 w-8 h-8 text-foreground/65 hover:text-foreground"
                     onPress={() => onEdit(rule)}
@@ -137,7 +136,6 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                     isIconOnly
                     size="sm"
                     variant="light"
-                    title={t('page.rules.delete')}
                     aria-label={t('page.rules.delete')}
                     className="min-w-8 w-8 h-8 text-foreground/65 hover:bg-danger/10 hover:text-danger"
                     onPress={() => onDelete(rule)}

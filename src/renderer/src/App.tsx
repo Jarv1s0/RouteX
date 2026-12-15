@@ -1,5 +1,4 @@
 import { notifyError } from '@renderer/utils/notify'
-import { useTheme } from 'next-themes'
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useRoutes } from 'react-router-dom'
 import routes, { setRouterNavigate } from '@renderer/routes'
@@ -8,14 +7,8 @@ import { platform } from '@renderer/utils/init'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { useTrafficStore } from '@renderer/store/use-traffic-store'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import {
-  checkUpdate,
-  mainWindowReady,
-  setNativeTheme,
-  UPDATE_CHECK_RESULT_EVENT
-} from '@renderer/api/app'
-import { applyReduceTransparencyClass, applyTheme } from '@renderer/api/theme'
-import { DEFAULT_CUSTOM_THEME, DEFAULT_SIDER_WIDTH } from '../../shared/defaults/app'
+import { checkUpdate, mainWindowReady, UPDATE_CHECK_RESULT_EVENT } from '@renderer/api/app'
+import { DEFAULT_SIDER_WIDTH } from '../../shared/defaults/app'
 import { startTauriMihomoEventBridge } from '@renderer/api/mihomo'
 import { ensureTauriTrafficRecorder } from '@renderer/utils/tauri-traffic-stats'
 import { releaseLogsListeners, retainLogsListeners } from '@renderer/store/use-logs-store'
@@ -23,6 +16,7 @@ import { scheduleIdleTask } from '@renderer/utils/idle-task'
 import AppSidebar from '@renderer/components/layout/AppSidebar'
 import GlobalConfirmModals from '@renderer/components/base/GlobalConfirmModals'
 import { GlobalDialogModal } from '@renderer/components/base/global-dialog-modal'
+import { WindowThemeBridge } from '@renderer/components/base/window-theme-bridge'
 
 import ErrorBoundary from '@renderer/components/base/error-boundary'
 
@@ -32,9 +26,6 @@ type ConnectionListenerMode = 'off' | 'summary' | 'full'
 const App: React.FC = () => {
   const { appConfig, patchAppConfig } = useAppConfig()
   const {
-    appTheme = 'system',
-    customTheme,
-    reduceTransparency = false,
     siderWidth = DEFAULT_SIDER_WIDTH,
     updateChannel = 'stable',
     collapseSidebar = false
@@ -51,14 +42,10 @@ const App: React.FC = () => {
   const [resizing, setResizing] = useState(false)
   const resizingRef = useRef(resizing)
 
-  const sideRef = useRef<HTMLDivElement>(null)
-  const resizerRef = useRef<HTMLDivElement>(null)
-  const mainRef = useRef<HTMLDivElement>(null)
   const layoutRef = useRef<HTMLDivElement>(null)
   const resizeFrameRef = useRef<number | null>(null)
   const pendingWidthRef = useRef(initialSiderWidth)
 
-  const { setTheme } = useTheme()
   const routerNavigate = useNavigate()
   const location = useLocation()
   const page = useRoutes(routes)
@@ -163,28 +150,6 @@ const App: React.FC = () => {
   }, [siderWidthValue])
 
   useEffect(() => {
-    if (!appConfig) {
-      return
-    }
-    void setNativeTheme(appTheme)
-    setTheme(appTheme)
-  }, [appConfig, appTheme, setTheme])
-
-  useEffect(() => {
-    if (!appConfig) {
-      return
-    }
-    void applyTheme(customTheme || DEFAULT_CUSTOM_THEME)
-  }, [appConfig, customTheme])
-
-  useEffect(() => {
-    if (!appConfig) {
-      return
-    }
-    applyReduceTransparencyClass(reduceTransparency)
-  }, [appConfig, reduceTransparency])
-
-  useEffect(() => {
     if (!appConfig || mainWindowReadySentRef.current) {
       return
     }
@@ -275,6 +240,7 @@ const App: React.FC = () => {
 
   return (
     <>
+      <WindowThemeBridge syncNativeTheme />
       <GlobalConfirmModals />
       <GlobalDialogModal />
 
@@ -304,15 +270,9 @@ const App: React.FC = () => {
         }}
         className={`flex h-screen w-full ${resizing ? 'cursor-ew-resize select-none' : ''}`}
       >
-        <AppSidebar
-          ref={sideRef}
-          width={siderWidthValue}
-          narrowWidth={narrowWidth}
-          latest={latest}
-        />
+        <AppSidebar width={siderWidthValue} narrowWidth={narrowWidth} latest={latest} />
 
         <div
-          ref={resizerRef}
           onMouseDown={() => {
             setResizing(true)
           }}
@@ -327,10 +287,7 @@ const App: React.FC = () => {
           className={`transition-colors duration-200 hover:bg-primary/50 ${resizing ? 'bg-primary' : ''}`}
         />
 
-        <div
-          ref={mainRef}
-          className="main relative z-0 min-w-0 flex-1 h-full overflow-y-auto overflow-x-hidden"
-        >
+        <div className="main relative z-0 min-w-0 flex-1 h-full overflow-y-auto overflow-x-hidden">
           <ErrorBoundary>
             <div key={location.pathname} className="animate-page-enter h-full w-full">
               {page}

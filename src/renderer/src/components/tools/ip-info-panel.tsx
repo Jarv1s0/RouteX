@@ -284,6 +284,7 @@ ASN: ${ipInfo.as}`
                     type="button"
                     onClick={() => void handleResetToCurrentIp()}
                     className="text-foreground/60 hover:text-foreground transition-colors"
+                    aria-label={t('tools.resetToCurrentIp')}
                     title={t('tools.resetToCurrentIp')}
                   >
                     <X className="text-sm" />
@@ -298,6 +299,7 @@ ASN: ${ipInfo.as}`
               isIconOnly
               isLoading={ipLoading}
               onPress={() => void handleSearch()}
+              aria-label={t('common.search')}
               title={t('common.search')}
             >
               <Search className="text-base" />
@@ -307,6 +309,7 @@ ASN: ${ipInfo.as}`
               isIconOnly
               variant="light"
               onPress={toggleShowIp}
+              aria-label={showIp ? t('tools.hideIp') : t('tools.showIp')}
               title={showIp ? t('tools.hideIp') : t('tools.showIp')}
             >
               {showIp ? <EyeOff className="text-base" /> : <Eye className="text-base" />}
@@ -317,6 +320,7 @@ ASN: ${ipInfo.as}`
               variant={ipInfoCopied ? 'flat' : 'light'}
               color={ipInfoCopied ? 'success' : 'default'}
               onPress={() => void copyIpInfo()}
+              aria-label={ipInfoCopied ? t('common.copied') : t('tools.copyFullIpInfo')}
               title={ipInfoCopied ? t('common.copied') : t('tools.copyFullIpInfo')}
               isDisabled={!ipInfo}
             >
@@ -332,6 +336,7 @@ ASN: ${ipInfo.as}`
               variant="light"
               isLoading={ipLoading}
               onPress={() => void loadIpInfo({ force: true })}
+              aria-label={t('common.refresh')}
               title={t('common.refresh')}
             >
               <RefreshCw className="text-base" />

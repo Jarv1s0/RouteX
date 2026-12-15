@@ -8,12 +8,15 @@ import { openExternalUrl } from '@renderer/api/app'
 import { mihomoUpgradeUI } from '@renderer/api/mihomo'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import EditableList from '../base/base-list-editor'
-import { CloudDownload, ExternalLink, Eye, EyeOff, RefreshCw } from 'lucide-react'
+import { CloudDownload, ExternalLink, RefreshCw } from 'lucide-react'
 import { isValidListenAddress } from '@renderer/utils/validate'
+import { areStringArraysEqual } from '@renderer/utils/array'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 import AppSwitch from '@renderer/components/base/app-switch'
+import PasswordInput from '@renderer/components/base/password-input'
+import { SubListPanel } from '@renderer/components/base/sub-panel'
 const EXTERNAL_UI_PATH = 'ui'
 
 function getExternalUiName(externalUiUrl: string): string {
@@ -179,7 +182,6 @@ const ControllerSetting: React.FC = () => {
   const [secretInput, setSecretInput] = useState(secret)
   const [enableExternalUi, setEnableExternalUi] = useState(externalUi.trim() !== '')
   const [upgrading, setUpgrading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
   const [externalControllerError, setExternalControllerError] = useState<string | null>(() => {
     const r = isValidListenAddress(externalController)
     return r.ok ? null : (r.error ?? t('common.formatError'))
@@ -312,26 +314,13 @@ const ControllerSetting: React.FC = () => {
               {t('common.confirm')}
             </Button>
           )}
-          <Input
+          <PasswordInput
             size="sm"
-            type={showPassword ? 'text' : 'password'}
+            aria-label={t('mihomo.secret')}
             className="w-[200px]"
             classNames={CARD_STYLES.SETTING_INPUT}
             value={secretInput}
             onValueChange={setSecretInput}
-            startContent={
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="text-foreground/65 hover:text-foreground"
-              >
-                {showPassword ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
-              </button>
-            }
           />
         </div>
       </SettingItem>
@@ -443,7 +432,7 @@ const ControllerSetting: React.FC = () => {
         />
       </SettingItem>
       <SettingItem title={t('mihomo.allowedOrigins')} divider={false}>
-        {allowOriginsInput.join(',') != initialAllowOrigins.join(',') && (
+        {!areStringArraysEqual(allowOriginsInput, initialAllowOrigins) && (
           <Button
             size="sm"
             color="primary"
@@ -462,14 +451,14 @@ const ControllerSetting: React.FC = () => {
           </Button>
         )}
       </SettingItem>
-      <div className={`text-xs text-foreground/75 ${CARD_STYLES.SUB_LIST_PANEL} p-2 mt-1`}>
+      <SubListPanel>
         <EditableList
           items={allowOriginsInput}
           onChange={(items) => setAllowOriginsInput(items as string[])}
           divider={false}
           inputClassNames={CARD_STYLES.SETTING_INPUT}
         />
-      </div>
+      </SubListPanel>
     </SettingCard>
   )
 }

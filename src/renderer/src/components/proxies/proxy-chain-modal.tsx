@@ -1,4 +1,4 @@
-import { ModalBody, ModalFooter, Button, Input, Select, SelectItem } from '@heroui/react'
+import { ModalBody, Button, Input, Select, SelectItem } from '@heroui/react'
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { Eye, Link, Pencil, Plus, Trash2, Unlink } from 'lucide-react'
 import ChainPreviewModal from './chain-preview-modal'
@@ -12,6 +12,9 @@ import { useGroups } from '@renderer/hooks/use-groups'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import EmptyState from '@renderer/components/base/empty-state'
 import ModalFormField from '@renderer/components/base/modal-form-field'
+import SecondaryModalFooter, {
+  SECONDARY_MODAL_ACTION_CLASSNAMES
+} from '@renderer/components/base/secondary-modal-footer'
 import { restartCoreInBackground } from '@renderer/utils/core-restart'
 import { useI18n } from '@renderer/i18n'
 import { CHAIN_BASE_TARGETS } from '@renderer/utils/rule-targets'
@@ -314,62 +317,48 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
             </div>
           )}
         </ModalBody>
-        <ModalFooter className="px-6 pt-2 pb-3 gap-2">
-          {isEditing ? (
-            <>
-              <Button
-                size="sm"
-                variant="flat"
-                radius="lg"
-                onPress={closeEditor}
-                className="h-8 px-4 font-medium text-foreground/80"
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                size="sm"
-                color="primary"
-                radius="lg"
-                className="h-8 px-5 font-medium shadow-sm"
-                isLoading={loading}
-                isDisabled={!chainName.trim() || !targetProxy || !dialerProxy}
-                onPress={handleSave}
-              >
-                {t('common.save')}
-              </Button>
-            </>
-          ) : (
-            <div className="flex w-full justify-end gap-2">
-              <Button
-                size="sm"
-                variant="flat"
-                radius="lg"
-                startContent={<Eye className="text-lg" />}
-                isDisabled={chains.length === 0}
-                onPress={() => setShowPreview(true)}
-                className="h-8 px-4 font-medium"
-              >
-                {t('proxyChains.preview')}
-              </Button>
-              <Button
-                size="sm"
-                color="primary"
-                radius="lg"
-                className="h-8 px-5 font-medium shadow-sm"
-                startContent={<Plus />}
-                onPress={() => openEditor()}
-              >
-                {t('proxyChains.create')}
-              </Button>
-            </div>
-          )}
-        </ModalFooter>
+        {isEditing ? (
+          <SecondaryModalFooter
+            cancelText={t('common.cancel')}
+            onCancel={closeEditor}
+            confirmText={t('common.save')}
+            confirmLoading={loading}
+            confirmDisabled={!chainName.trim() || !targetProxy || !dialerProxy}
+            onConfirm={() => void handleSave()}
+          />
+        ) : (
+          <SecondaryModalFooter
+            extraActions={
+              <>
+                <Button
+                  size="sm"
+                  variant="flat"
+                  radius="lg"
+                  startContent={<Eye className="text-base" />}
+                  isDisabled={chains.length === 0}
+                  onPress={() => setShowPreview(true)}
+                  className="h-8 px-4 font-medium"
+                >
+                  {t('proxyChains.preview')}
+                </Button>
+                <Button
+                  size="sm"
+                  color="primary"
+                  radius="lg"
+                  className={SECONDARY_MODAL_ACTION_CLASSNAMES.confirm}
+                  startContent={<Plus className="text-base" />}
+                  onPress={() => openEditor()}
+                >
+                  {t('proxyChains.create')}
+                </Button>
+              </>
+            }
+          />
+        )}
       </BaseModal>
       {showPreview && <ChainPreviewModal chains={chains} onClose={() => setShowPreview(false)} />}
     </>
   )
 }
-
-// 可拖拽的前置节点项
 
 export default ProxyChainModal

@@ -1,29 +1,49 @@
 import React, { useEffect } from 'react'
 import { useTheme } from 'next-themes'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
+import { setNativeTheme } from '@renderer/api/app'
 import { applyReduceTransparencyClass, applyTheme } from '@renderer/api/theme'
 import { DEFAULT_CUSTOM_THEME } from '../../../../shared/defaults/app'
 
-export const WindowThemeBridge: React.FC = () => {
+interface WindowThemeBridgeProps {
+  syncNativeTheme?: boolean
+}
+
+/**
+ * 同步应用主题、自定义样式表与减弱透明类名到当前窗口，主窗口可开启原生窗口主题同步。
+ */
+export const WindowThemeBridge: React.FC<WindowThemeBridgeProps> = ({
+  syncNativeTheme = false
+}) => {
   const { appConfig } = useAppConfig()
   const { setTheme } = useTheme()
+  const appTheme = appConfig?.appTheme || 'system'
+  const customTheme = appConfig?.customTheme || DEFAULT_CUSTOM_THEME
+  const reduceTransparency = appConfig?.reduceTransparency ?? false
 
   useEffect(() => {
     if (!appConfig) {
       return
     }
-
-    setTheme(appConfig.appTheme || 'system')
-    applyReduceTransparencyClass(appConfig.reduceTransparency)
-  }, [appConfig, setTheme])
+    if (syncNativeTheme) {
+      void setNativeTheme(appTheme)
+    }
+    setTheme(appTheme)
+  }, [appConfig, appTheme, setTheme, syncNativeTheme])
 
   useEffect(() => {
     if (!appConfig) {
       return
     }
+    void applyTheme(customTheme)
+  }, [appConfig, customTheme])
 
-    void applyTheme(appConfig.customTheme || DEFAULT_CUSTOM_THEME)
-  }, [appConfig])
+  useEffect(() => {
+    if (!appConfig) {
+      return
+    }
+    applyReduceTransparencyClass(reduceTransparency)
+  }, [appConfig, reduceTransparency])
 
   return null
 }

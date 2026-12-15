@@ -4,7 +4,6 @@ export interface BaseEditorProps {
   value: string
   originalValue?: string
   diffRenderSideBySide?: boolean
-  preferSimple?: boolean
   compactPadding?: boolean
   suppressNativeContextMenu?: boolean
   onNativeContextMenu?: (event: MouseEvent) => void

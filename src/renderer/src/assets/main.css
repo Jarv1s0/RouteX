@@ -336,10 +336,6 @@ textarea:focus-visible {
   --tw-ring-color: var(--app-danger-ring) !important;
 }
 
-.dark [class~='hover:!bg-red-500']:hover {
-  background-color: var(--app-danger-fill) !important;
-}
-
 .dark [class~='shadow-danger/50'] {
   --tw-shadow-color: rgba(214, 154, 148, 0.24) !important;
 }
@@ -357,19 +353,6 @@ textarea:focus-visible {
   box-shadow: 0 0 6px rgba(168, 85, 247, 0.24);
 }
 
-.stats-download-dot-soft {
-  background: rgba(192, 132, 252, 0.8);
-}
-
-.stats-download-bar {
-  background: #c084fc;
-}
-
-.stats-download-icon-soft {
-  background: rgba(168, 85, 247, 0.1);
-  color: #a855f7;
-}
-
 .dark .stats-download-accent {
   color: #a99ad6;
 }
@@ -377,19 +360,6 @@ textarea:focus-visible {
 .dark .stats-download-dot {
   background: #9b8bd8;
   box-shadow: 0 0 4px rgba(155, 139, 216, 0.16);
-}
-
-.dark .stats-download-dot-soft {
-  background: rgba(155, 139, 216, 0.72);
-}
-
-.dark .stats-download-bar {
-  background: #8f7fd0;
-}
-
-.dark .stats-download-icon-soft {
-  background: rgba(155, 139, 216, 0.12);
-  color: #a99ad6;
 }
 
 /* 深色模式下的分隔线 */

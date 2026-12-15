@@ -7,6 +7,7 @@ import {
 } from '@heroui/react'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import ModalFormField from '@renderer/components/base/modal-form-field'
+import PasswordInput from '@renderer/components/base/password-input'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { webdavBackup, listWebdavBackups } from '@renderer/api/webdav'
@@ -15,7 +16,7 @@ import debounce from '@renderer/utils/debounce'
 import WebdavRestoreModal from './webdav-restore-modal'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
-import { CloudDownload, CloudUpload, Eye, EyeOff } from 'lucide-react'
+import { CloudDownload, CloudUpload } from 'lucide-react'
 
 interface Props {
   isOpen: boolean
@@ -29,19 +30,15 @@ const WebdavFieldInput: React.FC<{
   title: string
   field: WebdavField
   value: string
-  type?: string
   placeholder?: string
-  endContent?: React.ReactNode
   onValueChange: (field: WebdavField, value: string) => void
-}> = ({ title, field, value, type = 'text', placeholder, endContent, onValueChange }) => (
+}> = ({ title, field, value, placeholder, onValueChange }) => (
   <ModalFormField label={title}>
     <Input
       size="sm"
-      type={type}
       placeholder={placeholder}
       aria-label={title}
       classNames={CARD_STYLES.FORM_INPUT}
-      endContent={endContent}
       value={value}
       onValueChange={(nextValue) => onValueChange(field, nextValue)}
     />
@@ -67,7 +64,6 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
   const [backuping, setBackuping] = useState(false)
   const [filenames, setFilenames] = useState<string[]>([])
   const [restoreOpen, setRestoreOpen] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
     setWebdav({ webdavUrl, webdavUsername, webdavPassword, webdavDir })
@@ -108,10 +104,6 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
     }
   }
 
-  const passwordToggleLabel = t(
-    showPassword ? 'settings.webdav.hidePassword' : 'settings.webdav.showPassword'
-  )
-
   return (
     <>
       <BaseModal
@@ -149,30 +141,16 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
                       placeholder="Username"
                       onValueChange={handleValueChange}
                     />
-                    <WebdavFieldInput
-                      title={t('settings.webdav.password')}
-                      field="webdavPassword"
-                      value={webdav.webdavPassword}
-                      type={showPassword ? 'text' : 'password'}
-                      placeholder="Password"
-                      endContent={
-                        <button
-                          type="button"
-                          aria-label={passwordToggleLabel}
-                          title={passwordToggleLabel}
-                          className="text-foreground/60 hover:text-foreground focus:outline-none"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => setShowPassword((prev) => !prev)}
-                        >
-                          {showPassword ? (
-                            <EyeOff className="text-base" />
-                          ) : (
-                            <Eye className="text-base" />
-                          )}
-                        </button>
-                      }
-                      onValueChange={handleValueChange}
-                    />
+                    <ModalFormField label={t('settings.webdav.password')}>
+                      <PasswordInput
+                        size="sm"
+                        placeholder="Password"
+                        aria-label={t('settings.webdav.password')}
+                        classNames={CARD_STYLES.FORM_INPUT}
+                        value={webdav.webdavPassword}
+                        onValueChange={(value) => handleValueChange('webdavPassword', value)}
+                      />
+                    </ModalFormField>
                   </div>
 
                   <div className="mt-2 grid grid-cols-2 gap-2">

@@ -350,6 +350,7 @@ export default function ConnectionsToolbar({
           variant="flat"
           color={isPaused ? 'success' : 'warning'}
           className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
+          aria-label={isPaused ? t('connections.resume') : t('connections.pause')}
           title={isPaused ? t('connections.resume') : t('connections.pause')}
           onPress={() => setPaused(!isPaused)}
         >
@@ -362,6 +363,7 @@ export default function ConnectionsToolbar({
           variant="flat"
           color="danger"
           className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
+          aria-label={tab === 'active' ? t('connections.closeAll') : t('connections.clearRecords')}
           title={tab === 'active' ? t('connections.closeAll') : t('connections.clearRecords')}
           onPress={onBulkAction}
         >
@@ -380,6 +382,11 @@ export default function ConnectionsToolbar({
                   ? CARD_STYLES.GLASS_TOOLBAR_BUTTON
                   : `text-foreground/75 hover:text-primary hover:bg-primary/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`
               }
+              aria-label={
+                showHidden
+                  ? t('connections.hideFiltered', { count: hiddenRulesCount })
+                  : t('connections.showHidden', { count: hiddenRulesCount })
+              }
               title={
                 showHidden
                   ? t('connections.hideFiltered', { count: hiddenRulesCount })
@@ -394,6 +401,7 @@ export default function ConnectionsToolbar({
               isIconOnly
               variant="light"
               className={`text-foreground/75 hover:text-warning hover:bg-warning/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+              aria-label={t('connections.clearHidden')}
               title={t('connections.clearHidden')}
               onPress={onClearAllHidden}
             >

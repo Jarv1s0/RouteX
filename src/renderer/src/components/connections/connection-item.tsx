@@ -228,6 +228,9 @@ const ConnectionItemComponent: React.FC<Props> = ({
                     size="sm"
                     className={`h-6 w-6 min-w-[24px] transition-all ${isHidden ? 'shadow-lg shadow-primary/40' : 'bg-default-100 hover:bg-default-200 text-foreground/75 hover:text-foreground'}`}
                     onPress={handleHide}
+                    aria-label={
+                      isHidden ? t('connections.unhideConnection') : t('connections.hideConnection')
+                    }
                     title={
                       isHidden ? t('connections.unhideConnection') : t('connections.hideConnection')
                     }
@@ -245,6 +248,9 @@ const ConnectionItemComponent: React.FC<Props> = ({
                   isIconOnly
                   size="sm"
                   className={`h-6 w-6 min-w-[24px] ${info.isActive ? 'bg-warning/10 text-warning hover:bg-warning/20' : 'bg-danger/10 text-danger hover:bg-danger/20'} ${isHidden ? 'hidden group-hover/actions:flex' : ''}`}
+                  aria-label={
+                    info.isActive ? t('connections.column.close') : t('common.delete')
+                  }
                   onPress={handleClose}
                 >
                   {info.isActive ? (
