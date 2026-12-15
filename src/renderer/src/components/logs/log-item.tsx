@@ -140,6 +140,13 @@ const LogItem: React.FC<Props> = (props) => {
                 >
                   {type.toUpperCase()}
                 </span>
+                {parsed.tag && (
+                  <span
+                    className={`text-[10px] leading-none font-semibold px-1.5 py-0.5 rounded border ${getLogTagBadgeClass(parsed.tag)}`}
+                  >
+                    {parsed.tag}
+                  </span>
+                )}
                 <span
                   title={
                     time && shortTime && !time.includes(shortTime)
@@ -150,13 +157,6 @@ const LogItem: React.FC<Props> = (props) => {
                 >
                   {displayTime.replace(/\.\d{1,3}$/, '')}
                 </span>
-                {parsed.tag && (
-                  <span
-                    className={`text-[10px] leading-none font-semibold px-1.5 py-0.5 rounded border ${getLogTagBadgeClass(parsed.tag)}`}
-                  >
-                    {parsed.tag}
-                  </span>
-                )}
               </div>
               <div className="flex-1 min-w-0 select-text text-xs font-mono text-foreground/90 break-all line-clamp-2 leading-5">
                 {renderLogContent(parsed.rest, searchQuery, isRegexSearch)}
