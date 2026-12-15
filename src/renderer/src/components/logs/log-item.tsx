@@ -134,17 +134,21 @@ const LogItem: React.FC<Props> = (props) => {
         {compact ? (
           <CardBody className="py-1.5 px-2.5 pl-3.5">
             <div className="flex items-start gap-2 min-w-0">
-              <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+              <div className="flex items-center gap-1 shrink-0 pt-0.5">
                 <span
                   className={`text-[10px] leading-none font-bold px-1.5 py-0.5 rounded border ${getLogTypeBadgeClass(type, 'list')}`}
                 >
                   {type.toUpperCase()}
                 </span>
                 <span
-                  title={time}
-                  className="text-foreground/65 text-[10px] font-mono tracking-tight tabular-nums"
+                  title={
+                    time && shortTime && !time.includes(shortTime)
+                      ? `${time} (${shortTime})`
+                      : time || shortTime
+                  }
+                  className="text-foreground/65 text-[9px] font-mono tracking-tight tabular-nums whitespace-nowrap"
                 >
-                  {displayTime}
+                  {displayTime.replace(/\.\d{1,3}$/, '')}
                 </span>
                 {parsed.tag && (
                   <span
