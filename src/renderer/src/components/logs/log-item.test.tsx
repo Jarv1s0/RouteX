@@ -25,6 +25,11 @@ it('shortens compact timestamps while preserving milliseconds in hover and detai
   )
 
   const timestamp = screen.getByText('15:49:01')
+  expect([...timestamp.parentElement!.children].map((item) => item.textContent)).toEqual([
+    'INFO',
+    'TCP',
+    '15:49:01'
+  ])
   expect(timestamp.title).toBe('2026/12/15 15:49:01 (15:49:01.075)')
   expect(screen.queryByText('15:49:01.075')).toBeNull()
   fireEvent.click(timestamp)
@@ -50,4 +55,18 @@ it('shortens milliseconds from a full timestamp when shortTime is unavailable', 
   )
 
   expect(screen.getByText('15:49:01').title).toBe(fullTime)
+})
+
+it('keeps the level followed by time when there is no protocol tag', () => {
+  render(
+    <HeroUIProvider>
+      <LogItem {...log} payload="Configuration loaded" index={0} compact />
+    </HeroUIProvider>
+  )
+
+  const timestamp = screen.getByText('15:49:01')
+  expect([...timestamp.parentElement!.children].map((item) => item.textContent)).toEqual([
+    'INFO',
+    '15:49:01'
+  ])
 })
