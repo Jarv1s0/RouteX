@@ -4,6 +4,7 @@ use crate::desktop::constants::{TRAY_MENU_MODE_DIRECT_ID, TRAY_MENU_MODE_GLOBAL_
 use crate::desktop::core_process::core_request;
 use crate::desktop::dialogs::relaunch_current_app;
 use crate::desktop::fs_utils::app_data_root;
+use crate::desktop::geodata::{preflight_geo_data_for_active_profiles, preflight_geo_data_for_profile_change};
 use crate::desktop::models::CoreState;
 use crate::desktop::monitors::open_path_in_shell;
 use crate::desktop::network_control::trigger_sys_proxy;
@@ -128,29 +129,38 @@ pub(crate) fn handle_tray_change_group_proxy(
     Ok(())
 }
 
+fn compute_tray_toggle_selection(
+    app: &tauri::AppHandle,
+    profile_id: &str,
+) -> Result<(Vec<String>, Option<String>), String> {
+    let profile_config = read_profile_config(app)?;
+    let mut next_actives = active_profile_ids(&profile_config);
+    let current_id = primary_profile_id(&profile_config, &next_actives);
+    let existed = next_actives.iter().any(|id| id == profile_id);
+
+    if existed {
+        next_actives.retain(|id| id != profile_id);
+    } else {
+        next_actives.push(profile_id.to_string());
+    }
+
+    let next_current = if existed && current_id.as_deref() == Some(profile_id) {
+        next_actives.first().cloned()
+    } else {
+        current_id
+    };
+    Ok((next_actives, next_current))
+}
+
 pub(crate) fn handle_tray_toggle_profile_active(
     app: &tauri::AppHandle,
     state: &State<'_, CoreState>,
     profile_id: &str,
 ) -> Result<(), String> {
+    let (next_actives, next_current) = compute_tray_toggle_selection(app, profile_id)?;
+    preflight_geo_data_for_active_profiles(app, state, &next_actives, next_current.as_deref())?;
     with_profile_mutation(app, state, || {
-        let profile_config = read_profile_config(app)?;
-        let mut next_actives = active_profile_ids(&profile_config);
-        let current_id = primary_profile_id(&profile_config, &next_actives);
-        let existed = next_actives.iter().any(|id| id == profile_id);
-
-        if existed {
-            next_actives.retain(|id| id != profile_id);
-        } else {
-            next_actives.push(profile_id.to_string());
-        }
-
-        let next_current = if existed && current_id.as_deref() == Some(profile_id) {
-            next_actives.first().cloned()
-        } else {
-            current_id
-        };
-
+        let (next_actives, next_current) = compute_tray_toggle_selection(app, profile_id)?;
         set_active_profiles_store(app, &next_actives, next_current.as_deref())?;
         restart_core_and_emit(app, state)?;
         emit_ipc_event(app, "profileConfigUpdated", Value::Null);
@@ -163,12 +173,57 @@ pub(crate) fn handle_tray_change_current_profile(
     state: &State<'_, CoreState>,
     profile_id: &str,
 ) -> Result<(), String> {
+    preflight_geo_data_for_profile_change(app, state, profile_id)?;
     with_profile_mutation(app, state, || {
         change_current_profile_store(app, profile_id)?;
         restart_core_and_emit(app, state)?;
         emit_ipc_event(app, "profileConfigUpdated", Value::Null);
         Ok(())
     })
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn dispatch_native_tray_menu_event(app: &tauri::AppHandle, event: &MenuEvent) {
+    let menu_id = event.id().as_ref();
+    if let Some(profile_id) = parse_tray_profile_toggle_id(menu_id) {
+        let app_handle = app.clone();
+        thread::spawn(move || {
+            let state = app_handle.state::<CoreState>();
+            let result = handle_tray_toggle_profile_active(&app_handle, &state, &profile_id)
+                .and_then(|_| refresh_native_tray_shell(&app_handle));
+            if let Err(error) = result {
+                eprintln!("tray profile toggle failed: {error}");
+                emit_ipc_event(
+                    &app_handle,
+                    "trayProfileSwitchError",
+                    json!({ "error": error }),
+                );
+            }
+        });
+        return;
+    }
+
+    if let Some(profile_id) = parse_tray_profile_current_id(menu_id) {
+        let app_handle = app.clone();
+        thread::spawn(move || {
+            let state = app_handle.state::<CoreState>();
+            let result = handle_tray_change_current_profile(&app_handle, &state, &profile_id)
+                .and_then(|_| refresh_native_tray_shell(&app_handle));
+            if let Err(error) = result {
+                eprintln!("tray profile switch failed: {error}");
+                emit_ipc_event(
+                    &app_handle,
+                    "trayProfileSwitchError",
+                    json!({ "error": error }),
+                );
+            }
+        });
+        return;
+    }
+
+    if let Err(error) = handle_native_tray_menu_event(app, event) {
+        eprintln!("tray menu event failed: {error}");
+    }
 }
 
 pub(crate) fn resolve_current_runtime_dirs(

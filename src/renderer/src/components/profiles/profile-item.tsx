@@ -98,9 +98,9 @@ const ProfileItem: React.FC<Props> = (props) => {
       ? t('profiles.status.enabled')
       : t('profiles.status.disabled')
   const statusClassName = isCurrent
-    ? 'bg-primary text-white font-semibold shadow-xs'
+    ? CARD_STYLES.MANAGEMENT_STATUS_PRIMARY
     : isEnabled
-      ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 font-medium shadow-none hover:bg-emerald-500/20'
+      ? CARD_STYLES.MANAGEMENT_STATUS_ENABLED
       : CARD_STYLES.MANAGEMENT_STATUS_INACTIVE
 
   const menuItems: MenuItem[] = useMemo(() => {
@@ -327,7 +327,7 @@ const ProfileItem: React.FC<Props> = (props) => {
                 </h3>
               </div>
               <div
-                className="flex shrink-0 items-center gap-1"
+                className="flex shrink-0 items-center gap-1.5"
                 onClick={(e) => e.stopPropagation()}
               >
                 {info.type === 'remote' && (
@@ -346,6 +346,8 @@ const ProfileItem: React.FC<Props> = (props) => {
                       setUpdating(true)
                       try {
                         await addProfileItem(info)
+                      } catch (error) {
+                        notifyError(error)
                       } finally {
                         setUpdating(false)
                       }

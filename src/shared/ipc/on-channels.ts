@@ -2,6 +2,7 @@ export const IPC_ON_CHANNELS = {
   appConfigUpdated: 'appConfigUpdated',
   controledMihomoConfigUpdated: 'controledMihomoConfigUpdated',
   coreStarted: 'core-started',
+  geoDataDownloadStatus: 'geoDataDownloadStatus',
   groupsUpdated: 'groupsUpdated',
   mihomoConnections: 'mihomoConnections',
   mihomoLogs: 'mihomoLogs',
@@ -13,5 +14,6 @@ export const IPC_ON_CHANNELS = {
   quickRulesConfigUpdated: 'quickRulesConfigUpdated',
   rulesUpdated: 'rulesUpdated',
   showQuitConfirm: 'show-quit-confirm',
+  trayProfileSwitchError: 'trayProfileSwitchError',
   updateStatus: 'update-status'
 } as const

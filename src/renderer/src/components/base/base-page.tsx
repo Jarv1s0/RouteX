@@ -47,11 +47,11 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
             <div className="flex items-center gap-1.5 mr-2 ml-1.5 h-full app-nodrag">
               <div className="flex items-center gap-2 mr-1">
                 <div
-                  className={`${CARD_STYLES.TOPBAR_CAPSULE} gap-0.5 overflow-visible px-1`}
+                  className={`${CARD_STYLES.TOPBAR_CAPSULE_GROUP} gap-1.5 overflow-visible px-1`}
                 >
                   <SysproxySwitcher />
                   <div
-                    className="mx-0.5 h-3.5 w-px shrink-0 bg-foreground/10 dark:bg-white/10"
+                    className="h-3.5 w-px shrink-0 bg-foreground/10 dark:bg-white/10"
                     aria-hidden="true"
                   />
                   <TunSwitcher />
@@ -100,7 +100,6 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
             </div>
           </div>
         </div>
-
       </div>
       <div className="content h-[calc(100vh-49px)] overflow-y-auto relative">
         {props.children}

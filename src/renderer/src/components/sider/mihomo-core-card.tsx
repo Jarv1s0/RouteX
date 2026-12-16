@@ -15,6 +15,7 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { useI18n } from '@renderer/i18n'
 import { handleKeyboardActivate } from '@renderer/utils/keyboard'
+import { notifyError } from '@renderer/utils/notify'
 import { hasMihomoUpdate } from '@renderer/utils/mihomo-version'
 import { onMihomoCoreChanged } from '@renderer/utils/mihomo-core-events'
 import { useMihomoLatestVersion } from '@renderer/hooks/use-mihomo-latest-version'
@@ -23,11 +24,6 @@ interface Props {
   iconOnly?: boolean
   compact?: boolean
   className?: string
-}
-
-async function showToastError(message: string): Promise<void> {
-  const { toast } = await import('sonner')
-  toast.error(message)
 }
 
 const MihomoCoreCard: React.FC<Props> = (props) => {
@@ -190,10 +186,10 @@ const MihomoCoreCard: React.FC<Props> = (props) => {
                 setRestarting(true)
                 await restartCore()
                 await new Promise((resolve) => setTimeout(resolve, 2000))
-                setRestarting(false)
               } catch (e) {
-                await showToastError(String(e))
+                notifyError(e)
               } finally {
+                setRestarting(false)
                 void refreshVersion()
               }
             }}

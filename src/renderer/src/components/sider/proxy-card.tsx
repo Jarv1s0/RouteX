@@ -70,8 +70,8 @@ const ProxyCard: React.FC<Props> = (props) => {
     const groupName = mode === 'direct' ? undefined : firstGroup?.now
     return groupName ? normalizeNodeName(groupName) : null
   }, [firstGroup, mode])
-  const currentGroupLabel = currentGroupName?.label ||
-    (mode === 'direct' ? t('outbound.direct') : t('sidebar.proxyGroups'))
+  const currentGroupLabel =
+    currentGroupName?.label || (mode === 'direct' ? t('outbound.direct') : t('sidebar.proxyGroups'))
 
   const currentGroupIcon = useMemo(() => {
     if (mode === 'direct') return ''
@@ -170,7 +170,7 @@ const ProxyCard: React.FC<Props> = (props) => {
             </span>
             <div className="flex flex-1 min-w-0 items-center gap-1.5 overflow-hidden">
               <span
-                className={`text-[13px] font-medium tracking-wide truncate min-w-0 text-foreground ${
+                className={`text-[13px] font-medium truncate min-w-0 text-foreground ${
                   hasFinalNode ? 'max-w-[50%] shrink' : 'flex-1'
                 }`}
               >
@@ -181,7 +181,7 @@ const ProxyCard: React.FC<Props> = (props) => {
                   <ChevronRight className="text-[12px] shrink-0 text-foreground/65 transition-transform duration-150 group-hover:translate-x-0.5" />
                   <FlaggedName
                     name={finalNodeName}
-                    className="min-w-0 flex-1 text-[13px] font-medium tracking-wide text-foreground/90"
+                    className="min-w-0 flex-1 text-[13px] font-medium text-foreground/90"
                   />
                 </>
               )}

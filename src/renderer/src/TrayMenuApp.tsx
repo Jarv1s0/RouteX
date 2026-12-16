@@ -15,6 +15,7 @@ import {
 } from './utils/delay-color'
 import { useTrayActions } from './hooks/use-tray-actions'
 import { CARD_STYLES } from './utils/card-styles'
+import { handleKeyboardActivate } from './utils/keyboard'
 
 import AppSwitch from '@renderer/components/base/app-switch'
 interface TrafficData {
@@ -109,6 +110,8 @@ const TrayMenuApp: React.FC = () => {
               size="sm"
               variant="light"
               isIconOnly
+              aria-label={t('common.refresh')}
+              title={t('common.refresh')}
               onPress={handleRefresh}
               className="h-8 min-w-8 w-8 rounded-full bg-white/65 text-foreground/85 shadow-sm hover:bg-white dark:bg-white/6 dark:hover:bg-white/12"
             >
@@ -118,6 +121,8 @@ const TrayMenuApp: React.FC = () => {
               size="sm"
               variant="light"
               isIconOnly
+              aria-label={t('common.close')}
+              title={t('common.close')}
               onPress={handleClose}
               className="h-8 min-w-8 w-8 rounded-full bg-white/65 text-foreground/85 shadow-sm hover:bg-danger/10 hover:text-danger dark:bg-white/6 dark:hover:bg-danger/12"
             >
@@ -149,6 +154,7 @@ const TrayMenuApp: React.FC = () => {
             <span className="text-xs font-medium">{t('sidebar.sysProxy')}</span>
             <AppSwitch
               size="sm"
+              aria-label={t('sidebar.sysProxy')}
               isSelected={sysProxyEnabled}
               isDisabled={busyAction !== null}
               onValueChange={handleToggleSysProxy}
@@ -158,6 +164,7 @@ const TrayMenuApp: React.FC = () => {
             <span className="text-xs font-medium">{t('sidebar.tun')}</span>
             <AppSwitch
               size="sm"
+              aria-label={t('sidebar.tun')}
               isSelected={tunEnabled}
               isDisabled={busyAction !== null}
               onValueChange={handleToggleTun}
@@ -241,19 +248,23 @@ const TrayMenuApp: React.FC = () => {
                         </Chip>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="light"
-                          isIconOnly
-                          isLoading={testingGroup === group.name}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleTestDelay(group.name, group.testUrl)
-                          }}
-                          className="h-6 min-w-6 w-6 rounded-full bg-white/70 shadow-sm hover:bg-white dark:bg-white/6 dark:hover:bg-white/12"
+                        <div
+                          className="flex items-center"
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          <RefreshCw className="text-xs" />
-                        </Button>
+                          <Button
+                            size="sm"
+                            variant="light"
+                            isIconOnly
+                            aria-label={t('proxies.testGroup')}
+                            title={t('proxies.testGroup')}
+                            isLoading={testingGroup === group.name}
+                            onPress={() => handleTestDelay(group.name, group.testUrl)}
+                            className="h-6 min-w-6 w-6 rounded-full bg-white/70 shadow-sm hover:bg-white dark:bg-white/6 dark:hover:bg-white/12"
+                          >
+                            <RefreshCw className="text-xs" />
+                          </Button>
+                        </div>
                         <Chip
                           size="sm"
                           color={getBoundedDelayColor(
@@ -281,7 +292,14 @@ const TrayMenuApp: React.FC = () => {
                       return (
                         <div
                           key={proxy.name}
+                          role="button"
+                          tabIndex={0}
                           onClick={() => handleSelectProxy(group.name, proxy.name)}
+                          onKeyDown={(event) =>
+                            handleKeyboardActivate(event, () =>
+                              handleSelectProxy(group.name, proxy.name)
+                            )
+                          }
                           className={`
                           flex cursor-pointer items-center justify-between rounded-2xl px-3 py-2
                           transition-colors duration-150

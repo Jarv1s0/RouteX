@@ -256,6 +256,7 @@ const AppearanceConfig: React.FC = () => {
                 size="sm"
                 isLoading={fetching}
                 isIconOnly
+                aria-label={t('settings.appearance.fetchTheme')}
                 title={t('settings.appearance.fetchTheme')}
                 variant="light"
                 onPress={async () => {
@@ -276,6 +277,7 @@ const AppearanceConfig: React.FC = () => {
               <Button
                 size="sm"
                 isIconOnly
+                aria-label={t('settings.appearance.importTheme')}
                 title={t('settings.appearance.importTheme')}
                 variant="light"
                 onPress={async () => {
@@ -294,6 +296,7 @@ const AppearanceConfig: React.FC = () => {
               <Button
                 size="sm"
                 isIconOnly
+                aria-label={t('settings.appearance.editTheme')}
                 title={t('settings.appearance.editTheme')}
                 variant="light"
                 onPress={async () => {

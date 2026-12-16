@@ -4,6 +4,7 @@ import { ArrowRight, Route } from 'lucide-react'
 import { clsx } from 'clsx'
 import dayjs from 'dayjs'
 import { useI18n } from '@renderer/i18n'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { getDelayColorClass } from '@renderer/utils/delay-color'
 import { DEFAULT_DELAY_THRESHOLDS } from '../../../../shared/defaults/app'
 
@@ -70,10 +71,10 @@ const TimelineNode: React.FC<TimelineNodeProps> = ({
       {/* 内容主体 */}
       <div
         className={clsx(
-          'relative rounded-[12px] border transition-all',
+          'relative transition-all',
           isGroup
-            ? 'p-2.5 bg-white/95 dark:bg-zinc-900/65 border-default-200/85 dark:border-white/12 hover:border-primary/40 shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
-            : 'bg-transparent border-transparent py-0 pl-0 pr-2.5'
+            ? `p-2.5 ${CARD_STYLES.DETAIL_SURFACE} hover:border-primary/40`
+            : 'rounded-[12px] border border-transparent bg-transparent py-0 pl-0 pr-2.5'
         )}
       >
         {/* 顶部标签行 */}

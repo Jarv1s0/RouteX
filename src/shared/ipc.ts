@@ -19,3 +19,4 @@ export type IpcSendChannel = (typeof IPC_SEND_CHANNELS)[keyof typeof IPC_SEND_CH
 export type IpcOnChannel = (typeof IPC_ON_CHANNELS)[keyof typeof IPC_ON_CHANNELS]
 
 export { IPC_SEND_CHANNELS, IPC_ON_CHANNELS }
+export type { GeoDataDownloadStatusEvent, GeoDataKey, GeoDataStatusItem } from './ipc/contract-types'

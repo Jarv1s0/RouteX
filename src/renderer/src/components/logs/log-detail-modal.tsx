@@ -1,8 +1,10 @@
 import { ModalBody, Button } from '@heroui/react'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useMemo } from 'react'
 import { Check, Clock, Copy } from 'lucide-react'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 import {
   getLogTagBadgeClass,
   getLogTypeBadgeClass,
@@ -18,29 +20,14 @@ interface Props {
 const LogDetailModal: React.FC<Props> = (props) => {
   const { log, onClose } = props
   const { t } = useI18n()
-  const [copied, setCopied] = useState(false)
-  const copyTimerRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current)
-      }
-    }
-  }, [])
+  const { isCopied, copy } = useCopyFeedback({ timeoutMs: 1500 })
+  const copied = isCopied()
 
   const parsed = useMemo(() => parseLogPayload(log.payload), [log.payload])
   const fullLog = `[${log.time || ''}] [${log.type.toUpperCase()}] ${log.payload}`
 
   const handleCopy = () => {
-    navigator.clipboard?.writeText(fullLog)
-    setCopied(true)
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current)
-    }
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopied(false)
-    }, 1500)
+    void copy(fullLog)
   }
 
   return (
@@ -95,7 +82,7 @@ const LogDetailModal: React.FC<Props> = (props) => {
       />
 
       <ModalBody className="px-2 pt-0.5 pb-2">
-          <div className="rounded-[12px] border border-default-200/85 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/12 dark:bg-zinc-900/60 overflow-hidden">
+          <div className={`${CARD_STYLES.DETAIL_SURFACE} overflow-hidden`}>
             <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-default-200/70 dark:border-white/10 bg-default-100/70 dark:bg-white/[0.04] text-[11px] text-foreground/75">
               <div className="flex items-center gap-1.5 font-mono tabular-nums select-text">
                 <Clock className="text-xs text-foreground/60" />

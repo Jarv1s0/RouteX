@@ -1,4 +1,4 @@
-import { notifyError } from '@renderer/utils/notify'
+import { formatErrorMessage, notifyError, notifySuccess } from '@renderer/utils/notify'
 import React, { useState, useEffect } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
@@ -32,7 +32,6 @@ import { RefreshCw } from 'lucide-react'
 import ConfirmModal from '../base/base-confirm'
 import HelpTooltip from '../base/help-tooltip'
 import { areStringArraysEqual } from '@renderer/utils/array'
-import { toast } from 'sonner'
 import { platform } from '@renderer/utils/init'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { useI18n, type LanguagePreference, type TranslationKey } from '@renderer/i18n'
@@ -133,7 +132,7 @@ const GeneralConfig: React.FC = () => {
       await patchAppConfig({ updateChannel: nextChannel })
       void checkUpdate(true)
     } catch (e) {
-      toast.error(String(e))
+      notifyError(e)
     } finally {
       setChangingUpdateChannel(false)
     }
@@ -150,15 +149,17 @@ const GeneralConfig: React.FC = () => {
         return
       }
 
-      toast.success(t('settings.system.upToDate'))
+      notifySuccess(t('settings.system.upToDate'))
     } catch (e) {
-      const errorMessage = String(e)
+      const errorMessage = formatErrorMessage(e)
       if (errorMessage.includes('404')) {
-        toast.error(t('settings.system.checkFailed'), {
-          description: t('settings.system.noUpdate')
+        const description = t('settings.system.noUpdate')
+        notifyError(description, {
+          title: t('settings.system.checkFailed'),
+          description
         })
       } else {
-        toast.error(errorMessage)
+        notifyError(e)
       }
     } finally {
       setCheckingUpdate(false)
@@ -287,7 +288,7 @@ const GeneralConfig: React.FC = () => {
                   await disableAutoRun()
                 }
               } catch (e) {
-                toast.error(String(e))
+                notifyError(e)
               } finally {
                 mutateEnable()
               }
@@ -406,7 +407,7 @@ const GeneralConfig: React.FC = () => {
               try {
                 await openConfigDir()
               } catch (e) {
-                toast.error(String(e))
+                notifyError(e)
               }
             }}
           >

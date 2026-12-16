@@ -1,6 +1,8 @@
+use crate::desktop::common::emit_ipc_event;
+use crate::desktop::geodata::{preflight_geo_data_for_active_profiles, preflight_geo_data_for_controlled_patch, preflight_geo_data_for_profile_change, preflight_geo_data_for_profile_submission, preflight_geo_data_for_profile_text, preflight_geo_data_for_quick_rule_type, preflight_geo_data_for_restart};
 use crate::desktop::icons::resolve_icon_data_urls;
-use crate::desktop::models::CoreState;
-use crate::desktop::profiles::{is_profile_mutation_channel, with_profile_mutation, with_storage_mutation};
+use crate::desktop::models::{CoreState, ProfileItemInput};
+use crate::desktop::profiles::{commit_prepared_profile_submission, is_profile_mutation_channel, prepare_profile_submission, restart_core_and_emit, with_profile_mutation, with_storage_mutation};
 use crate::desktop::updater::check_update_manifest;
 use super::*;
 
@@ -11,7 +13,7 @@ mod shell;
 mod system;
 
 #[cfg(test)]
-pub(crate) use mihomo::validate_geo_data_bytes;
+pub(crate) use crate::desktop::geodata::validate_geo_data_bytes;
 
 #[inline]
 pub(super) fn ipc_handle<F>(handler: F) -> crate::desktop::error::AppResult<Value>
@@ -109,6 +111,86 @@ fn init_log_channels() -> HashSet<&'static str> {
     ])
 }
 
+fn preflight_geo_data_for_ipc_channel(
+    app: &tauri::AppHandle,
+    state: &State<'_, CoreState>,
+    channel: &str,
+    args: &[Value],
+) -> Result<(), String> {
+    match channel {
+        "changeCurrentProfile" => {
+            if let Some(id) = args.first().and_then(Value::as_str) {
+                preflight_geo_data_for_profile_change(app, state, id)?;
+            }
+        }
+        "setActiveProfiles" => {
+            let ids = args
+                .first()
+                .and_then(Value::as_array)
+                .map(|values| {
+                    values
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            let current = args.get(1).and_then(Value::as_str);
+            preflight_geo_data_for_active_profiles(app, state, &ids, current)?;
+        }
+        "setProfileStr" => {
+            if let (Some(id), Some(content)) = (
+                args.first().and_then(Value::as_str),
+                args.get(1).and_then(Value::as_str),
+            ) {
+                preflight_geo_data_for_profile_text(app, state, id, content)?;
+            }
+        }
+        "applyConfig" => {
+            let core_patch = args.first().and_then(|request| request.get("core"));
+            preflight_geo_data_for_controlled_patch(app, state, core_patch)?;
+        }
+        "patchControledMihomoConfig" => {
+            let patch = args.first();
+            if patch.is_some_and(|value| {
+                value.get("geodata-mode").is_some()
+                    || value.get("geox-url").is_some()
+                    || value.get("dns").is_some()
+            }) {
+                preflight_geo_data_for_controlled_patch(app, state, patch)?;
+            }
+        }
+        "restartCore" => {
+            preflight_geo_data_for_restart(app, state, args.first())?;
+        }
+        "addQuickRule" | "updateQuickRule" => {
+            if let Some(rule_type) = args
+                .first()
+                .and_then(|item| item.get("type"))
+                .and_then(Value::as_str)
+            {
+                let enabled = args
+                    .first()
+                    .and_then(|item| item.get("enabled"))
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                if enabled {
+                    preflight_geo_data_for_quick_rule_type(app, state, rule_type)?;
+                }
+            }
+        }
+        "setQuickRulesEnabled" if args.first().and_then(Value::as_bool) == Some(true) => {
+            preflight_geo_data_for_controlled_patch(app, state, None)?;
+        }
+        "setQuickRulesConfig" => {
+            preflight_geo_data_for_controlled_patch(app, state, None)?;
+        }
+        _ => {}
+    }
+
+    Ok(())
+}
+
 pub(crate) fn desktop_invoke_sync(
     app: &tauri::AppHandle,
     window: &tauri::WebviewWindow,
@@ -127,24 +209,54 @@ pub(crate) fn desktop_invoke_sync(
                 .map_err(|e| crate::desktop::error::AppError::from(e.to_string()))?;
             handler(app, window, &state, &args)
         }
+        Some(_handler) if channel == "addProfileItem" => {
+            // Fetch remote YAML and download any required missing Geo files outside the lock.
+            (|| -> Result<Value, String> {
+                let item = serde_json::from_value::<ProfileItemInput>(
+                    args.first().cloned().unwrap_or_else(|| json!({})),
+                )
+                .map_err(|e| e.to_string())?;
+                let submission = prepare_profile_submission(app, item)?;
+                preflight_geo_data_for_profile_submission(app, &state, &submission)?;
+                with_profile_mutation(app, &state, || {
+                    let runtime_profile_affected =
+                        commit_prepared_profile_submission(app, submission)?;
+                    emit_ipc_event(app, "profileConfigUpdated", Value::Null);
+                    emit_ipc_event(app, "rulesUpdated", Value::Null);
+                    if runtime_profile_affected {
+                        restart_core_and_emit(app, &state)?;
+                    }
+                    Ok(Value::Null)
+                })
+            })()
+            .map_err(crate::desktop::error::AppError::from)
+        }
         Some(handler)
             if matches!(
                 channel.as_str(),
                 "patchAppConfig" | "patchControledMihomoConfig" | "applyConfig" | "closeFloatingWindow"
             ) =>
         {
+            preflight_geo_data_for_ipc_channel(app, &state, &channel, &args)
+                .map_err(crate::desktop::error::AppError::from)?;
             with_storage_mutation(app, &state, false, || {
                 handler(app, window, &state, &args).map_err(|e| e.to_string())
             })
             .map_err(crate::desktop::error::AppError::from)
         }
         Some(handler) if is_profile_mutation_channel(&channel) => {
+            preflight_geo_data_for_ipc_channel(app, &state, &channel, &args)
+                .map_err(crate::desktop::error::AppError::from)?;
             with_profile_mutation(app, &state, || {
                 handler(app, window, &state, &args).map_err(|e| e.to_string())
             })
             .map_err(crate::desktop::error::AppError::from)
         }
-        Some(handler) => handler(app, window, &state, &args),
+        Some(handler) => {
+            preflight_geo_data_for_ipc_channel(app, &state, &channel, &args)
+                .map_err(crate::desktop::error::AppError::from)?;
+            handler(app, window, &state, &args)
+        }
         None => Err(crate::desktop::error::AppError::Generic(format!(
             "Unsupported Tauri desktop channel: {channel}"
         ))),

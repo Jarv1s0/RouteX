@@ -13,13 +13,13 @@ const SETTING_INPUT_STYLE = {
 const GLASS_SELECT_STATE =
   'data-[hover=true]:bg-white/75 dark:data-[hover=true]:bg-white/[0.1] data-[hover=true]:border-default-300/80 dark:data-[hover=true]:border-white/20 data-[open=true]:bg-white dark:data-[open=true]:bg-default-100/80 data-[open=true]:border-primary/70 data-[open=true]:ring-2 data-[open=true]:ring-primary/15 data-[focus=true]:border-primary/60'
 const CARD_TRANSITION = 'transition-[background-color,border-color,box-shadow,opacity] duration-300'
-const GLASS_SURFACE_STATIC =
-  'bg-white/40 border-white/40 dark:bg-black/20 dark:border-white/10'
+const GLASS_SURFACE_STATIC = 'bg-white/40 border-white/40 dark:bg-black/20 dark:border-white/10'
 const GLASS_SURFACE_NEUTRAL = `${GLASS_SURFACE_STATIC} hover:bg-white/60 hover:border-white/60 dark:hover:bg-white/5 dark:hover:border-white/20`
 const GLASS_SURFACE_PRIMARY =
   'bg-primary/[0.08] hover:bg-primary/[0.11] data-[hover=true]:bg-primary/[0.11] dark:bg-primary/[0.14] dark:hover:bg-primary/[0.18] dark:data-[hover=true]:bg-primary/[0.18] border-transparent! shadow-none! backdrop-blur-none!'
 const SIDEBAR_SELECTION =
   'border border-transparent bg-primary/[0.09] dark:bg-primary/[0.18] hover:bg-primary/[0.13] dark:hover:bg-primary/[0.24] data-[hover=true]:bg-primary/[0.13] dark:data-[hover=true]:bg-primary/[0.24] shadow-none! backdrop-blur-none! transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] data-[pressed=true]:scale-[0.98] motion-reduce:transition-none'
+const TOPBAR_CAPSULE_BASE = `${GLASS_CONTROL_BASE} relative inline-flex h-8 shrink-0 items-center rounded-full antialiased !bg-white/55 !border-white/75 dark:!bg-white/[0.06] dark:!border-white/12`
 
 export const CARD_STYLES = {
   // Base styles shared by all cards (transitions, borders, overflow)
@@ -44,7 +44,8 @@ export const CARD_STYLES = {
   // Shared glass control surface for inputs, selects, tabs, and capsules
   GLASS_CONTROL: GLASS_CONTROL_BASE,
 
-  TOPBAR_CAPSULE: `${GLASS_CONTROL_BASE} relative inline-flex h-8 shrink-0 items-center rounded-full antialiased !bg-white/55 hover:!bg-white/75 !border-white/75 dark:!bg-white/[0.06] dark:hover:!bg-white/[0.1] dark:!border-white/12 transition-[background-color,border-color,color] duration-150`,
+  TOPBAR_CAPSULE_GROUP: TOPBAR_CAPSULE_BASE,
+  TOPBAR_CAPSULE: `${TOPBAR_CAPSULE_BASE} hover:!bg-white/75 dark:hover:!bg-white/[0.1] transition-[background-color,border-color,color,transform] duration-150`,
 
   // Scope pill-shaped inputs to shared toolbars.
   GLASS_TOOLBAR: 'glass-toolbar',
@@ -150,11 +151,20 @@ export const CARD_STYLES = {
   MANAGEMENT_ACTION_BUTTON: 'h-[28px] w-[28px] min-w-[28px] rounded-full p-0',
   MANAGEMENT_ACTION_ICON: 'text-[17px] text-foreground/75',
   MANAGEMENT_STATUS_BUTTON: 'h-6 min-w-0 px-3 text-[12px]',
+  MANAGEMENT_STATUS_PRIMARY: 'bg-primary text-white font-semibold shadow-xs',
+  MANAGEMENT_STATUS_ENABLED:
+    'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 font-medium shadow-none hover:bg-emerald-500/20',
   MANAGEMENT_STATUS_INACTIVE:
     'border-default-200 bg-default-100/70 text-foreground/75 shadow-none hover:border-default-300 hover:bg-default-200/70 hover:text-foreground dark:border-white/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.09]',
   MANAGEMENT_META_TEXT: 'text-sm text-foreground',
   MANAGEMENT_META_BUTTON: 'h-[20px] p-1 m-0 text-xs text-foreground',
   MANAGEMENT_FOOTER_ROW: 'flex items-center justify-between text-sm text-foreground',
+
+  // 详情弹窗 / 面板内的中性信息卡片底座
+  DETAIL_SURFACE:
+    'rounded-[12px] border border-default-200/85 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/12 dark:bg-zinc-900/60 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_2px_6px_rgba(0,0,0,0.22)]',
+  DETAIL_SURFACE_HOVER:
+    'hover:bg-white dark:hover:bg-zinc-900/75 hover:border-default-300 dark:hover:border-white/20',
 
   GLASS_SELECT: {
     trigger: `${GLASS_CONTROL_BASE} ${GLASS_SELECT_STATE} bg-white/60 dark:bg-white/[0.06] rounded-full h-8 min-h-8 transition-all duration-200`,

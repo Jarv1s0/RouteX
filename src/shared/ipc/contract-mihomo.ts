@@ -1,3 +1,5 @@
+import type { GeoDataKey, GeoDataStatusItem } from './contract-types'
+
 export interface MihomoIpcInvokeContract {
   ensureMihomoCoreAvailable: {
     args: [core: 'mihomo' | 'mihomo-alpha', refresh?: boolean]
@@ -24,9 +26,12 @@ export interface MihomoIpcInvokeContract {
   mihomoUpgrade: { args: []; result: void }
   mihomoUpgradeGeo: { args: []; result: void }
   mihomoUpgradeGeoFile: {
-    args: [file: 'geoip' | 'geosite' | 'mmdb' | 'asn', url: string]
+    args: [file: GeoDataKey, url: string]
     result: void
   }
+  getGeoDataStatus: { args: []; result: GeoDataStatusItem[] }
+  importGeoDataFile: { args: [file: GeoDataKey, sourcePath: string]; result: void }
+  cancelGeoDataDownload: { args: [file?: GeoDataKey]; result: void }
   mihomoUpgradeUI: { args: []; result: void }
   mihomoVersion: { args: []; result: ControllerVersion }
   patchMihomoConfig: { args: [patch: Partial<MihomoConfig>]; result: void }

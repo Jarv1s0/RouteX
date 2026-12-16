@@ -4,14 +4,14 @@ use crate::desktop::constants::PROFILE_CHECK_CACHE;
 use crate::desktop::core_process::{check_runtime_profile, core_request, normalize_runtime_config, refine_core_start_error, validate_runtime_start_log, wait_for_core_ready, wait_for_renderer_data_ready};
 use crate::desktop::dns::{recover_dns, set_public_dns};
 use crate::desktop::foundation::{apply_quick_rules_disabled_state, create_id, current_timestamp_ms, merge_json, runtime_config_modified_at_ms, runtime_tun_enabled};
-use crate::desktop::fs_utils::atomic_write_file;
+use crate::desktop::fs_utils::{app_geodata_dir, atomic_write_file};
 use crate::desktop::models::{CachedRuntimeConfig, CoreState};
 use crate::desktop::monitors::{start_core_events_monitor, stop_core_events_monitor};
 use crate::desktop::network_control::cleanup_stale_tun_artifacts;
 use crate::desktop::profiles::current_profile_runtime_config;
 use crate::desktop::resources::{allocate_controller_address, configured_external_controller_address, controller_connect_address, ensure_mihomo_core_available};
 use crate::desktop::runtime_config::{current_runtime_profile_id, read_auto_set_dns_mode, read_control_flags, read_core_name, read_diff_work_dir, read_safe_paths, sanitize_runtime_profile_value};
-use crate::desktop::runtime_dir::{ensure_runtime_dirs, prepare_runtime_check_dir, prepare_runtime_data_dir, runtime_check_dir_for_work_dir};
+use crate::desktop::runtime_dir::{ensure_runtime_dirs, prepare_runtime_check_dir_with_shared, prepare_runtime_data_dir, runtime_check_dir_for_work_dir, sync_runtime_data_dir_strict};
 use crate::desktop::runtime_logs::prepare_runtime_log_file;
 use crate::desktop::service_client::{build_service_core_restart_payload, read_core_permission_mode, service_core_control, service_core_status_info, service_http_request_json};
 use crate::desktop::*;
@@ -145,8 +145,9 @@ pub(crate) fn reload_core_config_process(
     let config_yaml = serde_yaml::to_string(&runtime_config).map_err(|e| e.to_string())?;
     let check_dir = runtime_check_dir_for_work_dir(&work_dir);
 
+    let geodata_dir = app_geodata_dir(app)?;
     prepare_runtime_data_dir(app, &work_dir)?;
-    prepare_runtime_check_dir(&work_dir, &check_dir)?;
+    prepare_runtime_check_dir_with_shared(Some(&geodata_dir), &work_dir, &check_dir)?;
 
     let safe_paths = read_safe_paths(app)?;
     let check_path = work_dir.join(format!("config-hot-reload-{}.yaml", current_timestamp_ms()));
@@ -285,8 +286,9 @@ pub(crate) fn restart_core_process(
     let config_path = work_dir.join("config.yaml");
     let config_yaml = serde_yaml::to_string(&runtime_config).map_err(|e| e.to_string())?;
     let check_cache_key = runtime_profile_check_cache_key(&binary_path, &config_yaml)?;
+    let geodata_dir = app_geodata_dir(app)?;
     prepare_runtime_data_dir(app, &work_dir)?;
-    prepare_runtime_check_dir(&work_dir, &test_dir)?;
+    prepare_runtime_check_dir_with_shared(Some(&geodata_dir), &work_dir, &test_dir)?;
     let should_check_profile = PROFILE_CHECK_CACHE
         .get_or_init(|| Mutex::new(None))
         .lock()
@@ -305,6 +307,7 @@ pub(crate) fn restart_core_process(
     }
     let _ = recover_dns(app);
     stop_core_process(app, state)?;
+    sync_runtime_data_dir_strict(app, &work_dir)?;
     atomic_write_file(&config_path, config_yaml.as_bytes())?;
     let tun_enabled = runtime_tun_enabled(&runtime_config);
     prepare_runtime_log_file(app, &log_path);

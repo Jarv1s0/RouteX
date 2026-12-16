@@ -154,6 +154,9 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
                       <Button
                         isIconOnly
                         variant="light"
+                        aria-label={
+                          provider.vehicleType === 'File' ? t('common.edit') : t('common.view')
+                        }
                         title={
                           provider.vehicleType === 'File' ? t('common.edit') : t('common.view')
                         }
@@ -171,7 +174,9 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
                     <Button
                       isIconOnly
                       variant="light"
+                      aria-label={t('common.update')}
                       title={t('common.update')}
+                      isDisabled={updating}
                       size="sm"
                       onPress={onUpdate}
                       className="min-w-8 w-8 h-8 text-foreground/65 hover:text-primary"

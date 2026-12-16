@@ -1,4 +1,4 @@
-import { notifyError } from '@renderer/utils/notify'
+import { formatErrorMessage, notifyError, notifySuccess } from '@renderer/utils/notify'
 import React, { useState, useEffect, useMemo } from 'react'
 import {
   ModalBody,
@@ -11,7 +11,6 @@ import PasswordInput from '@renderer/components/base/password-input'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { webdavBackup, listWebdavBackups } from '@renderer/api/webdav'
-import { toast } from 'sonner'
 import debounce from '@renderer/utils/debounce'
 import WebdavRestoreModal from './webdav-restore-modal'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -86,9 +85,9 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
     setBackuping(true)
     try {
       await webdavBackup()
-      toast.success(t('settings.webdav.backupSuccess'))
+      notifySuccess(t('settings.webdav.backupSuccess'))
     } catch (e) {
-      toast.error(String(e))
+      notifyError(e)
     } finally {
       setBackuping(false)
     }
@@ -100,7 +99,7 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
       setFilenames(files)
       setRestoreOpen(true)
     } catch (e) {
-      toast.error(t('settings.webdav.listFailed', { error: String(e) }))
+      notifyError(t('settings.webdav.listFailed', { error: formatErrorMessage(e) }))
     }
   }
 

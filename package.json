@@ -37,8 +37,7 @@
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/plugin-deep-link": "^2.6.2",
-    "dayjs": "^1.11.23",
-    "js-yaml": "^5.5.0"
+    "dayjs": "^1.11.23"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",

@@ -39,15 +39,13 @@ vi.mock('@renderer/i18n', () => ({
 }))
 
 vi.mock('@renderer/utils/init', () => ({ platform: 'win32', version: '4.6.0' }))
-vi.mock('@renderer/utils/notify', () => ({ notifyError: vi.fn() }))
+vi.mock('@renderer/utils/notify', () => ({
+  notifyError: vi.fn(),
+  notifySuccess: mocks.toastSuccess,
+  notifyInfo: mocks.toastInfo
+}))
 vi.mock('@renderer/api/app', () => ({ getUserAgent: mocks.getUserAgent }))
 vi.mock('@renderer/api/profile', () => ({ getGistUrl: mocks.getGistUrl }))
-vi.mock('sonner', () => ({
-  toast: {
-    success: mocks.toastSuccess,
-    info: mocks.toastInfo
-  }
-}))
 vi.mock('@renderer/hooks/use-app-config', () => ({
   useAppConfig: () => ({
     appConfig: mocks.appConfig,

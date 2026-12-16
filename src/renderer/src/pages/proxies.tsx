@@ -19,6 +19,16 @@ import { useProxyAutoDelay } from '@renderer/hooks/use-proxy-auto-delay'
 import { DEFAULT_DELAY_TEST_CONCURRENCY } from '../../../shared/defaults/app'
 
 const PUSH_DRAWER_BREAKPOINT = 620
+const DRAWER_EXIT_DURATION_MS = 180
+const DRAWER_TRANSITION_BASE =
+  'transition-[transform,translate,scale,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,translate,scale,opacity] transform-gpu motion-reduce:transition-none'
+
+interface DrawerSnapshot {
+  group: ControllerMixedGroup
+  chunks: ProxyNodeItem[][]
+  showSearch: boolean
+  searchQuery: string
+}
 
 interface ProxyRowChunkProps {
   proxies: ProxyNodeItem[]
@@ -138,6 +148,9 @@ const Proxies: React.FC = () => {
   const virtuosoRef = useRef<VirtuosoHandle>(null)
   const splitContainerRef = useRef<HTMLDivElement>(null)
   const drawerSearchInputRef = useRef<HTMLInputElement>(null)
+  const activeGroupNameRef = useRef<string | null>(activeGroupName)
+  activeGroupNameRef.current = activeGroupName
+  const lastDrawerSnapshotRef = useRef<DrawerSnapshot | null>(null)
 
   const {
     renderGroups,
@@ -187,6 +200,24 @@ const Proxies: React.FC = () => {
   const isSingleGroupMode = renderGroups.length === 1
   const drawerGroup = isSingleGroupMode ? null : (activeGroup ?? closingGroup)
   const isDrawerOpen = Boolean(!isSingleGroupMode && activeGroup)
+  const isVisualDrawerEntered = Boolean(isDrawerOpen && drawerEntered)
+
+  if (isDrawerOpen && activeGroup) {
+    lastDrawerSnapshotRef.current = {
+      group: activeGroup,
+      chunks: proxyChunks,
+      showSearch: showDrawerSearch,
+      searchQuery
+    }
+  }
+
+  const drawerChunks = isDrawerOpen ? proxyChunks : (lastDrawerSnapshotRef.current?.chunks ?? [])
+  const drawerShowSearch = isDrawerOpen
+    ? showDrawerSearch
+    : (lastDrawerSnapshotRef.current?.showSearch ?? false)
+  const drawerSearchQuery = isDrawerOpen
+    ? searchQuery
+    : (lastDrawerSnapshotRef.current?.searchQuery ?? '')
 
   useEffect(() => {
     const el = splitContainerRef.current
@@ -209,16 +240,23 @@ const Proxies: React.FC = () => {
   useEffect(() => {
     if (isSingleGroupMode || !activeGroup) {
       setDrawerEntered(false)
-      const timer = window.setTimeout(() => setClosingGroup(null), 200)
+      const timer = window.setTimeout(() => {
+        lastDrawerSnapshotRef.current = null
+        setClosingGroup(null)
+      }, DRAWER_EXIT_DURATION_MS)
       return () => window.clearTimeout(timer)
     }
 
     setClosingGroup(activeGroup)
-    const frameId = window.requestAnimationFrame(() => {
-      setDrawerEntered(true)
+    let frame2 = 0
+    const frame1 = window.requestAnimationFrame(() => {
+      frame2 = window.requestAnimationFrame(() => {
+        setDrawerEntered(true)
+      })
     })
     return () => {
-      window.cancelAnimationFrame(frameId)
+      window.cancelAnimationFrame(frame1)
+      window.cancelAnimationFrame(frame2)
     }
   }, [activeGroup, isSingleGroupMode])
 
@@ -229,6 +267,7 @@ const Proxies: React.FC = () => {
   }, [activeGroupName, activeGroup, isSingleGroupMode])
 
   const closeDrawer = useCallback(() => {
+    activeGroupNameRef.current = null
     setActiveGroupName(null)
     setShowDrawerSearch(false)
     setSearchQuery('')
@@ -272,37 +311,36 @@ const Proxies: React.FC = () => {
 
   const handleOpenGroup = useCallback(
     (groupName: string) => {
-      setActiveGroupName((prev) => {
-        if (prev === groupName) {
-          setShowDrawerSearch(false)
-          setSearchQuery('')
-          return null
-        }
-        setShowDrawerSearch(false)
-        setSearchQuery('')
-        virtuosoRef.current?.scrollTo({ top: 0 })
-        if (autoDelayTestOnShow) {
-          const group = groupsRef.current.find((item) => item.name === groupName)
-          void delayOpenedGroup(group)
-        }
-        return groupName
-      })
+      if (activeGroupNameRef.current === groupName) {
+        closeDrawer()
+        return
+      }
+      activeGroupNameRef.current = groupName
+      setActiveGroupName(groupName)
+      setShowDrawerSearch(false)
+      setSearchQuery('')
+      virtuosoRef.current?.scrollTo({ top: 0 })
+      if (autoDelayTestOnShow) {
+        const group = groupsRef.current.find((item) => item.name === groupName)
+        void delayOpenedGroup(group)
+      }
     },
-    [autoDelayTestOnShow, delayOpenedGroup]
+    [autoDelayTestOnShow, closeDrawer, delayOpenedGroup]
   )
 
   const effectiveChunkSize =
     !isSingleGroupMode && proxyCols !== 'auto' ? Math.min(chunkSize, 2) : chunkSize
   const effectiveIsAuto = proxyCols === 'auto'
+  const listGroup = isSingleGroupMode ? detailGroup : drawerGroup
 
   const renderChunk = useCallback(
     (_index: number, proxies: ProxyNodeItem[]) => {
-      if (!detailGroup) return null
+      if (!listGroup) return null
       return (
         <ProxyRowChunk
-          key={`chunk-${detailGroup.name}-${proxies[0]?.name}`}
+          key={`chunk-${listGroup.name}-${proxies[0]?.name}`}
           proxies={proxies}
-          group={detailGroup}
+          group={listGroup}
           isAuto={effectiveIsAuto}
           inDrawer={!isSingleGroupMode}
           chunkSize={effectiveChunkSize}
@@ -315,7 +353,7 @@ const Proxies: React.FC = () => {
       )
     },
     [
-      detailGroup,
+      listGroup,
       isSingleGroupMode,
       effectiveIsAuto,
       effectiveChunkSize,
@@ -437,15 +475,19 @@ const Proxies: React.FC = () => {
               aria-label={drawerGroup.name}
               className={
                 canPushDrawer
-                  ? `rt-glass-panel shrink-0 my-2 flex flex-col overflow-hidden rounded-2xl border backdrop-blur-md bg-white/25 dark:bg-black/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.3)] transition-[width,opacity,transform,margin] duration-200 ease-out motion-reduce:transition-none ${
-                      drawerEntered
-                        ? 'w-[max(320px,calc(50%-12px))] ml-1 mr-2 border-white/50 dark:border-white/10 translate-x-0 opacity-100'
-                        : 'w-0 ml-0 mr-0 border-transparent translate-x-4 opacity-0 pointer-events-none'
+                  ? `rt-glass-panel flex flex-col overflow-hidden rounded-2xl border border-white/50 dark:border-white/10 backdrop-blur-md bg-white/25 dark:bg-black/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.3)] ${
+                      isDrawerOpen
+                        ? 'shrink-0 my-2 ml-1 mr-2 w-[max(320px,calc(50%-12px))]'
+                        : 'absolute top-2 right-2 bottom-2 z-30 w-[max(320px,calc(50%-12px))]'
+                    } ${DRAWER_TRANSITION_BASE} ${
+                      isVisualDrawerEntered
+                        ? 'duration-[240ms] translate-x-0 scale-100 opacity-100'
+                        : 'duration-[180ms] translate-x-7 scale-[0.985] opacity-0 pointer-events-none'
                     }`
-                  : `absolute top-2 right-2 bottom-2 z-30 w-[min(460px,calc(100%-16px))] flex flex-col overflow-hidden rounded-2xl border border-white/75 dark:border-white/15 bg-white/88 dark:bg-default-100/90 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.45)] transition-all duration-200 ease-out motion-reduce:transition-none ${
-                      drawerEntered
-                        ? 'translate-x-0 opacity-100'
-                        : 'translate-x-full opacity-0 pointer-events-none'
+                  : `absolute top-2 right-2 bottom-2 z-30 w-[min(460px,calc(100%-16px))] flex flex-col overflow-hidden rounded-2xl border border-white/75 dark:border-white/15 bg-white/88 dark:bg-default-100/90 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.45)] ${DRAWER_TRANSITION_BASE} ${
+                      isVisualDrawerEntered
+                        ? 'duration-[240ms] translate-x-0 opacity-100'
+                        : 'duration-[180ms] translate-x-full opacity-0 pointer-events-none'
                     }`
               }
             >
@@ -454,9 +496,9 @@ const Proxies: React.FC = () => {
                 group={drawerGroup}
                 liveCount={drawerMetrics.liveCount}
                 statusDotClass={drawerStatusDotClass}
-                searchQuery={searchQuery}
+                searchQuery={drawerSearchQuery}
                 onSearchQueryChange={setSearchQuery}
-                showDrawerSearch={showDrawerSearch}
+                showDrawerSearch={drawerShowSearch}
                 onToggleDrawerSearch={() => {
                   setShowDrawerSearch((prev) => {
                     const next = !prev
@@ -470,8 +512,8 @@ const Proxies: React.FC = () => {
                 delaying={!!delaying[drawerGroup.name]}
                 onTestDelay={() => void onGroupDelay(drawerGroup)}
                 onClose={closeDrawer}
-                showList={Boolean(activeGroup)}
-                proxyChunks={proxyChunks}
+                showList={Boolean(drawerGroup)}
+                proxyChunks={drawerChunks}
                 renderChunk={renderChunk}
                 virtuosoRef={virtuosoRef}
               />

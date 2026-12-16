@@ -5,6 +5,7 @@ type DialogType = 'info' | 'error' | 'warning' | 'success'
 
 interface NotifyOptions {
   title?: string
+  description?: string
 }
 
 function normalizeMessage(value: unknown): string {
@@ -42,32 +43,49 @@ function shouldUseDialog(message: string): boolean {
   return message.length > 120 || message.includes('\n')
 }
 
-export function notifyError(error: unknown, options?: NotifyOptions): void {
-  const message = normalizeMessage(error)
-  const title = options?.title || translate('common.operationFailed')
+function dispatchNotification(
+  type: 'error' | 'info',
+  value: unknown,
+  options?: NotifyOptions
+): void {
+  const message = normalizeMessage(value)
+  const title =
+    options?.title ||
+    translate(type === 'error' ? 'common.operationFailed' : 'common.notice')
+  const description = options?.description
 
-  if (shouldUseDialog(message)) {
-    showGlobalDialog('error', title, message)
+  if (shouldUseDialog(message) || (description ? shouldUseDialog(description) : false)) {
+    const fullContent =
+      description && description !== message ? `${message}\n\n${description}` : message
+    showGlobalDialog(type, title, fullContent)
     return
   }
 
-  toast.error(message)
+  const notifyFn = type === 'error' ? toast.error : toast.info
+  if (description) {
+    notifyFn(title, { description })
+    return
+  }
+
+  notifyFn(message)
+}
+
+export function notifyError(error: unknown, options?: NotifyOptions): void {
+  dispatchNotification('error', error, options)
 }
 
 export function notifyInfo(message: unknown, options?: NotifyOptions): void {
-  const normalized = normalizeMessage(message)
-  const title = options?.title || translate('common.notice')
+  dispatchNotification('info', message, options)
+}
 
-  if (shouldUseDialog(normalized)) {
-    showGlobalDialog('info', title, normalized)
+export function notifySuccess(message: unknown, options?: Pick<NotifyOptions, 'description'>): void {
+  const normalized = normalizeMessage(message)
+  if (options?.description) {
+    toast.success(normalized, { description: options.description })
     return
   }
 
-  toast.info(normalized)
-}
-
-export function notifySuccess(message: unknown): void {
-  toast.success(normalizeMessage(message))
+  toast.success(normalized)
 }
 
 export function formatErrorMessage(error: unknown): string {

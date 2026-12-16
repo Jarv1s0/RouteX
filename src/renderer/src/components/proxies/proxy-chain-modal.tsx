@@ -295,7 +295,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
                         variant="flat"
                         color="primary"
                         className="min-w-14 px-3 text-xs font-medium"
-                        startContent={<Pencil />}
+                        startContent={<Pencil className="text-base" />}
                         onPress={() => openEditor(chain)}
                       >
                         {t('common.edit')}
@@ -305,10 +305,12 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
                         variant="light"
                         color="danger"
                         isIconOnly
+                        aria-label={t('common.delete')}
+                        title={t('common.delete')}
                         isLoading={loading}
                         onPress={() => handleDelete(chain.id)}
                       >
-                        <Trash2 className="text-xl" />
+                        <Trash2 className="text-base" />
                       </Button>
                     </div>
                   </div>

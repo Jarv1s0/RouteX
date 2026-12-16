@@ -1,4 +1,4 @@
-use crate::desktop::constants::{APP_BIN_DIR_NAME, APP_CONFIG_DIR_NAME, APP_RUNTIME_DIR_NAME, APP_RUNTIME_LOGS_DIR_NAME, FLOATING_WINDOW_STATE_FILE};
+use crate::desktop::constants::{APP_BIN_DIR_NAME, APP_CONFIG_DIR_NAME, APP_GEODATA_DIR_NAME, APP_RUNTIME_DIR_NAME, APP_RUNTIME_LOGS_DIR_NAME, FLOATING_WINDOW_STATE_FILE};
 use crate::desktop::data_migration::ensure_app_data_layout_migrated;
 use crate::desktop::foundation::primary_tauri_app_data_root;
 use crate::desktop::models::FloatingWindowState;
@@ -30,6 +30,14 @@ pub(crate) fn app_runtime_root_path(root: &Path) -> PathBuf {
 
 pub(crate) fn app_bin_root_path(root: &Path) -> PathBuf {
     root.join(APP_BIN_DIR_NAME)
+}
+
+pub(crate) fn app_geodata_root_path(root: &Path) -> PathBuf {
+    root.join(APP_GEODATA_DIR_NAME)
+}
+
+pub(crate) fn app_geodata_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    ensure_dir(app_geodata_root_path(&app_data_root(app)?))
 }
 
 pub(crate) fn app_runtime_logs_root_path(root: &Path) -> PathBuf {

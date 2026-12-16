@@ -109,16 +109,17 @@ const ConnectionRowComponent: React.FC<RowProps> = ({
 
   const renderCell = (col: string) => {
     if (col === 'close') {
+      const actionLabel = conn.isActive ? t('connections.column.close') : t('common.delete')
       return (
-        <div className="flex items-center">
+        <div className="flex items-center" onClick={(event) => event.stopPropagation()}>
           <Button
             isIconOnly
             size="sm"
             variant="light"
             className="w-6 h-6 min-w-6"
-            onClick={(event) => event.stopPropagation()}
             onPress={() => onClose(conn.id)}
-            aria-label={t('connections.column.close')}
+            aria-label={actionLabel}
+            title={actionLabel}
           >
             {conn.isActive ? (
               <X className="text-warning" />

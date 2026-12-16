@@ -38,7 +38,7 @@ export const ModalSettingSection: React.FC<{
     {title && (
       <h3 className="px-1.5 text-xs font-semibold tracking-wide text-foreground/80">{title}</h3>
     )}
-    <div className="rounded-[12px] border border-default-200/85 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] divide-y divide-default-200/70 dark:border-white/12 dark:bg-zinc-900/60 dark:shadow-[0_2px_8px_rgba(0,0,0,0.28)] dark:divide-white/10">
+    <div className={`${CARD_STYLES.DETAIL_SURFACE} divide-y divide-default-200/70 dark:divide-white/10`}>
       {children}
     </div>
   </section>

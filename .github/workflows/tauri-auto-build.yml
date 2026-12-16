@@ -163,10 +163,9 @@ jobs:
           path: |
             extra/files
             extra/sidecar
-            src/renderer/src/assets/twemoji.woff2
-          key: ${{ runner.os }}-${{ matrix.platform }}-routex-resources-v4-${{ needs.update-tag.outputs.mihomo_version }}-${{ hashFiles('scripts/prepare.mjs') }}
+          key: ${{ runner.os }}-${{ matrix.platform }}-routex-resources-v6-${{ needs.update-tag.outputs.mihomo_version }}-${{ hashFiles('scripts/prepare.mjs') }}
           restore-keys: |
-            ${{ runner.os }}-${{ matrix.platform }}-routex-resources-v4-${{ needs.update-tag.outputs.mihomo_version }}-
+            ${{ runner.os }}-${{ matrix.platform }}-routex-resources-v6-${{ needs.update-tag.outputs.mihomo_version }}-
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

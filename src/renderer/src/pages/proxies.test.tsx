@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react'
 import { HeroUIProvider } from '@heroui/react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Proxies from './proxies'
 
@@ -45,7 +45,8 @@ function makeGroup(name: string, nowName: string): ControllerMixedGroup {
 }
 
 const mocks = vi.hoisted(() => ({
-  groups: [makeGroup('Proxy', 'US-01'), makeGroup('AI', 'JP-01')]
+  groups: [makeGroup('Proxy', 'US-01'), makeGroup('AI', 'JP-01')],
+  onGroupDelay: vi.fn()
 }))
 
 let resizeObserverCallback: ResizeObserverCallback | undefined
@@ -99,7 +100,7 @@ vi.mock('@renderer/hooks/use-proxy-delay-runner', () => ({
     runDelayTargets: vi.fn(),
     onChangeProxy: vi.fn(),
     onProxyDelay: vi.fn(),
-    onGroupDelay: vi.fn(),
+    onGroupDelay: mocks.onGroupDelay,
     delayOpenedGroup: vi.fn()
   })
 }))
@@ -134,6 +135,7 @@ vi.mock('react-virtuoso', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.groups = [makeGroup('Proxy', 'US-01'), makeGroup('AI', 'JP-01')]
   resizeObserverCallback = undefined
 })
 
@@ -202,4 +204,84 @@ it('keeps the split drawer at common scaled window widths', () => {
     )
   })
   expect(drawer.className).toContain('absolute')
+})
+
+it('closes the drawer when clicking the active group card again or clicking the drawer header summary', () => {
+  vi.useFakeTimers()
+  try {
+    render(
+      <HeroUIProvider>
+        <Proxies />
+      </HeroUIProvider>
+    )
+
+    const scrollContainer = screen.getByTestId('proxies-scroll-container')
+
+    // Open Proxy drawer via left card, wait for double-rAF GPU enter, then click the same card again to collapse
+    fireEvent.click(within(scrollContainer).getByText('Proxy'))
+    act(() => {
+      vi.advanceTimersByTime(40)
+    })
+    const proxyDrawer = screen.getByRole('complementary', { name: 'Proxy' })
+    expect(proxyDrawer.className).toContain('transition-[transform,translate,scale,opacity]')
+    expect(proxyDrawer.className).not.toContain('pointer-events-none')
+    expect(proxyDrawer.className).not.toContain('absolute')
+    expect(screen.getByTestId('drawer-node').textContent).toBe('US-01')
+
+    fireEvent.click(within(scrollContainer).getByText('Proxy'))
+    expect(proxyDrawer.className).toContain('pointer-events-none')
+    expect(proxyDrawer.className).toContain('absolute')
+    expect(screen.getByTestId('drawer-node').textContent).toBe('US-01')
+
+    act(() => {
+      vi.advanceTimersByTime(180)
+    })
+    expect(screen.queryByRole('complementary')).toBeNull()
+
+    // Re-open Proxy drawer, verify header action buttons do not close it, then click summary header to collapse
+    fireEvent.click(within(scrollContainer).getByText('Proxy'))
+    act(() => {
+      vi.advanceTimersByTime(40)
+    })
+    const reopenedDrawer = screen.getByRole('complementary', { name: 'Proxy' })
+    expect(reopenedDrawer.className).not.toContain('pointer-events-none')
+
+    fireEvent.click(
+      within(reopenedDrawer).getByRole('button', { name: 'page.proxies.searchNodes' })
+    )
+    expect(screen.getByPlaceholderText('page.proxies.searchNodes')).toBeTruthy()
+    expect(reopenedDrawer.className).not.toContain('pointer-events-none')
+
+    fireEvent.click(within(reopenedDrawer).getByRole('button', { name: 'proxies.testGroup' }))
+    expect(mocks.onGroupDelay).toHaveBeenCalledTimes(1)
+    expect(reopenedDrawer.className).not.toContain('pointer-events-none')
+
+    fireEvent.click(within(reopenedDrawer).getByRole('button', { name: 'common.close Proxy' }))
+    expect(reopenedDrawer.className).toContain('pointer-events-none')
+    expect(reopenedDrawer.className).toContain('absolute')
+    expect(screen.getByPlaceholderText('page.proxies.searchNodes')).toBeTruthy()
+    expect(screen.getByTestId('drawer-node').textContent).toBe('US-01')
+
+    act(() => {
+      vi.advanceTimersByTime(180)
+    })
+    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(screen.queryByPlaceholderText('page.proxies.searchNodes')).toBeNull()
+    expect(screen.queryByTestId('drawer-node')).toBeNull()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('keeps the group summary non-dismissible in single group mode', () => {
+  mocks.groups = [makeGroup('Proxy', 'US-01')]
+
+  render(
+    <HeroUIProvider>
+      <Proxies />
+    </HeroUIProvider>
+  )
+
+  expect(screen.getByText('Proxy')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'common.close Proxy' })).toBeNull()
 })

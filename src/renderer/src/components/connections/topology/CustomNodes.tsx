@@ -250,7 +250,7 @@ export const SourceNode = memo(function SourceNode({ data }: NodeProps) {
 
         <div className="flex-1 w-full flex flex-col justify-center items-center text-center px-4">
           <div
-            className="font-semibold tracking-wide text-[16px] truncate text-foreground w-full max-w-[200px]"
+            className="font-semibold text-[16px] truncate text-foreground w-full max-w-[200px]"
             title={detail || name}
           >
             {name}
@@ -300,7 +300,7 @@ export const RuleNode = memo(function RuleNode({ data }: NodeProps) {
 
       <div className="flex items-center justify-center h-full">
         <div
-          className={`font-semibold tracking-wide text-[16px] ${theme.text} truncate max-w-full`}
+          className={`font-semibold text-[16px] ${theme.text} truncate max-w-full`}
           title={[detail, name].filter(Boolean).join(': ')}
         >
           {name}
@@ -336,7 +336,7 @@ export const GroupNode = memo(function GroupNode({ data }: NodeProps) {
       <div className="flex items-center justify-center gap-2 h-full">
         <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: color }}></div>
         <div
-          className={`font-semibold tracking-wide text-[16px] ${theme.text} truncate max-w-[120px]`}
+          className={`font-semibold text-[16px] ${theme.text} truncate max-w-[120px]`}
           title={name}
         >
           {name}
@@ -376,7 +376,7 @@ export const ExitNode = memo(function ExitNode({ data }: NodeProps) {
         radius="lg"
       >
         <div className="py-2 px-4 flex flex-col gap-1.5 items-center justify-center h-full">
-          <div className="font-bold tracking-wide text-[17px] flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+          <div className="font-bold text-[17px] flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
             <div className="w-3 h-3 rounded-full bg-emerald-500 motion-safe:animate-pulse border border-white/50"></div>
             <span className="truncate max-w-[170px]" title={name}>
               {name}

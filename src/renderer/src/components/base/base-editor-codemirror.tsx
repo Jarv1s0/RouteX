@@ -37,6 +37,7 @@ import useSWR from 'swr'
 import { mihomoVersion } from '@renderer/api/mihomo'
 import { onMihomoCoreChanged } from '@renderer/utils/mihomo-core-events'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
+import { EDITOR_MONO_FONT_FAMILY } from '@renderer/utils/fonts'
 
 interface CodeMirrorViewProps extends BaseEditorProps {
   validationRevision?: string
@@ -52,8 +53,6 @@ type EditorSettings = {
   isLight: boolean
 }
 
-const editorFontFamily =
-  'Maple Mono NF CN,Fira Code, JetBrains Mono, Roboto Mono, "Source Code Pro", Consolas, Menlo, Monaco, monospace, "Courier New", "Apple Color Emoji", "Noto Color Emoji"'
 const editorContainerClassName = 'h-full w-full overflow-hidden'
 const mergeViewWrapperClassName = 'flex h-full min-h-0 w-full flex-col overflow-hidden'
 const mergeHeaderClassName =
@@ -112,7 +111,7 @@ const createTheme = (isLight: boolean): Extension =>
         outline: 'none'
       },
       '.cm-scroller': {
-        fontFamily: editorFontFamily,
+        fontFamily: EDITOR_MONO_FONT_FAMILY,
         lineHeight: '1.5',
         scrollBehavior: 'smooth'
       },

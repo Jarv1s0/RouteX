@@ -43,6 +43,8 @@ struct RuntimeDefaultsDocument {
 struct RuntimeControlledDefaults {
     #[serde(rename = "mixed-port")]
     mixed_port: u64,
+    #[serde(rename = "geox-url", default)]
+    geox_url: HashMap<String, String>,
 }
 
 #[derive(Deserialize)]
@@ -103,6 +105,15 @@ pub(crate) fn delay_test_timeout_limits() -> (i64, i64, i64) {
 
 pub(crate) fn default_mixed_port() -> u64 {
     runtime_defaults().controlled.mixed_port
+}
+
+pub(crate) fn default_geox_url(key: &str) -> Option<&'static str> {
+    runtime_defaults()
+        .controlled
+        .geox_url
+        .get(key)
+        .map(String::as_str)
+        .filter(|value| !value.trim().is_empty())
 }
 
 pub(crate) fn default_pac_script() -> &'static str {

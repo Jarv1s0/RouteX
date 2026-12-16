@@ -3,6 +3,7 @@ import { Card, CardBody, Input, Button, Chip } from '@heroui/react'
 import { CircleCheck, Copy, Search, Shield } from 'lucide-react'
 import { testRuleMatch } from '@renderer/api/tools'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
 
 const RULE_HISTORY_STORAGE_KEY = 'routex:tools:ruleHistory'
@@ -47,7 +48,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
   const [ruleLoading, setRuleLoading] = useState(false)
   const [ruleError, setRuleError] = useState<string | null>(null)
   const [history, setHistory] = useState<string[]>(loadRuleHistory)
-  const [copiedField, setCopiedField] = useState<'rule' | 'proxy' | null>(null)
+  const { copiedKey: copiedField, copy } = useCopyFeedback<'rule' | 'proxy'>({ timeoutMs: 1200 })
 
   const recordHistory = useCallback((domain: string) => {
     setHistory((prev) => {
@@ -92,15 +93,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
     void runRuleTest(externalQuery.domain)
   }, [externalQuery, runRuleTest])
 
-  const handleCopy = async (text: string, field: 'rule' | 'proxy'): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      // ignore clipboard errors
-    }
-    setCopiedField(field)
-    setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 1200)
-  }
+  const handleCopy = (text: string, field: 'rule' | 'proxy'): Promise<boolean> => copy(text, field)
 
   const fullRuleText = ruleResult
     ? `${ruleResult.rule}${ruleResult.rulePayload ? `,${ruleResult.rulePayload}` : ''}`

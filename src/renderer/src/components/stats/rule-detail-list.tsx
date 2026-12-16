@@ -1,13 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import { ScrollShadow } from '@heroui/react'
 import { ArrowDown, ArrowUp, Check, Copy, FileText } from 'lucide-react'
 import EmptyState from '@renderer/components/base/empty-state'
 import { getNodeBadgeClass } from '@renderer/components/connections/shared'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { calcTraffic } from '@renderer/utils/calc'
 import FlaggedName from '@renderer/components/base/flagged-name'
 import dayjs from 'dayjs'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
-import { notifyError } from '@renderer/utils/notify'
 
 export interface RuleHitDetail {
   id: string
@@ -31,9 +32,6 @@ interface RuleDetailListProps {
   ruleSummary?: RuleSummary
 }
 
-const NEUTRAL_CARD =
-  'rounded-[12px] border border-default-200/85 dark:border-white/12 bg-white/95 dark:bg-zinc-900/60 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_2px_6px_rgba(0,0,0,0.22)]'
-
 /** Format stored HH:mm:ss time strings or ISO timestamps consistently without dropping bare clock strings. */
 function formatHitTime(rawTime?: string): string {
   if (!rawTime) return '-'
@@ -53,16 +51,7 @@ function formatProcessDisplayName(rawProcess?: string): string {
 
 const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, ruleSummary }) => {
   const { t } = useI18n()
-  const [copiedId, setCopiedId] = useState<string | null>(null)
-  const copyTimerRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current)
-      }
-    }
-  }, [])
+  const { copiedKey: copiedId, copy } = useCopyFeedback<string>()
 
   const summary = useMemo<RuleSummary>(() => {
     if (ruleSummary) return ruleSummary
@@ -76,26 +65,18 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
     )
   }, [details, ruleSummary])
 
-  const handleCopyHost = useCallback(async (rowKey: string, host: string) => {
-    if (!host) return
-    try {
-      await navigator.clipboard.writeText(host)
-      setCopiedId(rowKey)
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current)
-      }
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopiedId(null)
-      }, 1500)
-    } catch (error) {
-      notifyError(error)
-    }
-  }, [])
+  const handleCopyHost = useCallback(
+    async (rowKey: string, host: string) => {
+      if (!host) return
+      await copy(host, rowKey)
+    },
+    [copy]
+  )
 
   return (
     <div className="flex-1 min-h-0 p-1.5 flex flex-col gap-1.5">
       {/* 顶部汇总栏 — 与 ConnectionMetadata 顶部流量摘要条对齐 */}
-      <div className={`${NEUTRAL_CARD} px-3 py-2 shrink-0`}>
+      <div className={`${CARD_STYLES.DETAIL_SURFACE} px-3 py-2 shrink-0`}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
@@ -137,7 +118,7 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
       </div>
 
       {/* 连接明细分组列表 — 与 ConnectionMetadata 分组卡片及 ConnectionItem 行结构对齐 */}
-      <div className={`${NEUTRAL_CARD} overflow-hidden flex-1 min-h-0 flex flex-col`}>
+      <div className={`${CARD_STYLES.DETAIL_SURFACE} overflow-hidden flex-1 min-h-0 flex flex-col`}>
         {!details || details.length === 0 ? (
           <div className="h-[300px]">
             <EmptyState icon={<FileText />} title={t('stats.noDetailRecords')} />

@@ -1,17 +1,26 @@
-import { notifyError } from '@renderer/utils/notify'
-import { Button, Card, CardBody, Input, Tab, Tabs } from '@heroui/react'
+import { notifyError, notifyInfo, notifySuccess } from '@renderer/utils/notify'
+import { Button, Divider, Input, Tab, Tabs, Tooltip } from '@heroui/react'
 import SettingCard from '@renderer/components/base/base-setting-card'
 import SettingItem from '@renderer/components/base/base-setting-item'
+import GeoDownloadProgress from '@renderer/components/resources/geo-download-progress'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import { useState, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
-import { mihomoUpgradeGeoFile } from '@renderer/api/mihomo'
-import { Check, CloudDownload, X } from 'lucide-react'
+import {
+  cancelGeoDataDownload,
+  getGeoDataStatus,
+  importGeoDataFile,
+  mihomoUpgradeGeoFile
+} from '@renderer/api/mihomo'
+import { getFilePath } from '@renderer/api/file'
+import { Check, CloudDownload, FolderUp, Pencil, RotateCcw, X } from 'lucide-react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { calcTraffic } from '@renderer/utils/calc'
+import { ON, onIpc } from '@renderer/utils/ipc-channels'
+import { DEFAULT_GEOX_URL } from '../../../../shared/defaults/runtime'
+import type { GeoDataDownloadStatusEvent, GeoDataKey, GeoDataStatusItem } from '../../../../shared/ipc'
 
 import AppSwitch from '@renderer/components/base/app-switch'
-
-type GeoDataKey = 'geoip' | 'geosite' | 'mmdb' | 'asn'
 
 const geoDataKeys: Array<{ key: GeoDataKey; titleKey: TranslationKey }> = [
   { key: 'geoip', titleKey: 'resources.geoip' },
@@ -20,11 +29,27 @@ const geoDataKeys: Array<{ key: GeoDataKey; titleKey: TranslationKey }> = [
   { key: 'asn', titleKey: 'resources.asn' }
 ]
 
-const defaultGeoxUrl: Record<GeoDataKey, string> = {
-  geoip: 'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip-lite.dat',
-  geosite: 'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat',
-  mmdb: 'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.metadb',
-  asn: 'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb'
+const defaultGeoxUrl: Record<GeoDataKey, string> = DEFAULT_GEOX_URL
+
+/**
+ * 将 Geo 数据源 URL 拆分为可自适应省略的前缀与末尾文件名，宽屏展示完整地址，窄屏保留文件名不截断。
+ */
+export function splitGeoUrlForDisplay(rawUrl: string): { prefix: string; suffix: string } {
+  const trimmed = rawUrl.trim()
+  if (!trimmed) return { prefix: '', suffix: '' }
+
+  const protocolIdx = trimmed.indexOf('://')
+  const searchStart = protocolIdx >= 0 ? protocolIdx + 3 : 0
+  const lastSlash = trimmed.lastIndexOf('/')
+
+  if (lastSlash > searchStart && lastSlash < trimmed.length - 1) {
+    return {
+      prefix: trimmed.slice(0, lastSlash),
+      suffix: trimmed.slice(lastSlash)
+    }
+  }
+
+  return { prefix: trimmed, suffix: '' }
 }
 
 const GeoData: React.FC = () => {
@@ -44,129 +69,358 @@ const GeoData: React.FC = () => {
       mmdb: geoxUrlRaw?.mmdb || defaultGeoxUrl.mmdb,
       asn: geoxUrlRaw?.asn || defaultGeoxUrl.asn
     }),
-    [geoxUrlRaw]
+    [geoxUrlRaw?.geoip, geoxUrlRaw?.geosite, geoxUrlRaw?.mmdb, geoxUrlRaw?.asn]
   )
 
   const [inputs, setInputs] = useState<Record<GeoDataKey, string>>(geoxUrl)
+  const [editing, setEditing] = useState<Partial<Record<GeoDataKey, boolean>>>({})
+  const [saving, setSaving] = useState<Partial<Record<GeoDataKey, boolean>>>({})
   const [downloading, setDownloading] = useState<Partial<Record<GeoDataKey, boolean>>>({})
+  const [importingKey, setImportingKey] = useState<Partial<Record<GeoDataKey, boolean>>>({})
+  const [statusMap, setStatusMap] = useState<Partial<Record<GeoDataKey, GeoDataStatusItem>>>({})
+  const [downloadEvents, setDownloadEvents] = useState<
+    Partial<Record<GeoDataKey, GeoDataDownloadStatusEvent>>
+  >({})
+  const editingRef = useRef<Partial<Record<GeoDataKey, boolean>>>({})
+  const pickingFileRef = useRef(false)
+
+  const refreshStatus = useCallback(async (): Promise<void> => {
+    try {
+      const items = await getGeoDataStatus()
+      if (!Array.isArray(items)) return
+      const next: Partial<Record<GeoDataKey, GeoDataStatusItem>> = {}
+      for (const item of items) {
+        next[item.key] = item
+      }
+      setStatusMap(next)
+    } catch {
+      // 测试或无桌面后端环境下静默跳过状态查询
+    }
+  }, [])
+
+  const setRowEditing = (key: GeoDataKey, nextEditing: boolean): void => {
+    const next = { ...editingRef.current, [key]: nextEditing }
+    editingRef.current = next
+    setEditing(next)
+  }
 
   useEffect(() => {
-    setInputs(geoxUrl)
+    setInputs((prev) => {
+      let changed = false
+      const next = { ...prev }
+      for (const { key } of geoDataKeys) {
+        if (!editingRef.current[key] && prev[key] !== geoxUrl[key]) {
+          next[key] = geoxUrl[key]
+          changed = true
+        }
+      }
+      return changed ? next : prev
+    })
   }, [geoxUrl])
 
-  const saveGeoUrl = (key: GeoDataKey): void => {
-    patchControledMihomoConfig({ 'geox-url': { ...geoxUrl, [key]: inputs[key] } }).catch((error) =>
+  useEffect(() => {
+    void refreshStatus()
+    return onIpc(ON.geoDataDownloadStatus, (payload?: GeoDataDownloadStatusEvent) => {
+      if (!payload?.key) return
+      setDownloadEvents((prev) => {
+        const next = { ...prev }
+        if (
+          payload.status === 'completed' ||
+          payload.status === 'failed' ||
+          payload.status === 'cancelled'
+        ) {
+          delete next[payload.key]
+        } else {
+          next[payload.key] = payload
+        }
+        return next
+      })
+      if (payload.status === 'completed') {
+        void refreshStatus()
+      }
+    })
+  }, [refreshStatus])
+
+  const startEditing = (key: GeoDataKey): void => {
+    setInputs((prev) => ({ ...prev, [key]: geoxUrl[key] }))
+    setRowEditing(key, true)
+  }
+
+  const cancelEditing = (key: GeoDataKey): void => {
+    setInputs((prev) => ({ ...prev, [key]: geoxUrl[key] }))
+    setRowEditing(key, false)
+  }
+
+  const saveGeoUrl = async (key: GeoDataKey): Promise<void> => {
+    const nextUrl = inputs[key].trim()
+    if (!nextUrl) return
+
+    if (nextUrl === geoxUrl[key]) {
+      setInputs((prev) => ({ ...prev, [key]: nextUrl }))
+      setRowEditing(key, false)
+      return
+    }
+
+    setSaving((prev) => ({ ...prev, [key]: true }))
+    try {
+      await patchControledMihomoConfig({ 'geox-url': { ...geoxUrl, [key]: nextUrl } })
+      setInputs((prev) => ({ ...prev, [key]: nextUrl }))
+      setRowEditing(key, false)
+    } catch (error) {
       notifyError(error)
-    )
+    } finally {
+      setSaving((prev) => ({ ...prev, [key]: false }))
+    }
   }
 
   const downloadGeoFile = async (key: GeoDataKey, title: string): Promise<void> => {
-    const { toast } = await import('sonner')
+    const targetUrl = inputs[key].trim() || geoxUrl[key]
     setDownloading((prev) => ({ ...prev, [key]: true }))
     try {
-      await mihomoUpgradeGeoFile(key, inputs[key])
-      toast.success(t('resources.downloadGeoDataItemSuccess', { name: title }))
+      await mihomoUpgradeGeoFile(key, targetUrl)
+      notifySuccess(t('resources.downloadGeoDataItemSuccess', { name: title }))
+      await refreshStatus()
     } catch (e) {
-      toast.error(String(e))
+      if (String(e).includes('已取消')) {
+        notifyInfo(t('resources.downloadGeoDataCancelled', { name: title }))
+      } else {
+        notifyError(e)
+      }
     } finally {
       setDownloading((prev) => ({ ...prev, [key]: false }))
+      setDownloadEvents((prev) => {
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
+    }
+  }
+
+  const cancelDownload = async (key: GeoDataKey): Promise<void> => {
+    try {
+      await cancelGeoDataDownload(key)
+    } catch (error) {
+      notifyError(error)
+    }
+  }
+
+  const importLocalGeoFile = async (key: GeoDataKey, title: string): Promise<void> => {
+    if (pickingFileRef.current || importingKey[key]) return
+    const extensions = key === 'geoip' || key === 'geosite' ? ['dat'] : ['mmdb', 'metadb']
+    pickingFileRef.current = true
+    let selectedFile: string | undefined
+    try {
+      const files = await getFilePath(extensions)
+      selectedFile = files?.[0]
+    } catch (error) {
+      notifyError(error)
+      return
+    } finally {
+      pickingFileRef.current = false
+    }
+
+    if (!selectedFile) return
+
+    setImportingKey((prev) => ({ ...prev, [key]: true }))
+    try {
+      await importGeoDataFile(key, selectedFile)
+      notifySuccess(t('resources.importGeoDataItemSuccess', { name: title }))
+      await refreshStatus()
+    } catch (error) {
+      notifyError(error)
+    } finally {
+      setImportingKey((prev) => ({ ...prev, [key]: false }))
     }
   }
 
   return (
-    <div className="flex flex-col">
-      {geoDataKeys.map(({ key, titleKey }) => {
-        const titleStr = t(titleKey)
-        const isDirty = inputs[key] !== geoxUrl[key]
-        const isBusy = Boolean(downloading[key])
+    <div className="flex flex-col gap-2">
+      <SettingCard>
+        {geoDataKeys.map(({ key, titleKey }, index) => {
+          const titleStr = t(titleKey)
+          const savedUrl = geoxUrl[key]
+          const draftUrl = inputs[key]
+          const isEditing = Boolean(editing[key])
+          const isBusy = Boolean(downloading[key])
+          const isImporting = Boolean(importingKey[key])
+          const activeEvent = downloadEvents[key]
+          const isStreaming = Boolean(activeEvent) || isBusy
+          const isSaving = Boolean(saving[key])
+          const isCustom = draftUrl !== defaultGeoxUrl[key]
+          const hasDivider = index < geoDataKeys.length - 1
+          const itemStatus = statusMap[key]
+          const statusTooltip = itemStatus
+            ? itemStatus.available
+              ? itemStatus.sizeBytes
+                ? `${t('resources.statusReady')} · ${calcTraffic(itemStatus.sizeBytes)}`
+                : t('resources.statusReady')
+              : t('resources.statusMissing')
+            : undefined
 
-        return (
-          <div key={key} className="w-full pb-2">
-            <Card
-              shadow="sm"
-              className={`group ${CARD_STYLES.MANAGEMENT_CARD} ${CARD_STYLES.MANAGEMENT_NEUTRAL}`}
-            >
-              <CardBody className="w-full py-2.5 px-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-[96px] flex-shrink-0">
-                    <span className={CARD_STYLES.MANAGEMENT_TYPE_BADGE}>
+          const { prefix, suffix } = splitGeoUrlForDisplay(savedUrl)
+
+          return (
+            <div key={key} className="select-text w-full">
+              <div className="min-h-[32px] flex items-center gap-3 pr-2">
+                <Tooltip placement="top" delay={200} isDisabled={!itemStatus} content={statusTooltip}>
+                  <div className="flex w-[136px] shrink-0 items-center gap-2">
+                    {itemStatus && (
+                      <span
+                        aria-label={statusTooltip}
+                        className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
+                          itemStatus.available
+                            ? 'bg-success'
+                            : 'bg-default-300 dark:bg-default-500/60'
+                        }`}
+                      />
+                    )}
+                    <h4 className="min-w-0 truncate text-sm font-medium whitespace-nowrap text-foreground">
                       {titleStr}
+                    </h4>
+                  </div>
+                </Tooltip>
+
+                {isEditing ? (
+                  <div className="flex min-w-0 flex-1 items-center gap-1">
+                    <Input
+                      size="sm"
+                      autoFocus
+                      aria-label={titleStr}
+                      className="min-w-0 flex-1"
+                      classNames={CARD_STYLES.SETTING_INPUT}
+                      value={draftUrl}
+                      onValueChange={(value) => setInputs((prev) => ({ ...prev, [key]: value }))}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          void saveGeoUrl(key)
+                        } else if (event.key === 'Escape') {
+                          event.preventDefault()
+                          cancelEditing(key)
+                        }
+                      }}
+                    />
+                    {isCustom && (
+                      <Button
+                        isIconOnly
+                        size="sm"
+                        variant="light"
+                        isDisabled={isSaving}
+                        className={`${CARD_STYLES.MANAGEMENT_ACTION_BUTTON} text-foreground/70 hover:text-foreground`}
+                        aria-label={`${t('common.reset')} ${titleStr}`}
+                        title={t('common.reset')}
+                        onPress={() =>
+                          setInputs((prev) => ({ ...prev, [key]: defaultGeoxUrl[key] }))
+                        }
+                      >
+                        <RotateCcw className="text-[15px]" />
+                      </Button>
+                    )}
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="light"
+                      isLoading={isSaving}
+                      isDisabled={!draftUrl.trim()}
+                      className={`${CARD_STYLES.MANAGEMENT_ACTION_BUTTON} text-success-600 dark:text-success-400 hover:bg-success/10`}
+                      aria-label={`${t('common.save')} ${titleStr}`}
+                      title={t('common.save')}
+                      onPress={() => void saveGeoUrl(key)}
+                    >
+                      <Check className="text-[16px]" />
+                    </Button>
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="light"
+                      isDisabled={isSaving}
+                      className={`${CARD_STYLES.MANAGEMENT_ACTION_BUTTON} text-danger-600 dark:text-danger-400 hover:bg-danger/10`}
+                      aria-label={`${t('common.cancel')} ${titleStr}`}
+                      title={t('common.cancel')}
+                      onPress={() => cancelEditing(key)}
+                    >
+                      <X className="text-[16px]" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                    <span
+                      className="flex min-w-0 items-center text-xs text-foreground/65"
+                      title={savedUrl}
+                    >
+                      <span className="min-w-0 truncate">{prefix}</span>
+                      {suffix && <span className="max-w-[55%] shrink-0 truncate">{suffix}</span>}
                     </span>
-                  </div>
-
-                  <Input
-                    size="sm"
-                    className="min-w-0 flex-1"
-                    classNames={CARD_STYLES.SETTING_INPUT}
-                    value={inputs[key]}
-                    onValueChange={(value) => setInputs((prev) => ({ ...prev, [key]: value }))}
-                  />
-
-                  <div
-                    className={`relative flex shrink-0 items-center h-8 transition-[width] duration-150 ease-out ${
-                      isDirty ? 'w-[68px]' : 'w-8'
-                    }`}
-                  >
-                    <div
-                      className={`absolute right-0 flex items-center transition-all duration-150 ease-out ${
-                        !isDirty
-                          ? isBusy
-                            ? 'opacity-100 scale-100'
-                            : 'opacity-45 scale-100 group-hover:opacity-100 focus-within:opacity-100'
-                          : 'opacity-0 scale-75 pointer-events-none'
-                      }`}
-                    >
+                    <div className="flex shrink-0 items-center gap-1">
                       <Button
                         isIconOnly
                         size="sm"
                         variant="light"
-                        className="w-8 h-8 min-w-8 text-foreground/65 hover:text-primary"
-                        isLoading={isBusy}
-                        aria-label={t('resources.downloadGeoDataItem', { name: titleStr })}
-                        title={t('resources.downloadGeoDataItem', { name: titleStr })}
-                        onPress={() => void downloadGeoFile(key, titleStr)}
+                        className={`${CARD_STYLES.MANAGEMENT_ACTION_BUTTON} text-foreground/70 hover:text-foreground`}
+                        aria-label={`${t('common.edit')} ${titleStr}`}
+                        title={t('common.edit')}
+                        onPress={() => startEditing(key)}
                       >
-                        <CloudDownload className="text-base" />
-                      </Button>
-                    </div>
-
-                    <div
-                      className={`absolute right-0 flex items-center gap-1 transition-all duration-150 ease-out ${
-                        isDirty
-                          ? 'opacity-100 translate-x-0'
-                          : 'opacity-0 translate-x-2 pointer-events-none'
-                      }`}
-                    >
-                      <Button
-                        isIconOnly
-                        size="sm"
-                        variant="light"
-                        className="w-8 h-8 min-w-8 text-success-600 dark:text-success-400 hover:bg-success/10"
-                        aria-label={t('common.confirm')}
-                        title={t('common.confirm')}
-                        onPress={() => saveGeoUrl(key)}
-                      >
-                        <Check className="text-base" />
+                        <Pencil className="text-[15px]" />
                       </Button>
                       <Button
                         isIconOnly
                         size="sm"
                         variant="light"
-                        className="w-8 h-8 min-w-8 text-danger-600 dark:text-danger-400 hover:bg-danger/10"
-                        aria-label={t('common.cancel')}
-                        title={t('common.cancel')}
-                        onPress={() => setInputs((prev) => ({ ...prev, [key]: geoxUrl[key] }))}
+                        isLoading={isImporting}
+                        isDisabled={isStreaming}
+                        className={`${CARD_STYLES.MANAGEMENT_ACTION_BUTTON} text-foreground/70 hover:text-primary hover:bg-primary/10`}
+                        aria-label={t('resources.importGeoDataItem', { name: titleStr })}
+                        title={t('resources.importGeoDataItem', { name: titleStr })}
+                        onPress={() => void importLocalGeoFile(key, titleStr)}
                       >
-                        <X className="text-base" />
+                        <FolderUp className="text-[15px]" />
                       </Button>
+                      {isStreaming ? (
+                        <Button
+                          isIconOnly
+                          size="sm"
+                          variant="light"
+                          className={`${CARD_STYLES.MANAGEMENT_ACTION_BUTTON} text-danger-600 dark:text-danger-400 hover:bg-danger/10`}
+                          aria-label={t('resources.cancelDownloadItem', { name: titleStr })}
+                          title={t('resources.cancelDownloadItem', { name: titleStr })}
+                          onPress={() => void cancelDownload(key)}
+                        >
+                          <X className="text-[16px]" />
+                        </Button>
+                      ) : (
+                        <Button
+                          isIconOnly
+                          size="sm"
+                          variant="light"
+                          className={`${CARD_STYLES.MANAGEMENT_ACTION_BUTTON} text-foreground/70 hover:text-primary hover:bg-primary/10`}
+                          isLoading={isBusy}
+                          aria-label={t('resources.downloadGeoDataItem', { name: titleStr })}
+                          title={t('resources.downloadGeoDataItem', { name: titleStr })}
+                          onPress={() => void downloadGeoFile(key, titleStr)}
+                        >
+                          <CloudDownload className="text-[16px]" />
+                        </Button>
+                      )}
                     </div>
                   </div>
-                </div>
-              </CardBody>
-            </Card>
-          </div>
-        )
-      })}
+                )}
+              </div>
+
+              {activeEvent && (
+                <GeoDownloadProgress
+                  event={activeEvent}
+                  label={titleStr}
+                  className="mt-1.5 pr-2 pl-[148px]"
+                />
+              )}
+
+              {hasDivider && <Divider className="my-2 bg-default-200/50" />}
+            </div>
+          )
+        })}
+      </SettingCard>
+
       <SettingCard>
         <SettingItem title={t('resources.geoMode')} divider>
           <Tabs

@@ -2,6 +2,7 @@ use crate::desktop::config_store::{read_app_config_store, read_controlled_config
 use crate::desktop::constants::TRAY_ICON_ID;
 use super::*;
 
+#[cfg(target_os = "windows")]
 pub(crate) fn embedded_app_icon_bytes(file_name: &str) -> Option<&'static [u8]> {
     match file_name {
         "icon_tun.ico" => Some(include_bytes!("../../../resources/icon_tun.ico")),
@@ -10,10 +11,29 @@ pub(crate) fn embedded_app_icon_bytes(file_name: &str) -> Option<&'static [u8]> 
         "icon_proxy_tray.ico" => Some(include_bytes!("../../../resources/icon_proxy_tray.ico")),
         "icon.ico" => Some(include_bytes!("../../../resources/icon.ico")),
         "icon_tray.ico" => Some(include_bytes!("../../../resources/icon_tray.ico")),
-        "icon.png" => Some(include_bytes!("../../../resources/icon.png")),
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn embedded_app_icon_bytes(file_name: &str) -> Option<&'static [u8]> {
+    match file_name {
         "iconTemplate.png" => Some(include_bytes!("../../../resources/iconTemplate.png")),
         _ => None,
     }
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn embedded_app_icon_bytes(file_name: &str) -> Option<&'static [u8]> {
+    match file_name {
+        "icon.png" => Some(include_bytes!("../../../resources/icon.png")),
+        _ => None,
+    }
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+pub(crate) fn embedded_app_icon_bytes(_file_name: &str) -> Option<&'static [u8]> {
+    None
 }
 
 pub(crate) fn resolve_tray_icon_image(file_name: &str) -> Result<Image<'static>, String> {

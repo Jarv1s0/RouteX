@@ -1,6 +1,9 @@
 export const MIHOMO_IPC_INVOKE_CHANNELS = {
   ensureMihomoCoreAvailable: 'ensureMihomoCoreAvailable',
+  cancelGeoDataDownload: 'cancelGeoDataDownload',
   checkMihomoLatestVersion: 'checkMihomoLatestVersion',
+  getGeoDataStatus: 'getGeoDataStatus',
+  importGeoDataFile: 'importGeoDataFile',
   mihomoChangeProxy: 'mihomoChangeProxy',
   mihomoCloseAllConnections: 'mihomoCloseAllConnections',
   mihomoCloseConnection: 'mihomoCloseConnection',

@@ -490,6 +490,23 @@ export async function mihomoUpgradeGeoFile(
   return invokeTyped(C.mihomoUpgradeGeoFile, file, url)
 }
 
+export async function getGeoDataStatus() {
+  return invokeTyped(C.getGeoDataStatus)
+}
+
+export async function importGeoDataFile(
+  file: 'geoip' | 'geosite' | 'mmdb' | 'asn',
+  sourcePath: string
+): Promise<void> {
+  return invokeTyped(C.importGeoDataFile, file, sourcePath)
+}
+
+export async function cancelGeoDataDownload(
+  file?: 'geoip' | 'geosite' | 'mmdb' | 'asn'
+): Promise<void> {
+  return invokeTyped(C.cancelGeoDataDownload, file)
+}
+
 export async function mihomoUpgradeUI(): Promise<void> {
   return invokeTyped(C.mihomoUpgradeUI)
 }

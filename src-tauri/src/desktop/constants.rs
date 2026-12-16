@@ -17,6 +17,7 @@ pub(crate) const DEFAULT_THEME_FILE_NAME: &str = "default.css";
 pub(crate) const RUNTIME_DIR_NAME: &str = "runtime-files";
 pub(crate) const APP_RUNTIME_DIR_NAME: &str = "runtime";
 pub(crate) const APP_BIN_DIR_NAME: &str = "bin";
+pub(crate) const APP_GEODATA_DIR_NAME: &str = "geodata";
 pub(crate) const APP_RUNTIME_LOGS_DIR_NAME: &str = "logs";
 pub(crate) const LEGACY_APP_CORE_DIR_NAME: &str = "core";
 pub(crate) const LEGACY_APP_RUNTIME_TASKS_DIR_NAME: &str = "tasks";

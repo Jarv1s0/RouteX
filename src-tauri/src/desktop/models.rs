@@ -77,6 +77,7 @@ pub(crate) struct CoreState {
     pub(crate) network_health_state: Mutex<NetworkHealthState>,
     pub(crate) network_down_handled: Mutex<bool>,
     pub(crate) update_download_cancel: Mutex<Option<Arc<AtomicBool>>>,
+    pub(crate) geo_download_tasks: Mutex<HashMap<String, Arc<AtomicBool>>>,
     pub(crate) quit_confirm_sender: Mutex<Option<mpsc::Sender<bool>>>,
     pub(crate) allow_main_window_close: Mutex<bool>,
     pub(crate) authorized_read_paths: Mutex<HashSet<PathBuf>>,
