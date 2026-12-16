@@ -1,6 +1,7 @@
 use crate::desktop::common::emit_ipc_event;
 use crate::desktop::config_store::{read_profile_config, write_profile_config};
 use crate::desktop::foundation::{current_timestamp_ms, write_profile_text};
+use crate::desktop::geodata::preflight_geo_data_for_profile_text;
 use crate::desktop::models::{CoreState, ProfileItemData, ProfileUpdaterHandle};
 use crate::desktop::profiles::{RemoteFetchOptions, fetch_remote_text, get_profile_item_from_config, parse_profile_yaml_value, profile_affects_runtime, restart_core_and_emit, with_profile_mutation};
 use super::super::*;
@@ -136,6 +137,10 @@ fn run_profile_update_tick(
     let state = app.state::<CoreState>();
     if updates.is_empty() || state.shutdown_started.load(AtomicOrdering::SeqCst) {
         return Ok(());
+    }
+
+    for (item, content) in &updates {
+        preflight_geo_data_for_profile_text(app, &state, &item.id, content)?;
     }
 
     // Downloads happen outside the mutation lock. Recheck settings before committing

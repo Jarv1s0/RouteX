@@ -1,5 +1,6 @@
 use crate::desktop::config_store::read_app_config_store;
 use crate::desktop::constants::ROUTEX_STARTUP_ARG;
+use crate::desktop::geodata::preflight_geo_data_for_restart;
 use crate::desktop::models::CoreState;
 use crate::desktop::network_control::{refresh_ssid_check, start_network_detection, trigger_sys_proxy};
 use crate::desktop::profiles::restart_core_and_emit;
@@ -86,6 +87,10 @@ pub(crate) fn run_startup_alignment(
 
     let _ = refresh_ssid_check(app);
 
+    if let Err(error) = preflight_geo_data_for_restart(app, &state, None) {
+        eprintln!("startup GeoData preparation failed: {error}");
+        return Ok(());
+    }
     let _ = restart_core_and_emit(app, &state);
 
     Ok(())

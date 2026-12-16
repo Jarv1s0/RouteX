@@ -62,3 +62,22 @@ export interface ThemeEntry {
 }
 
 export type ServiceStatusValue = 'running' | 'stopped' | 'not-installed' | 'unknown' | 'need-init'
+
+export type GeoDataKey = 'geoip' | 'geosite' | 'mmdb' | 'asn'
+
+export interface GeoDataStatusItem {
+  key: GeoDataKey
+  available: boolean
+  sizeBytes?: number
+}
+
+export interface GeoDataDownloadStatusEvent {
+  key: GeoDataKey
+  status: 'downloading' | 'verifying' | 'completed' | 'failed' | 'cancelled'
+  downloadedBytes: number
+  totalBytes?: number
+  progress: number
+  source: string
+  attempt: number
+  error?: string
+}

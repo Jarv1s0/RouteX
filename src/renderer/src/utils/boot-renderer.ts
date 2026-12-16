@@ -1,4 +1,5 @@
 import { infoLog } from './logger'
+import { APP_MONO_FONT_FAMILY, APP_SANS_FONT_FAMILY } from './fonts'
 
 function normalizeError(error: unknown): { message: string; stack?: string } {
   if (error instanceof Error) {
@@ -81,14 +82,14 @@ function renderFatalScreen(entryName: string, error: unknown): void {
   }
 
   root.innerHTML = `
-    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#e2e8f0;font-family:'JetBrains Mono','Consolas',monospace;">
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#e2e8f0;font-family:${APP_SANS_FONT_FAMILY};">
       <div style="width:min(960px,100%);background:rgba(15,23,42,0.92);border:1px solid rgba(148,163,184,0.28);border-radius:20px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
         <div style="font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#fda4af;margin-bottom:12px;">Renderer Boot Failed</div>
         <div style="font-size:24px;font-weight:700;color:#f8fafc;margin-bottom:12px;">${loadFailedTitle}</div>
         <div style="font-size:14px;line-height:1.6;color:#cbd5e1;margin-bottom:16px;">${message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
         ${
           stack
-            ? `<pre style="margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.6;color:#93c5fd;background:rgba(2,6,23,0.72);border-radius:12px;padding:16px;overflow:auto;">${stack.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`
+            ? `<pre style="margin:0;white-space:pre-wrap;word-break:break-word;font-family:${APP_MONO_FONT_FAMILY};font-size:12px;line-height:1.6;color:#93c5fd;background:rgba(2,6,23,0.72);border-radius:12px;padding:16px;overflow:auto;">${stack.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`
             : ''
         }
       </div>

@@ -79,6 +79,7 @@ pub(crate) mod error;
 pub(crate) mod foundation;
 pub(crate) mod fs_utils;
 pub(crate) mod geo_detection;
+pub(crate) mod geodata;
 pub(crate) mod icons;
 pub(crate) mod monitors;
 pub(crate) mod network_control;

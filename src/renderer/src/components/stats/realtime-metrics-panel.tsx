@@ -6,6 +6,7 @@ import type { EChartsCoreOption } from 'echarts/core'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
+import { APP_SANS_FONT_FAMILY } from '@renderer/utils/fonts'
 
 const TrafficEChart = React.lazy(() => import('./traffic-echart'))
 const MAX_POINTS = 32
@@ -93,6 +94,9 @@ function MiniMetricChart({
 
     return {
       animation: false,
+      textStyle: {
+        fontFamily: APP_SANS_FONT_FAMILY
+      },
       grid: {
         top: 10,
         right: 8,

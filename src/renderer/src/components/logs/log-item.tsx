@@ -9,7 +9,8 @@ import {
   parseLogPayload
 } from '@renderer/utils/log-styles'
 import { renderLogContent } from '@renderer/components/logs/log-highlight'
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
+import React, { memo, useCallback, useMemo } from 'react'
 import { Check, Copy, Filter } from 'lucide-react'
 
 interface Props extends ControllerLog {
@@ -34,16 +35,8 @@ const LogItem: React.FC<Props> = (props) => {
     onQuickFilter
   } = props
   const { t } = useI18n()
-  const [copied, setCopied] = useState(false)
-  const copyTimerRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current)
-      }
-    }
-  }, [])
+  const { isCopied, copy } = useCopyFeedback({ timeoutMs: 1500 })
+  const copied = isCopied()
 
   const parsed = useMemo(() => parseLogPayload(payload), [payload])
   const displayTime = useMemo(() => formatDisplayLogTime(time, shortTime), [time, shortTime])
@@ -58,16 +51,9 @@ const LogItem: React.FC<Props> = (props) => {
     (e: React.MouseEvent) => {
       e.stopPropagation()
       const fullLog = `[${time || ''}] [${type.toUpperCase()}] ${payload}`
-      navigator.clipboard?.writeText(fullLog)
-      setCopied(true)
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current)
-      }
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopied(false)
-      }, 1500)
+      void copy(fullLog)
     },
-    [payload, time, type]
+    [copy, payload, time, type]
   )
 
   const handleQuickFilter = useCallback(
@@ -86,7 +72,7 @@ const LogItem: React.FC<Props> = (props) => {
 
   const actionButtons = (
     <div
-      className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0"
+      className="flex h-5 items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0"
       onPointerDown={stopActionBubble}
       onMouseDown={stopActionBubble}
     >
@@ -134,31 +120,31 @@ const LogItem: React.FC<Props> = (props) => {
         {compact ? (
           <CardBody className="py-1.5 px-2.5 pl-3.5">
             <div className="flex items-start gap-2 min-w-0">
-              <div className="flex items-center gap-1 shrink-0 pt-0.5">
-                <span
-                  className={`text-[10px] leading-none font-bold px-1.5 py-0.5 rounded border ${getLogTypeBadgeClass(type, 'list')}`}
-                >
-                  {type.toUpperCase()}
-                </span>
-                {parsed.tag && (
-                  <span
-                    className={`text-[10px] leading-none font-semibold px-1.5 py-0.5 rounded border ${getLogTagBadgeClass(parsed.tag)}`}
-                  >
-                    {parsed.tag}
-                  </span>
-                )}
+              <div className="flex h-5 items-center gap-1.5 shrink-0">
                 <span
                   title={
                     time && shortTime && !time.includes(shortTime)
                       ? `${time} (${shortTime})`
                       : time || shortTime
                   }
-                  className="text-foreground/65 text-[9px] font-mono tracking-tight tabular-nums whitespace-nowrap"
+                  className="text-foreground/55 text-[10px] leading-none font-mono tracking-tight tabular-nums whitespace-nowrap"
                 >
                   {displayTime.replace(/\.\d{1,3}$/, '')}
                 </span>
+                <span
+                  className={`text-[10px] leading-none font-bold px-1.5 py-0.5 rounded ${getLogTypeBadgeClass(type, 'list')}`}
+                >
+                  {type.toUpperCase()}
+                </span>
+                {parsed.tag && (
+                  <span
+                    className={`text-[10px] leading-none font-semibold px-1.5 py-0.5 rounded ${getLogTagBadgeClass(parsed.tag, 'list')}`}
+                  >
+                    {parsed.tag}
+                  </span>
+                )}
               </div>
-              <div className="flex-1 min-w-0 select-text text-xs font-mono text-foreground/90 break-all line-clamp-2 leading-5">
+              <div className="flex-1 min-w-0 select-text text-xs font-mono text-foreground/90 break-words [overflow-wrap:anywhere] line-clamp-2 leading-5">
                 {renderLogContent(parsed.rest, searchQuery, isRegexSearch)}
               </div>
               {actionButtons}
@@ -169,27 +155,27 @@ const LogItem: React.FC<Props> = (props) => {
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
                 <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${getLogTypeBadgeClass(type, 'list')}`}
+                  title={time}
+                  className="text-foreground/60 text-[10px] font-mono tracking-tight tabular-nums"
+                >
+                  {time}
+                </span>
+                <span
+                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${getLogTypeBadgeClass(type, 'list')}`}
                 >
                   {type.toUpperCase()}
                 </span>
                 {parsed.tag && (
                   <span
-                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getLogTagBadgeClass(parsed.tag)}`}
+                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${getLogTagBadgeClass(parsed.tag, 'list')}`}
                   >
                     {parsed.tag}
                   </span>
                 )}
-                <span
-                  title={time}
-                  className="text-foreground/65 text-[10px] font-mono tracking-tight tabular-nums"
-                >
-                  {time}
-                </span>
               </div>
               {actionButtons}
             </div>
-            <div className="select-text text-sm font-mono text-foreground/90 break-all line-clamp-2 leading-relaxed">
+            <div className="select-text text-sm font-mono text-foreground/90 break-words [overflow-wrap:anywhere] line-clamp-2 leading-relaxed">
               {renderLogContent(parsed.rest, searchQuery, isRegexSearch)}
             </div>
           </CardBody>

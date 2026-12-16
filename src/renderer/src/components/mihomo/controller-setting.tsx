@@ -291,6 +291,7 @@ const ControllerSetting: React.FC = () => {
           <Button
             size="sm"
             isIconOnly
+            aria-label={t('mihomo.generateSecret')}
             title={t('mihomo.generateSecret')}
             variant="light"
             onPress={() => setSecretInput(generateRandomString(32))}
@@ -346,6 +347,7 @@ const ControllerSetting: React.FC = () => {
               <Button
                 size="sm"
                 isIconOnly
+                aria-label={t('mihomo.updateControllerUi')}
                 title={t('mihomo.updateControllerUi')}
                 variant="light"
                 isLoading={upgrading}
@@ -354,6 +356,7 @@ const ControllerSetting: React.FC = () => {
                 <CloudDownload className="text-lg" />
               </Button>
               <Button
+                aria-label={t('mihomo.openInBrowser')}
                 title={t('mihomo.openInBrowser')}
                 isIconOnly
                 size="sm"

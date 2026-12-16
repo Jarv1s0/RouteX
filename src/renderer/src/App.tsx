@@ -8,6 +8,8 @@ import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { useTrafficStore } from '@renderer/store/use-traffic-store'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { checkUpdate, mainWindowReady, UPDATE_CHECK_RESULT_EVENT } from '@renderer/api/app'
+import { useI18n } from '@renderer/i18n'
+import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { DEFAULT_SIDER_WIDTH } from '../../shared/defaults/app'
 import { startTauriMihomoEventBridge } from '@renderer/api/mihomo'
 import { ensureTauriTrafficRecorder } from '@renderer/utils/tauri-traffic-stats'
@@ -24,6 +26,7 @@ const SIDER_WIDTH_CSS_VAR = '--sider-width'
 type ConnectionListenerMode = 'off' | 'summary' | 'full'
 
 const App: React.FC = () => {
+  const { t } = useI18n()
   const { appConfig, patchAppConfig } = useAppConfig()
   const {
     siderWidth = DEFAULT_SIDER_WIDTH,
@@ -132,11 +135,20 @@ const App: React.FC = () => {
     retainLogsListeners()
     startTauriMihomoEventBridge()
     ensureTauriTrafficRecorder()
+    const unsubscribeTrayError = onIpc(
+      ON.trayProfileSwitchError,
+      (payload?: { error?: string }) => {
+        notifyError(payload?.error || t('resources.traySwitchFailed'), {
+          title: t('resources.traySwitchFailed')
+        })
+      }
+    )
 
     return () => {
+      unsubscribeTrayError()
       releaseLogsListeners()
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     siderWidthValueRef.current = siderWidthValue

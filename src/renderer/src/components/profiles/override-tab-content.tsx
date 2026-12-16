@@ -329,6 +329,7 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
               variant="light"
               className={`text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
               isLoading={overrideUpdating}
+              aria-label={t('page.profiles.updateAllOverrides')}
               title={t('page.profiles.updateAllOverrides')}
               onPress={() => void handleUpdateAllOverrides()}
             >
@@ -341,6 +342,7 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
                   isIconOnly
                   color="primary"
                   className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
+                  aria-label={t('profiles.openLocalOverride')}
                   title={t('profiles.openLocalOverride')}
                 >
                   <Plus />

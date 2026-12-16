@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import React from 'react'
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MihomoCoreCard from './mihomo-core-card'
 
 const mocks = vi.hoisted(() => ({
   mihomoVersion: vi.fn(),
+  restartCore: vi.fn(),
+  notifyError: vi.fn(),
   retainTauriMemoryBridge: vi.fn(),
   releaseMemoryBridge: vi.fn(),
   offMemory: vi.fn(),
@@ -65,9 +67,13 @@ vi.mock('@renderer/utils/ipc-channels', () => ({
 
 vi.mock('@renderer/api/mihomo', () => ({
   mihomoVersion: mocks.mihomoVersion,
-  restartCore: vi.fn(),
+  restartCore: mocks.restartCore,
   isExpectedMihomoUnavailableError: () => false,
   retainTauriMemoryBridge: mocks.retainTauriMemoryBridge
+}))
+
+vi.mock('@renderer/utils/notify', () => ({
+  notifyError: mocks.notifyError
 }))
 
 vi.mock('@renderer/i18n', () => ({
@@ -104,5 +110,27 @@ describe('MihomoCoreCard', () => {
 
     expect(mocks.mihomoVersion).toHaveBeenCalledTimes(1)
     expect(mocks.retainTauriMemoryBridge).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports restart failures via notifyError and clears restarting disabled state', async () => {
+    const restartError = new Error('restart failed')
+    mocks.restartCore.mockRejectedValueOnce(restartError)
+    render(<MihomoCoreCard />)
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    const restartButton = screen.getByRole('button', {
+      name: 'mihomo.service.restart'
+    }) as HTMLButtonElement
+    expect(restartButton.disabled).toBe(false)
+
+    fireEvent.click(restartButton)
+
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith(restartError)
+      expect(restartButton.disabled).toBe(false)
+    })
   })
 })

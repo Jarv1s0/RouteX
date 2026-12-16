@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { ModalHeader, ModalBody, ModalFooter, Button, Code } from '@heroui/react'
 import BaseModal from '@renderer/components/base/base-modal'
 import { CircleAlert, CircleCheck, Copy, Info, TriangleAlert } from 'lucide-react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
 import type { DialogDetails, DialogType } from './global-dialog-modal'
 
@@ -49,22 +50,18 @@ interface GlobalDialogContentProps {
 
 const GlobalDialogContent: React.FC<GlobalDialogContentProps> = ({ isOpen, details, onClose }) => {
   const { t } = useI18n()
-  const [isCopied, setIsCopied] = useState(false)
+  const { isCopied: checkCopied, copy, reset } = useCopyFeedback({
+    timeoutMs: 2000,
+    onError: (err) => console.error('Failed to copy functionality', err)
+  })
+  const isCopied = checkCopied()
 
   const handleClose = (): void => {
-    setIsCopied(false)
+    reset()
     onClose()
   }
 
-  const handleCopy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(details.content)
-      setIsCopied(true)
-      window.setTimeout(() => setIsCopied(false), 2000)
-    } catch (err) {
-      console.error('Failed to copy functionality', err)
-    }
-  }
+  const handleCopy = (): Promise<boolean> => copy(details.content)
 
   const dialogUi = DIALOG_UI[details.type]
 
@@ -101,7 +98,7 @@ const GlobalDialogContent: React.FC<GlobalDialogContentProps> = ({ isOpen, detai
           size="sm"
           radius="lg"
           variant="light"
-          onPress={handleCopy}
+          onPress={() => void handleCopy()}
           className="h-8 px-4 font-medium text-foreground/75"
           startContent={!isCopied && <Copy className="text-base" />}
         >

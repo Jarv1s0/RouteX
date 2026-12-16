@@ -140,9 +140,9 @@ const OverrideItem: React.FC<Props> = (props) => {
       ? t('override.status.enabled')
       : t('override.status.disabled')
   const statusClassName = info.global
-    ? 'bg-primary text-white font-semibold shadow-xs'
+    ? CARD_STYLES.MANAGEMENT_STATUS_PRIMARY
     : isActive
-      ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 font-medium shadow-none hover:bg-emerald-500/20'
+      ? CARD_STYLES.MANAGEMENT_STATUS_ENABLED
       : CARD_STYLES.MANAGEMENT_STATUS_INACTIVE
 
   const setLocalOverrideActive = async (active: boolean): Promise<boolean> => {

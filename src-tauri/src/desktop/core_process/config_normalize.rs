@@ -1,6 +1,6 @@
 use crate::desktop::common::apply_background_command;
 use crate::desktop::foundation::default_mixed_port;
-use crate::desktop::geo_detection::is_missing_geo_data_error;
+use crate::desktop::geo_detection::{detect_missing_geo_keys_from_error, format_missing_geo_files_list, is_missing_geo_data_error};
 use crate::desktop::runtime_config::path_delimiter;
 use crate::desktop::runtime_dir::cleanup_runtime_check_cache;
 use crate::desktop::*;
@@ -52,8 +52,15 @@ pub(crate) fn check_runtime_profile(
         )
         .map_err(|e| e.to_string())?;
         if is_missing_geo_data_error(&err_msg, &runtime_config) {
+            let missing_keys = detect_missing_geo_keys_from_error(&err_msg, &runtime_config);
+            let missing_files = format_missing_geo_files_list(&missing_keys);
+            let files_hint = if missing_files.is_empty() {
+                "相关 Geo 数据库文件".to_string()
+            } else {
+                missing_files
+            };
             return Err(format!(
-                "启动失败：当前配置依赖地理位置数据库 (GeoData)，但未找到相关文件。\n\n👉 请前往「规则 - GeoData」页面手动下载这些文件，或从配置中移除相关规则。\n\n内核原始报错：\n{}",
+                "启动失败：当前配置依赖地理位置数据库 ({files_hint})，但未找到可用文件。\n\n👉 请检查网络后重试，或前往「规则 - GeoData」页面在线下载 / 本地离线导入对应文件。\n\n内核原始报错：\n{}",
                 err_msg
             ));
         }

@@ -8,23 +8,22 @@ const LOG_TYPE_STYLES: Record<
 > = {
   error: {
     marker: 'bg-danger',
-    listBadge: 'border-danger/30 text-danger bg-danger/10',
+    listBadge: 'text-danger bg-danger/10',
     detailBadge: 'bg-danger/10 text-danger border-danger/20'
   },
   warning: {
     marker: 'bg-warning',
-    listBadge: 'border-warning/30 text-warning bg-warning/10',
+    listBadge: 'text-warning bg-warning/10',
     detailBadge: 'bg-warning/10 text-warning border-warning/20'
   },
   info: {
     marker: 'bg-primary',
-    listBadge: 'border-primary/30 text-primary bg-primary/10',
+    listBadge: 'text-primary bg-primary/10',
     detailBadge: 'bg-primary/10 text-primary border-primary/20'
   },
   debug: {
     marker: 'bg-slate-500',
-    listBadge:
-      'border-dashed border-slate-500/35 text-slate-600 bg-slate-500/10 dark:text-slate-300',
+    listBadge: 'text-slate-600 bg-slate-500/10 dark:text-slate-300',
     detailBadge:
       'bg-slate-500/10 text-slate-600 border-dashed border-slate-500/35 dark:text-slate-300'
   }
@@ -32,7 +31,7 @@ const LOG_TYPE_STYLES: Record<
 
 const DEFAULT_LOG_TYPE_STYLE = {
   marker: 'bg-default',
-  listBadge: 'border-default/30 text-foreground/75 bg-default/10',
+  listBadge: 'text-foreground/75 bg-default/10',
   detailBadge: 'bg-default/10 text-foreground/75 border-default/20'
 }
 
@@ -49,20 +48,41 @@ export function getLogTypeBadgeClass(type: string, variant: 'list' | 'detail'): 
   return variant === 'list' ? style.listBadge : style.detailBadge
 }
 
-const LOG_TAG_STYLES: Record<string, string> = {
-  TCP: 'border-sky-500/30 text-sky-600 bg-sky-500/10 dark:text-sky-300',
-  UDP: 'border-indigo-500/30 text-indigo-600 bg-indigo-500/10 dark:text-indigo-300',
-  DNS: 'border-emerald-500/30 text-emerald-600 bg-emerald-500/10 dark:text-emerald-300',
-  TUN: 'border-amber-500/30 text-amber-600 bg-amber-500/10 dark:text-amber-300',
-  RULE: 'border-purple-500/30 text-purple-600 bg-purple-500/10 dark:text-purple-300',
-  SNIFFER: 'border-rose-500/30 text-rose-600 bg-rose-500/10 dark:text-rose-300'
+const LOG_TAG_TONES: Record<string, { border: string; fill: string }> = {
+  TCP: {
+    border: 'border-sky-500/30',
+    fill: 'text-sky-600 bg-sky-500/10 dark:text-sky-300'
+  },
+  UDP: {
+    border: 'border-indigo-500/30',
+    fill: 'text-indigo-600 bg-indigo-500/10 dark:text-indigo-300'
+  },
+  DNS: {
+    border: 'border-emerald-500/30',
+    fill: 'text-emerald-600 bg-emerald-500/10 dark:text-emerald-300'
+  },
+  TUN: {
+    border: 'border-amber-500/30',
+    fill: 'text-amber-600 bg-amber-500/10 dark:text-amber-300'
+  },
+  RULE: {
+    border: 'border-purple-500/30',
+    fill: 'text-purple-600 bg-purple-500/10 dark:text-purple-300'
+  },
+  SNIFFER: {
+    border: 'border-rose-500/30',
+    fill: 'text-rose-600 bg-rose-500/10 dark:text-rose-300'
+  }
 }
 
-export function getLogTagBadgeClass(tag: string): string {
-  return (
-    LOG_TAG_STYLES[tag.toUpperCase()] ??
-    'border-default-300/40 text-foreground/80 bg-default-100/60 dark:bg-white/[0.08]'
-  )
+const DEFAULT_LOG_TAG_TONE = {
+  border: 'border-default-300/40',
+  fill: 'text-foreground/80 bg-default-100/60 dark:bg-white/[0.08]'
+}
+
+export function getLogTagBadgeClass(tag: string, variant: 'list' | 'detail' = 'detail'): string {
+  const tone = LOG_TAG_TONES[tag.toUpperCase()] ?? DEFAULT_LOG_TAG_TONE
+  return variant === 'list' ? tone.fill : `${tone.border} ${tone.fill}`
 }
 
 export interface ParsedLogPayload {

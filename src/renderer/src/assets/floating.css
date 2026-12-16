@@ -1,4 +1,4 @@
-@import './inter.css';
+@import './fonts.css';
 
 html,
 body,
@@ -103,13 +103,8 @@ html.reduce-transparency.dark .floating-bg {
 }
 
 .floating-text {
-  font-family:
-    'Inter Variable',
-    'Inter',
-    'Microsoft YaHei',
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   margin: 0 8px 0 0;
   overflow: hidden;
   white-space: nowrap;

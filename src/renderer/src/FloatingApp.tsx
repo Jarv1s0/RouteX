@@ -4,7 +4,9 @@ import { calcTraffic } from './utils/calc'
 import { showContextMenu, triggerMainWindow } from './api/window'
 import { useAppConfig } from './hooks/use-app-config'
 import { useControledMihomoConfig } from './hooks/use-controled-mihomo-config'
+import { useI18n } from './i18n'
 import { subscribeDesktopTraffic } from './api/mihomo'
+import { handleKeyboardActivate } from './utils/keyboard'
 
 const FLOATING_TRAFFIC_VISUAL_INTERVAL_MS = 1000
 const FLOATING_TRAFFIC_SMOOTHING_WEIGHTS = [1, 2, 4] as const
@@ -52,6 +54,7 @@ export function getSpinDurationSeconds(totalTraffic: number): number {
 }
 
 const FloatingApp: React.FC = () => {
+  const { t } = useI18n()
   const { appConfig } = useAppConfig()
   const { controledMihomoConfig } = useControledMihomoConfig()
   const { sysProxy, spinFloatingIcon = false } = appConfig || {}
@@ -93,12 +96,20 @@ const FloatingApp: React.FC = () => {
       <div className="floating-bg">
         <div className="floating-icon-wrap">
           <div
+            role="button"
+            tabIndex={0}
+            aria-label={t('tray.showMainWindow')}
             onContextMenu={(e) => {
               e.preventDefault()
               showContextMenu()
             }}
             onClick={() => {
               triggerMainWindow()
+            }}
+            onKeyDown={(event) => {
+              handleKeyboardActivate(event, () => {
+                void triggerMainWindow()
+              })
             }}
             style={
               spinFloatingIcon

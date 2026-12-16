@@ -20,6 +20,7 @@ import {
   type IpInfoResult
 } from '@renderer/api/tools'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
 
 const SHOW_IP_STORAGE_KEY = 'routex:tools:showIp'
@@ -76,19 +77,6 @@ function mapIpInfoResult(data: IpInfoResult): IpInfoState {
   }
 }
 
-async function copyText(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text)
-  } catch {
-    const textArea = document.createElement('textarea')
-    textArea.value = text
-    document.body.appendChild(textArea)
-    textArea.select()
-    document.execCommand('copy')
-    document.body.removeChild(textArea)
-  }
-}
-
 interface IpInfoPanelProps {
   externalQuery?: { query: string; trigger: number } | null
 }
@@ -108,10 +96,9 @@ export const IpInfoPanel: React.FC<IpInfoPanelProps> = ({ externalQuery }) => {
   const queryIdRef = useRef(0)
   const [ipLoading, setIpLoading] = useState(true)
   const [ipError, setIpError] = useState<string | null>(null)
-  const [ipInfoCopied, setIpInfoCopied] = useState(false)
-  const [ipOnlyCopied, setIpOnlyCopied] = useState(false)
-  const ipInfoCopiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const ipOnlyCopiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { isCopied, copy } = useCopyFeedback<'all' | 'ip'>({ timeoutMs: 1200 })
+  const ipInfoCopied = isCopied('all')
+  const ipOnlyCopied = isCopied('ip')
 
   const toggleShowIp = useCallback(() => {
     setShowIp((prev) => {
@@ -176,23 +163,6 @@ export const IpInfoPanel: React.FC<IpInfoPanelProps> = ({ externalQuery }) => {
     await loadIpInfo({ query: null, force: true })
   }, [loadIpInfo])
 
-  const markCopied = useCallback(
-    (
-      setter: React.Dispatch<React.SetStateAction<boolean>>,
-      timerRef: React.MutableRefObject<ReturnType<typeof setTimeout> | null>
-    ) => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current)
-      }
-      setter(true)
-      timerRef.current = setTimeout(() => {
-        setter(false)
-        timerRef.current = null
-      }, 1200)
-    },
-    []
-  )
-
   const copyIpInfo = useCallback(async () => {
     if (!ipInfo) return
     const info = `${t('tools.publicIp')}: ${ipInfo.ip}
@@ -200,15 +170,13 @@ ${t('tools.location')}: ${ipInfo.country} ${ipInfo.city}, ${ipInfo.region}
 ${t('tools.timezone')}: ${ipInfo.timezone}
 ISP: ${ipInfo.isp}
 ASN: ${ipInfo.as}`
-    await copyText(info)
-    markCopied(setIpInfoCopied, ipInfoCopiedTimerRef)
-  }, [ipInfo, markCopied, t])
+    await copy(info, 'all')
+  }, [copy, ipInfo, t])
 
   const copyIpOnly = useCallback(async () => {
     if (!ipInfo?.ip) return
-    await copyText(ipInfo.ip)
-    markCopied(setIpOnlyCopied, ipOnlyCopiedTimerRef)
-  }, [ipInfo, markCopied])
+    await copy(ipInfo.ip, 'ip')
+  }, [copy, ipInfo])
 
   const loadIpInfoRef = useRef(loadIpInfo)
   loadIpInfoRef.current = loadIpInfo
@@ -225,17 +193,6 @@ ASN: ${ipInfo.as}`
     setIpError(null)
     void loadIpInfoRef.current({ query: externalQuery.query, force: true })
   }, [externalQuery])
-
-  useEffect(() => {
-    return () => {
-      if (ipInfoCopiedTimerRef.current) {
-        clearTimeout(ipInfoCopiedTimerRef.current)
-      }
-      if (ipOnlyCopiedTimerRef.current) {
-        clearTimeout(ipOnlyCopiedTimerRef.current)
-      }
-    }
-  }, [])
 
   const ipLocationText = ipInfo
     ? [ipInfo.country, ipInfo.region, ipInfo.city].filter(Boolean).join(' · ') ||
@@ -373,6 +330,7 @@ ASN: ${ipInfo.as}`
                 color={ipOnlyCopied ? 'success' : 'default'}
                 className="absolute right-0 top-0 h-6 w-6 min-w-6"
                 onPress={() => void copyIpOnly()}
+                aria-label={ipOnlyCopied ? t('common.copied') : t('tools.copyIp')}
                 title={ipOnlyCopied ? t('common.copied') : t('tools.copyIp')}
                 isDisabled={!ipInfo}
               >

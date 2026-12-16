@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import './inter.css';
+@import './fonts.css';
 @plugin './hero.mjs';
 @source '../../../../node_modules/@heroui/theme/dist/components/{accordion,autocomplete,avatar,button,card,checkbox,chip,code,divider,dropdown,input,modal,progress,scroll-shadow,select,skeleton,snippet,spinner,tabs,toggle,tooltip}.js';
 @source '../App.tsx';
@@ -24,17 +24,6 @@
 
 :root,
 html {
-  font-family:
-    'Inter Variable',
-    'Inter',
-    'Segoe UI',
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
   font-size: 15px;
   width: 100%;
   height: 100%;
@@ -87,22 +76,15 @@ body {
 }
 
 code,
+kbd,
+samp,
 pre,
 .font-mono {
-  font-family: 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace !important;
+  font-family: var(--font-mono);
 }
 
 .font-data-numeric {
-  font-family:
-    'Segoe UI Variable Text',
-    'Segoe UI',
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    sans-serif !important;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings:
     'tnum' 1,
@@ -153,13 +135,13 @@ pre,
 .flag-emoji {
   font-family:
     'twemoji', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji',
-    system-ui, sans-serif;
+    var(--font-sans);
 }
 
 .font-mono.flag-emoji {
   font-family:
-    'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace, 'twemoji',
-    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji' !important;
+    var(--font-mono-base), 'twemoji', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+    'Noto Color Emoji', monospace;
 }
 
 /* 隐藏滚动条 */

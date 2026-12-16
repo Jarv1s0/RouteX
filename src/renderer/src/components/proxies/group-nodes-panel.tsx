@@ -162,11 +162,27 @@ const GroupNodesPanel: React.FC<GroupNodesPanelProps> = ({
       ) : (
         <>
           <div className="shrink-0 px-4 py-3 border-b border-default-200/50 dark:border-white/10 flex items-center justify-between gap-2">
-            <GroupDetailSummary
-              group={group}
-              liveCount={liveCount}
-              statusDotClass={statusDotClass}
-            />
+            {onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={`${t('common.close')} ${group.name}`}
+                title={`${t('common.close')} ${group.name}`}
+                className="flex flex-1 min-w-0 items-center text-left cursor-pointer appearance-none border-0 bg-transparent p-0"
+              >
+                <GroupDetailSummary
+                  group={group}
+                  liveCount={liveCount}
+                  statusDotClass={statusDotClass}
+                />
+              </button>
+            ) : (
+              <GroupDetailSummary
+                group={group}
+                liveCount={liveCount}
+                statusDotClass={statusDotClass}
+              />
+            )}
             <div className="flex items-center gap-1.5 shrink-0">
               <Button
                 variant={showDrawerSearch || searchQuery ? 'flat' : 'light'}

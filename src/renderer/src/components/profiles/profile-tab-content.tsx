@@ -12,9 +12,13 @@ import EmptyState from '@renderer/components/base/empty-state'
 import ProfileItemCard from '@renderer/components/profiles/profile-item'
 import EditInfoModal from '@renderer/components/profiles/edit-info-modal'
 import { useProfileConfig } from '@renderer/hooks/use-profile-config'
+import { cancelGeoDataDownload } from '@renderer/api/mihomo'
 import { getFilePath, readTextFile } from '@renderer/api/file'
 import { updateProfileItem as patchProfileItemServer } from '@renderer/api/profile'
+import GeoDownloadProgress from '@renderer/components/resources/geo-download-progress'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { ON, onIpc } from '@renderer/utils/ipc-channels'
+import type { GeoDataDownloadStatusEvent, GeoDataKey } from '../../../../shared/ipc'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Key, KeyboardEvent } from 'react'
@@ -30,9 +34,16 @@ import { SortableContext } from '@dnd-kit/sortable'
 import { FileText, Plus, RefreshCw } from 'lucide-react'
 import { notifyError } from '@renderer/utils/notify'
 import { desktop } from '@renderer/api/desktop'
-import { useI18n } from '@renderer/i18n'
+import { useI18n, type TranslationKey } from '@renderer/i18n'
 
 const emptyProfileItems: ProfileItem[] = []
+
+const GEO_DATA_TITLE_KEYS: Record<GeoDataKey, TranslationKey> = {
+  geoip: 'resources.geoip',
+  geosite: 'resources.geosite',
+  mmdb: 'resources.mmdb',
+  asn: 'resources.asn'
+}
 
 function dedupeProfileIds(ids: string[]): string[] {
   return Array.from(new Set(ids))
@@ -86,7 +97,23 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
   const [showEditModal, setShowEditModal] = useState(false)
   const [editingItem, setEditingItem] = useState<ProfileItem | null>(null)
   const [url, setUrl] = useState('')
+  const [geoDownloadEvent, setGeoDownloadEvent] = useState<GeoDataDownloadStatusEvent | null>(null)
   const isUrlEmpty = url.trim() === ''
+
+  useEffect(() => {
+    return onIpc(ON.geoDataDownloadStatus, (payload?: GeoDataDownloadStatusEvent) => {
+      if (!payload?.key) return
+      if (
+        payload.status === 'completed' ||
+        payload.status === 'failed' ||
+        payload.status === 'cancelled'
+      ) {
+        setGeoDownloadEvent(null)
+      } else {
+        setGeoDownloadEvent(payload)
+      }
+    })
+  }, [])
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -384,6 +411,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
               color="default"
               className={`text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
               isLoading={updating}
+              aria-label={t('page.profiles.updateAllProfiles')}
               title={t('page.profiles.updateAllProfiles')}
               onPress={async () => {
                 setUpdating(true)
@@ -409,6 +437,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
                   isIconOnly
                   color="primary"
                   className={`new-profile ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+                  aria-label={t('page.profiles.openLocal')}
                   title={t('page.profiles.openLocal')}
                 >
                   <Plus />
@@ -423,6 +452,19 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
           </>,
           toolbarContainer
         )}
+
+      {geoDownloadEvent && (
+        <div className="mx-2 mb-2 rounded-xl border border-default-200/70 bg-default-100/60 px-3 py-2">
+          <GeoDownloadProgress
+            event={geoDownloadEvent}
+            label={t(GEO_DATA_TITLE_KEYS[geoDownloadEvent.key])}
+            showHeader
+            onCancel={() => {
+              void cancelGeoDataDownload(geoDownloadEvent.key)
+            }}
+          />
+        </div>
+      )}
 
       {sortedItems.length === 0 ? (
         <div className="min-h-[260px] flex items-center justify-center">

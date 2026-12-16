@@ -8,6 +8,7 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
 import { useTrafficStore } from '@renderer/store/use-traffic-store'
 import AnimatedNumber from '@renderer/components/base/animated-number'
+import { APP_MONO_FONT_FAMILY, APP_SANS_FONT_FAMILY } from '@renderer/utils/fonts'
 
 const TrafficEChart = React.lazy(() => import('./traffic-echart'))
 
@@ -108,6 +109,9 @@ function getChartColors(isDark: boolean) {
 function createBaseChartOption(axisLabelColor: string, splitLineColor: string) {
   return {
     animation: false,
+    textStyle: {
+      fontFamily: APP_SANS_FONT_FAMILY
+    },
     grid: {
       top: 12,
       right: 12,
@@ -123,7 +127,10 @@ function createBaseChartOption(axisLabelColor: string, splitLineColor: string) {
       backgroundColor: 'transparent',
       borderWidth: 0,
       shadowColor: 'transparent',
-      padding: 0
+      padding: 0,
+      textStyle: {
+        fontFamily: APP_SANS_FONT_FAMILY
+      }
     },
     xAxis: {
       type: 'category' as const,
@@ -180,7 +187,7 @@ function createTooltipFormatter(speed: boolean): (params: unknown) => string {
                 <span class="tooltip-series-name">${entry.seriesName}</span>
               </div>
               <div style="display:flex;align-items:baseline;justify-content:flex-end;gap:6px;min-width:0;flex:none;">
-                <span style="color:${entry.color};font-weight:700;font-size:13px;line-height:1;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;">${amount}</span>
+                <span style="color:${entry.color};font-weight:700;font-size:13px;line-height:1;font-family:${APP_MONO_FONT_FAMILY};">${amount}</span>
                 <span class="tooltip-unit">${unit}</span>
               </div>
             </div>
@@ -473,7 +480,10 @@ const TrafficChart: React.FC = () => {
                   {t('stats.upload')}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-full" style={{ backgroundColor: downloadColor }} />
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: downloadColor }}
+                  />
                   {t('stats.download')}
                 </span>
               </div>

@@ -32,7 +32,6 @@
     "targets": "all",
     "resources": {
       "../extra/sidecar": "core",
-      "../extra/files/country.mmdb": "tools/country.mmdb",
       "../extra/files/geoip.dat": "tools/geoip.dat",
       "../extra/files/geoip.metadb": "tools/geoip.metadb",
       "../extra/files/geosite.dat": "tools/geosite.dat",

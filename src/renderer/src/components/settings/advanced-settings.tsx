@@ -92,6 +92,7 @@ const AdvancedSettings: React.FC = () => {
               size="sm"
               variant="light"
               className="-ml-1 h-7 w-7 min-w-0"
+              aria-label={t('page.settings.github')}
               title={t('page.settings.github')}
               onPress={() => openExternalUrl('https://github.com/Jarv1s0/RouteX')}
             >

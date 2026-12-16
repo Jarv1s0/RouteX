@@ -7,6 +7,10 @@ function cloneJson<T>(value: T): T {
 export const DEFAULT_MIXED_PORT = runtimeDefaultsJson.controlled['mixed-port']
 export const DEFAULT_KEEP_ALIVE_IDLE = runtimeDefaultsJson.controlled['keep-alive-idle']
 export const DEFAULT_KEEP_ALIVE_INTERVAL = runtimeDefaultsJson.controlled['keep-alive-interval']
+export const DEFAULT_GEOX_URL = cloneJson(runtimeDefaultsJson.controlled['geox-url']) as Record<
+  'geoip' | 'geosite' | 'mmdb' | 'asn',
+  string
+>
 
 export function getDefaultTunDevice(platform: NodeJS.Platform): string | undefined {
   return platform === 'darwin' ? undefined : runtimeDefaultsJson.controlled.tun.device

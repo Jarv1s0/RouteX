@@ -1,5 +1,5 @@
 import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link'
-import { toast } from 'sonner'
+import { formatErrorMessage, notifyError, notifySuccess } from '@renderer/utils/notify'
 import { addOverrideItem } from '@renderer/api/override'
 import { addProfileItem } from '@renderer/api/profile'
 import { showMainWindow } from '@renderer/api/window'
@@ -132,7 +132,7 @@ async function handleProfileInstall(url: string): Promise<void> {
     url: targetUrl
   })
 
-  toast.success(translate('profiles.importSuccess'))
+  notifySuccess(translate('profiles.importSuccess'))
 }
 
 async function handleOverrideInstall(url: string): Promise<void> {
@@ -162,7 +162,7 @@ async function handleOverrideInstall(url: string): Promise<void> {
     ext: overrideUrlObject.pathname.endsWith('.js') ? 'js' : 'yaml'
   })
 
-  toast.success(translate('override.importSuccess'))
+  notifySuccess(translate('override.importSuccess'))
 }
 
 async function handleDeepLink(url: string): Promise<void> {
@@ -190,8 +190,9 @@ async function processDeepLinks(urls: string[]): Promise<void> {
     try {
       await handleDeepLink(url)
     } catch (error) {
-      toast.error(translate('deepLink.handleFailed'), {
-        description: error instanceof Error ? error.message : String(error)
+      notifyError(error, {
+        title: translate('deepLink.handleFailed'),
+        description: formatErrorMessage(error)
       })
     }
   }

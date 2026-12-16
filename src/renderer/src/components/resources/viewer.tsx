@@ -1,13 +1,14 @@
 import { Button } from '@heroui/react'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import * as yaml from 'js-yaml'
+import React, { useCallback, useState } from 'react'
+import * as yaml from 'yaml'
 import { CircleCheck, Copy } from 'lucide-react'
 import BaseEditorModal from '@renderer/components/base/base-editor-modal'
 import type { Language } from '@renderer/components/base/base-editor.shared'
 import { CustomContextMenu, ContextMenuItem } from '@renderer/components/ui/custom-context-menu'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
 import { convertMrsRuleset, getFileStr, setFileStr } from '@renderer/api/file'
-import { formatErrorMessage, notifyError } from '@renderer/utils/notify'
+import { formatErrorMessage } from '@renderer/utils/notify'
 
 type ResourceYamlEntry = {
   payload?: unknown
@@ -33,10 +34,10 @@ const Viewer: React.FC<Props> = ({
   onClose
 }) => {
   const { t } = useI18n()
-  const [isCopied, setIsCopied] = useState(false)
+  const { isCopied: checkCopied, copy } = useCopyFeedback({ timeoutMs: 1200 })
+  const isCopied = checkCopied()
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
   const [selectedText, setSelectedText] = useState('')
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [language, setLanguage] = useState<Language>(
     !format || format === 'YamlRule' ? 'yaml' : 'text'
   )
@@ -57,7 +58,7 @@ const Viewer: React.FC<Props> = ({
 
       let parsedYaml: unknown
       try {
-        parsedYaml = yaml.load(fileContent)
+        parsedYaml = yaml.parse(fileContent)
       } catch {
         parsedYaml = null
       }
@@ -71,10 +72,10 @@ const Viewer: React.FC<Props> = ({
         const payload = targetObj?.payload
         if (payload) {
           const payloadKey = privderType === 'proxy-providers' ? 'proxies' : 'rules'
-          return yaml.dump({ [payloadKey]: payload })
+          return yaml.stringify({ [payloadKey]: payload })
         }
         if (targetObj) {
-          return yaml.dump(targetObj)
+          return yaml.stringify(targetObj)
         }
       }
       return fileContent
@@ -83,51 +84,12 @@ const Viewer: React.FC<Props> = ({
     }
   }, [behavior, format, path, privderType, t, title, type])
 
-  useEffect(() => {
-    return () => {
-      if (copiedTimerRef.current) {
-        clearTimeout(copiedTimerRef.current)
-      }
-    }
-  }, [])
-
-  const markCopied = useCallback(() => {
-    if (copiedTimerRef.current) {
-      clearTimeout(copiedTimerRef.current)
-    }
-
-    setIsCopied(true)
-    copiedTimerRef.current = setTimeout(() => {
-      setIsCopied(false)
-      copiedTimerRef.current = null
-    }, 1200)
-  }, [])
-
   const copyText = useCallback(
     async (text: string) => {
       if (!text) return
-
-      try {
-        await navigator.clipboard.writeText(text)
-        markCopied()
-      } catch (error) {
-        const textArea = document.createElement('textarea')
-        try {
-          textArea.value = text
-          textArea.style.position = 'fixed'
-          textArea.style.opacity = '0'
-          document.body.appendChild(textArea)
-          textArea.select()
-          document.execCommand('copy')
-          markCopied()
-        } catch {
-          notifyError(error)
-        } finally {
-          textArea.remove()
-        }
-      }
+      await copy(text)
     },
-    [markCopied]
+    [copy]
   )
 
   const handleEditorContextMenu = useCallback(() => {

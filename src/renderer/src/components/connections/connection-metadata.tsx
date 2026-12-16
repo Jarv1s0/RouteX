@@ -3,6 +3,7 @@ import { ScrollShadow } from '@heroui/react'
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   Copy,
   Globe,
   Network,
@@ -11,7 +12,9 @@ import {
   User
 } from 'lucide-react'
 import { clsx } from 'clsx'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { calcTraffic } from '@renderer/utils/calc'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
 
 interface InfoCardProps {
@@ -22,8 +25,7 @@ interface InfoCardProps {
   theme?: 'green' | 'purple' | 'orange' | 'blue' | 'cyan' | 'default'
 }
 
-const NEUTRAL_CARD =
-  'bg-white/95 dark:bg-zinc-900/60 border-default-200/85 dark:border-white/12 hover:bg-white dark:hover:bg-zinc-900/75 hover:border-default-300 dark:hover:border-white/20 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_2px_6px_rgba(0,0,0,0.22)]'
+const INFO_SURFACE = `${CARD_STYLES.DETAIL_SURFACE} ${CARD_STYLES.DETAIL_SURFACE_HOVER}`
 
 const THEME_MAP = {
   green: {
@@ -87,21 +89,24 @@ const InlineSummary: React.FC<{
 }
 
 const InfoCard: React.FC<InfoCardProps> = ({ icon, label, value, subValue, theme = 'default' }) => {
-  const t = THEME_MAP[theme]
-  const handleCopy = () => {
-    if (value) navigator.clipboard.writeText(value)
-  }
+  const { t } = useI18n()
+  const themeStyles = THEME_MAP[theme]
+  const { isCopied, copy } = useCopyFeedback({ timeoutMs: 1500 })
+  const copied = isCopied()
 
   return (
-    <div
-      className={`h-full p-3 rounded-[12px] border transition-colors group relative ${NEUTRAL_CARD}`}
-    >
+    <div className={`h-full p-3 transition-colors group relative ${INFO_SURFACE}`}>
       <div className="flex items-center gap-2 mb-2">
-        <div className={clsx('p-1.5 rounded-lg text-xs', t.icon)}>{icon}</div>
-        <span className={`text-[11px] font-semibold tracking-wide ${t.label}`}>{label}</span>
+        <div className={clsx('p-1.5 rounded-lg text-xs', themeStyles.icon)}>{icon}</div>
+        <span className={`text-[11px] font-semibold tracking-wide ${themeStyles.label}`}>
+          {label}
+        </span>
       </div>
       <span
-        className={clsx('text-[13.5px] font-semibold font-mono truncate block pr-6', t.value)}
+        className={clsx(
+          'text-[13.5px] font-semibold font-mono truncate block pr-6',
+          themeStyles.value
+        )}
         title={value}
       >
         {value || 'N/A'}
@@ -112,13 +117,20 @@ const InfoCard: React.FC<InfoCardProps> = ({ icon, label, value, subValue, theme
         </span>
       )}
       {value && (
-        <div
-          onClick={handleCopy}
-          className="absolute top-3 right-3 p-1.5 rounded-md text-foreground/60 hover:text-primary hover:bg-default-100 opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
-          title="Copy"
+        <button
+          type="button"
+          onClick={() => void copy(value)}
+          aria-label={copied ? t('common.copied') : t('common.copy')}
+          title={copied ? t('common.copied') : t('common.copy')}
+          className={clsx(
+            'absolute top-3 right-3 p-1.5 rounded-md transition-all cursor-pointer',
+            copied
+              ? 'text-success opacity-100'
+              : 'text-foreground/60 hover:text-primary hover:bg-default-100 opacity-0 group-hover:opacity-100 focus:opacity-100'
+          )}
         >
-          <Copy className="text-xs" />
-        </div>
+          {copied ? <Check className="text-xs" /> : <Copy className="text-xs" />}
+        </button>
       )}
     </div>
   )
@@ -138,10 +150,12 @@ export const ConnectionMetadata: React.FC<Props> = ({
   destination
 }) => {
   const { t } = useI18n()
+  const { isCopied, copy } = useCopyFeedback({ timeoutMs: 1500 })
+  const destinationCopied = isCopied()
 
   return (
     <ScrollShadow className="flex-1 min-h-0 p-1.5 flex flex-col gap-1.5">
-      <div className={`rounded-[12px] border px-3 py-2 ${NEUTRAL_CARD}`}>
+      <div className={`px-3 py-2 ${CARD_STYLES.DETAIL_SURFACE}`}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
@@ -180,9 +194,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
 
       <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
         {/* 目标地址卡片 */}
-        <div
-          className={`h-full p-3 rounded-[12px] border transition-colors group relative ${NEUTRAL_CARD}`}
-        >
+        <div className={`h-full p-3 transition-colors group relative ${INFO_SURFACE}`}>
           <div className="flex items-center gap-2 mb-2">
             <div className="p-1.5 rounded-lg bg-blue-500/12 text-blue-600 dark:text-blue-400">
               <Network className="text-xs" />
@@ -212,13 +224,20 @@ export const ConnectionMetadata: React.FC<Props> = ({
               )}
             </div>
           )}
-          <div
-            onClick={() => navigator.clipboard.writeText(destination)}
-            className="absolute top-3 right-3 p-1.5 rounded-md text-foreground/60 hover:text-primary hover:bg-default-100 opacity-0 group-hover:opacity-100 transition-all cursor-pointer z-20"
-            title="Copy"
+          <button
+            type="button"
+            onClick={() => void copy(destination)}
+            aria-label={destinationCopied ? t('common.copied') : t('common.copy')}
+            title={destinationCopied ? t('common.copied') : t('common.copy')}
+            className={clsx(
+              'absolute top-3 right-3 p-1.5 rounded-md transition-all cursor-pointer z-20',
+              destinationCopied
+                ? 'text-success opacity-100'
+                : 'text-foreground/60 hover:text-primary hover:bg-default-100 opacity-0 group-hover:opacity-100 focus:opacity-100'
+            )}
           >
-            <Copy className="text-xs" />
-          </div>
+            {destinationCopied ? <Check className="text-xs" /> : <Copy className="text-xs" />}
+          </button>
         </div>
 
         {/* 源地址 */}
@@ -258,7 +277,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
       </div>
 
       {/* 入站详情 — divider 横条布局 */}
-      <div className={`rounded-[12px] border overflow-hidden ${NEUTRAL_CARD}`}>
+      <div className={`overflow-hidden ${CARD_STYLES.DETAIL_SURFACE}`}>
         <div className="flex items-center gap-2 px-3.5 py-2 bg-default-100/70 dark:bg-white/[0.04] border-b border-default-200/75 dark:border-white/10">
           <div className="p-1 rounded-md bg-default-200/70 dark:bg-white/10 text-foreground/75">
             <Server className="text-xs" />

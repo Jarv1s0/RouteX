@@ -176,7 +176,14 @@ const PortSetting: React.FC = () => {
         <SettingItem
           title={t('mihomo.allowLan')}
           actions={
-            <Button size="sm" isIconOnly variant="light" onPress={() => setLanOpen(true)}>
+            <Button
+              size="sm"
+              isIconOnly
+              variant="light"
+              aria-label={t('mihomo.networkInfo')}
+              title={t('mihomo.networkInfo')}
+              onPress={() => setLanOpen(true)}
+            >
               <Network className="text-lg" />
             </Button>
           }

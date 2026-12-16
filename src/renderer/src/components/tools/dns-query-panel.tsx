@@ -5,6 +5,7 @@ import * as isIp from 'is-ip'
 import { mihomoDnsQuery } from '@renderer/api/mihomo'
 import { fetchBatchIpInfo } from '@renderer/api/tools'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
 
 type DnsRecordType = 'A' | 'AAAA' | 'CNAME' | 'MX' | 'TXT'
@@ -41,7 +42,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
   const [dnsResult, setDnsResult] = useState<DnsResultItem[]>([])
   const [dnsLoading, setDnsLoading] = useState(false)
   const [dnsError, setDnsError] = useState<string | null>(null)
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
+  const { copiedKey: copiedIndex, copy } = useCopyFeedback<number>({ timeoutMs: 1200 })
   const queryIdRef = useRef(0)
 
   const runDnsQuery = useCallback(
@@ -114,15 +115,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
     }
   }
 
-  const handleCopy = async (value: string, index: number): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(value)
-    } catch {
-      // 忽略剪贴板权限异常
-    }
-    setCopiedIndex(index)
-    setTimeout(() => setCopiedIndex((prev) => (prev === index ? null : prev)), 1200)
-  }
+  const handleCopy = (value: string, index: number): Promise<boolean> => copy(value, index)
 
   const normalizedDomain = extractHostname(dnsQuery)
 

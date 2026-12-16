@@ -10,11 +10,6 @@ import { checkElevateTask } from '@renderer/api/service'
 import { useI18n } from '@renderer/i18n'
 import SidebarStatusCapsule from './sidebar-status-capsule'
 
-async function showToastError(title: string, description: string): Promise<void> {
-  const { toast } = await import('sonner')
-  toast.error(title, { description })
-}
-
 function isLikelyPermissionError(message: string): boolean {
   const normalized = message.toLowerCase()
   return (
@@ -40,7 +35,8 @@ const TunSwitcher: React.FC = () => {
       if (enable && platform === 'win32' && !import.meta.env.DEV) {
         const hasElevateTask = await checkElevateTask()
         if (!hasElevateTask) {
-          await showToastError(t('tun.startFailed'), t('tray.enableTunFirst'))
+          const description = t('tray.enableTunFirst')
+          notifyError(description, { title: t('tun.startFailed'), description })
           return
         }
       }
@@ -53,9 +49,11 @@ const TunSwitcher: React.FC = () => {
       const errorMessage = error instanceof Error ? error.message : String(error)
 
       if (enable && isLikelyPermissionError(errorMessage)) {
-        await showToastError(t('tun.startFailed'), t('tun.permissionDenied'))
+        const description = t('tun.permissionDenied')
+        notifyError(description, { title: t('tun.startFailed'), description })
       } else if (enable && errorMessage.includes('现有虚拟网卡状态')) {
-        await showToastError(t('tun.startFailed'), t('tun.staleState'))
+        const description = t('tun.staleState')
+        notifyError(description, { title: t('tun.startFailed'), description })
       } else if (enable) {
         notifyError(error, { title: t('tun.startFailed') })
       } else {

@@ -27,8 +27,6 @@ const ROUTEX_RUN_ASSETS = {
 const GEODATA_RELEASE_PREFIX =
   'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest'
 const GEODATA_RESOURCES = [
-  { file: 'ASN.mmdb', asset: 'GeoLite2-ASN.mmdb' },
-  { file: 'country.mmdb', asset: 'country.mmdb' },
   { file: 'geoip.dat', asset: 'geoip-lite.dat' },
   { file: 'geoip.metadb', asset: 'geoip.metadb' },
   { file: 'geosite.dat', asset: 'geosite.dat' }
@@ -571,6 +569,10 @@ const resolveRunner = () => {
   }).then(() => patchRunnerGuiSubsystem(targetPath))
 }
 const resolveGeoData = async () => {
+  for (const stale of ['country.mmdb', 'ASN.mmdb']) {
+    const stalePath = path.join(cwd, 'extra', 'files', stale)
+    tryRemoveExisting(stalePath, `stale geodata ${stale}`)
+  }
   for (const { file, asset } of GEODATA_RESOURCES) {
     await resolveResource({
       file,

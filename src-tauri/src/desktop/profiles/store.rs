@@ -142,122 +142,36 @@ pub(crate) fn build_profile_item(
     }
 }
 
-pub(crate) fn add_or_replace_profile_item(
-    app: &tauri::AppHandle,
-    item: ProfileItemInput,
-) -> Result<bool, String> {
-    let mut config = read_profile_config(app)?;
-    let existing_index = item
-        .id
-        .as_ref()
-        .and_then(|id| config.items.iter().position(|value| value.id == *id));
-    let existing = existing_index.and_then(|index| config.items.get(index).cloned());
-
-    let id = item
-        .id
-        .clone()
-        .or_else(|| existing.as_ref().map(|value| value.id.clone()))
-        .unwrap_or_else(create_id);
-    let runtime_profile_affected = profile_affects_runtime(&config, &id);
-    let item_type = item
-        .item_type
-        .clone()
-        .or_else(|| existing.as_ref().map(|value| value.item_type.clone()))
-        .unwrap_or_else(|| "local".to_string());
-
-    let content = if item_type == "remote" {
-        let url = item
-            .url
-            .clone()
-            .or_else(|| existing.as_ref().and_then(|value| value.url.clone()))
-            .ok_or_else(|| "远程配置缺少 URL".to_string())?;
-        let use_proxy = item
-            .use_proxy
-            .or_else(|| existing.as_ref().and_then(|value| value.use_proxy))
-            .unwrap_or(false);
-        let content = fetch_remote_text(
-            app,
-            &url,
-            RemoteFetchOptions {
-                user_agent: item
-                    .ua
-                    .as_deref()
-                    .or_else(|| existing.as_ref().and_then(|value| value.ua.as_deref())),
-                use_proxy,
-            },
-        )?;
-        parse_profile_yaml_value(&content)?;
-        Some(content)
-    } else {
-        item.file.clone()
-    };
-
-    if let Some(content) = content.as_deref() {
-        write_profile_text(app, &id, content)?;
-    }
-
-    let mut next_item = build_profile_item(item.clone(), existing.as_ref(), content.is_some());
-    next_item.id = id.clone();
-
-    if next_item.name.is_empty() {
-        next_item.name = if next_item.item_type == "remote" {
-            default_remote_profile_name(next_item.url.as_deref())
-        } else {
-            DEFAULT_LOCAL_PROFILE_NAME.to_string()
-        };
-    }
-
-    if let Some(index) = existing_index {
-        config.items[index] = next_item;
-    } else {
-        config.items.push(next_item);
-    }
-
-    if config.current.is_none() {
-        config.current = Some(id.clone());
-        config.actives = Some(vec![id]);
-    }
-
-    write_profile_config(app, &config)?;
-    Ok(runtime_profile_affected)
+pub(crate) struct PreparedProfileSubmission {
+    pub(crate) id: String,
+    pub(crate) item: ProfileItemInput,
+    pub(crate) existing: Option<ProfileItemData>,
+    pub(crate) content: Option<String>,
+    pub(crate) runtime_profile_affected: bool,
 }
 
-pub(crate) fn update_profile_item_store(
-    app: &tauri::AppHandle,
-    item: ProfileItemData,
-) -> Result<bool, String> {
-    let mut config = read_profile_config(app)?;
-    let Some(index) = config.items.iter().position(|value| value.id == item.id) else {
-        return Err("Profile not found".to_string());
-    };
-    let runtime_profile_affected = profile_affects_runtime(&config, &item.id);
-    config.items[index] = item;
-    write_profile_config(app, &config)?;
-    Ok(runtime_profile_affected)
-}
-
-pub(crate) fn change_current_profile_store(app: &tauri::AppHandle, id: &str) -> Result<(), String> {
-    let config = read_profile_config(app)?;
-    let mut next_actives = config.actives.unwrap_or_default();
+pub(crate) fn compute_change_current_profile_config(
+    config: &ProfileConfigData,
+    id: &str,
+) -> ProfileConfigData {
+    let mut next_actives = config.actives.clone().unwrap_or_default();
     if !next_actives.iter().any(|value| value == id) {
         next_actives.insert(0, id.to_string());
     }
 
-    let next = ProfileConfigData {
+    ProfileConfigData {
         current: Some(id.to_string()),
         actives: Some(next_actives),
-        items: config.items,
-        merge_targets: config.merge_targets,
-    };
-    write_profile_config(app, &next)
+        items: config.items.clone(),
+        merge_targets: config.merge_targets.clone(),
+    }
 }
 
-pub(crate) fn set_active_profiles_store(
-    app: &tauri::AppHandle,
+pub(crate) fn compute_active_profiles_config(
+    config: &ProfileConfigData,
     ids: &[String],
     current: Option<&str>,
-) -> Result<(), String> {
-    let config = read_profile_config(app)?;
+) -> ProfileConfigData {
     let valid_ids = config
         .items
         .iter()
@@ -291,12 +205,155 @@ pub(crate) fn set_active_profiles_store(
         .map(str::to_string)
         .or_else(|| actives.first().cloned());
 
-    let next = ProfileConfigData {
+    ProfileConfigData {
         current: next_current,
         actives: Some(actives),
-        items: config.items,
-        merge_targets: config.merge_targets,
+        items: config.items.clone(),
+        merge_targets: config.merge_targets.clone(),
+    }
+}
+
+pub(crate) fn prepare_profile_submission(
+    app: &tauri::AppHandle,
+    item: ProfileItemInput,
+) -> Result<PreparedProfileSubmission, String> {
+    let config = read_profile_config(app)?;
+    let existing_index = item
+        .id
+        .as_ref()
+        .and_then(|id| config.items.iter().position(|value| value.id == *id));
+    let existing = existing_index.and_then(|index| config.items.get(index).cloned());
+
+    let id = item
+        .id
+        .clone()
+        .or_else(|| existing.as_ref().map(|value| value.id.clone()))
+        .unwrap_or_else(create_id);
+    let runtime_profile_affected = config.current.is_none() || profile_affects_runtime(&config, &id);
+    let item_type = item
+        .item_type
+        .clone()
+        .or_else(|| existing.as_ref().map(|value| value.item_type.clone()))
+        .unwrap_or_else(|| "local".to_string());
+
+    let content = if item_type == "remote" {
+        let url = item
+            .url
+            .clone()
+            .or_else(|| existing.as_ref().and_then(|value| value.url.clone()))
+            .ok_or_else(|| "远程配置缺少 URL".to_string())?;
+        let use_proxy = item
+            .use_proxy
+            .or_else(|| existing.as_ref().and_then(|value| value.use_proxy))
+            .unwrap_or(false);
+        let content = fetch_remote_text(
+            app,
+            &url,
+            RemoteFetchOptions {
+                user_agent: item
+                    .ua
+                    .as_deref()
+                    .or_else(|| existing.as_ref().and_then(|value| value.ua.as_deref())),
+                use_proxy,
+            },
+        )?;
+        parse_profile_yaml_value(&content)?;
+        Some(content)
+    } else {
+        item.file.clone()
     };
+
+    Ok(PreparedProfileSubmission {
+        id,
+        item,
+        existing,
+        content,
+        runtime_profile_affected,
+    })
+}
+
+pub(crate) fn commit_prepared_profile_submission(
+    app: &tauri::AppHandle,
+    submission: PreparedProfileSubmission,
+) -> Result<bool, String> {
+    let mut config = read_profile_config(app)?;
+    let existing_index = config.items.iter().position(|value| value.id == submission.id);
+    let existing = existing_index
+        .and_then(|index| config.items.get(index).cloned())
+        .or(submission.existing);
+    let runtime_profile_affected =
+        config.current.is_none() || profile_affects_runtime(&config, &submission.id);
+
+    if let Some(content) = submission.content.as_deref() {
+        write_profile_text(app, &submission.id, content)?;
+    }
+
+    let mut next_item = build_profile_item(
+        submission.item,
+        existing.as_ref(),
+        submission.content.is_some(),
+    );
+    next_item.id = submission.id.clone();
+
+    if next_item.name.is_empty() {
+        next_item.name = if next_item.item_type == "remote" {
+            default_remote_profile_name(next_item.url.as_deref())
+        } else {
+            DEFAULT_LOCAL_PROFILE_NAME.to_string()
+        };
+    }
+
+    if let Some(index) = existing_index {
+        config.items[index] = next_item;
+    } else {
+        config.items.push(next_item);
+    }
+
+    if config.current.is_none() {
+        config.current = Some(submission.id.clone());
+        config.actives = Some(vec![submission.id]);
+    }
+
+    write_profile_config(app, &config)?;
+    Ok(runtime_profile_affected)
+}
+
+#[allow(dead_code)]
+pub(crate) fn add_or_replace_profile_item(
+    app: &tauri::AppHandle,
+    item: ProfileItemInput,
+) -> Result<bool, String> {
+    let submission = prepare_profile_submission(app, item)?;
+    commit_prepared_profile_submission(app, submission)
+}
+
+pub(crate) fn update_profile_item_store(
+    app: &tauri::AppHandle,
+    item: ProfileItemData,
+) -> Result<bool, String> {
+    let mut config = read_profile_config(app)?;
+    let Some(index) = config.items.iter().position(|value| value.id == item.id) else {
+        return Err("Profile not found".to_string());
+    };
+    let runtime_profile_affected = profile_affects_runtime(&config, &item.id);
+    config.items[index] = item;
+    write_profile_config(app, &config)?;
+    Ok(runtime_profile_affected)
+}
+
+pub(crate) fn change_current_profile_store(app: &tauri::AppHandle, id: &str) -> Result<(), String> {
+    let config = read_profile_config(app)?;
+    let next = compute_change_current_profile_config(&config, id);
+    write_profile_config(app, &next)
+}
+
+pub(crate) fn set_active_profiles_store(
+    app: &tauri::AppHandle,
+    ids: &[String],
+    current: Option<&str>,
+) -> Result<(), String> {
+    let config = read_profile_config(app)?;
+    let next = compute_active_profiles_config(&config, ids, current);
     write_profile_config(app, &next)
 }
 

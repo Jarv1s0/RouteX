@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import * as yaml from 'js-yaml'
+import * as yaml from 'yaml'
 import BaseEditorModal from '@renderer/components/base/base-editor-modal'
 import { useI18n } from '@renderer/i18n'
 import { notifyError } from '@renderer/utils/notify'
@@ -16,11 +16,11 @@ interface ParsedYaml {
 
 const ByPassEditorModal: React.FC<Props> = ({ bypass, onCancel, onConfirm }) => {
   const { t } = useI18n()
-  const initialValue = useMemo(() => yaml.dump({ bypass }), [bypass])
+  const initialValue = useMemo(() => yaml.stringify({ bypass }), [bypass])
 
   const handleSave = (value: string): boolean => {
     try {
-      const parsed = yaml.load(value) as ParsedYaml
+      const parsed = yaml.parse(value) as ParsedYaml
       if (parsed && Array.isArray(parsed.bypass)) {
         onConfirm(parsed.bypass)
         return true

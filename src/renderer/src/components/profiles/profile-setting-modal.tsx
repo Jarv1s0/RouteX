@@ -1,12 +1,12 @@
-import { notifyError } from '@renderer/utils/notify'
+import { notifyError, notifyInfo, notifySuccess } from '@renderer/utils/notify'
 import { ModalBody, Button, Input, Tab, Tabs, Tooltip } from '@heroui/react'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useQueuedSettingSave } from '@renderer/hooks/use-queued-setting-save'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { getUserAgent } from '@renderer/api/app'
 import { getGistUrl } from '@renderer/api/profile'
 import { Check, Copy, X } from 'lucide-react'
-import { toast } from 'sonner'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'
 import AppSwitch from '@renderer/components/base/app-switch'
@@ -39,7 +39,11 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
 
   const [ua, setUa] = useState(userAgent ?? '')
   const [token, setToken] = useState(githubToken ?? '')
-  const [gistCopied, setGistCopied] = useState(false)
+  const { isCopied, copy } = useCopyFeedback({
+    timeoutMs: 1500,
+    onSuccess: () => notifySuccess(t('common.copied'))
+  })
+  const gistCopied = isCopied()
   const [defaultUserAgent, setDefaultUserAgent] = useState<string>('')
   const userAgentFetched = useRef(false)
 
@@ -52,7 +56,6 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
   tokenRef.current = token
   const [saveToken, isSavingToken] = useQueuedSettingSave(githubToken?.trim() ?? '')
   const tokenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const commitUa = useCallback(
     (nextRaw = uaRef.current) => {
@@ -125,9 +128,6 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
       if (tokenTimerRef.current !== null) {
         commitToken(tokenRef.current)
       }
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current)
-      }
     }
   }, [commitToken, commitUa])
 
@@ -135,19 +135,10 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
     try {
       const url = await getGistUrl()
       if (!url) {
-        toast.info(t('profiles.gistUrlUnavailable'))
+        notifyInfo(t('profiles.gistUrlUnavailable'))
         return
       }
-      await navigator.clipboard.writeText(`${url}/raw/routex.yaml`)
-      setGistCopied(true)
-      toast.success(t('common.copied'))
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current)
-      }
-      copyTimerRef.current = setTimeout(() => {
-        copyTimerRef.current = null
-        setGistCopied(false)
-      }, 1500)
+      await copy(`${url}/raw/routex.yaml`)
     } catch (error) {
       notifyError(error)
     }

@@ -1,4 +1,4 @@
-import { Button, Card, CardBody } from '@heroui/react'
+import { Button, Card, CardBody, Spinner } from '@heroui/react'
 import { mihomoUnfixedProxy } from '@renderer/api/mihomo'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import React, { useEffect, useMemo, useState, memo } from 'react'
@@ -189,7 +189,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                     className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 transition-all"
                   >
                     {loading ? (
-                      <div className="w-3.5 h-3.5 rounded-full border-[1.5px] border-current border-t-transparent animate-spin opacity-70" />
+                      <Spinner size="sm" color="current" classNames={{ wrapper: 'w-3.5 h-3.5' }} />
                     ) : (
                       <span
                         className={getDelayColorClass(
@@ -229,7 +229,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                 )}
                 <FlaggedName
                   name={subGroupInfo ? subGroupInfo.now : proxy.name}
-                  className="min-w-0 flex-1 font-medium tracking-wide text-[12.5px] text-foreground/85"
+                  className="min-w-0 flex-1 font-medium text-[12.5px] text-foreground/85"
                   showFlag={false}
                   title={subGroupInfo ? subGroupInfo.now : proxy.name}
                 />
@@ -251,7 +251,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                 )}
                 <FlaggedName
                   name={proxy.name === 'COMPATIBLE' ? 'DIRECT' : proxy.name}
-                  className="min-w-0 flex-1 font-semibold tracking-wide text-[13px] text-foreground"
+                  className="min-w-0 flex-1 font-semibold text-[13px] text-foreground"
                   showFlag={!proxy.icon?.trim() || proxyIconFailed}
                   title={proxy.name}
                 />
@@ -268,7 +268,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                     <span className="text-foreground/40 text-[10px] ml-2">|</span>
                     <FlaggedName
                       name={subGroupInfo.now}
-                      className="ml-1.5 min-w-0 truncate text-[11.5px] font-medium tracking-wide text-foreground/75"
+                      className="ml-1.5 min-w-0 truncate text-[11.5px] font-medium text-foreground/75"
                       showFlag
                       title={subGroupInfo.now}
                     />
@@ -306,7 +306,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                     className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 transition-all"
                   >
                     {loading ? (
-                      <div className="w-3.5 h-3.5 rounded-full border-[1.5px] border-current border-t-transparent animate-spin opacity-70" />
+                      <Spinner size="sm" color="current" classNames={{ wrapper: 'w-3.5 h-3.5' }} />
                     ) : (
                       <span
                         className={getDelayColorClass(

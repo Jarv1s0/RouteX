@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react'
 import { tryRecoverDynamicImport } from '@renderer/utils/boot-renderer'
+import { copyToClipboard } from '@renderer/utils/clipboard'
 import { translate } from '@renderer/i18n'
 
 interface Props {
@@ -33,7 +34,9 @@ class ErrorBoundary extends Component<Props, State> {
     const { error } = this.state
     if (error) {
       const text = `Error: ${error.message}\n\nStack:\n${error.stack}`
-      navigator.clipboard.writeText(text)
+      void copyToClipboard(text).catch((copyError) => {
+        console.error('Failed to copy error details:', copyError)
+      })
     }
   }
 

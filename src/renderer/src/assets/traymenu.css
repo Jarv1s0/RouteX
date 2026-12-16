@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import './inter.css';
+@import './fonts.css';
 @plugin './hero.mjs';
 @source '../../../../node_modules/@heroui/theme/dist/components/{accordion,button,chip,scroll-shadow,toggle}.js';
 @source '../traymenu.tsx';
@@ -43,17 +43,6 @@ body {
   margin: 0;
   overflow: hidden;
   color: hsl(var(--heroui-foreground, 240 10% 12%));
-  font-family:
-    'Inter Variable',
-    'Inter',
-    'Segoe UI Variable Display',
-    'SF Pro Rounded',
-    'PingFang SC',
-    'Microsoft YaHei',
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
   background: transparent !important;
 }
 

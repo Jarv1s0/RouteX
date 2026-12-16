@@ -217,7 +217,7 @@ const RulesPage: React.FC = () => {
       await mihomoUpdateRuleProviders(name)
       mutate()
     } catch (e) {
-      new Notification(t('rules.updateProviderFailed', { name, error: String(e) }))
+      notifyError(e, { title: t('rules.updateProviderFailed', { name, error: String(e) }) })
     } finally {
       setUpdating((prev) => ({ ...prev, [name]: false }))
     }

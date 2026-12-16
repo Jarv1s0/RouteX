@@ -4,7 +4,8 @@ use crate::desktop::constants::{FLOATING_WINDOW_LABEL, TRAYMENU_WINDOW_GAP, TRAY
 use crate::desktop::fs_utils::{read_floating_window_state, write_floating_window_state};
 use crate::desktop::models::FloatingWindowState;
 use crate::desktop::shell_icons::update_tray_icon_for_state;
-use crate::desktop::shell_tray_actions::handle_native_tray_menu_event;
+#[cfg(not(target_os = "macos"))]
+use crate::desktop::shell_tray_actions::dispatch_native_tray_menu_event;
 use crate::desktop::shell_tray_menu::{build_native_tray_menu, hide_traymenu_window, refresh_native_tray_menu};
 use crate::desktop::shell_window::{show_main_window, trigger_main_window};
 use super::*;
@@ -220,9 +221,7 @@ pub(crate) fn ensure_tray_icon(app: &tauri::AppHandle) -> Result<(), String> {
     {
         let menu = build_native_tray_menu(app)?;
         builder = builder.menu(&menu).on_menu_event(|app, event| {
-            if let Err(error) = handle_native_tray_menu_event(app, &event) {
-                eprintln!("tray menu event failed: {error}");
-            }
+            dispatch_native_tray_menu_event(app, &event);
         });
     }
 
