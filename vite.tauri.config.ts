@@ -56,6 +56,18 @@ const manualChunkRules: Array<[string, string[]]> = [
       '/node_modules/zustand/',
       '/node_modules/swr/'
     ]
+  ],
+  [
+    'vendor-ui',
+    [
+      '/node_modules/@heroui/',
+      '/node_modules/@react-aria/',
+      '/node_modules/@react-stately/',
+      '/node_modules/@internationalized/',
+      '/node_modules/framer-motion/',
+      '/node_modules/motion-dom/',
+      '/node_modules/motion-utils/'
+    ]
   ]
 ]
 

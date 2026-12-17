@@ -26,7 +26,7 @@
     "tauri:dev": "tauri dev --no-watch",
     "tauri:build": "tauri build",
     "build": "pnpm run prepare:resources && pnpm run check:release-env && pnpm run typecheck && tauri build",
-    "test:web": "vitest run",
+    "test:web": "vitest run --configLoader runner",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "verify": "pnpm run lint:ci && pnpm run typecheck && pnpm run clippy && pnpm run check:ipc-contract && pnpm run check:dead-code && pnpm run test:web && pnpm run audit:node && pnpm run audit:rust && pnpm run test:rust && pnpm run build:tauri-web",
     "analyze": "cross-env ANALYZE=true pnpm run build:tauri-web",

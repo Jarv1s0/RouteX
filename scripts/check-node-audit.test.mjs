@@ -36,10 +36,13 @@ function report(advisories = []) {
 }
 
 function runAudit(fullReport, productionReport = report(), statuses = {}) {
+  const cleanEnv = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key.toLowerCase() !== 'npm_execpath')
+  )
   return spawnSync(process.execPath, [script], {
     encoding: 'utf8',
     env: {
-      ...process.env,
+      ...cleanEnv,
       npm_execpath: pnpmStub,
       ROUTEX_NODE_AUDIT_ATTEMPTS: '1',
       TEST_FULL_REPORT: typeof fullReport === 'string' ? fullReport : JSON.stringify(fullReport),
