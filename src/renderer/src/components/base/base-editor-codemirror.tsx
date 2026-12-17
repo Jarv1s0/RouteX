@@ -6,6 +6,7 @@ import { javascript } from '@codemirror/lang-javascript'
 import { json, jsonParseLinter } from '@codemirror/lang-json'
 import { yaml } from '@codemirror/lang-yaml'
 import {
+  HighlightStyle,
   bracketMatching,
   defaultHighlightStyle,
   foldGutter,
@@ -56,17 +57,42 @@ type EditorSettings = {
 const editorContainerClassName = 'h-full w-full overflow-hidden'
 const mergeViewWrapperClassName = 'flex h-full min-h-0 w-full flex-col overflow-hidden'
 const mergeHeaderClassName =
-  'grid shrink-0 grid-cols-2 border-b border-default-200/70 bg-content1 text-xs font-medium text-foreground/80'
+  'grid shrink-0 grid-cols-2 border-b border-default-200/70 dark:border-white/[0.06] bg-content1 dark:bg-[#15181E] text-xs font-medium text-foreground/80'
 const mergeHeaderItemClassName = 'px-4 py-2'
 const mergeContainerClassName = 'min-h-0 flex-1 w-full overflow-auto'
 const getSelectionBackground = (isLight: boolean): string =>
   isLight
     ? 'hsl(var(--heroui-primary) / 0.92) !important'
-    : 'hsl(var(--heroui-primary) / 0.78) !important'
+    : 'hsl(var(--heroui-primary) / 0.30) !important'
 const getSelectionMatchBackground = (isLight: boolean): string =>
   isLight
     ? 'hsl(var(--heroui-primary) / 0.12) !important'
-    : 'hsl(var(--heroui-primary) / 0.10) !important'
+    : 'hsl(var(--heroui-primary) / 0.14) !important'
+
+const DARK_SYNTAX_COLOR_MAP: Record<string, string> = {
+  '#404740': '#9aa4b6',
+  '#708': '#c2a6f5',
+  '#219': '#66d9e8',
+  '#164': '#f0b972',
+  '#a11': '#96e0a8',
+  '#e40': '#f4a261',
+  '#00f': '#7cc4fa',
+  '#30a': '#b79ef5',
+  '#085': '#5fd4b3',
+  '#167': '#7dd3fc',
+  '#256': '#8ecae6',
+  '#00c': '#6cb6ff',
+  '#940': '#747f94',
+  '#f00': '#e57373'
+}
+
+const darkHighlightStyle = HighlightStyle.define(
+  defaultHighlightStyle.specs.map((spec) =>
+    spec.color && DARK_SYNTAX_COLOR_MAP[spec.color]
+      ? { ...spec, color: DARK_SYNTAX_COLOR_MAP[spec.color] }
+      : spec
+  )
+)
 const createFoldMarker = (open: boolean): HTMLElement => {
   const marker = document.createElement('span')
   marker.className = `cm-foldMarker ${open ? 'cm-foldMarker-open' : 'cm-foldMarker-closed'}`
@@ -125,13 +151,15 @@ const createTheme = (isLight: boolean): Extension =>
       },
       '.cm-gutters': {
         backgroundColor: 'transparent',
-        borderRight: '1px solid hsl(var(--heroui-default-200) / 0.6)',
+        borderRight: isLight
+          ? '1px solid hsl(var(--heroui-default-200) / 0.6)'
+          : '1px solid rgba(255, 255, 255, 0.06)',
         color: 'hsl(var(--heroui-foreground) / 0.55)'
       },
       '.cm-activeLine, .cm-activeLineGutter': {
         backgroundColor: isLight
           ? 'hsl(var(--heroui-default-100) / 0.65)'
-          : 'hsl(var(--heroui-default-100) / 0.18)'
+          : 'rgba(255, 255, 255, 0.035)'
       },
       '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
         backgroundColor: getSelectionBackground(isLight)
@@ -179,16 +207,20 @@ const createTheme = (isLight: boolean): Extension =>
       '.cm-foldGutter .cm-gutterElement:hover .cm-foldMarker': {
         backgroundColor: isLight
           ? 'hsl(var(--heroui-default-200) / 0.7)'
-          : 'hsl(var(--heroui-default-200) / 0.24)',
+          : 'rgba(255, 255, 255, 0.08)',
         color: 'hsl(var(--heroui-foreground))',
         opacity: '1'
       },
       '.cm-tooltip': {
-        border: '1px solid hsl(var(--heroui-default-200) / 0.75)',
+        border: isLight
+          ? '1px solid hsl(var(--heroui-default-200) / 0.75)'
+          : '1px solid rgba(255, 255, 255, 0.095)',
         borderRadius: '8px',
-        backgroundColor: 'hsl(var(--heroui-content1))',
+        backgroundColor: isLight ? 'hsl(var(--heroui-content1))' : 'rgba(26, 30, 38, 0.96)',
         color: 'hsl(var(--heroui-foreground))',
-        boxShadow: '0 12px 30px hsl(var(--heroui-foreground) / 0.12)'
+        boxShadow: isLight
+          ? '0 12px 30px hsl(var(--heroui-foreground) / 0.12)'
+          : '0 16px 36px rgba(0, 0, 0, 0.55)'
       },
       '.cm-tooltip-autocomplete ul li[aria-selected]': {
         backgroundColor: 'hsl(var(--heroui-primary) / 0.14)',
@@ -260,7 +292,7 @@ const createExtensions = ({
   highlightActiveLine(),
   highlightSelectionMatches(),
   lintGutter(),
-  syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+  syntaxHighlighting(isLight ? defaultHighlightStyle : darkHighlightStyle, { fallback: true }),
   ...languageExtensions(language),
   EditorView.lineWrapping,
   EditorState.tabSize.of(['yaml', 'javascript', 'json'].includes(language) ? 2 : 4),

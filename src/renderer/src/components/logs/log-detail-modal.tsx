@@ -72,7 +72,7 @@ const LogDetailModal: React.FC<Props> = (props) => {
             className={`app-nodrag min-w-0 px-3 h-7 text-xs transition-colors ${
               copied
                 ? 'bg-success/15 text-success'
-                : 'bg-default-200/65 hover:bg-default-200 text-foreground/80 dark:bg-white/[0.08] dark:hover:bg-white/[0.14]'
+                : 'bg-default-200/65 hover:bg-default-200 text-foreground/80 dark:border dark:border-white/[0.065] dark:bg-white/[0.06] dark:hover:bg-white/[0.11]'
             }`}
             onPress={handleCopy}
           >
@@ -83,7 +83,7 @@ const LogDetailModal: React.FC<Props> = (props) => {
 
       <ModalBody className="px-2 pt-0.5 pb-2">
           <div className={`${CARD_STYLES.DETAIL_SURFACE} overflow-hidden`}>
-            <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-default-200/70 dark:border-white/10 bg-default-100/70 dark:bg-white/[0.04] text-[11px] text-foreground/75">
+            <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-default-200/70 dark:border-white/[0.065] bg-default-100/70 dark:bg-white/[0.03] text-[11px] text-foreground/75">
               <div className="flex items-center gap-1.5 font-mono tabular-nums select-text">
                 <Clock className="text-xs text-foreground/60" />
                 <span>{log.time || '-'}</span>
@@ -92,7 +92,7 @@ const LogDetailModal: React.FC<Props> = (props) => {
                 )}
               </div>
               {parsed.quickFilterToken && parsed.quickFilterToken !== parsed.tag && (
-                <span className="px-1.5 py-0.5 rounded bg-default-200/60 dark:bg-white/10 font-mono text-[10px] text-foreground/80 select-text">
+                <span className="px-1.5 py-0.5 rounded bg-default-200/60 dark:border dark:border-white/[0.07] dark:bg-white/[0.06] font-mono text-[10px] text-foreground/80 select-text">
                   {parsed.quickFilterToken}
                 </span>
               )}

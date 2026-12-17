@@ -21,7 +21,7 @@ function mergeClassNames(...classes: Array<unknown>): string | undefined {
 }
 
 const MODAL_SURFACE_BASE_CLASSNAME =
-  'mx-0 sm:mx-0 my-4 sm:my-8 max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-4rem)] rounded-[22px] bg-background/90 dark:bg-default-100/88 backdrop-blur-xl border border-default-300/75 dark:border-white/15 shadow-[0_24px_56px_-12px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,0.75)] dark:shadow-[0_28px_64px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.1)]'
+  'mx-0 sm:mx-0 my-4 sm:my-8 max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-4rem)] rounded-[22px] bg-background/90 dark:bg-[#181C23]/94 backdrop-blur-xl border border-default-300/75 dark:border-white/[0.09] shadow-[0_24px_56px_-12px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,0.75)] dark:shadow-[0_28px_68px_-12px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.075)]'
 
 export const SECONDARY_MODAL_CLOSE_BUTTON_CLASSNAME =
   'top-3.5 right-4 h-7 w-7 min-w-7 rounded-full bg-transparent text-foreground/60 transition-all duration-150 hover:bg-danger/12 hover:text-danger active:scale-95 active:bg-danger/18'
@@ -38,7 +38,7 @@ export function createSecondaryModalClassNames(overrides: ModalClassNames = {}):
   return {
     base: mergeClassNames(MODAL_SURFACE_BASE_CLASSNAME, overrides?.base),
     backdrop: mergeClassNames(
-      '!left-[var(--sider-width,0px)] bg-black/40 backdrop-blur-[2px]',
+      '!left-[var(--sider-width,0px)] bg-black/40 dark:bg-black/55 backdrop-blur-[2px]',
       layerClassName,
       overrides?.backdrop
     ),

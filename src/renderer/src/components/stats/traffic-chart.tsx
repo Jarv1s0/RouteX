@@ -62,16 +62,16 @@ const RealtimeSpeedBadges = React.memo(function RealtimeSpeedBadges() {
   return (
     <div className="flex items-center gap-3.5">
       <div className="flex items-center gap-1.5 tabular-nums">
-        <span className="size-1.5 rounded-full bg-cyan-500" />
-        <ArrowUp className="text-cyan-600 dark:text-cyan-400 text-xs" />
-        <span className="text-sm font-bold leading-none text-cyan-600 dark:text-cyan-400 font-mono">
+        <span className="size-1.5 rounded-full bg-cyan-500 dark:bg-[var(--rt-traffic-up)]" />
+        <ArrowUp className="stats-upload-accent text-xs" />
+        <span className="stats-upload-accent text-sm font-bold leading-none font-mono">
           <AnimatedNumber end={numUp} decimals={decUp} duration={1} preserveValue />
         </span>
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-600/80 dark:text-cyan-400/80 leading-none">
+        <span className="stats-upload-accent text-[11px] font-semibold uppercase tracking-wider opacity-80 leading-none">
           {upUnit}
         </span>
       </div>
-      <div className="h-3 w-px bg-default-200/70 dark:bg-white/10" />
+      <div className="h-3 w-px bg-default-200/70 dark:bg-white/[0.08]" />
       <div className="flex items-center gap-1.5 tabular-nums">
         <span className="stats-download-dot size-1.5 rounded-full" />
         <ArrowDown className="stats-download-accent text-xs" />
@@ -95,14 +95,14 @@ function formatHourLabel(hour: string): string {
 
 function getChartColors(isDark: boolean) {
   return {
-    axisLabelColor: isDark ? 'rgba(203, 213, 225, 0.78)' : 'rgba(71, 85, 105, 0.82)',
-    splitLineColor: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.14)',
-    uploadColor: '#06b6d4',
-    uploadAreaStart: isDark ? 'rgba(6, 182, 212, 0.24)' : 'rgba(6, 182, 212, 0.24)',
-    uploadAreaEnd: isDark ? 'rgba(6, 182, 212, 0.02)' : 'rgba(6, 182, 212, 0.02)',
-    downloadColor: isDark ? '#9b8bd8' : '#a855f7',
-    downloadAreaStart: isDark ? 'rgba(155, 139, 216, 0.22)' : 'rgba(168, 85, 247, 0.24)',
-    downloadAreaEnd: isDark ? 'rgba(155, 139, 216, 0.02)' : 'rgba(168, 85, 247, 0.02)'
+    axisLabelColor: isDark ? 'rgba(182, 192, 208, 0.72)' : 'rgba(71, 85, 105, 0.82)',
+    splitLineColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(100, 116, 139, 0.14)',
+    uploadColor: isDark ? '#38c6d9' : '#06b6d4',
+    uploadAreaStart: isDark ? 'rgba(56, 198, 217, 0.22)' : 'rgba(6, 182, 212, 0.24)',
+    uploadAreaEnd: isDark ? 'rgba(56, 198, 217, 0.01)' : 'rgba(6, 182, 212, 0.02)',
+    downloadColor: isDark ? '#a799e2' : '#a855f7',
+    downloadAreaStart: isDark ? 'rgba(167, 153, 226, 0.20)' : 'rgba(168, 85, 247, 0.24)',
+    downloadAreaEnd: isDark ? 'rgba(167, 153, 226, 0.01)' : 'rgba(168, 85, 247, 0.02)'
   }
 }
 
@@ -209,9 +209,9 @@ function createTooltipFormatter(speed: boolean): (params: unknown) => string {
             min-width: 156px;
           }
           .dark .traffic-glass-tooltip-${uid} {
-            background: rgba(15, 23, 42, 0.84);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+            background: rgba(26, 30, 38, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.095);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 36px rgba(0, 0, 0, 0.56);
           }
           .traffic-glass-tooltip-${uid} .tooltip-title {
             font-size: 12px;
@@ -348,7 +348,7 @@ const RealtimeChartRenderer = React.memo(function RealtimeChartRenderer() {
         axisPointer: {
           type: 'line',
           lineStyle: {
-            color: 'rgba(148, 163, 184, 0.28)',
+            color: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(148, 163, 184, 0.28)',
             type: 'dashed'
           }
         },

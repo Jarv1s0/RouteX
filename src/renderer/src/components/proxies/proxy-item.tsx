@@ -119,7 +119,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
               ? CARD_STYLES.PROXY_ITEM_SELECTED
               : CARD_STYLES.PROXY_ITEM_CARD
         }
-        ${displayDelay === 0 ? 'opacity-70 grayscale-[30%] hover:grayscale-0' : ''}
+        ${displayDelay === 0 ? 'grayscale-[35%] hover:grayscale-0' : ''}
       `}
       radius="lg"
     >
@@ -186,7 +186,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                     isDisabled={loading}
                     onPress={onDelay}
                     variant="light"
-                    className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 transition-all"
+                    className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 dark:hover:bg-white/[0.08] transition-all"
                   >
                     {loading ? (
                       <Spinner size="sm" color="current" classNames={{ wrapper: 'w-3.5 h-3.5' }} />
@@ -229,7 +229,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                 )}
                 <FlaggedName
                   name={subGroupInfo ? subGroupInfo.now : proxy.name}
-                  className="min-w-0 flex-1 font-medium text-[12.5px] text-foreground/85"
+                  className={`min-w-0 flex-1 font-medium text-[12.5px] ${displayDelay === 0 ? 'text-foreground/60' : 'text-foreground/85'}`}
                   showFlag={false}
                   title={subGroupInfo ? subGroupInfo.now : proxy.name}
                 />
@@ -240,7 +240,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
               <div className="flex-1 min-w-0 overflow-hidden whitespace-nowrap text-sm flex items-center gap-1.5">
                 {proxy.icon && (
                   <img
-                    className={`w-4 h-4 shrink-0 object-contain drop-shadow-sm transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none ${displayDelay === 0 ? 'opacity-50' : ''}`}
+                    className={`w-4 h-4 shrink-0 object-contain drop-shadow-sm dark:drop-shadow-[0_0_1px_rgba(255,255,255,0.22)] transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none ${displayDelay === 0 ? 'opacity-50' : ''}`}
                     src={proxy.icon}
                     alt=""
                     onError={(e) => {
@@ -251,13 +251,13 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                 )}
                 <FlaggedName
                   name={proxy.name === 'COMPATIBLE' ? 'DIRECT' : proxy.name}
-                  className="min-w-0 flex-1 font-semibold text-[13px] text-foreground"
+                  className={`min-w-0 flex-1 font-semibold text-[13px] ${displayDelay === 0 ? 'text-foreground/60' : 'text-foreground'}`}
                   showFlag={!proxy.icon?.trim() || proxyIconFailed}
                   title={proxy.name}
                 />
                 {proxyDisplayLayout === 'single' && (
                   <span
-                    className="ml-2 inline-flex h-[18px] items-center rounded bg-default-100/80 dark:bg-white/5 px-1.5 text-[9px] font-bold uppercase tracking-wider text-foreground/75"
+                    className="ml-2 inline-flex h-[18px] items-center rounded bg-default-100/80 dark:border dark:border-white/[0.06] dark:bg-white/[0.05] px-1.5 text-[9px] font-bold uppercase tracking-wider text-foreground/75"
                     title={proxy.type}
                   >
                     {proxy.type === 'Compatible' ? 'Direct' : proxy.type}
@@ -303,7 +303,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                     isDisabled={loading}
                     onPress={onDelay}
                     variant="light"
-                    className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 transition-all"
+                    className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 dark:hover:bg-white/[0.08] transition-all"
                   >
                     {loading ? (
                       <Spinner size="sm" color="current" classNames={{ wrapper: 'w-3.5 h-3.5' }} />

@@ -29,7 +29,7 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
       type="button"
       aria-label={toggleLabel}
       title={toggleLabel}
-      className="rounded-full p-0.5 text-foreground/60 transition-colors hover:bg-default-200/70 hover:text-foreground focus:outline-none"
+      className="rounded-full p-0.5 text-foreground/60 transition-colors hover:bg-default-200/70 dark:hover:bg-white/10 hover:text-foreground focus:outline-none"
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => setVisible((prev) => !prev)}
     >

@@ -146,7 +146,7 @@ const ConnectionItemComponent: React.FC<Props> = ({
       >
         <div className="w-full flex items-center py-2.5 px-3.5 gap-3">
           {displayIcon && (
-            <div className="w-8 h-8 rounded-full bg-default-200/45 dark:bg-white/[0.07] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-default-200/45 dark:bg-white/[0.06] dark:border dark:border-white/[0.06] flex items-center justify-center shrink-0">
               {useMihomoIcon ? (
                 <MihomoIcon className="w-4.5 h-4.5 text-foreground/75" />
               ) : iconUrl ? (
@@ -226,7 +226,7 @@ const ConnectionItemComponent: React.FC<Props> = ({
                     variant={isHidden ? 'solid' : 'flat'}
                     isIconOnly
                     size="sm"
-                    className={`h-6 w-6 min-w-[24px] transition-all ${isHidden ? 'shadow-lg shadow-primary/40' : 'bg-default-100 hover:bg-default-200 text-foreground/75 hover:text-foreground'}`}
+                    className={`h-6 w-6 min-w-[24px] transition-all ${isHidden ? 'shadow-lg shadow-primary/40' : 'bg-default-100 hover:bg-default-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.11] text-foreground/75 hover:text-foreground'}`}
                     onPress={handleHide}
                     aria-label={
                       isHidden ? t('connections.unhideConnection') : t('connections.hideConnection')
@@ -267,7 +267,7 @@ const ConnectionItemComponent: React.FC<Props> = ({
               <div className="flex items-center gap-2 text-[11px] font-data-numeric tabular-nums">
                 <span
                   className={`inline-flex items-center gap-0.5 ${
-                    hasSpeed ? 'text-sky-500 font-medium' : 'text-foreground/75'
+                    hasSpeed ? 'text-sky-500 dark:text-[var(--rt-traffic-up)] font-medium' : 'text-foreground/75'
                   }`}
                 >
                   <ArrowUp className="text-[10px] opacity-80" />
@@ -275,7 +275,7 @@ const ConnectionItemComponent: React.FC<Props> = ({
                 </span>
                 <span
                   className={`inline-flex items-center gap-0.5 ${
-                    hasSpeed ? 'text-purple-500 font-medium' : 'text-foreground/75'
+                    hasSpeed ? 'text-purple-500 dark:text-[var(--rt-traffic-down)] font-medium' : 'text-foreground/75'
                   }`}
                 >
                   <ArrowDown className="text-[10px] opacity-80" />

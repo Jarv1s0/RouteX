@@ -118,8 +118,7 @@ describe('GeoData', () => {
     mocks.getGeoDataStatus.mockResolvedValue([
       {
         key: 'mmdb',
-        available: true,
-        sizeBytes: 9_619_436
+        available: true
       },
       {
         key: 'asn',
@@ -138,7 +137,7 @@ describe('GeoData', () => {
     expect(screen.getByText('/geoip-lite.dat')).toBeTruthy()
     expect(screen.getByText('/GeoLite2-ASN.mmdb')).toBeTruthy()
     expect(screen.queryByText(/resources\.status/)).toBeNull()
-    expect(screen.getByLabelText(/resources\.statusReady/).className).toContain('bg-success')
+    expect(screen.getByLabelText('resources.statusReady').className).toContain('bg-success')
     expect(screen.getByLabelText('resources.statusMissing').className).toContain('bg-default-300')
     expect(screen.queryByText('resources.mirrors')).toBeNull()
 

@@ -92,8 +92,8 @@ const TrayMenuApp: React.FC = () => {
 
   return (
     <div className="traymenu-shell flex h-screen w-screen p-3">
-      <div className="traymenu-panel flex h-full w-full flex-col overflow-hidden rounded-[26px] border border-white/55 bg-content1/92 shadow-[0_28px_90px_rgba(15,23,42,0.28)] backdrop-blur-[22px] dark:border-white/10 dark:bg-slate-950/88">
-        <div className="flex items-center justify-between border-b border-default-200/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(248,250,252,0.72))] px-4 py-3 dark:border-white/8 dark:bg-[linear-gradient(180deg,rgba(15,23,42,0.92),rgba(15,23,42,0.72))]">
+      <div className="traymenu-panel flex h-full w-full flex-col overflow-hidden rounded-[26px] border border-white/55 bg-content1/92 shadow-[0_28px_90px_rgba(15,23,42,0.28)] backdrop-blur-[22px] dark:border-white/[0.09] dark:bg-[#13161C]/94 dark:shadow-[0_28px_80px_rgba(0,0,0,0.72)]">
+        <div className="flex items-center justify-between border-b border-default-200/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(248,250,252,0.72))] px-4 py-3 dark:border-white/[0.06] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.035),rgba(255,255,255,0.008))]">
           <div className="flex items-center gap-2">
             <div className="h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_16px_rgba(14,165,233,0.65)]" />
             <div className="flex flex-col leading-none">
@@ -113,7 +113,7 @@ const TrayMenuApp: React.FC = () => {
               aria-label={t('common.refresh')}
               title={t('common.refresh')}
               onPress={handleRefresh}
-              className="h-8 min-w-8 w-8 rounded-full bg-white/65 text-foreground/85 shadow-sm hover:bg-white dark:bg-white/6 dark:hover:bg-white/12"
+              className="h-8 min-w-8 w-8 rounded-full bg-white/65 text-foreground/85 shadow-sm hover:bg-white dark:bg-white/[0.05] dark:hover:bg-white/[0.09]"
             >
               <RefreshCw className="text-base" />
             </Button>
@@ -124,20 +124,20 @@ const TrayMenuApp: React.FC = () => {
               aria-label={t('common.close')}
               title={t('common.close')}
               onPress={handleClose}
-              className="h-8 min-w-8 w-8 rounded-full bg-white/65 text-foreground/85 shadow-sm hover:bg-danger/10 hover:text-danger dark:bg-white/6 dark:hover:bg-danger/12"
+              className="h-8 min-w-8 w-8 rounded-full bg-white/65 text-foreground/85 shadow-sm hover:bg-danger/10 hover:text-danger dark:bg-white/[0.05] dark:hover:bg-danger/15"
             >
               <X className="text-base" />
             </Button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 border-b border-default-200/70 bg-default-50/55 px-4 py-3 dark:border-white/8 dark:bg-white/[0.03]">
+        <div className="grid grid-cols-2 gap-2.5 border-b border-default-200/70 bg-default-50/55 px-4 py-3 dark:border-white/[0.06] dark:bg-white/[0.02]">
           <Button
             size="sm"
             variant="flat"
             onPress={handleShowMainWindow}
             isLoading={busyAction === 'main-window'}
-            className="rounded-2xl bg-white/75 font-medium text-foreground shadow-sm hover:bg-white dark:bg-white/6 dark:hover:bg-white/10"
+            className="rounded-2xl bg-white/75 font-medium text-foreground shadow-sm hover:bg-white dark:bg-white/[0.055] dark:hover:bg-white/[0.095]"
           >
             {t('tray.showMainWindow')}
           </Button>
@@ -146,11 +146,11 @@ const TrayMenuApp: React.FC = () => {
             variant={showFloating ? 'solid' : 'flat'}
             onPress={handleToggleFloating}
             isLoading={busyAction === 'floating-window'}
-            className={`rounded-2xl font-medium shadow-sm ${showFloating ? '' : 'bg-white/75 text-foreground hover:bg-white dark:bg-white/6 dark:hover:bg-white/10'}`}
+            className={`rounded-2xl font-medium shadow-sm ${showFloating ? '' : 'bg-white/75 text-foreground hover:bg-white dark:bg-white/[0.055] dark:hover:bg-white/[0.095]'}`}
           >
             {showFloating ? t('tray.closeFloatingWindow') : t('tray.showFloatingWindow')}
           </Button>
-          <div className="flex items-center justify-between rounded-2xl border border-default-200/70 bg-white/78 px-3 py-2 shadow-sm dark:border-white/8 dark:bg-white/6">
+          <div className="flex items-center justify-between rounded-2xl border border-default-200/70 bg-white/78 px-3 py-2 shadow-sm dark:border-white/[0.065] dark:bg-[#1B1F26]/90">
             <span className="text-xs font-medium">{t('sidebar.sysProxy')}</span>
             <AppSwitch
               size="sm"
@@ -160,7 +160,7 @@ const TrayMenuApp: React.FC = () => {
               onValueChange={handleToggleSysProxy}
             />
           </div>
-          <div className="flex items-center justify-between rounded-2xl border border-default-200/70 bg-white/78 px-3 py-2 shadow-sm dark:border-white/8 dark:bg-white/6">
+          <div className="flex items-center justify-between rounded-2xl border border-default-200/70 bg-white/78 px-3 py-2 shadow-sm dark:border-white/[0.065] dark:bg-[#1B1F26]/90">
             <span className="text-xs font-medium">{t('sidebar.tun')}</span>
             <AppSwitch
               size="sm"
@@ -172,7 +172,7 @@ const TrayMenuApp: React.FC = () => {
           </div>
         </div>
 
-        <div className="border-b border-default-200/70 bg-default-50/45 px-4 py-3 dark:border-white/8 dark:bg-white/[0.025]">
+        <div className="border-b border-default-200/70 bg-default-50/45 px-4 py-3 dark:border-white/[0.06] dark:bg-white/[0.015]">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-[0.14em] text-foreground/75">
               {t('tray.outboundMode')}
@@ -180,7 +180,7 @@ const TrayMenuApp: React.FC = () => {
             <Button
               size="sm"
               variant="light"
-              className="h-7 min-w-0 rounded-full bg-white/65 px-3 text-xs font-medium text-foreground/85 hover:bg-danger/10 hover:text-danger dark:bg-white/6 dark:hover:bg-danger/12"
+              className="h-7 min-w-0 rounded-full bg-white/65 px-3 text-xs font-medium text-foreground/85 hover:bg-danger/10 hover:text-danger dark:bg-white/[0.05] dark:hover:bg-danger/15"
               onPress={handleQuitApp}
               isLoading={busyAction === 'quit-app'}
             >
@@ -196,7 +196,7 @@ const TrayMenuApp: React.FC = () => {
                   size="sm"
                   variant={isActive ? 'solid' : 'flat'}
                   color={isActive ? 'primary' : 'default'}
-                  className={`min-w-0 rounded-2xl font-medium ${isActive ? '' : 'bg-white/78 text-foreground hover:bg-white dark:bg-white/6 dark:hover:bg-white/10'}`}
+                  className={`min-w-0 rounded-2xl font-medium ${isActive ? '' : 'bg-white/78 text-foreground hover:bg-white dark:bg-white/[0.055] dark:hover:bg-white/[0.095]'}`}
                   isDisabled={busyAction !== null || !mode}
                   isLoading={busyAction === `mode-${option.key}`}
                   onPress={() => handleChangeMode(option.key)}
@@ -208,13 +208,13 @@ const TrayMenuApp: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-3 border-b border-default-200/70 bg-[linear-gradient(90deg,rgba(14,165,233,0.08),rgba(56,189,248,0.03),rgba(59,130,246,0.08))] px-4 py-3 dark:border-white/8 dark:bg-[linear-gradient(90deg,rgba(14,165,233,0.12),rgba(15,23,42,0),rgba(59,130,246,0.12))]">
-          <div className="flex items-center gap-1.5 rounded-full bg-white/72 px-3 py-1 shadow-sm dark:bg-white/6">
-            <span className="text-xs text-cyan-500">↑</span>
+        <div className="flex items-center justify-center gap-3 border-b border-default-200/70 bg-[linear-gradient(90deg,rgba(14,165,233,0.08),rgba(56,189,248,0.03),rgba(59,130,246,0.08))] px-4 py-3 dark:border-white/[0.06] dark:bg-[linear-gradient(90deg,rgba(56,198,217,0.06),rgba(255,255,255,0.01),rgba(167,153,226,0.06))]">
+          <div className="flex items-center gap-1.5 rounded-full bg-white/72 px-3 py-1 shadow-sm dark:border dark:border-white/[0.065] dark:bg-[#1B1F26]/90">
+            <span className="text-xs text-cyan-500 dark:text-[var(--rt-traffic-up)]">↑</span>
             <span className="font-mono text-xs font-semibold">{calcTraffic(traffic.up)}/s</span>
           </div>
-          <div className="flex items-center gap-1.5 rounded-full bg-white/72 px-3 py-1 shadow-sm dark:bg-white/6">
-            <span className="text-xs text-sky-600 dark:text-sky-400">↓</span>
+          <div className="flex items-center gap-1.5 rounded-full bg-white/72 px-3 py-1 shadow-sm dark:border dark:border-white/[0.065] dark:bg-[#1B1F26]/90">
+            <span className="text-xs text-sky-600 dark:text-[var(--rt-traffic-down)]">↓</span>
             <span className="font-mono text-xs font-semibold">{calcTraffic(traffic.down)}/s</span>
           </div>
         </div>
@@ -231,7 +231,7 @@ const TrayMenuApp: React.FC = () => {
                 base: 'py-0',
                 title: 'text-sm font-medium',
                 trigger:
-                  'rounded-2xl border border-transparent px-3 py-2.5 data-[hover=true]:border-default-200/80 data-[hover=true]:bg-white/80 dark:data-[hover=true]:border-white/10 dark:data-[hover=true]:bg-white/6',
+                  'rounded-2xl border border-transparent px-3 py-2.5 data-[hover=true]:border-default-200/80 data-[hover=true]:bg-white/80 dark:data-[hover=true]:border-white/[0.08] dark:data-[hover=true]:bg-white/[0.055]',
                 content: 'pt-0 pb-2'
               }}
             >
@@ -260,7 +260,7 @@ const TrayMenuApp: React.FC = () => {
                             title={t('proxies.testGroup')}
                             isLoading={testingGroup === group.name}
                             onPress={() => handleTestDelay(group.name, group.testUrl)}
-                            className="h-6 min-w-6 w-6 rounded-full bg-white/70 shadow-sm hover:bg-white dark:bg-white/6 dark:hover:bg-white/12"
+                            className="h-6 min-w-6 w-6 rounded-full bg-white/70 shadow-sm hover:bg-white dark:bg-white/[0.055] dark:hover:bg-white/[0.1]"
                           >
                             <RefreshCw className="text-xs" />
                           </Button>
@@ -303,7 +303,7 @@ const TrayMenuApp: React.FC = () => {
                           className={`
                           flex cursor-pointer items-center justify-between rounded-2xl px-3 py-2
                           transition-colors duration-150
-                          ${isActive ? `border ${CARD_STYLES.CONNECTION_ITEM_SELECTED}` : 'border border-transparent bg-white/54 hover:border-default-200/80 hover:bg-white/82 dark:bg-white/[0.03] dark:hover:border-white/10 dark:hover:bg-white/[0.06]'}
+                          ${isActive ? `border ${CARD_STYLES.CONNECTION_ITEM_SELECTED}` : 'border border-transparent bg-white/54 hover:border-default-200/80 hover:bg-white/82 dark:border-white/[0.06] dark:bg-[#1B1F26]/78 dark:hover:border-white/[0.095] dark:hover:bg-[#222730]/92'}
                         `}
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-2">

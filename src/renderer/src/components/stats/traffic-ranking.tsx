@@ -63,7 +63,7 @@ const REST_TIER_STYLE: RankingTierStyle = {
   bar: 'linear-gradient(90deg, rgba(100, 116, 139, 0.55) 0%, rgba(148, 163, 184, 0.72) 100%)',
   track: 'rgba(148, 163, 184, 0.12)',
   badgeClass:
-    'border border-default-200/60 bg-default-100/80 text-foreground/70 dark:border-white/10 dark:bg-white/[0.06]'
+    'border border-default-200/60 bg-default-100/80 text-foreground/70 dark:border-white/[0.075] dark:bg-white/[0.055]'
 }
 
 function getRankingTierStyle(index: number): RankingTierStyle {
@@ -254,7 +254,7 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
         <div className="flex-1 min-h-0 space-y-1 overflow-y-auto -mx-2">
           {currentRanking.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-2.5 py-6 text-foreground/70">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-default-200/50 bg-default-100/70 dark:border-white/10 dark:bg-white/[0.06]">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-default-200/50 bg-default-100/70 dark:border-white/[0.075] dark:bg-white/[0.055]">
                 <ChartColumn className="text-2xl text-foreground/55" />
               </div>
               <div className="text-sm font-medium text-foreground/75">{t('common.noData')}</div>
@@ -273,7 +273,7 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
                   key={item.name}
                   className={`group flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors ${
                     rankingTab === 'rule'
-                      ? 'cursor-pointer hover:bg-default-100/55 dark:hover:bg-white/[0.05]'
+                      ? 'cursor-pointer hover:bg-default-100/55 dark:hover:bg-white/[0.045]'
                       : 'hover:bg-default-100/40 dark:hover:bg-white/[0.03]'
                   }`}
                   onClick={() => rankingTab === 'rule' && onSelectRule(item.name)}
@@ -309,7 +309,7 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
                             </span>
                             <span
                               aria-hidden="true"
-                              className="h-3 w-px shrink-0 bg-default-300/75 dark:bg-white/15"
+                              className="h-3 w-px shrink-0 bg-default-300/75 dark:bg-white/[0.09]"
                             />
                           </>
                         )}

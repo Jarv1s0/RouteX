@@ -475,7 +475,7 @@ const Proxies: React.FC = () => {
               aria-label={drawerGroup.name}
               className={
                 canPushDrawer
-                  ? `rt-glass-panel flex flex-col overflow-hidden rounded-2xl border border-white/50 dark:border-white/10 backdrop-blur-md bg-white/25 dark:bg-black/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.3)] ${
+                  ? `rt-glass-panel flex flex-col overflow-hidden rounded-2xl border border-white/50 dark:border-white/[0.07] backdrop-blur-md bg-white/25 dark:bg-[#191D24]/88 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.055),0_16px_38px_rgba(0,0,0,0.45)] ${
                       isDrawerOpen
                         ? 'shrink-0 my-2 ml-1 mr-2 w-[max(320px,calc(50%-12px))]'
                         : 'absolute top-2 right-2 bottom-2 z-30 w-[max(320px,calc(50%-12px))]'
@@ -484,7 +484,7 @@ const Proxies: React.FC = () => {
                         ? 'duration-[240ms] translate-x-0 scale-100 opacity-100'
                         : 'duration-[180ms] translate-x-7 scale-[0.985] opacity-0 pointer-events-none'
                     }`
-                  : `absolute top-2 right-2 bottom-2 z-30 w-[min(460px,calc(100%-16px))] flex flex-col overflow-hidden rounded-2xl border border-white/75 dark:border-white/15 bg-white/88 dark:bg-default-100/90 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.45)] ${DRAWER_TRANSITION_BASE} ${
+                  : `absolute top-2 right-2 bottom-2 z-30 w-[min(460px,calc(100%-16px))] flex flex-col overflow-hidden rounded-2xl border border-white/75 dark:border-white/[0.09] bg-white/88 dark:bg-[#181C23]/94 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_20px_48px_rgba(0,0,0,0.62)] ${DRAWER_TRANSITION_BASE} ${
                       isVisualDrawerEntered
                         ? 'duration-[240ms] translate-x-0 opacity-100'
                         : 'duration-[180ms] translate-x-full opacity-0 pointer-events-none'

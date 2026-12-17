@@ -25,7 +25,7 @@ const SettingItem: React.FC<Props> = (props) => {
     <>
       <div className="select-text w-full">
         <div
-          className={`min-h-[30px] flex justify-between items-center pr-2 ${onPress ? 'cursor-pointer rounded-xl transition-colors hover:bg-default-100/60 px-2 -mx-2' : ''}`}
+          className={`min-h-[30px] flex justify-between items-center pr-2 ${onPress ? 'cursor-pointer rounded-xl transition-colors hover:bg-default-100/60 dark:hover:bg-white/[0.045] px-2 -mx-2' : ''}`}
           role={onPress ? 'button' : undefined}
           tabIndex={onPress ? 0 : undefined}
           onClick={onPress}
@@ -37,7 +37,7 @@ const SettingItem: React.FC<Props> = (props) => {
           </div>
           {children}
         </div>
-        {divider && <Divider className="my-2 bg-default-200/50" />}
+        {divider && <Divider className="my-2 bg-default-200/50 dark:bg-white/[0.06]" />}
       </div>
     </>
   )

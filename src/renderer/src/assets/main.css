@@ -6,7 +6,7 @@
 @source '../components/**/*.{ts,tsx}';
 @source '../pages/**/*.{ts,tsx}';
 @source '../routes/**/*.{ts,tsx}';
-@source '../utils/{card-styles,modal-styles}.ts';
+@source '../utils/{card-styles,delay-color,log-styles,modal-styles,proxy-colors}.ts';
 @custom-variant dark (&:is(.dark *));
 
 @layer base {
@@ -38,6 +38,26 @@ html:not(.dark) {
   --heroui-foreground-600: 240 6% 24%;
 }
 
+:root {
+  --stats-download-gradient: linear-gradient(90deg, #9333ea 0%, #c084fc 100%);
+  --rt-traffic-up: #0891b2;
+  --rt-traffic-down: #9333ea;
+  --rt-surface-canvas: hsl(var(--heroui-background));
+  --rt-surface-sidebar: hsl(240 8% 95% / 0.85);
+  --rt-surface-header: hsl(var(--heroui-background) / 0.78);
+  --rt-surface-card: rgba(255, 255, 255, 0.42);
+  --rt-surface-card-hover: rgba(255, 255, 255, 0.65);
+  --rt-surface-elevated: rgba(255, 255, 255, 0.9);
+  --rt-surface-control: rgba(255, 255, 255, 0.6);
+  --rt-surface-control-hover: rgba(255, 255, 255, 0.84);
+  --rt-surface-control-focus: rgba(255, 255, 255, 0.98);
+  --rt-border-hairline: rgba(15, 23, 42, 0.06);
+  --rt-border-subtle: rgba(255, 255, 255, 0.55);
+  --rt-border-elevated: rgba(203, 213, 225, 0.75);
+  --rt-divider-subtle: rgba(15, 23, 42, 0.08);
+  --rt-track-subtle: rgba(15, 23, 42, 0.08);
+}
+
 body,
 #root {
   width: 100%;
@@ -61,18 +81,23 @@ body {
   background: transparent;
 }
 
-/* Subtle glow in dark mode for a premium feel */
+/* Precision Graphite 顶部克制氛围光洗色，避免死黑单调 */
 .dark body::after {
   content: '';
   position: fixed;
-  top: -20%;
-  left: -10%;
-  width: 60%;
-  height: 60%;
-  background: radial-gradient(circle, hsl(var(--heroui-primary-500) / 0.08) 0%, transparent 60%);
+  top: -28%;
+  left: 10%;
+  width: 80%;
+  height: 52%;
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    hsl(var(--heroui-primary-500) / 0.055) 0%,
+    hsl(220 20% 45% / 0.03) 45%,
+    transparent 72%
+  );
   z-index: 0;
   pointer-events: none;
-  filter: blur(80px);
+  filter: blur(72px);
 }
 
 code,
@@ -166,8 +191,11 @@ pre,
   color: hsl(var(--heroui-foreground));
 }
 .dark [data-slot='content'][role='tooltip'] {
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  background-color: var(--rt-surface-elevated) !important;
+  border-color: var(--rt-border-elevated);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 28px rgba(0, 0, 0, 0.48);
 }
 
 /* 输入框聚焦与原生外观抑制 */
@@ -175,8 +203,8 @@ pre,
 [data-slot='inner-wrapper'],
 [data-slot='input'],
 [data-slot='input']::placeholder,
-input,
-input::placeholder,
+input:not(.rt-inline-input),
+input:not(.rt-inline-input)::placeholder,
 select,
 textarea,
 textarea::placeholder {
@@ -187,7 +215,7 @@ textarea::placeholder {
 }
 
 [data-slot='input'],
-input,
+input:not(.rt-inline-input),
 select,
 textarea {
   border: none !important;
@@ -228,9 +256,9 @@ input[type='number']::-webkit-inner-spin-button {
 [data-slot='input']:focus,
 [data-slot='input']:focus-visible,
 [data-slot='input']:active,
-input:focus,
-input:focus-visible,
-input:active,
+input:not(.rt-inline-input):focus,
+input:not(.rt-inline-input):focus-visible,
+input:not(.rt-inline-input):active,
 select:focus,
 select:focus-visible,
 select:active,
@@ -254,19 +282,67 @@ textarea:focus-visible {
   border-radius: 2px;
 }
 
-/* 深色模式优化 */
-.dark {
+/* 深色模式优化：Precision Graphite（精密炭黑系） */
+.dark,
+html.dark {
   /* 提高文字对比度 */
   --heroui-foreground: 210 20% 98%;
   /* 提升深色模式辅色对比度（HeroUI 默认 400 为 46% 偏暗灰，500 为 65%） */
   --heroui-foreground-400: 220 8% 66%;
   --heroui-foreground-500: 220 10% 76%;
   --heroui-foreground-600: 215 12% 85%;
-  /* 全局背景增加极轻微的冷色调环境光反射，避免死黑 */
-  --heroui-background: 230 15% 8%;
-  /* 卡片背景跟随环境光色调 */
-  --heroui-content1: 230 12% 14%;
-  --heroui-content2: 230 10% 18%;
+  /* L0-L3 炭黑表面海拔阶梯（统一 222° 低饱和石墨色相） */
+  --heroui-background: 222 14% 7%;
+  --heroui-content1: 222 11% 12%;
+  --heroui-content2: 222 10% 15.5%;
+  --heroui-content3: 222 9% 19%;
+  --heroui-content4: 222 8% 23%;
+  --heroui-default-50: 222 12% 9.5%;
+  --heroui-default-100: 222 10% 14.5%;
+  --heroui-default-200: 222 9% 20%;
+  --heroui-default-300: 222 8% 28%;
+  --heroui-divider: 222 10% 18%;
+  --heroui-focus: 214 82% 54%;
+  /* 克制校准的深色语义色阶，避免纯色按钮与状态标签发荧光 */
+  --heroui-primary-50: 215 40% 12%;
+  --heroui-primary-100: 215 44% 17%;
+  --heroui-primary-200: 214 52% 24%;
+  --heroui-primary-300: 214 64% 36%;
+  --heroui-primary-400: 214 76% 48%;
+  --heroui-primary-500: 214 82% 53%;
+  --heroui-primary-600: 214 88% 64%;
+  --heroui-primary-700: 214 92% 73%;
+  --heroui-primary-800: 214 95% 83%;
+  --heroui-primary-900: 214 98% 92%;
+  --heroui-primary: 214 82% 53%;
+  --heroui-primary-foreground: 210 40% 98%;
+  --heroui-secondary-50: 258 32% 14%;
+  --heroui-secondary-100: 258 34% 19%;
+  --heroui-secondary-200: 258 38% 26%;
+  --heroui-secondary-300: 258 44% 38%;
+  --heroui-secondary-400: 258 52% 52%;
+  --heroui-secondary-500: 258 60% 64%;
+  --heroui-secondary-600: 258 66% 72%;
+  --heroui-secondary: 258 60% 64%;
+  --heroui-secondary-foreground: 0 0% 98%;
+  --heroui-success-50: 154 32% 12%;
+  --heroui-success-100: 154 36% 16%;
+  --heroui-success-200: 154 40% 22%;
+  --heroui-success-300: 154 44% 31%;
+  --heroui-success-400: 154 48% 39%;
+  --heroui-success-500: 154 52% 46%;
+  --heroui-success-600: 154 56% 56%;
+  --heroui-success: 154 52% 46%;
+  --heroui-success-foreground: 0 0% 98%;
+  --heroui-warning-50: 37 36% 12%;
+  --heroui-warning-100: 37 42% 17%;
+  --heroui-warning-200: 37 48% 24%;
+  --heroui-warning-300: 37 58% 34%;
+  --heroui-warning-400: 37 70% 45%;
+  --heroui-warning-500: 37 78% 54%;
+  --heroui-warning-600: 37 84% 63%;
+  --heroui-warning: 37 78% 54%;
+  --heroui-warning-foreground: 222 14% 8%;
   /* 降低危险色在深色背景下的亮度和饱和度 */
   --heroui-danger-50: 2 30% 14%;
   --heroui-danger-100: 2 28% 18%;
@@ -284,7 +360,24 @@ textarea:focus-visible {
   --app-danger-fill: #9f5653;
   --app-danger-border: rgba(214, 154, 148, 0.36);
   --app-danger-ring: rgba(214, 154, 148, 0.42);
-  --stats-download-gradient: linear-gradient(90deg, #6f62b8 0%, #9b8bd8 100%);
+  /* Precision Graphite 表面与数据令牌 */
+  --rt-traffic-up: #38c6d9;
+  --rt-traffic-down: #a799e2;
+  --stats-download-gradient: linear-gradient(90deg, #7467be 0%, #a799e2 100%);
+  --rt-surface-canvas: hsl(222 14% 7%);
+  --rt-surface-sidebar: hsl(222 12% 9.5% / 0.92);
+  --rt-surface-header: hsl(222 13% 8.5% / 0.82);
+  --rt-surface-card: rgba(27, 31, 38, 0.84);
+  --rt-surface-card-hover: rgba(34, 39, 48, 0.92);
+  --rt-surface-elevated: rgba(26, 30, 38, 0.92);
+  --rt-surface-control: rgba(255, 255, 255, 0.045);
+  --rt-surface-control-hover: rgba(255, 255, 255, 0.08);
+  --rt-surface-control-focus: rgba(255, 255, 255, 0.095);
+  --rt-border-hairline: rgba(255, 255, 255, 0.06);
+  --rt-border-subtle: rgba(255, 255, 255, 0.065);
+  --rt-border-elevated: rgba(255, 255, 255, 0.095);
+  --rt-divider-subtle: rgba(255, 255, 255, 0.06);
+  --rt-track-subtle: rgba(255, 255, 255, 0.075);
 }
 
 .dark
@@ -322,12 +415,12 @@ textarea:focus-visible {
   --tw-shadow-color: rgba(214, 154, 148, 0.24) !important;
 }
 
-:root {
-  --stats-download-gradient: linear-gradient(90deg, #9333ea 0%, #c084fc 100%);
+.stats-upload-accent {
+  color: var(--rt-traffic-up);
 }
 
 .stats-download-accent {
-  color: #a855f7;
+  color: var(--rt-traffic-down);
 }
 
 .stats-download-dot {
@@ -336,17 +429,17 @@ textarea:focus-visible {
 }
 
 .dark .stats-download-accent {
-  color: #a99ad6;
+  color: var(--rt-traffic-down);
 }
 
 .dark .stats-download-dot {
-  background: #9b8bd8;
-  box-shadow: 0 0 4px rgba(155, 139, 216, 0.16);
+  background: var(--rt-traffic-down);
+  box-shadow: 0 0 4px rgba(167, 153, 226, 0.18);
 }
 
-/* 深色模式下的分隔线 */
+/* 深色模式下的极细低对比分隔线 */
 .dark [data-slot='divider'] {
-  background: hsl(240 5% 22%);
+  background: var(--rt-divider-subtle);
 }
 
 /* Switch 开关动画优化 */
@@ -380,11 +473,12 @@ textarea:focus-visible {
 }
 
 .dark .react-flow__edge-path.topology-edge {
-  stroke: #8b5cf640;
+  stroke: rgba(148, 163, 184, 0.22);
 }
 
 .dark .topology-edge-traffic {
-  --topology-bolt-color: #d8b4fe;
+  --topology-bolt-color: #a799e2;
+  filter: drop-shadow(0 0 3px rgba(167, 153, 226, 0.55));
 }
 
 @keyframes topology-flow {
@@ -425,11 +519,11 @@ textarea:focus-visible {
 }
 
 .dark .topology-controls.react-flow__controls {
-  border-color: hsl(0 0% 100% / 0.08) !important;
-  background: hsl(var(--heroui-default-50) / 0.28) !important;
+  border-color: var(--rt-border-elevated) !important;
+  background: var(--rt-surface-elevated) !important;
   box-shadow:
-    inset 0 1px 0 hsl(0 0% 100% / 0.05),
-    0 10px 24px hsl(240 10% 2% / 0.28) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 28px rgba(0, 0, 0, 0.48) !important;
 }
 
 .topology-controls.react-flow__controls .react-flow__controls-button {
@@ -624,11 +718,11 @@ div[data-slot='input-wrapper'] {
 }
 
 .dark div[data-slot='input-wrapper'] {
-  background-color: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.14);
+  background-color: var(--rt-surface-control);
+  border-color: rgba(255, 255, 255, 0.075);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.2);
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 1px 2px rgba(0, 0, 0, 0.22);
 }
 
 [data-slot='base']:not([data-invalid='true']) div[data-slot='input-wrapper'][data-hover='true'] {
@@ -639,8 +733,8 @@ div[data-slot='input-wrapper'] {
 .dark
   [data-slot='base']:not([data-invalid='true'])
   div[data-slot='input-wrapper'][data-hover='true'] {
-  background-color: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.22);
+  background-color: var(--rt-surface-control-hover);
+  border-color: rgba(255, 255, 255, 0.115);
 }
 
 [data-slot='base']:not([data-invalid='true'])
@@ -655,7 +749,11 @@ div[data-slot='input-wrapper'] {
 .dark
   [data-slot='base']:not([data-invalid='true'])
   div[data-slot='input-wrapper']:is([data-focus='true'], :focus-within) {
-  background-color: hsl(var(--heroui-default-100) / 0.65);
+  background-color: var(--rt-surface-control-focus);
+  border-color: hsl(var(--heroui-primary) / 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 0 0 3px hsl(var(--heroui-primary) / 0.14);
 }
 
 /* 减弱透明（高对比度底色）模式 */
@@ -668,8 +766,8 @@ html.reduce-transparency .side {
 
 html.reduce-transparency.dark body:has(.main) .side,
 html.reduce-transparency.dark .side {
-  background-color: hsl(230 15% 11% / 0.98);
-  border-right-color: rgba(255, 255, 255, 0.14);
+  background-color: hsl(222 12% 9.5% / 0.98);
+  border-right-color: rgba(255, 255, 255, 0.09);
   backdrop-filter: none;
 }
 
@@ -690,15 +788,15 @@ html.reduce-transparency .rt-glass-list:hover {
 html.reduce-transparency.dark .rt-glass-panel,
 html.reduce-transparency.dark .rt-glass-surface,
 html.reduce-transparency.dark .rt-glass-list {
-  background-color: hsl(230 13% 15% / 0.95);
-  border-color: rgba(255, 255, 255, 0.16);
+  background-color: hsl(222 11% 12.5% / 0.98);
+  border-color: rgba(255, 255, 255, 0.1);
   backdrop-filter: none;
 }
 
 html.reduce-transparency.dark .rt-glass-surface:hover,
 html.reduce-transparency.dark .rt-glass-list:hover {
-  background-color: hsl(230 13% 19% / 0.98);
-  border-color: rgba(255, 255, 255, 0.24);
+  background-color: hsl(222 11% 15.5% / 0.99);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 html.reduce-transparency .rt-glass-selected,
@@ -738,8 +836,8 @@ html.reduce-transparency .rt-glass-control:not([data-slot='input-wrapper']) {
 }
 
 html.reduce-transparency.dark .rt-glass-control:not([data-slot='input-wrapper']) {
-  background-color: hsl(230 12% 17% / 0.95) !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
+  background-color: hsl(222 10% 15% / 0.98) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
   backdrop-filter: none !important;
 }
 
@@ -752,8 +850,8 @@ html.reduce-transparency [data-slot='content'][role='tooltip'] {
 
 html.reduce-transparency.dark .rt-glass-popover,
 html.reduce-transparency.dark [data-slot='content'][role='tooltip'] {
-  background-color: hsl(230 14% 14% / 0.98) !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
+  background-color: hsl(222 12% 13.5% / 0.99) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
   backdrop-filter: none !important;
 }
 
@@ -769,12 +867,12 @@ html.reduce-transparency
 }
 
 html.reduce-transparency.dark div[data-slot='input-wrapper'] {
-  background-color: hsl(230 12% 18% / 0.96) !important;
+  background-color: hsl(222 10% 15% / 0.98) !important;
   backdrop-filter: none !important;
 }
 
 html.reduce-transparency.dark
   [data-slot='base']:not([data-invalid='true'])
   div[data-slot='input-wrapper'] {
-  border-color: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }

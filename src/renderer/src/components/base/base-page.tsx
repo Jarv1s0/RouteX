@@ -33,7 +33,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
   return (
     <div ref={contentRef} className={`w-full h-full ${props.className || ''}`}>
       <div
-        className={`sticky top-0 z-40 h-[49px] w-full border-b border-black/[0.05] dark:border-white/[0.06] ${props.headerClassName || 'bg-background/75 backdrop-blur-md'}`}
+        className={`sticky top-0 z-40 h-[49px] w-full border-b border-black/[0.05] dark:border-white/[0.06] ${props.headerClassName || 'bg-background/75 dark:bg-[#12151B]/82 backdrop-blur-md'}`}
       >
         <div className="app-drag p-2 flex justify-between h-[48px]">
           <div className="title h-full flex items-center select-none">
@@ -61,10 +61,10 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
 
               {platform !== 'darwin' && (
                 <>
-                  <div className="w-px h-4 bg-default-200/50 mx-1" />
+                  <div className="w-px h-4 bg-default-200/50 dark:bg-white/[0.08] mx-1" />
                   <Button
                     size="sm"
-                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:bg-default-200 active:scale-90 transition-all"
+                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:bg-default-200/75 dark:hover:bg-white/[0.08] active:scale-90 transition-all"
                     isIconOnly
                     aria-label={t('basePage.minimize')}
                     title={t('basePage.minimize')}
@@ -75,7 +75,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   </Button>
                   <Button
                     size="sm"
-                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:bg-default-200 active:scale-90 transition-all"
+                    className="min-w-8 w-8 h-8 rounded-lg text-foreground hover:bg-default-200/75 dark:hover:bg-white/[0.08] active:scale-90 transition-all"
                     isIconOnly
                     aria-label={t('basePage.maximize')}
                     title={t('basePage.maximize')}

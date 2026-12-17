@@ -27,8 +27,7 @@ const overrideDropdownClassNames = {
 
 const overrideDropdownItemClasses = { base: 'rounded-xl' }
 const inputClassName = 'w-[80%] sm:w-[85%]'
-const overrideRowClassName =
-  'flex items-center justify-between px-3 py-2 bg-default-100/50 border border-default-200/50 rounded-xl'
+const overrideRowClassName = `flex items-center justify-between px-3 py-2 ${CARD_STYLES.SUB_PANEL}`
 
 interface Props {
   item: ProfileItem
@@ -124,7 +123,7 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
             </div>
 
             {values.type === 'remote' && (
-              <div className="flex flex-col px-4 py-2 bg-default-100/50 rounded-2xl border border-default-200/50">
+              <div className={`flex flex-col px-4 py-2 ${CARD_STYLES.MODAL_ITEM_CARD}`}>
                 <SettingItem title={t('profiles.verifyFormat')} divider>
                   <AppSwitch
                     size="sm"
@@ -193,7 +192,7 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
                     <div className={overrideRowClassName} key={i.id}>
                       <div className="flex items-center gap-2 overflow-hidden" title={i.name}>
                         <span className="text-sm truncate">{i.name}</span>
-                        <span className="text-[10px] font-medium bg-default-200/50 text-foreground/80 px-1.5 py-0.5 rounded-md cursor-default shrink-0">
+                        <span className="text-[10px] font-medium bg-default-200/60 dark:border dark:border-white/[0.06] dark:bg-white/[0.07] text-foreground/80 px-1.5 py-0.5 rounded-md cursor-default shrink-0">
                           {t('profiles.globalSuffix')}
                         </span>
                       </div>

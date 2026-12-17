@@ -109,7 +109,7 @@ export default function ProfileMergePanel(): React.JSX.Element {
   return (
     <div className="mx-2 mb-4">
       <div className={`border ${CARD_STYLES.ROUNDED} ${CARD_STYLES.INACTIVE} p-4 space-y-4`}>
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-default-200/50 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-default-200/50 dark:border-white/[0.065]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-1.5 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <GitMerge className="text-base" />
@@ -215,7 +215,7 @@ export default function ProfileMergePanel(): React.JSX.Element {
                       </span>
                     </span>
                   </summary>
-                  <div className="space-y-2 border-t border-default-200/50 dark:border-white/10 px-3 py-3 text-xs leading-relaxed text-foreground/80 [overflow-wrap:anywhere]">
+                  <div className="space-y-2 border-t border-default-200/50 dark:border-white/[0.065] px-3 py-3 text-xs leading-relaxed text-foreground/80 [overflow-wrap:anywhere]">
                     {member.renamed.length > 0 && (
                       <p>{t('profiles.merge.renamedCount', { count: member.renamed.length })}</p>
                     )}

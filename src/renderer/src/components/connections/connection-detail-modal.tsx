@@ -69,9 +69,9 @@ const ConnectionDetailModal: React.FC<Props> = (props) => {
             placement="bottom-start"
             showArrow={true}
             classNames={{
-              base: 'before:bg-default-200 after:bg-default-200',
+              base: 'before:bg-default-200 after:bg-default-200 dark:before:bg-white/15 dark:after:bg-white/15',
               content:
-                'bg-content1 text-foreground/80 font-mono text-xs px-2 py-1 shadow-sm border border-default-200'
+                'bg-content1 dark:bg-[#1E232B] text-foreground/85 font-mono text-xs px-2 py-1 shadow-sm border border-default-200 dark:border-white/[0.09]'
             }}
           >
             <h2 className="text-xl font-bold text-foreground tracking-tight cursor-help w-fit leading-tight">
@@ -108,7 +108,7 @@ const ConnectionDetailModal: React.FC<Props> = (props) => {
         }
       />
 
-      <ModalBody className="p-0 flex flex-row items-stretch min-h-0 max-h-[calc(90vh-76px)] gap-0 bg-default-100/45 dark:bg-black/15">
+      <ModalBody className="p-0 flex flex-row items-stretch min-h-0 max-h-[calc(90vh-76px)] gap-0 bg-default-100/45 dark:bg-[#13161C]/90">
         {/* 左侧：详细信息 */}
         <ConnectionMetadata
           connection={connection}

@@ -66,7 +66,6 @@ struct GeoDownloadPartMeta {
 pub(crate) struct GeoDataStatusItem {
     pub(crate) key: String,
     pub(crate) available: bool,
-    pub(crate) size_bytes: Option<u64>,
 }
 
 pub(crate) fn geo_data_file_name(key: &str) -> Result<&'static str, String> {
@@ -926,6 +925,12 @@ pub(crate) fn cancel_geo_data_download(
     Ok(())
 }
 
+fn is_non_empty_file(path: &Path) -> bool {
+    fs::metadata(path)
+        .map(|meta| meta.is_file() && meta.len() > 0)
+        .unwrap_or(false)
+}
+
 pub(crate) fn get_geo_data_status(
     app: &tauri::AppHandle,
     state: &State<'_, CoreState>,
@@ -942,25 +947,16 @@ pub(crate) fn get_geo_data_status(
     let mut items = Vec::with_capacity(GEO_DATA_KEYS.len());
     for key in GEO_DATA_KEYS {
         let file_name = geo_data_file_name(key)?;
-        let shared_len = fs::metadata(geodata_dir.join(file_name))
-            .ok()
-            .filter(|meta| meta.is_file() && meta.len() > 0)
-            .map(|meta| meta.len());
-        let local_len = active_work_dir
-            .as_ref()
-            .and_then(|dir| fs::metadata(dir.join(file_name)).ok())
-            .filter(|meta| meta.is_file() && meta.len() > 0)
-            .map(|meta| meta.len());
-        let bundled_len = resolve_bundled_geodata_source(app, file_name)
-            .and_then(|path| fs::metadata(path).ok())
-            .filter(|meta| meta.is_file() && meta.len() > 0)
-            .map(|meta| meta.len());
+        let available = is_non_empty_file(&geodata_dir.join(file_name))
+            || active_work_dir
+                .as_ref()
+                .is_some_and(|dir| is_non_empty_file(&dir.join(file_name)))
+            || resolve_bundled_geodata_source(app, file_name)
+                .is_some_and(|path| is_non_empty_file(&path));
 
-        let size_bytes = shared_len.or(local_len).or(bundled_len);
         items.push(GeoDataStatusItem {
             key: key.to_string(),
-            available: size_bytes.is_some(),
-            size_bytes,
+            available,
         });
     }
 

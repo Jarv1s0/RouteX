@@ -193,7 +193,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
             {dnsResult.map((item, i) => (
               <div
                 key={`${item.value}-${i}`}
-                className="flex items-center justify-between gap-2 p-2 rounded-xl bg-default-100/50 border border-default-200/50"
+                className={`flex items-center justify-between gap-2 p-2 ${CARD_STYLES.SUB_PANEL}`}
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   <Chip size="sm" variant="flat" color="primary" className="h-6 shrink-0">

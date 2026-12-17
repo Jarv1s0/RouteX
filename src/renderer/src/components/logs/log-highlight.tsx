@@ -49,7 +49,10 @@ function renderHighlightedSegment(text: string, keyPrefix: string): React.ReactN
     }
     if (part.startsWith('RuleSet(')) {
       return (
-        <span key={`${keyPrefix}-${idx}`} className="text-purple-600 dark:text-purple-300">
+        <span
+          key={`${keyPrefix}-${idx}`}
+          className="text-purple-600 dark:text-[var(--rt-traffic-down)]"
+        >
           {part}
         </span>
       )

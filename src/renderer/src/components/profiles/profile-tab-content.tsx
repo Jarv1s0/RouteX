@@ -454,7 +454,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
         )}
 
       {geoDownloadEvent && (
-        <div className="mx-2 mb-2 rounded-xl border border-default-200/70 bg-default-100/60 px-3 py-2">
+        <div className={`mx-2 mb-2 px-3 py-2 ${CARD_STYLES.SUB_PANEL}`}>
           <GeoDownloadProgress
             event={geoDownloadEvent}
             label={t(GEO_DATA_TITLE_KEYS[geoDownloadEvent.key])}

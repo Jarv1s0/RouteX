@@ -9,6 +9,7 @@ import { platform } from '@renderer/utils/init'
 import { registerShortcut } from '@renderer/api/app'
 import { Check, Keyboard, RotateCcw } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 interface Props {
   isOpen: boolean
@@ -142,8 +143,8 @@ const ShortcutInput: React.FC<{
         }
         classNames={{
           input: 'font-mono font-bold text-primary tracking-wide text-right pr-2 bg-transparent',
-          inputWrapper:
-            'border border-default-200 bg-default-100/50 shadow-sm rounded-2xl hover:bg-default-200/50'
+          inputWrapper: CARD_STYLES.SETTING_INPUT.inputWrapper,
+          innerWrapper: 'bg-transparent'
         }}
         startContent={
           <Keyboard
@@ -228,7 +229,7 @@ const ShortcutConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
               {items.map((item) => (
                 <div
                   key={item.action}
-                  className="group flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-content1/50 hover:bg-content1 border border-default-100 hover:border-default-200 transition-all duration-300 shadow-sm hover:shadow-md"
+                  className={`group flex items-center justify-between gap-3 px-3 py-2.5 ${CARD_STYLES.MODAL_OPTION_CARD}`}
                 >
                   <span className="whitespace-nowrap shrink-0 text-sm font-medium text-foreground/90 group-hover:text-foreground transition-colors">
                     {item.title}

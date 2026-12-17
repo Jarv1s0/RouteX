@@ -86,7 +86,7 @@ const NodeCard = React.memo(function NodeCard({
   return (
     <div
       style={{ animationDelay: `${index * 100}ms` }}
-      className={`animate-fade-in-up relative flex flex-col items-center p-6 w-[200px] h-[240px] rounded-3xl backdrop-blur-3xl backdrop-saturate-[1.5] border border-white/20 dark:border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.4),0_8px_32px_0_rgba(0,0,0,0.1)] hover:shadow-2xl transition-all duration-300 overflow-hidden hover:-translate-y-1 group ${styles.cardBg}`}
+      className={`animate-fade-in-up relative flex flex-col items-center p-6 w-[200px] h-[240px] rounded-3xl backdrop-blur-3xl backdrop-saturate-[1.5] border border-white/20 dark:border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.4),0_8px_32px_0_rgba(0,0,0,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_10px_28px_rgba(0,0,0,0.45)] hover:shadow-2xl transition-all duration-300 overflow-hidden hover:-translate-y-1 group ${styles.cardBg}`}
     >
       <div
         className={`flex items-center justify-center w-14 h-14 rounded-2xl mb-4 border shadow-inner transition-transform duration-300 group-hover:-translate-y-0.5 ${styles.iconBg}`}
@@ -337,7 +337,7 @@ const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
               </div>
 
               {selectedChain && (
-                <div className="flex-1 rounded-3xl p-8 flex items-center justify-center relative overflow-hidden bg-default-50/50 dark:bg-background/50 border border-default-200/60 dark:border-white/5 shadow-inner">
+                <div className="flex-1 rounded-3xl p-8 flex items-center justify-center relative overflow-hidden bg-default-50/50 dark:bg-[#13161C]/90 border border-default-200/60 dark:border-white/[0.06] shadow-inner">
                   <div className="w-full h-full relative z-10">
                     <ScaleWrapper>
                       <div className="flex items-center justify-center min-w-max pb-4 px-4">
@@ -390,7 +390,7 @@ const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
                   </div>
 
                   <div className="absolute bottom-6 left-0 right-0 flex justify-center z-20">
-                    <div className="flex gap-6 px-6 py-2.5 rounded-2xl bg-background/80 dark:bg-content1/80 backdrop-blur-md border border-default-200 dark:border-white/10 shadow-sm">
+                    <div className="flex gap-6 px-6 py-2.5 rounded-2xl bg-background/80 dark:bg-[#1A1E26]/90 backdrop-blur-md border border-default-200 dark:border-white/[0.08] shadow-sm">
                       {legendItems.map((item, i) => (
                         <div key={i} className="flex items-center gap-2">
                           <span className={`w-2.5 h-2.5 rounded-full ${item.color}`} />

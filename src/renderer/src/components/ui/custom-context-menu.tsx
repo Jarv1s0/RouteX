@@ -55,7 +55,7 @@ export function CustomContextMenu({ children, items, onOpenChange }: Props): Rea
           ref={contentRef}
           collisionPadding={8}
           loop
-          className={`z-[9999] min-w-[140px] max-h-[var(--radix-context-menu-content-available-height)] overflow-y-auto p-1 animate-pop-in outline-none ${CARD_STYLES.GLASS_CARD}`}
+          className={`z-[9999] min-w-[140px] max-h-[var(--radix-context-menu-content-available-height)] overflow-y-auto rounded-2xl p-1 animate-pop-in outline-none ${CARD_STYLES.GLASS_CARD}`}
         >
           {items}
         </ContextMenu.Content>
@@ -70,7 +70,7 @@ export function ContextMenuItem({
 }: ComponentPropsWithoutRef<typeof ContextMenu.Item>): ReactNode {
   return (
     <ContextMenu.Item
-      className={`flex h-9 min-w-[120px] cursor-default select-none items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground/90 outline-none data-[highlighted]:bg-default-100 data-[disabled]:opacity-50 ${className}`}
+      className={`flex h-9 min-w-[120px] cursor-default select-none items-center gap-2 rounded-xl px-3 text-sm font-medium text-foreground/90 outline-none transition-colors data-[highlighted]:bg-default-100 dark:data-[highlighted]:bg-white/[0.08] data-[disabled]:opacity-50 ${className}`}
       {...props}
     />
   )

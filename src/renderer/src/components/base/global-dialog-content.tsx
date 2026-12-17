@@ -87,7 +87,7 @@ const GlobalDialogContent: React.FC<GlobalDialogContentProps> = ({ isOpen, detai
         <span>{details.title}</span>
       </ModalHeader>
       <ModalBody className="py-6">
-        <div className="max-h-[300px] overflow-y-auto p-2 bg-default-100/50 dark:bg-default-50/20 rounded-xl border border-default-200/60 dark:border-white/10">
+        <div className="max-h-[300px] overflow-y-auto p-2 bg-default-100/50 dark:bg-[#171A21]/85 rounded-xl border border-default-200/60 dark:border-white/[0.065]">
           <Code className="whitespace-pre-wrap break-all bg-transparent shadow-none text-foreground/85">
             {details.content}
           </Code>
