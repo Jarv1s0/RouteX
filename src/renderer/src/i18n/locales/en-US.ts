@@ -473,6 +473,7 @@ export const enUS: Record<TranslationKey, string> = {
   'tun.permissionDenied': 'This looks like a permission error. Run RouteX as administrator.',
   'tun.staleState':
     'This looks like stale Wintun or core state. Close the old instance and try again.',
+  'tun.invalidMtu': 'MTU must be an integer between 68 and 65535.',
   'outbound.rule': 'Rule',
   'outbound.global': 'Global',
   'outbound.direct': 'Direct',
@@ -540,6 +541,12 @@ export const enUS: Record<TranslationKey, string> = {
   'settings.webdav.empty': 'No backups yet',
   'settings.webdav.restoreFailed': 'Restore failed: {error}',
   'settings.webdav.deleteFailed': 'Delete failed: {error}',
+  'settings.webdav.confirmRestoreTitle': 'Confirm restore',
+  'settings.webdav.confirmRestoreDesc':
+    'Restoring "{filename}" will overwrite your local configuration and restart the app. Continue?',
+  'settings.webdav.confirmRestoreBtn': 'Restore',
+  'settings.webdav.confirmDeleteTitle': 'Delete backup',
+  'settings.webdav.confirmDeleteDesc': 'Delete remote backup "{filename}" permanently?',
   'settings.shortcut.title': 'Global shortcut settings',
   'settings.shortcut.description':
     'Click an input and press a key combination. Ctrl, Shift, Alt, and Meta are supported.',
@@ -1051,6 +1058,9 @@ export const enUS: Record<TranslationKey, string> = {
   'sysproxy.editBypassYaml': 'Edit bypass list (YAML)',
   'sysproxy.yamlFormatError': 'Invalid YAML format',
   'sysproxy.yamlParseFailed': 'Failed to parse YAML: {error}',
+  'sysproxy.invalidHost': 'Invalid proxy host. Enter a valid hostname or IP address.',
+  'sysproxy.pacRequired': 'PAC script cannot be empty in auto mode.',
+  'uwp.toolUnavailable': 'Unavailable in this build',
   'tools.dnsQuery': 'DNS query',
   'tools.dnsQueryHelp': '(A: IPv4, AAAA: IPv6, CNAME: alias, MX/TXT)',
   'tools.domainPlaceholder': 'Enter a domain, e.g. google.com',
@@ -1110,6 +1120,9 @@ export const enUS: Record<TranslationKey, string> = {
   'updater.loadingReleaseNotes': 'Loading release notes...',
   'updater.downloading': 'Downloading',
   'updater.updateNow': 'Update now',
+  'updater.backgroundDownload': 'Continue in background',
+  'updater.cancelUnavailable':
+    'Download cannot be aborted once started; you can hide this dialog and wait.',
   'tray.showMainWindow': 'Show main window',
   'tray.showFloatingWindow': 'Show floating window',
   'tray.closeFloatingWindow': 'Close floating window',

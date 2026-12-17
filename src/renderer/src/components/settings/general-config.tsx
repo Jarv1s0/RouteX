@@ -24,8 +24,7 @@ import {
   checkUpdate,
   cancelUpdate,
   copyEnv,
-  openConfigDir,
-  openUWPTool
+  openConfigDir
 } from '@renderer/api/app'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { RefreshCw } from 'lucide-react'
@@ -112,8 +111,8 @@ const GeneralConfig: React.FC = () => {
     try {
       await cancelUpdate()
       setUpdateStatus({ downloading: false, progress: 0 })
-    } catch {
-      // ignore
+    } catch (error) {
+      notifyError(error)
     }
   }
 
@@ -428,8 +427,8 @@ const GeneralConfig: React.FC = () => {
         </SettingItem>
         {platform === 'win32' && (
           <SettingItem title={t('settings.clash.uwpTools')} divider>
-            <Button size="sm" variant="flat" onPress={() => openUWPTool()}>
-              {t('settings.clash.openTools')}
+            <Button size="sm" variant="flat" isDisabled>
+              {t('uwp.toolUnavailable')}
             </Button>
           </SettingItem>
         )}

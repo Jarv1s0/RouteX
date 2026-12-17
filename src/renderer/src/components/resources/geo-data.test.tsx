@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   notifyError: vi.fn(),
   notifySuccess: vi.fn(),
   notifyInfo: vi.fn(),
+  geoAutoUpdate: false,
   downloadListener: null as ((payload?: GeoDataDownloadStatusEvent) => void) | null
 }))
 
@@ -39,7 +40,7 @@ vi.mock('@renderer/hooks/use-controled-mihomo-config', () => ({
         asn: 'https://ghfast.top/https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb'
       },
       'geodata-mode': false,
-      'geo-auto-update': false,
+      'geo-auto-update': mocks.geoAutoUpdate,
       'geo-update-interval': 24
     },
     patchControledMihomoConfig: mocks.patchControledMihomoConfig
@@ -109,6 +110,7 @@ describe('splitGeoUrlForDisplay', () => {
 describe('GeoData', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.geoAutoUpdate = false
     mocks.downloadListener = null
     mocks.patchControledMihomoConfig.mockResolvedValue(undefined)
     mocks.mihomoUpgradeGeoFile.mockResolvedValue(undefined)
@@ -285,5 +287,23 @@ describe('GeoData', () => {
 
     expect(importButton.hasAttribute('data-loading')).toBe(false)
     expect(mocks.notifySuccess).toHaveBeenCalled()
+  })
+
+  it('prevents NaN updates when clearing geo-update-interval and restores valid value on blur', async () => {
+    mocks.geoAutoUpdate = true
+
+    await act(async () => {
+      render(<GeoData />)
+    })
+
+    const intervalInput = screen.getByDisplayValue('24') as HTMLInputElement
+    fireEvent.change(intervalInput, { target: { value: '' } })
+    expect(mocks.patchControledMihomoConfig).not.toHaveBeenCalled()
+
+    fireEvent.blur(intervalInput)
+    expect(intervalInput.value).toBe('24')
+
+    fireEvent.change(intervalInput, { target: { value: '12' } })
+    expect(mocks.patchControledMihomoConfig).toHaveBeenCalledWith({ 'geo-update-interval': 12 })
   })
 })

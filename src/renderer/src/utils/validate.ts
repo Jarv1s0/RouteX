@@ -54,6 +54,26 @@ export const isValidPort = (s: string): ValidationResult => {
   return p >= 1 && p <= 65535 ? { ok: true } : { ok: false, error: translate('validate.portRange') }
 }
 
+export const isValidProxyHost = (s: string | undefined): ValidationResult => {
+  if (!s || s.trim() === '') return { ok: true }
+  const v = s.trim()
+  if (s !== v || /[\s/\\:?#@[\]]/.test(v)) {
+    // 兼容无括号纯 IPv6 地址；含冒号仅当整串为合法 IPv6 时放行
+    if (isIp.isIPv6(v)) return { ok: true }
+    return { ok: false, error: translate('sysproxy.invalidHost') }
+  }
+  if (isIp.isIPv4(v) || isIp.isIPv6(v)) {
+    return { ok: true }
+  }
+  if (/^[0-9.]+$/.test(v)) {
+    return { ok: false, error: translate('sysproxy.invalidHost') }
+  }
+  if (/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*$/.test(v)) {
+    return { ok: true }
+  }
+  return { ok: false, error: translate('sysproxy.invalidHost') }
+}
+
 export const isValidListenAddress = (s: string | undefined): ValidationResult => {
   if (!s || s.trim() === '') return { ok: true }
   const v = s.trim()

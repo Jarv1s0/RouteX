@@ -73,6 +73,11 @@ const GeoData: React.FC = () => {
 
   const [inputs, setInputs] = useState<Record<GeoDataKey, string>>(geoxUrl)
   const [editing, setEditing] = useState<Partial<Record<GeoDataKey, boolean>>>({})
+  const [intervalInput, setIntervalInput] = useState(() => geoUpdateInterval.toString())
+
+  useEffect(() => {
+    setIntervalInput(geoUpdateInterval.toString())
+  }, [geoUpdateInterval])
   const [saving, setSaving] = useState<Partial<Record<GeoDataKey, boolean>>>({})
   const [downloading, setDownloading] = useState<Partial<Record<GeoDataKey, boolean>>>({})
   const [importingKey, setImportingKey] = useState<Partial<Record<GeoDataKey, boolean>>>({})
@@ -451,11 +456,25 @@ const GeoData: React.FC = () => {
               type="number"
               className="w-[100px]"
               classNames={CARD_STYLES.SETTING_INPUT}
-              value={geoUpdateInterval.toString()}
+              value={intervalInput}
               onValueChange={(v) => {
-                patchControledMihomoConfig({ 'geo-update-interval': parseInt(v) }).catch((error) =>
-                  notifyError(error)
-                )
+                setIntervalInput(v)
+                const trimmed = v.trim()
+                if (/^\d+$/.test(trimmed)) {
+                  const parsed = Number.parseInt(trimmed, 10)
+                  if (parsed >= 1) {
+                    patchControledMihomoConfig({ 'geo-update-interval': parsed }).catch((error) =>
+                      notifyError(error)
+                    )
+                  }
+                }
+              }}
+              onBlur={() => {
+                const trimmed = intervalInput.trim()
+                const parsed = /^\d+$/.test(trimmed) ? Number.parseInt(trimmed, 10) : Number.NaN
+                if (!Number.isInteger(parsed) || parsed < 1) {
+                  setIntervalInput(geoUpdateInterval.toString())
+                }
               }}
             />
           </SettingItem>

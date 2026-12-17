@@ -6,12 +6,12 @@ import SettingItem from '@renderer/components/base/base-setting-item'
 import PacEditorModal from '@renderer/components/sysproxy/pac-editor-modal'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
-import { openUWPTool } from '@renderer/api/app'
 import { triggerSysProxy } from '@renderer/api/mihomo'
-import React, { Key, useEffect, useState } from 'react'
+import React, { Key, useEffect, useMemo, useState } from 'react'
 import ByPassEditorModal from '@renderer/components/sysproxy/bypass-editor-modal'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
+import { isValidProxyHost } from '@renderer/utils/validate'
 import { useI18n } from '@renderer/i18n'
 import { DEFAULT_PAC_SCRIPT, getDefaultSysproxyBypass } from '../../../shared/defaults/sysproxy'
 
@@ -20,7 +20,7 @@ import AppSwitch from '@renderer/components/base/app-switch'
 const Sysproxy: React.FC = () => {
   const { t } = useI18n()
   const defaultPacScript = DEFAULT_PAC_SCRIPT
-  const defaultBypass = getDefaultSysproxyBypass(platform)
+  const defaultBypass = useMemo(() => getDefaultSysproxyBypass(platform), [])
 
   const { appConfig, patchAppConfig } = useAppConfig()
   const { sysProxy, onlyActiveDevice = false } =
@@ -35,11 +35,29 @@ const Sysproxy: React.FC = () => {
     settingMode: sysProxy.settingMode ?? 'exec'
   })
   useEffect(() => {
-    originSetValues((prev) => ({
-      ...prev,
-      enable: sysProxy.enable
-    }))
-  }, [sysProxy.enable])
+    originSetValues((prev) =>
+      changed
+        ? { ...prev, enable: sysProxy.enable }
+        : {
+            enable: sysProxy.enable,
+            host: sysProxy.host ?? '',
+            bypass: sysProxy.bypass ?? defaultBypass,
+            mode: sysProxy.mode ?? 'manual',
+            pacScript: sysProxy.pacScript ?? defaultPacScript,
+            settingMode: sysProxy.settingMode ?? 'exec'
+          }
+    )
+  }, [
+    changed,
+    defaultBypass,
+    defaultPacScript,
+    sysProxy.bypass,
+    sysProxy.enable,
+    sysProxy.host,
+    sysProxy.mode,
+    sysProxy.pacScript,
+    sysProxy.settingMode
+  ])
   const [openEditor, setOpenEditor] = useState(false)
   const [openPacEditor, setOpenPacEditor] = useState(false)
 
@@ -49,12 +67,24 @@ const Sysproxy: React.FC = () => {
   }
   const onSave = async (): Promise<void> => {
     try {
-      // check valid TODO
-      await patchAppConfig({ sysProxy: values })
+      const trimmedHost = values.host.trim()
+      const hostCheck = isValidProxyHost(trimmedHost)
+      if (!hostCheck.ok) {
+        notifyError(hostCheck.error || t('sysproxy.invalidHost'))
+        return
+      }
+      if (values.mode === 'auto' && !values.pacScript.trim()) {
+        notifyError(t('sysproxy.pacRequired'))
+        return
+      }
+
+      const nextValues = { ...values, host: trimmedHost }
+      originSetValues(nextValues)
+      await patchAppConfig({ sysProxy: nextValues })
       setChanged(false)
-      if (values.enable) {
+      if (nextValues.enable) {
         try {
-          await triggerSysProxy(values.enable, onlyActiveDevice)
+          await triggerSysProxy(nextValues.enable, onlyActiveDevice)
         } catch (e) {
           notifyError(e)
           await patchAppConfig({ sysProxy: { enable: false } })
@@ -130,13 +160,8 @@ const Sysproxy: React.FC = () => {
           </SettingItem>
           {platform === 'win32' && (
             <SettingItem title={t('sysproxy.uwpTools')} divider>
-              <Button
-                size="sm"
-                onPress={async () => {
-                  await openUWPTool()
-                }}
-              >
-                {t('sysproxy.openUwpTools')}
+              <Button size="sm" isDisabled>
+                {t('uwp.toolUnavailable')}
               </Button>
             </SettingItem>
           )}
