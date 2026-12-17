@@ -3,6 +3,7 @@ use crate::desktop::config_store::read_app_config_store;
 use crate::desktop::constants::ProxyClientMode;
 use crate::desktop::foundation::{direct_http_client, proxy_http_client};
 use crate::desktop::models::CoreState;
+use crate::desktop::network_control::is_core_running;
 use crate::desktop::service_config::read_mixed_port;
 use super::*;
 
@@ -165,9 +166,19 @@ pub(crate) fn updater_public_key() -> Result<String, String> {
         .ok_or_else(|| String::from("ROUTEX_UPDATER_PUBLIC_KEY 格式无效，无法提取 updater 公钥"))
 }
 
-pub(crate) fn official_updater(
+fn should_use_updater_proxy(app: &tauri::AppHandle) -> bool {
+    let mixed_port = read_mixed_port(app).unwrap_or(0);
+    if mixed_port == 0 {
+        return false;
+    }
+    app.try_state::<CoreState>()
+        .is_some_and(|state| is_core_running(app, &state).unwrap_or(false))
+}
+
+fn build_official_updater(
     app: &tauri::AppHandle,
     timeout_secs: u64,
+    allow_proxy: bool,
 ) -> Result<tauri_plugin_updater::Updater, String> {
     let endpoint = reqwest::Url::parse(&update_manifest_url(app)?).map_err(|e| e.to_string())?;
     let public_key = updater_public_key()?;
@@ -178,14 +189,38 @@ pub(crate) fn official_updater(
         .map_err(|e| e.to_string())?
         .timeout(Duration::from_secs(timeout_secs));
 
-    let mixed_port = read_mixed_port(app)?;
-    if mixed_port != 0 {
-        let proxy = reqwest::Url::parse(&format!("http://127.0.0.1:{mixed_port}"))
-            .map_err(|e| e.to_string())?;
-        builder = builder.proxy(proxy);
+    if allow_proxy {
+        let mixed_port = read_mixed_port(app)?;
+        if mixed_port != 0 {
+            let proxy = reqwest::Url::parse(&format!("http://127.0.0.1:{mixed_port}"))
+                .map_err(|e| e.to_string())?;
+            builder = builder.proxy(proxy);
+        }
+    } else {
+        builder = builder.no_proxy();
     }
 
     builder.build().map_err(|e| e.to_string())
+}
+
+async fn check_update_with_fallback(
+    app: &tauri::AppHandle,
+    timeout_secs: u64,
+) -> Result<Option<tauri_plugin_updater::Update>, String> {
+    let try_proxy = should_use_updater_proxy(app);
+    let updater = build_official_updater(app, timeout_secs, try_proxy)?;
+    match updater.check().await {
+        Ok(update) => Ok(update),
+        Err(proxy_error) if try_proxy => {
+            // 核心代理不可用或刚切换重启时，自动回退直连再尝试一次
+            let direct_updater = build_official_updater(app, timeout_secs, false)?;
+            direct_updater
+                .check()
+                .await
+                .map_err(|direct_error| format!("{proxy_error}; 直连回退失败: {direct_error}"))
+        }
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 pub(crate) async fn download_and_install_update(
@@ -195,11 +230,8 @@ pub(crate) async fn download_and_install_update(
 ) -> Result<(), String> {
     let _cancel_flag = start_update_download(state)?;
     let result = async {
-        let updater = official_updater(app, 600)?;
-        let update = updater
-            .check()
-            .await
-            .map_err(|e| e.to_string())?
+        let update = check_update_with_fallback(app, 600)
+            .await?
             .ok_or_else(|| String::from("未找到可用更新，请重新检查更新"))?;
         if update.version != version {
             return Err(String::from("更新信息已变化，请重新检查更新"));
@@ -245,8 +277,7 @@ pub(crate) fn cancel_update_download(state: &State<'_, CoreState>) -> Result<(),
 }
 
 pub(crate) async fn check_update_manifest(app: &tauri::AppHandle) -> Result<Option<Value>, String> {
-    let updater = official_updater(app, 20)?;
-    let update = updater.check().await.map_err(|e| e.to_string())?;
+    let update = check_update_with_fallback(app, 20).await?;
     Ok(update.map(|update| {
         json!({
             "version": update.version,

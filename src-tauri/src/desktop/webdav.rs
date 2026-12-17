@@ -127,21 +127,31 @@ pub(crate) fn build_webdav_backup_archive(app: &tauri::AppHandle) -> Result<Path
     Ok(temp_path)
 }
 
-pub(crate) fn restore_webdav_backup_archive(
+pub(crate) fn restore_webdav_backup_archive_reader<R: std::io::Read + std::io::Seek>(
     app: &tauri::AppHandle,
-    bytes: &[u8],
+    reader: R,
+    archive_len: u64,
 ) -> Result<(), String> {
     let root = app_storage_root(app)?;
     let state = app.state::<CoreState>();
     let mut traffic = state.traffic_stats.lock().map_err(|e| e.to_string())?;
-    restore_webdav_backup_to_root(&root, bytes)?;
+    restore_webdav_backup_reader_to_root(&root, reader, archive_len)?;
     *traffic = TrafficStatsBuffer::default();
     invalidate_profile_runtime_config_cache();
     Ok(())
 }
 
+#[cfg(test)]
 pub(crate) fn restore_webdav_backup_to_root(root: &Path, bytes: &[u8]) -> Result<(), String> {
-    if bytes.len() as u64 > MAX_WEBDAV_BACKUP_BYTES {
+    restore_webdav_backup_reader_to_root(root, Cursor::new(bytes), bytes.len() as u64)
+}
+
+pub(crate) fn restore_webdav_backup_reader_to_root<R: std::io::Read + std::io::Seek>(
+    root: &Path,
+    reader: R,
+    archive_len: u64,
+) -> Result<(), String> {
+    if archive_len > MAX_WEBDAV_BACKUP_BYTES {
         return Err("备份压缩包大小超过 512 MiB".to_string());
     }
     let parent = root.parent().ok_or("配置目录缺少父目录")?;
@@ -150,8 +160,7 @@ pub(crate) fn restore_webdav_backup_to_root(root: &Path, bytes: &[u8]) -> Result
         .prefix("routex-restore-")
         .tempdir_in(parent)
         .map_err(|e| e.to_string())?;
-    let cursor = Cursor::new(bytes);
-    let mut archive = ZipArchive::new(cursor).map_err(|e| e.to_string())?;
+    let mut archive = ZipArchive::new(reader).map_err(|e| e.to_string())?;
     if archive.len() > 10_000 {
         return Err("备份文件数量超过上限".to_string());
     }
@@ -420,13 +429,22 @@ pub(crate) fn webdav_restore(app: &tauri::AppHandle, filename: &str) -> Result<(
     if !response.status().is_success() {
         return Err(format!("下载 WebDAV 备份失败: {}", response.status()));
     }
+    if response
+        .content_length()
+        .is_some_and(|len| len > MAX_WEBDAV_BACKUP_BYTES)
+    {
+        return Err("备份压缩包大小超过 512 MiB".to_string());
+    }
 
-    let mut bytes = Vec::new();
-    response
-        .take(MAX_WEBDAV_BACKUP_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|e| e.to_string())?;
-    restore_webdav_backup_archive(app, &bytes)
+    // 流式落盘至匿名临时文件再解压，避免数百 MiB 压缩包长期占用堆内存
+    let mut temp_file = tempfile::tempfile().map_err(|e| e.to_string())?;
+    let mut limited = response.take(MAX_WEBDAV_BACKUP_BYTES + 1);
+    let written = std::io::copy(&mut limited, &mut temp_file).map_err(|e| e.to_string())?;
+    if written > MAX_WEBDAV_BACKUP_BYTES {
+        return Err("备份压缩包大小超过 512 MiB".to_string());
+    }
+    std::io::Seek::seek(&mut temp_file, std::io::SeekFrom::Start(0)).map_err(|e| e.to_string())?;
+    restore_webdav_backup_archive_reader(app, temp_file, written)
 }
 
 pub(crate) fn webdav_delete(app: &tauri::AppHandle, filename: &str) -> Result<(), String> {

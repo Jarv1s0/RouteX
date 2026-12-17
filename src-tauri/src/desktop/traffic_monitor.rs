@@ -1,6 +1,3 @@
-use crate::desktop::constants::ENABLE_LOOPBACK_URL;
-use crate::desktop::foundation::external_http_client;
-use crate::desktop::fs_utils::{app_bin_root_path, app_data_root, ensure_dir, ensure_parent};
 use crate::desktop::resources::resolve_resource_binary;
 use super::*;
 
@@ -59,38 +56,37 @@ pub(crate) fn get_interfaces_value() -> Value {
     Value::Object(interfaces)
 }
 
-pub(crate) fn runtime_files_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    ensure_dir(app_bin_root_path(&app_data_root(app)?))
-}
-
-pub(crate) fn download_binary_file(url: &str, target_path: &Path) -> Result<(), String> {
-    let response = external_http_client()?
-        .get(url)
-        .timeout(Duration::from_secs(30))
-        .header(reqwest::header::USER_AGENT, "RouteX-Tauri/1.0")
-        .send()
-        .map_err(|e| e.to_string())?;
-    if !response.status().is_success() {
-        return Err(format!("下载失败: {}", response.status()));
+pub(crate) fn is_valid_windows_pe_file(path: &Path) -> bool {
+    let Ok(mut file) = fs::File::open(path) else {
+        return false;
+    };
+    let mut header = [0_u8; 64];
+    if file.read_exact(&mut header).is_err() || &header[0..2] != b"MZ" {
+        return false;
     }
-
-    let bytes = response.bytes().map_err(|e| e.to_string())?;
-    ensure_parent(target_path)?;
-    fs::write(target_path, bytes).map_err(|e| e.to_string())
+    let e_lfanew = u32::from_le_bytes([header[60], header[61], header[62], header[63]]) as u64;
+    if e_lfanew < 64 {
+        return false;
+    }
+    if file.seek(SeekFrom::Start(e_lfanew)).is_err() {
+        return false;
+    }
+    let mut pe_sig = [0_u8; 4];
+    file.read_exact(&mut pe_sig).is_ok() && &pe_sig == b"PE\0\0"
 }
 
 pub(crate) fn ensure_enable_loopback_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    if let Ok(path) = resolve_resource_binary(app, "tools", "enableLoopback.exe") {
-        return Ok(path);
+    // 安全策略：仅使用随应用内置打包的可信 tools 资源，禁止运行时从互联网下载可执行文件
+    let path = resolve_resource_binary(app, "tools", "enableLoopback.exe").map_err(|_| {
+        "未在应用内置资源目录中找到 enableLoopback.exe（已禁用运行时在线下载）".to_string()
+    })?;
+    if !is_valid_windows_pe_file(&path) {
+        return Err(format!(
+            "内置 UWP 回环工具格式无效，拒绝执行: {}",
+            path.display()
+        ));
     }
-
-    let runtime_path = runtime_files_dir(app)?.join("enableLoopback.exe");
-    if runtime_path.exists() {
-        return Ok(runtime_path);
-    }
-
-    download_binary_file(ENABLE_LOOPBACK_URL, &runtime_path)?;
-    Ok(runtime_path)
+    Ok(path)
 }
 
 pub(crate) fn open_uwp_tool(app: &tauri::AppHandle) -> Result<(), String> {
