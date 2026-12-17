@@ -57,8 +57,100 @@ jobs:
           echo "mihomo_version=$MIHOMO_VERSION" >> $GITHUB_OUTPUT
           echo "Resolved Mihomo version: $MIHOMO_VERSION"
 
-  build-and-upload:
+  verify:
     needs: update-tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6.1.0
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v5.0.0
+
+      - name: Install Linux system dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+
+          WEBKIT_PACKAGE="libwebkit2gtk-4.1-dev"
+          if ! apt-cache show "$WEBKIT_PACKAGE" >/dev/null 2>&1; then
+            WEBKIT_PACKAGE="libwebkit2gtk-4.0-dev"
+          fi
+
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            file \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libxdo-dev \
+            patchelf \
+            pkg-config \
+            "$WEBKIT_PACKAGE"
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v5
+        continue-on-error: true
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          cache-on-failure: true
+
+      - name: Setup bundled resource cache
+        id: resource-cache
+        uses: actions/cache@v5
+        continue-on-error: true
+        with:
+          path: |
+            extra/files
+            extra/sidecar
+          key: ${{ runner.os }}-verify-routex-resources-v6-${{ needs.update-tag.outputs.mihomo_version }}-${{ hashFiles('scripts/prepare.mjs') }}
+          restore-keys: |
+            ${{ runner.os }}-verify-routex-resources-v6-${{ needs.update-tag.outputs.mihomo_version }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare Resources
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ROUTEX_AUTO_BUILD: 'true'
+          ROUTEX_MIHOMO_VERSION: ${{ needs.update-tag.outputs.mihomo_version }}
+          ROUTEX_REUSE_EXISTING_RESOURCES: ${{ steps.resource-cache.outputs.cache-hit == 'true' && '1' || '0' }}
+        run: pnpm prepare:resources
+
+      - name: Verify Project
+        uses: ./.github/actions/verify
+
+  build-and-upload:
+    needs:
+      - update-tag
+      - verify
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
