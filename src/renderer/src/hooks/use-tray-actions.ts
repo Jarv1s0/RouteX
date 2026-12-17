@@ -1,16 +1,13 @@
-import { applyConfigChange } from '@renderer/utils/core-restart'
 import { useState } from 'react'
 import { useAppConfig } from './use-app-config'
 import { useControledMihomoConfig } from './use-controled-mihomo-config'
 import { useGroups } from './use-groups'
-import { platform } from '@renderer/utils/init'
 import { quitApp } from '@renderer/api/app'
 import {
   mihomoChangeProxy,
   mihomoCloseAllConnections,
   mihomoGroupDelay,
-  patchControledMihomoConfig,
-  triggerSysProxy
+  patchControledMihomoConfig
 } from '@renderer/api/mihomo'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import {
@@ -18,8 +15,9 @@ import {
   showFloatingWindow,
   triggerMainWindow
 } from '@renderer/api/window'
-import { checkElevateTask } from '@renderer/api/service'
 import { useI18n } from '@renderer/i18n'
+import { toggleSysProxyWithRollback, toggleTunMode } from '@renderer/utils/core-toggles'
+import { notifyError } from '@renderer/utils/notify'
 import { applyOutboundModeChange } from '@renderer/utils/outbound-mode'
 
 export function useTrayActions() {
@@ -31,7 +29,8 @@ export function useTrayActions() {
   const {
     autoCloseConnection = true,
     onlyActiveDevice = false,
-    showFloatingWindow: showFloating = false
+    showFloatingWindow: showFloating = false,
+    corePermissionMode = 'elevated'
   } = appConfig || {}
   const { mode } = controledMihomoConfig || {}
 
@@ -47,7 +46,7 @@ export function useTrayActions() {
     try {
       await job()
     } catch (error) {
-      alert(error)
+      notifyError(error)
     } finally {
       setBusyAction(null)
     }
@@ -83,23 +82,16 @@ export function useTrayActions() {
 
   const handleToggleSysProxy = async (enable: boolean): Promise<void> => {
     await withBusyAction('sysproxy', async () => {
-      await triggerSysProxy(enable, onlyActiveDevice)
-      await patchAppConfig({ sysProxy: { enable } })
+      await toggleSysProxyWithRollback({ enable, onlyActiveDevice, patchAppConfig })
     })
   }
 
   const handleToggleTun = async (enable: boolean): Promise<void> => {
     await withBusyAction('tun', async () => {
-      if (enable && platform === 'win32') {
-        const hasElevateTask = await checkElevateTask()
-        if (!hasElevateTask) {
-          throw new Error(t('tray.enableTunFirst'))
-        }
-      }
-
-      await applyConfigChange({
-        core: enable ? { tun: { enable }, dns: { enable: true } } : { tun: { enable } },
-        restart: true
+      await toggleTunMode({
+        enable,
+        corePermissionMode,
+        permissionErrorMessage: t('tray.enableTunFirst')
       })
     })
   }
@@ -135,8 +127,8 @@ export function useTrayActions() {
     try {
       await mihomoGroupDelay(groupName, testUrl)
       mutate()
-    } catch {
-      // ignore
+    } catch (error) {
+      notifyError(error)
     } finally {
       setTestingGroup(null)
     }
@@ -149,8 +141,8 @@ export function useTrayActions() {
         await mihomoCloseAllConnections()
       }
       mutate()
-    } catch {
-      // ignore
+    } catch (error) {
+      notifyError(error)
     }
   }
 

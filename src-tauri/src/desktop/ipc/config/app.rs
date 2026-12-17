@@ -6,7 +6,7 @@ use crate::desktop::foundation::{fetch_theme_archive, override_file_path, profil
 use crate::desktop::monitors::{convert_mrs_ruleset, current_controller_url, open_path_in_shell};
 use crate::desktop::network_control::refresh_ssid_check;
 use crate::desktop::profiles::current_runtime_value_for_renderer;
-use crate::desktop::shell_icons::update_tray_icon_for_state;
+use crate::desktop::shell_tray_menu::refresh_native_tray_shell;
 use crate::desktop::shell_surfaces::sync_shell_surfaces;
 use crate::desktop::shell_window::refresh_lightweight_mode;
 use crate::desktop::*;
@@ -67,7 +67,7 @@ pub(super) fn register_app_config_handlers(map: &mut HashMap<&'static str, IpcHa
         let _args = args;
         
             patch_controlled_config_store(app, args.first().unwrap_or(&Value::Null))?;
-            update_tray_icon_for_state(app)?;
+            refresh_native_tray_shell(app)?;
             emit_ipc_event(app, "controledMihomoConfigUpdated", Value::Null);
             emit_ipc_event(app, "groupsUpdated", Value::Null);
             emit_ipc_event(app, "rulesUpdated", Value::Null);

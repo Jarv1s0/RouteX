@@ -386,6 +386,11 @@ pub(crate) fn apply_configuration_change(
     };
     if patch_requires_shell_surface_sync(app_patch) {
         sync_shell_surfaces(app)?;
+    } else if core_patch
+        .as_object()
+        .is_some_and(|map| map.contains_key("tun") || map.contains_key("mode"))
+    {
+        crate::desktop::shell_tray_menu::refresh_native_tray_shell(app)?;
     }
     emit_ipc_event(app, "appConfigUpdated", Value::Null);
     emit_ipc_event(app, "controledMihomoConfigUpdated", Value::Null);

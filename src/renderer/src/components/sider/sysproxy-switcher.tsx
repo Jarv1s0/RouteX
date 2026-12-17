@@ -1,11 +1,10 @@
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import { triggerSysProxy } from '@renderer/api/mihomo'
-import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { Globe } from 'lucide-react'
 import React from 'react'
 import { useI18n } from '@renderer/i18n'
+import { toggleSysProxyWithRollback } from '@renderer/utils/core-toggles'
 import { notifyError } from '@renderer/utils/notify'
 import SidebarStatusCapsule from './sidebar-status-capsule'
 
@@ -24,10 +23,7 @@ const SysproxySwitcher: React.FC = () => {
   const onChange = async (enable: boolean): Promise<void> => {
     if (mode == 'manual' && disabled) return
     try {
-      await triggerSysProxy(enable, onlyActiveDevice)
-      await patchAppConfig({ sysProxy: { enable } })
-      sendIpc(SEND.updateFloatingWindow)
-      sendIpc(SEND.updateTrayMenu)
+      await toggleSysProxyWithRollback({ enable, onlyActiveDevice, patchAppConfig })
     } catch (e) {
       notifyError(e)
     }
