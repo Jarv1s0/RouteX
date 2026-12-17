@@ -107,10 +107,6 @@ async function bootstrap(): Promise<void> {
       lastQuitAttemptAt = now
       void handleQuitShortcut(false)
     }
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      window.close()
-    }
     if (e.key === 'F12') {
       e.preventDefault()
       F12Count++

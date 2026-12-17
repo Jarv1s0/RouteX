@@ -145,6 +145,7 @@ const SidebarNameplate: React.FC<Props> = ({ latest }) => {
       commitSignature(draft)
     } else if (event.key === 'Escape') {
       event.preventDefault()
+      event.stopPropagation()
       cancelEditing()
     }
   }
