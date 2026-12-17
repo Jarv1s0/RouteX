@@ -1,12 +1,10 @@
+import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { Network } from 'lucide-react'
-import { applyConfigChange } from '@renderer/utils/core-restart'
 import React from 'react'
-import { platform } from '@renderer/utils/init'
-import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
+import { toggleTunMode, TunPermissionError } from '@renderer/utils/core-toggles'
 import { notifyError } from '@renderer/utils/notify'
-import { checkElevateTask } from '@renderer/api/service'
 import { useI18n } from '@renderer/i18n'
 import SidebarStatusCapsule from './sidebar-status-capsule'
 
@@ -23,6 +21,8 @@ function isLikelyPermissionError(message: string): boolean {
 
 const TunSwitcher: React.FC = () => {
   const { t } = useI18n()
+  const { appConfig } = useAppConfig()
+  const { corePermissionMode = 'elevated' } = appConfig || {}
   const { controledMihomoConfig } = useControledMihomoConfig()
   const { tun } = controledMihomoConfig || {}
   const { enable } = tun || {}
@@ -32,20 +32,16 @@ const TunSwitcher: React.FC = () => {
 
   const onChange = async (enable: boolean): Promise<void> => {
     try {
-      if (enable && platform === 'win32' && !import.meta.env.DEV) {
-        const hasElevateTask = await checkElevateTask()
-        if (!hasElevateTask) {
-          const description = t('tray.enableTunFirst')
-          notifyError(description, { title: t('tun.startFailed'), description })
-          return
-        }
-      }
-
-      const patch = enable ? { tun: { enable }, dns: { enable: true } } : { tun: { enable } }
-      await applyConfigChange({ core: patch, restart: true })
-      sendIpc(SEND.updateFloatingWindow)
-      sendIpc(SEND.updateTrayMenu)
+      await toggleTunMode({
+        enable,
+        corePermissionMode,
+        permissionErrorMessage: t('tray.enableTunFirst')
+      })
     } catch (error) {
+      if (error instanceof TunPermissionError) {
+        notifyError(error.message, { title: t('tun.startFailed'), description: error.message })
+        return
+      }
       const errorMessage = error instanceof Error ? error.message : String(error)
 
       if (enable && isLikelyPermissionError(errorMessage)) {
