@@ -59,6 +59,58 @@ pub(crate) struct NetworkHealthState {
     pub(crate) fail_count: u64,
 }
 
+pub(crate) struct GeoDownloadTaskState {
+    pub(crate) primary_url: String,
+    pub(crate) cancel: Arc<AtomicBool>,
+    reloaded: AtomicBool,
+    outcome: Mutex<Option<Result<(), String>>>,
+    condvar: std::sync::Condvar,
+}
+
+impl GeoDownloadTaskState {
+    pub(crate) fn new(primary_url: &str) -> Self {
+        Self {
+            primary_url: primary_url.to_string(),
+            cancel: Arc::new(AtomicBool::new(false)),
+            reloaded: AtomicBool::new(false),
+            outcome: Mutex::new(None),
+            condvar: std::sync::Condvar::new(),
+        }
+    }
+
+    pub(crate) fn request_cancel(&self) {
+        self.cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    pub(crate) fn mark_reloaded(&self) {
+        self.reloaded
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    pub(crate) fn was_reloaded(&self) -> bool {
+        self.reloaded.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    pub(crate) fn finish(&self, result: Result<(), String>) {
+        if let Ok(mut guard) = self.outcome.lock() {
+            if guard.is_none() {
+                *guard = Some(result);
+            }
+        }
+        self.condvar.notify_all();
+    }
+
+    pub(crate) fn wait(&self) -> Result<(), String> {
+        let mut guard = self.outcome.lock().map_err(|e| e.to_string())?;
+        while guard.is_none() {
+            guard = self.condvar.wait(guard).map_err(|e| e.to_string())?;
+        }
+        guard
+            .clone()
+            .unwrap_or_else(|| Err("Geo 下载任务结果不可用".to_string()))
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct CoreState {
     pub(crate) runtime: Mutex<CoreRuntime>,
@@ -77,7 +129,7 @@ pub(crate) struct CoreState {
     pub(crate) network_health_state: Mutex<NetworkHealthState>,
     pub(crate) network_down_handled: Mutex<bool>,
     pub(crate) update_download_cancel: Mutex<Option<Arc<AtomicBool>>>,
-    pub(crate) geo_download_tasks: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    pub(crate) geo_download_tasks: Mutex<HashMap<String, Arc<GeoDownloadTaskState>>>,
     pub(crate) quit_confirm_sender: Mutex<Option<mpsc::Sender<bool>>>,
     pub(crate) allow_main_window_close: Mutex<bool>,
     pub(crate) authorized_read_paths: Mutex<HashSet<PathBuf>>,

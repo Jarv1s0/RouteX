@@ -16,11 +16,11 @@ use crate::desktop::foundation::{
 use crate::desktop::runtime_config::normalize_delay_test_timeout;
 use crate::desktop::fs_utils::{CONFIG_DIRECTORY_SWAP_LOCK, atomic_write_file, canonicalize_path_with_tail, ensure_dir, read_json_file, replace_file_with_rollback, resolve_path_within_roots, validate_single_path_segment, write_json_file};
 use crate::desktop::geo_detection::{detect_missing_geo_keys_from_error, detect_required_geo_keys, is_missing_geo_data_error};
-use crate::desktop::geodata::{build_geo_download_candidates, download_url_to_validated_part_with_clients, parse_content_range_header, validate_geo_data_file};
+use crate::desktop::geodata::{build_geo_download_candidates, compute_file_sha256_and_len, download_url_to_validated_part_with_clients, is_shared_geodata_valid, parse_content_range_header, record_manifest_entry, validate_geo_data_file};
 use crate::desktop::runtime_dir::{RUNTIME_CHECK_DIR_NAME, link_or_copy_runtime_data_file_with, migrate_legacy_geodata_to_shared, migrate_legacy_runtime_check_dir, prepare_runtime_check_dir, prepare_runtime_check_dir_with_shared, runtime_check_dir_for_work_dir, sync_runtime_data_dir_with_shared};
-use crate::desktop::models::{OverrideConfigData, ProfileConfigData, ProfileItemData, ProfileItemInput, QuickRule, QuickRuleProfileConfig, QuickRulesConfigData, TrafficStatsStore};
+use crate::desktop::models::{CoreState, GeoDownloadTaskState, OverrideConfigData, ProfileConfigData, ProfileItemData, ProfileItemInput, QuickRule, QuickRuleProfileConfig, QuickRulesConfigData, TrafficStatsStore};
 use crate::desktop::monitors::{TrafficSampler, collect_process_memory_snapshot, traffic_delta, traffic_rate};
-use crate::desktop::network_control::apply_sysproxy_signature;
+use crate::desktop::network_control::{apply_sysproxy_signature, should_stop_network_detection};
 use crate::desktop::profiles::{ProfileMergeMember, ProfileMergeReport, ProfileStorageSnapshot, active_profile_ids, attach_merged_profile_nodes, build_profile_item, default_remote_profile_name, effective_override_items, is_profile_auto_update_enabled, is_profile_mutation_channel, merge_profile_nodes, override_config_runtime_changed, parse_profile_yaml_value, profile_matches_update_attempt, profile_update_delay_ms, remove_profile_from_config, run_override_script, value_name};
 use crate::desktop::resources::{fallback_mihomo_asset, format_proxy_env_command, mihomo_asset_matches, write_mihomo_zip_entry};
 use crate::desktop::service_client::service_command_args;
@@ -2762,4 +2762,76 @@ fn shared_geodata_sync_and_legacy_migration_share_across_profiles() {
     assert_eq!(fs::read(check_b.join("ASN.mmdb")).unwrap(), b"legacy-asn-data");
 
     fs::remove_dir_all(&root).unwrap();
+}
+
+
+#[test]
+fn geo_download_task_state_propagates_result_and_cancel_state() {
+    let task = Arc::new(GeoDownloadTaskState::new("https://example.com/geoip.dat"));
+    let waiter_task = task.clone();
+    let handle = thread::spawn(move || waiter_task.wait());
+
+    assert!(!task.was_reloaded());
+    task.mark_reloaded();
+    assert!(task.was_reloaded());
+    task.finish(Ok(()));
+    assert_eq!(handle.join().unwrap(), Ok(()));
+
+    let failed_task = Arc::new(GeoDownloadTaskState::new("https://example.com/geoip.dat"));
+    let waiter_failed = failed_task.clone();
+    let fail_handle = thread::spawn(move || waiter_failed.wait());
+    failed_task.request_cancel();
+    assert!(failed_task.cancel.load(AtomicOrdering::SeqCst));
+    failed_task.finish(Err("mirror timeout".to_string()));
+    assert_eq!(
+        fail_handle.join().unwrap(),
+        Err("mirror timeout".to_string())
+    );
+}
+
+#[test]
+fn geodata_manifest_recovers_from_corrupt_json_and_validates_shared_file() {
+    let root = tempfile::tempdir().unwrap();
+    let geodata_dir = root.path().join("geodata");
+    fs::create_dir_all(&geodata_dir).unwrap();
+    let dat_path = geodata_dir.join("geoip.dat");
+    fs::write(&dat_path, b"not-a-valid-geodata-binary").unwrap();
+    fs::write(geodata_dir.join("manifest.json"), b"{corrupt json").unwrap();
+
+    assert!(!is_shared_geodata_valid(&geodata_dir, "geoip").unwrap());
+
+    let (sha256, len) = compute_file_sha256_and_len(&dat_path).unwrap();
+    record_manifest_entry(
+        &geodata_dir,
+        "geoip",
+        "geoip.dat",
+        len,
+        sha256,
+        "downloaded",
+    )
+    .unwrap();
+    assert!(is_shared_geodata_valid(&geodata_dir, "geoip").unwrap());
+
+    // 文件内容被篡改后，即使非空也应判为不可用
+    fs::write(&dat_path, b"tampered-payload-diff-bytes!").unwrap();
+    assert!(!is_shared_geodata_valid(&geodata_dir, "geoip").unwrap());
+}
+
+#[test]
+fn network_detection_stop_check_detects_shutdown_and_channel_signals() {
+    let state = CoreState::default();
+    let (tx, rx) = mpsc::channel();
+    assert!(!should_stop_network_detection(&state, &rx));
+
+    tx.send(()).unwrap();
+    assert!(should_stop_network_detection(&state, &rx));
+
+    let (_tx2, rx2) = mpsc::channel::<()>();
+    drop(_tx2);
+    assert!(should_stop_network_detection(&state, &rx2));
+
+    let (tx3, rx3) = mpsc::channel::<()>();
+    state.shutdown_started.store(true, AtomicOrdering::SeqCst);
+    assert!(should_stop_network_detection(&state, &rx3));
+    drop(tx3);
 }

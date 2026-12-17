@@ -620,6 +620,7 @@ pub(crate) fn assemble_profile_runtime_details(
     profile_config: &ProfileConfigData,
     override_profile: Option<(&str, &str)>,
     controlled_patch: Option<&Value>,
+    write_override_logs: bool,
 ) -> Result<(Value, ProfileMergeReport), String> {
     let active_ids = active_profile_ids(profile_config);
     let current = primary_profile_id(profile_config, &active_ids);
@@ -648,7 +649,12 @@ pub(crate) fn assemble_profile_runtime_details(
             };
             let raw_profile = parse_profile_yaml_value(&text)?;
             let mut overridden_profile = raw_profile.clone();
-            apply_overrides_to_profile(app, Some(profile_id), &mut overridden_profile)?;
+            apply_overrides_to_profile(
+                app,
+                Some(profile_id),
+                &mut overridden_profile,
+                write_override_logs,
+            )?;
             let display_name = item
                 .map(|value| value.name)
                 .filter(|name| !name.trim().is_empty())
@@ -702,7 +708,7 @@ pub(crate) fn assemble_profile_runtime_details(
             profile_id,
             override_profile,
         )?)?;
-        apply_overrides_to_profile(app, current.as_deref(), &mut profile)?;
+        apply_overrides_to_profile(app, current.as_deref(), &mut profile, write_override_logs)?;
         report.members.push(ProfileMergeMember {
             id: profile_id.to_string(),
             name: get_profile_item_from_config(profile_config, Some(profile_id))
@@ -762,8 +768,14 @@ pub(crate) fn preview_candidate_runtime_config(
     override_profile: Option<(&str, &str)>,
     controlled_patch: Option<&Value>,
 ) -> Result<Value, String> {
-    assemble_profile_runtime_details(app, profile_config, override_profile, controlled_patch)
-        .map(|(value, _)| value)
+    assemble_profile_runtime_details(
+        app,
+        profile_config,
+        override_profile,
+        controlled_patch,
+        false,
+    )
+    .map(|(value, _)| value)
 }
 
 pub(crate) fn current_profile_runtime_details(
@@ -776,7 +788,7 @@ pub(crate) fn current_profile_runtime_details(
 
     let profile_config = read_profile_config(app)?;
     let (profile_value, report) =
-        assemble_profile_runtime_details(app, &profile_config, None, None)?;
+        assemble_profile_runtime_details(app, &profile_config, None, None, true)?;
     write_cached_profile_runtime_config(cache_revision, &profile_value, &report);
 
     Ok((profile_value, report))

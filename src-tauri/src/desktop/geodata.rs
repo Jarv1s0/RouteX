@@ -1,6 +1,7 @@
 use crate::desktop::common::emit_ipc_event;
 use crate::desktop::config_store::{read_controlled_config_store, read_profile_config};
 use crate::desktop::constants::PROFILE_CHECK_CACHE;
+use crate::desktop::core_process::stop_core_process;
 use crate::desktop::diagnostics::is_authorized_read_path;
 use crate::desktop::foundation::{
     current_timestamp_ms, default_geox_url, direct_http_client,
@@ -11,7 +12,8 @@ use crate::desktop::fs_utils::{
     replace_file_with_rollback, write_json_file,
 };
 use crate::desktop::geo_detection::detect_required_geo_keys;
-use crate::desktop::models::CoreState;
+use crate::desktop::models::{CoreState, GeoDownloadTaskState};
+use crate::desktop::network_control::is_core_running;
 use crate::desktop::profiles::{
     build_profile_item, compute_active_profiles_config, compute_change_current_profile_config,
     current_profile_runtime_config, preview_candidate_runtime_config, profile_affects_runtime,
@@ -209,7 +211,7 @@ pub(crate) fn validate_geo_data_file(key: &str, path: &Path) -> Result<(), Strin
     }
 }
 
-fn compute_file_sha256_and_len(path: &Path) -> Result<(String, u64), String> {
+pub(crate) fn compute_file_sha256_and_len(path: &Path) -> Result<(String, u64), String> {
     let mut file = fs::File::open(path).map_err(|e| e.to_string())?;
     let mut context = Sha256Context::new(&SHA256);
     let mut buf = [0u8; 64 * 1024];
@@ -241,7 +243,21 @@ fn manifest_path(geodata_dir: &Path) -> PathBuf {
     geodata_dir.join(GEO_MANIFEST_FILE_NAME)
 }
 
-fn record_manifest_entry(
+fn read_manifest_resilient(path: &Path) -> GeoManifestFile {
+    match read_json_file::<GeoManifestFile>(path) {
+        Ok(Some(manifest)) => manifest,
+        Ok(None) => GeoManifestFile::default(),
+        Err(error) => {
+            eprintln!(
+                "[desktop.geodata] 读取 manifest.json 失败，将重置后继续 ({}): {error}",
+                path.display()
+            );
+            GeoManifestFile::default()
+        }
+    }
+}
+
+pub(crate) fn record_manifest_entry(
     geodata_dir: &Path,
     key: &str,
     file_name: &str,
@@ -250,7 +266,7 @@ fn record_manifest_entry(
     source: &str,
 ) -> Result<(), String> {
     let path = manifest_path(geodata_dir);
-    let mut manifest = read_json_file::<GeoManifestFile>(&path)?.unwrap_or_default();
+    let mut manifest = read_manifest_resilient(&path);
     manifest.entries.insert(
         key.to_string(),
         GeoManifestEntry {
@@ -412,34 +428,63 @@ fn sleep_with_cancel(
     cancel_flag.load(AtomicOrdering::SeqCst) || shutdown_flag.load(AtomicOrdering::SeqCst)
 }
 
+enum GeoDownloadAcquire<'a> {
+    Leader(GeoDownloadTaskGuard<'a>),
+    Follower(Arc<GeoDownloadTaskState>),
+}
+
 struct GeoDownloadTaskGuard<'a> {
     state: &'a CoreState,
     key: String,
+    task: Arc<GeoDownloadTaskState>,
+    outcome: Option<Result<(), String>>,
 }
 
 impl<'a> GeoDownloadTaskGuard<'a> {
-    fn acquire(state: &'a CoreState, key: &str) -> Result<(Self, Arc<AtomicBool>), String> {
+    fn acquire(
+        state: &'a CoreState,
+        key: &str,
+        primary_url: &str,
+    ) -> Result<GeoDownloadAcquire<'a>, String> {
         let mut guard = state.geo_download_tasks.lock().map_err(|e| e.to_string())?;
-        if guard.contains_key(key) {
-            return Err(format!("已有 {key} Geo 数据库下载任务正在进行"));
+        if let Some(existing) = guard.get(key) {
+            if existing.primary_url != primary_url {
+                return Err(format!(
+                    "已有 {key} Geo 数据库下载任务使用不同下载源，请等待任务结束后重试"
+                ));
+            }
+            return Ok(GeoDownloadAcquire::Follower(existing.clone()));
         }
-        let cancel_flag = Arc::new(AtomicBool::new(false));
-        guard.insert(key.to_string(), cancel_flag.clone());
-        Ok((
-            Self {
-                state,
-                key: key.to_string(),
-            },
-            cancel_flag,
-        ))
+        let task = Arc::new(GeoDownloadTaskState::new(primary_url));
+        guard.insert(key.to_string(), task.clone());
+        Ok(GeoDownloadAcquire::Leader(Self {
+            state,
+            key: key.to_string(),
+            task,
+            outcome: None,
+        }))
+    }
+
+    fn finish(mut self, result: Result<(), String>) {
+        self.outcome = Some(result);
     }
 }
 
 impl Drop for GeoDownloadTaskGuard<'_> {
     fn drop(&mut self) {
         if let Ok(mut guard) = self.state.geo_download_tasks.lock() {
-            guard.remove(&self.key);
+            if guard
+                .get(&self.key)
+                .is_some_and(|existing| Arc::ptr_eq(existing, &self.task))
+            {
+                guard.remove(&self.key);
+            }
         }
+        let result = self
+            .outcome
+            .take()
+            .unwrap_or_else(|| Err(format!("Geo 数据库 {} 下载任务意外中止", self.key)));
+        self.task.finish(result);
     }
 }
 
@@ -688,10 +733,13 @@ pub(crate) fn download_url_to_validated_part_with_clients(
     })
 }
 
-fn build_http_clients_for_download(app: &tauri::AppHandle) -> Result<Vec<Client>, String> {
+fn build_http_clients_for_download(
+    app: &tauri::AppHandle,
+    state: &State<'_, CoreState>,
+) -> Result<Vec<Client>, String> {
     let mut clients = Vec::new();
     let mixed_port = read_mixed_port(app).unwrap_or(0);
-    if mixed_port != 0 {
+    if is_core_running(app, state).unwrap_or(false) && mixed_port != 0 {
         if let Ok(proxy_client) = update_client(app) {
             clients.push(proxy_client);
         }
@@ -717,6 +765,16 @@ fn promote_validated_geodata_file(
         .profile_mutation_lock
         .lock()
         .map_err(|e| e.to_string())?;
+    let was_running = if reload_if_running {
+        is_core_running(app, state)?
+    } else {
+        false
+    };
+    if was_running && reload_if_running {
+        // 先停核再替换共享与工作区文件，避免硬链接占用与半替换状态
+        stop_core_process(app, state)?;
+    }
+
     let mpath = manifest_path(&geodata_dir);
     let previous_manifest = read_json_file::<GeoManifestFile>(&mpath).ok().flatten();
 
@@ -727,7 +785,11 @@ fn promote_validated_geodata_file(
             *cache = None;
         }
         if reload_if_running {
-            sync_current_runtime_geodata_and_reload(app, state)?;
+            if was_running {
+                restart_core_and_emit(app, state)?;
+            } else {
+                sync_current_runtime_geodata_and_reload(app, state)?;
+            }
         }
         Ok(())
     });
@@ -741,6 +803,9 @@ fn promote_validated_geodata_file(
         invalidate_profile_runtime_config_cache();
         if let Ok(mut cache) = PROFILE_CHECK_CACHE.get_or_init(|| Mutex::new(None)).lock() {
             *cache = None;
+        }
+        if was_running && reload_if_running {
+            let _ = restart_core_and_emit(app, state);
         }
     }
 
@@ -775,8 +840,6 @@ pub(crate) fn download_geo_data_file(
     explicit_url: Option<&str>,
     reload_if_running: bool,
 ) -> Result<(), String> {
-    let file_name = geo_data_file_name(key)?;
-    let (_guard, cancel_flag) = GeoDownloadTaskGuard::acquire(state, key)?;
     let controlled = read_controlled_config_store(app)?;
     let configured_url = controlled
         .get("geox-url")
@@ -784,7 +847,45 @@ pub(crate) fn download_geo_data_file(
         .and_then(|map| map.get(key))
         .and_then(Value::as_str);
     let candidates = build_geo_download_candidates(key, explicit_url, configured_url)?;
-    let clients = build_http_clients_for_download(app)?;
+    match GeoDownloadTaskGuard::acquire(state, key, &candidates[0])? {
+        GeoDownloadAcquire::Follower(task) => {
+            task.wait()?;
+            if reload_if_running && !task.was_reloaded() {
+                let _mutation_guard = state
+                    .profile_mutation_lock
+                    .lock()
+                    .map_err(|e| e.to_string())?;
+                sync_current_runtime_geodata_and_reload(app, state)?;
+            }
+            Ok(())
+        }
+        GeoDownloadAcquire::Leader(task_guard) => {
+            let task = task_guard.task.clone();
+            let result = download_geo_data_file_leader(
+                app,
+                state,
+                key,
+                &candidates,
+                reload_if_running,
+                &task,
+            );
+            task_guard.finish(result.clone());
+            result
+        }
+    }
+}
+
+fn download_geo_data_file_leader(
+    app: &tauri::AppHandle,
+    state: &State<'_, CoreState>,
+    key: &str,
+    candidates: &[String],
+    reload_if_running: bool,
+    task: &GeoDownloadTaskState,
+) -> Result<(), String> {
+    let file_name = geo_data_file_name(key)?;
+    let cancel_flag = task.cancel.clone();
+    let clients = build_http_clients_for_download(app, state)?;
     let geodata_dir = app_geodata_dir(app)?;
     let tmp_dir = geodata_dir.join(".tmp");
     fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
@@ -792,7 +893,7 @@ pub(crate) fn download_geo_data_file(
     let meta_path = tmp_dir.join(format!("{file_name}.part.json"));
 
     let mut errors = Vec::new();
-    for url in &candidates {
+    for url in candidates {
         let result = download_url_to_validated_part_with_clients(
             key,
             url,
@@ -825,6 +926,9 @@ pub(crate) fn download_geo_data_file(
                     let _ = fs::remove_file(&staged_path);
                     emit_geo_download_status(app, key, "failed", 0, None, url, 1, Some(&error));
                     return Err(error);
+                }
+                if reload_if_running {
+                    task.mark_reloaded();
                 }
 
                 let final_len = fs::metadata(geodata_dir.join(file_name))
@@ -914,12 +1018,12 @@ pub(crate) fn cancel_geo_data_download(
 ) -> Result<(), String> {
     let guard = state.geo_download_tasks.lock().map_err(|e| e.to_string())?;
     if let Some(target_key) = key.filter(|v| !v.trim().is_empty()) {
-        if let Some(flag) = guard.get(target_key) {
-            flag.store(true, AtomicOrdering::SeqCst);
+        if let Some(task) = guard.get(target_key) {
+            task.request_cancel();
         }
     } else {
-        for flag in guard.values() {
-            flag.store(true, AtomicOrdering::SeqCst);
+        for task in guard.values() {
+            task.request_cancel();
         }
     }
     Ok(())
@@ -929,6 +1033,62 @@ fn is_non_empty_file(path: &Path) -> bool {
     fs::metadata(path)
         .map(|meta| meta.is_file() && meta.len() > 0)
         .unwrap_or(false)
+}
+
+fn is_geodata_path_valid(
+    key: &str,
+    path: &Path,
+    manifest_entry: Option<&GeoManifestEntry>,
+) -> bool {
+    let Ok(meta) = fs::metadata(path) else {
+        return false;
+    };
+    if !meta.is_file() || meta.len() == 0 {
+        return false;
+    }
+    match manifest_entry {
+        Some(entry) if entry.size_bytes == meta.len() => geodata_manifest_matches_file(entry, path),
+        Some(_) => false,
+        None => validate_geo_data_file(key, path).is_ok(),
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn is_shared_geodata_valid(geodata_dir: &Path, key: &str) -> Result<bool, String> {
+    let file_name = geo_data_file_name(key)?;
+    let manifest = read_manifest_resilient(&manifest_path(geodata_dir));
+    Ok(is_geodata_path_valid(
+        key,
+        &geodata_dir.join(file_name),
+        manifest.entries.get(key),
+    ))
+}
+
+fn is_geo_key_available_in_paths(
+    app: &tauri::AppHandle,
+    geodata_dir: &Path,
+    manifest: &GeoManifestFile,
+    active_work_dir: Option<&Path>,
+    key: &str,
+) -> Result<bool, String> {
+    let file_name = geo_data_file_name(key)?;
+    if is_geodata_path_valid(key, &geodata_dir.join(file_name), manifest.entries.get(key)) {
+        return Ok(true);
+    }
+
+    if let Some(dir) = active_work_dir {
+        if is_geodata_path_valid(key, &dir.join(file_name), None) {
+            return Ok(true);
+        }
+    }
+
+    if let Some(bundled_path) = resolve_bundled_geodata_source(app, file_name) {
+        if is_non_empty_file(&bundled_path) {
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
 }
 
 pub(crate) fn get_geo_data_status(
@@ -943,16 +1103,17 @@ pub(crate) fn get_geo_data_status(
         .map_err(|e| e.to_string())?
         .work_dir
         .clone();
+    let manifest = read_manifest_resilient(&manifest_path(&geodata_dir));
 
     let mut items = Vec::with_capacity(GEO_DATA_KEYS.len());
     for key in GEO_DATA_KEYS {
-        let file_name = geo_data_file_name(key)?;
-        let available = is_non_empty_file(&geodata_dir.join(file_name))
-            || active_work_dir
-                .as_ref()
-                .is_some_and(|dir| is_non_empty_file(&dir.join(file_name)))
-            || resolve_bundled_geodata_source(app, file_name)
-                .is_some_and(|path| is_non_empty_file(&path));
+        let available = is_geo_key_available_in_paths(
+            app,
+            &geodata_dir,
+            &manifest,
+            active_work_dir.as_deref(),
+            key,
+        )?;
 
         items.push(GeoDataStatusItem {
             key: key.to_string(),
@@ -968,7 +1129,7 @@ pub(crate) fn is_geo_data_key_available_locally(
     state: &State<'_, CoreState>,
     key: &str,
 ) -> Result<bool, String> {
-    let file_name = geo_data_file_name(key)?;
+    let _file_name = geo_data_file_name(key)?;
     let active_work_dir = state
         .runtime
         .lock()
@@ -985,44 +1146,8 @@ pub(crate) fn is_geo_data_key_available_locally(
     legacy_dirs.push(runtime_root);
     let _ = migrate_legacy_geodata_to_shared(&geodata_dir, &legacy_dirs);
 
-    let shared_path = geodata_dir.join(file_name);
-    if let Ok(meta) = fs::metadata(&shared_path) {
-        if meta.is_file() && meta.len() > 0 {
-            let manifest_entry = read_json_file::<GeoManifestFile>(&manifest_path(&geodata_dir))
-                .ok()
-                .flatten()
-                .and_then(|m| m.entries.get(key).cloned());
-            let is_available = match manifest_entry {
-                Some(entry) if entry.size_bytes == meta.len() => {
-                    geodata_manifest_matches_file(&entry, &shared_path)
-                }
-                Some(_) => false,
-                None => validate_geo_data_file(key, &shared_path).is_ok(),
-            };
-            if is_available {
-                return Ok(true);
-            }
-        }
-    }
-
-    if let Some(dir) = active_work_dir {
-        let local_path = dir.join(file_name);
-        if local_path.is_file() && validate_geo_data_file(key, &local_path).is_ok() {
-            return Ok(true);
-        }
-    }
-
-    if let Some(bundled_path) = resolve_bundled_geodata_source(app, file_name) {
-        if bundled_path
-            .metadata()
-            .map(|m| m.is_file() && m.len() > 0)
-            .unwrap_or(false)
-        {
-            return Ok(true);
-        }
-    }
-
-    Ok(false)
+    let manifest = read_manifest_resilient(&manifest_path(&geodata_dir));
+    is_geo_key_available_in_paths(app, &geodata_dir, &manifest, active_work_dir.as_deref(), key)
 }
 
 pub(crate) fn ensure_geo_data_ready_for_candidate_config(
@@ -1191,6 +1316,60 @@ pub(crate) fn preflight_geo_data_for_quick_rule_type(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn geo_download_tasks_share_only_the_same_source() {
+        let state = CoreState::default();
+        let primary_url = "https://example.com/geoip.dat";
+        let other_url = "https://mirror.example.com/geoip.dat";
+        let GeoDownloadAcquire::Leader(leader) =
+            GeoDownloadTaskGuard::acquire(&state, "geoip", primary_url).unwrap()
+        else {
+            panic!("first request must lead");
+        };
+        let GeoDownloadAcquire::Follower(follower) =
+            GeoDownloadTaskGuard::acquire(&state, "geoip", primary_url).unwrap()
+        else {
+            panic!("same-source request must share the task");
+        };
+        assert!(Arc::ptr_eq(&leader.task, &follower));
+        let Err(error) = GeoDownloadTaskGuard::acquire(&state, "geoip", other_url) else {
+            panic!("different-source request must be rejected");
+        };
+        assert!(error.contains("不同下载源"));
+        assert_eq!(state.geo_download_tasks.lock().unwrap().len(), 1);
+
+        leader.finish(Ok(()));
+        assert_eq!(follower.wait(), Ok(()));
+        assert!(state.geo_download_tasks.lock().unwrap().is_empty());
+
+        let GeoDownloadAcquire::Leader(next) =
+            GeoDownloadTaskGuard::acquire(&state, "geoip", other_url).unwrap()
+        else {
+            panic!("different source must be allowed after completion");
+        };
+        assert_eq!(next.task.primary_url, other_url);
+        next.finish(Ok(()));
+    }
+
+    #[test]
+    fn abandoned_geo_download_notifies_followers_and_releases_key() {
+        let state = CoreState::default();
+        let url = "https://example.com/geoip.dat";
+        let GeoDownloadAcquire::Leader(leader) =
+            GeoDownloadTaskGuard::acquire(&state, "geoip", url).unwrap()
+        else {
+            panic!("first request must lead");
+        };
+        let GeoDownloadAcquire::Follower(follower) =
+            GeoDownloadTaskGuard::acquire(&state, "geoip", url).unwrap()
+        else {
+            panic!("same-source request must share the task");
+        };
+        drop(leader);
+        assert!(follower.wait().unwrap_err().contains("意外中止"));
+        assert!(state.geo_download_tasks.lock().unwrap().is_empty());
+    }
 
     #[test]
     fn manifest_hash_rejects_same_size_file_corruption() {
