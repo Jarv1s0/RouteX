@@ -21,7 +21,8 @@ use crate::desktop::runtime_dir::{RUNTIME_CHECK_DIR_NAME, link_or_copy_runtime_d
 use crate::desktop::models::{CoreState, GeoDownloadTaskState, OverrideConfigData, ProfileConfigData, ProfileItemData, ProfileItemInput, QuickRule, QuickRuleProfileConfig, QuickRulesConfigData, TrafficStatsStore};
 use crate::desktop::monitors::{TrafficSampler, collect_process_memory_snapshot, traffic_delta, traffic_rate};
 use crate::desktop::network_control::{apply_sysproxy_signature, should_stop_network_detection};
-use crate::desktop::profiles::{ProfileMergeMember, ProfileMergeReport, ProfileStorageSnapshot, active_profile_ids, attach_merged_profile_nodes, build_profile_item, default_remote_profile_name, effective_override_items, is_profile_auto_update_enabled, is_profile_mutation_channel, merge_profile_nodes, override_config_runtime_changed, parse_profile_yaml_value, profile_matches_update_attempt, profile_update_delay_ms, remove_profile_from_config, run_override_script, value_name};
+use crate::desktop::profiles::{ProfileMergeMember, ProfileMergeReport, ProfileStorageSnapshot, active_profile_ids, attach_merged_profile_nodes, build_profile_item, default_remote_profile_name, effective_override_items, is_profile_auto_update_enabled, is_profile_mutation_channel, merge_profile_nodes, override_config_runtime_changed, parse_profile_yaml_value, profile_matches_update_attempt, profile_update_delay_ms, read_bounded_response_text, remove_profile_from_config, rewrite_provider_path, run_override_script, value_name};
+use crate::desktop::traffic_monitor::is_valid_windows_pe_file;
 use crate::desktop::resources::{fallback_mihomo_asset, format_proxy_env_command, mihomo_asset_matches, write_mihomo_zip_entry};
 use crate::desktop::service_client::service_command_args;
 use crate::desktop::service_lifecycle::{classify_service_status_text, generate_service_auth_key, parse_service_auth_key};
@@ -30,7 +31,7 @@ use crate::desktop::service_startup::{WindowsUnelevatedStartupAction, choose_win
 use crate::desktop::service_tasks::{build_routex_autorun_task_xml_for_paths, build_routex_run_task_xml_for_paths, task_xml_matches_current_exec};
 use crate::desktop::shell_icons::embedded_app_icon_bytes;
 use crate::desktop::updater::{default_update_manifest_url, normalize_update_channel};
-use crate::desktop::webdav::{restore_webdav_backup_to_root, sanitize_webdav_backup_entry};
+use crate::desktop::webdav::{restore_webdav_backup_reader_to_root, restore_webdav_backup_to_root, sanitize_webdav_backup_entry};
 #[cfg(target_os = "windows")]
 use crate::desktop::constants::{LEGACY_WINDOWS_APP_DATA_DIR_NAME, ROUTEX_ADMIN_RELAUNCH_PARENT_ARG, TRAFFIC_STATS_FILE, WINDOWS_APP_DATA_DIR_NAME};
 #[cfg(target_os = "windows")]
@@ -2834,4 +2835,107 @@ fn network_detection_stop_check_detects_shutdown_and_channel_signals() {
     state.shutdown_started.store(true, AtomicOrdering::SeqCst);
     assert!(should_stop_network_detection(&state, &rx3));
     drop(tx3);
+}
+
+
+#[test]
+fn windows_pe_check_accepts_minimal_pe_header_and_rejects_html_or_truncated_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let valid_pe = dir.path().join("enableLoopback.exe");
+    let mut bytes = vec![0_u8; 128];
+    bytes[0..2].copy_from_slice(b"MZ");
+    bytes[60..64].copy_from_slice(&64_u32.to_le_bytes());
+    bytes[64..68].copy_from_slice(b"PE\0\0");
+    fs::write(&valid_pe, &bytes).unwrap();
+    assert!(is_valid_windows_pe_file(&valid_pe));
+
+    let html_fake = dir.path().join("bad.exe");
+    fs::write(&html_fake, b"<html>404 Not Found</html>").unwrap();
+    assert!(!is_valid_windows_pe_file(&html_fake));
+
+    let truncated = dir.path().join("short.exe");
+    fs::write(&truncated, b"MZ").unwrap();
+    assert!(!is_valid_windows_pe_file(&truncated));
+}
+
+#[test]
+fn bounded_response_reader_enforces_size_and_utf8_limits() {
+    let ok_text = read_bounded_response_text("mode: rule\n".as_bytes(), 64).unwrap();
+    assert_eq!(ok_text, "mode: rule\n");
+
+    let payload = vec![b'a'; 17];
+    let oversized = read_bounded_response_text(payload.as_slice(), 16);
+    assert!(oversized.is_err());
+
+    let bad_utf8 = read_bounded_response_text(&[0xff_u8, 0xfe_u8][..], 64);
+    assert!(bad_utf8.is_err());
+}
+
+#[test]
+fn merge_profile_nodes_blocks_provider_path_traversal_and_absolute_paths() {
+    let mut primary = json!({
+        "proxies": [],
+        "proxy-groups": [],
+        "proxy-providers": {}
+    });
+    let secondary = json!({
+        "proxies": [],
+        "proxy-groups": [],
+        "proxy-providers": {
+            "safe": { "type": "file", "path": "./providers/safe.yaml" },
+            "dotdot": { "type": "file", "path": "../../secret.yaml" },
+            "nested_escape": { "type": "file", "path": "a/../../secret.yaml" },
+            "abs_unix": { "type": "file", "path": "/etc/passwd" },
+            "abs_win": { "type": "file", "path": "C:\\Users\\secret.yaml" },
+            "unc_win": { "type": "file", "path": "\\\\server\\share\\file.yaml" }
+        }
+    });
+
+    let member = merge_profile_nodes(&mut primary, &secondary, "B", "Backup");
+    assert_eq!(member.providers, vec!["safe"]);
+    assert_eq!(member.discarded_providers.len(), 5);
+    assert_eq!(
+        primary["proxy-providers"]["safe"]["path"],
+        "merged-profiles/B/providers/safe.yaml"
+    );
+    assert!(primary["proxy-providers"].get("dotdot").is_none());
+    assert!(primary["proxy-providers"].get("nested_escape").is_none());
+    assert!(primary["proxy-providers"].get("abs_unix").is_none());
+    assert!(primary["proxy-providers"].get("abs_win").is_none());
+    assert!(primary["proxy-providers"].get("unc_win").is_none());
+
+    let mut invalid = json!({ "path": "./../escape.yaml" });
+    assert!(rewrite_provider_path(&mut invalid, "B").is_err());
+}
+
+#[test]
+fn webdav_streaming_reader_restores_from_temp_file_and_rejects_oversized_archive() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("config");
+    fs::create_dir_all(&root).unwrap();
+
+    let mut buffer = Vec::new();
+    {
+        let cursor = std::io::Cursor::new(&mut buffer);
+        let mut writer = zip::ZipWriter::new(cursor);
+        let options: zip::write::FileOptions<'_, '_, ()> = zip::write::FileOptions::default();
+        writer.start_file(APP_CONFIG_FILE, options).unwrap();
+        std::io::Write::write_all(&mut writer, br#"{"language":"zh-CN"}"#).unwrap();
+        writer.finish().unwrap();
+    }
+
+    let mut file = tempfile::tempfile().unwrap();
+    std::io::Write::write_all(&mut file, &buffer).unwrap();
+    std::io::Seek::seek(&mut file, std::io::SeekFrom::Start(0)).unwrap();
+    let len = buffer.len() as u64;
+
+    restore_webdav_backup_reader_to_root(&root, file, len).unwrap();
+    assert!(root.join(APP_CONFIG_FILE).is_file());
+
+    let oversized = restore_webdav_backup_reader_to_root(
+        &root,
+        std::io::Cursor::new(Vec::<u8>::new()),
+        512 * 1024 * 1024 + 1,
+    );
+    assert!(oversized.is_err());
 }

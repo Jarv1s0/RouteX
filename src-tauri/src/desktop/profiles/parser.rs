@@ -1,5 +1,6 @@
 use crate::desktop::config_store::{read_app_config_store, read_chains_config, read_controlled_config_store, read_profile_config};
 use crate::desktop::foundation::{current_profile_runtime_config_revision, inject_quick_rules, merge_json, read_cached_profile_runtime_config, read_profile_text, runtime_config_modified_at_ms, write_cached_profile_runtime_config};
+use crate::desktop::fs_utils::validate_single_path_segment;
 use crate::desktop::models::{CachedRuntimeConfig, CoreState, ProfileConfigData};
 use crate::desktop::profiles::{ProfileMergeDiscard, ProfileMergeMember, ProfileMergeRename, ProfileMergeReport, active_profile_ids, apply_overrides_to_profile, attach_merged_profile_nodes, get_profile_item_from_config, primary_profile_id, profile_merge_provider_dialers};
 use crate::desktop::resources::configured_external_controller_address;
@@ -329,25 +330,46 @@ pub(crate) fn is_absolute_config_path(config_path: &str) -> bool {
             .unwrap_or(false)
 }
 
-pub(crate) fn rewrite_provider_path(provider: &mut Value, profile_id: &str) {
+pub(crate) fn rewrite_provider_path(provider: &mut Value, profile_id: &str) -> Result<(), String> {
     let Some(provider_object) = provider.as_object_mut() else {
-        return;
+        return Ok(());
     };
     let Some(path_value) = provider_object.get("path").and_then(Value::as_str) else {
-        return;
+        return Ok(());
     };
-    if path_value.is_empty() || is_absolute_config_path(path_value) {
-        return;
+    let trimmed = path_value.trim();
+    if trimmed.is_empty() {
+        return Ok(());
+    }
+    if trimmed.contains('\0') {
+        return Err("Provider 路径包含非法空字节".to_string());
     }
 
-    let normalized = path_value
-        .replace('\\', "/")
-        .trim_start_matches("./")
-        .to_string();
+    validate_single_path_segment(profile_id, "订阅 ID")?;
+    let normalized = trimmed.replace('\\', "/");
+    if is_absolute_config_path(trimmed) || normalized.starts_with('/') {
+        return Err(format!("次级订阅不允许使用绝对或 UNC Provider 路径: {trimmed}"));
+    }
+
+    let mut clean_segments = Vec::new();
+    for segment in normalized.split('/') {
+        if segment.is_empty() || segment == "." {
+            continue;
+        }
+        if segment == ".." {
+            return Err(format!("次级订阅 Provider 路径不允许目录穿越: {trimmed}"));
+        }
+        clean_segments.push(segment);
+    }
+    if clean_segments.is_empty() {
+        return Err(format!("次级订阅 Provider 路径无效: {trimmed}"));
+    }
+
     provider_object.insert(
         "path".to_string(),
-        Value::String(format!("merged-profiles/{profile_id}/{normalized}")),
+        Value::String(format!("merged-profiles/{profile_id}/{}", clean_segments.join("/"))),
     );
+    Ok(())
 }
 
 pub(crate) fn map_named_reference(
@@ -458,6 +480,13 @@ pub(crate) fn merge_profile_nodes(
 
     for (provider_name, mut provider) in source_proxy_providers {
         let next_name = create_unique_name(&provider_name, &mut provider_names, profile_name);
+        if let Err(reason) = rewrite_provider_path(&mut provider, profile_id) {
+            report.discarded_providers.push(ProfileMergeDiscard {
+                name: next_name,
+                dialer_proxy: format!("invalid-path:{reason}"),
+            });
+            continue;
+        }
         if next_name != provider_name {
             report.renamed.push(ProfileMergeRename {
                 kind: "provider",
@@ -465,7 +494,6 @@ pub(crate) fn merge_profile_nodes(
                 to: next_name.clone(),
             });
         }
-        rewrite_provider_path(&mut provider, profile_id);
         if let Some(overrides) = provider.get_mut("override").and_then(Value::as_object_mut) {
             if let Some(dialer) = overrides.get("dialer-proxy").and_then(Value::as_str) {
                 let resolved = map_named_reference(dialer, &proxy_name_map, &group_name_map);

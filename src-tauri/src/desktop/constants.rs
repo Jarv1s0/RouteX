@@ -100,8 +100,6 @@ pub(crate) const ROUTEX_STARTUP_ARG: &str = "--routex-startup";
 pub(crate) const ROUTEX_ADMIN_RELAUNCH_PARENT_ARG: &str = "--routex-admin-relaunch-parent";
 #[cfg(target_os = "linux")]
 pub(crate) const ROUTEX_DESKTOP_NAME: &str = "routex.desktop";
-pub(crate) const ENABLE_LOOPBACK_URL: &str =
-    "https://github.com/Kuingsmile/uwp-tool/releases/download/latest/enableLoopback.exe";
 pub(crate) const THEME_ZIP_URL: &str =
     "https://github.com/Jarv1s0/theme-hub/releases/latest/download/themes.zip";
 pub(crate) const NETWORK_HEALTH_TEST_INTERVAL: Duration = Duration::from_secs(15);
