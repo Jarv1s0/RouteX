@@ -297,6 +297,7 @@ const Proxies: React.FC = () => {
     if (!isDrawerOpen) return
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
+        event.stopPropagation()
         if (showDrawerSearch || searchQuery) {
           setSearchQuery('')
           setShowDrawerSearch(false)

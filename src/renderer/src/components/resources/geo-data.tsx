@@ -291,6 +291,7 @@ const GeoData: React.FC = () => {
                           void saveGeoUrl(key)
                         } else if (event.key === 'Escape') {
                           event.preventDefault()
+                          event.stopPropagation()
                           cancelEditing(key)
                         }
                       }}

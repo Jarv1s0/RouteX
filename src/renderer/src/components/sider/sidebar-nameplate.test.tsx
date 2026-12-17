@@ -82,14 +82,21 @@ describe('SidebarNameplate', () => {
       'Keep shipping calmly'
     )
 
-    // 双击已有签名进入编辑，按 Esc 取消修改
+    // 双击已有签名进入编辑，按 Esc 取消修改并阻止冒泡触发全局监听器
     fireEvent.doubleClick(screen.getByText('Keep shipping calmly'))
     const secondInput = screen.getByLabelText(
       'sidebar.nameplate.signaturePlaceholder'
     ) as HTMLInputElement
-    fireEvent.change(secondInput, { target: { value: 'Unsaved change' } })
-    fireEvent.keyDown(secondInput, { key: 'Escape' })
+    const documentEscapeListener = vi.fn()
+    document.addEventListener('keydown', documentEscapeListener)
+    try {
+      fireEvent.change(secondInput, { target: { value: 'Unsaved change' } })
+      fireEvent.keyDown(secondInput, { key: 'Escape' })
+    } finally {
+      document.removeEventListener('keydown', documentEscapeListener)
+    }
 
+    expect(documentEscapeListener).not.toHaveBeenCalled()
     expect(screen.getByText('Keep shipping calmly')).toBeTruthy()
 
     // 再次双击签名并重置恢复默认问候语
