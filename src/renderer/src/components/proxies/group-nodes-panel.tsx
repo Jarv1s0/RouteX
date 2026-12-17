@@ -161,7 +161,7 @@ const GroupNodesPanel: React.FC<GroupNodesPanelProps> = ({
         </div>
       ) : (
         <>
-          <div className="shrink-0 px-4 py-3 border-b border-default-200/50 dark:border-white/10 flex items-center justify-between gap-2">
+          <div className="shrink-0 px-4 py-3 border-b border-default-200/50 dark:border-white/[0.06] flex items-center justify-between gap-2">
             {onClose ? (
               <button
                 type="button"
@@ -196,7 +196,7 @@ const GroupNodesPanel: React.FC<GroupNodesPanelProps> = ({
                 className={
                   showDrawerSearch || searchQuery
                     ? 'h-8 w-8 min-w-8 rounded-full bg-primary/10 hover:bg-primary/20 text-primary shadow-sm'
-                    : 'h-8 w-8 min-w-8 rounded-full bg-default-100/70 text-foreground/75 shadow-sm transition-all duration-150 hover:bg-default-200/70 hover:text-foreground'
+                    : 'h-8 w-8 min-w-8 rounded-full bg-default-100/70 dark:bg-white/[0.055] text-foreground/75 shadow-sm transition-all duration-150 hover:bg-default-200/70 dark:hover:bg-white/[0.09] hover:text-foreground'
                 }
                 onPress={onToggleDrawerSearch}
               >

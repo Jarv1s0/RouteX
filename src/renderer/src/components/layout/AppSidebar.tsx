@@ -86,7 +86,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ width, narrowWidth, latest }) =
     return (
       <div
         style={{ width: 'var(--sider-width)' }}
-        className="side relative z-[80] h-full shrink-0 pointer-events-auto flex flex-col bg-default-100/50 backdrop-blur-xl border-r border-default-200/50 dark:border-white/5 shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_1px_0_rgba(255,255,255,0.05)] transition-[width] duration-300"
+        className="side relative z-[80] h-full shrink-0 pointer-events-auto flex flex-col bg-default-100/50 dark:bg-[#15181E]/92 backdrop-blur-xl border-r border-default-200/50 dark:border-white/[0.06] shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_0_0_rgba(255,255,255,0.03)] transition-[width] duration-300"
       >
         <div className="app-drag flex justify-center items-center z-40 bg-transparent h-[49px] shrink-0">
           {platform !== 'darwin' && <MihomoIcon className="h-[32px] leading-[32px] text-lg" />}
@@ -109,7 +109,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ width, narrowWidth, latest }) =
             ))}
           </div>
         </div>
-        <div className="app-nodrag p-2 flex flex-col items-center gap-2 shrink-0 border-t border-divider">
+        <div className="app-nodrag p-2 flex flex-col items-center gap-2 shrink-0 border-t border-divider dark:border-white/[0.06]">
           {latest && latest.version && <UpdaterButton latest={latest} />}
           <Button
             size="sm"
@@ -133,7 +133,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ width, narrowWidth, latest }) =
   return (
     <div
       style={{ width: 'var(--sider-width)' }}
-      className="side relative z-[80] h-full shrink-0 overflow-y-auto pointer-events-auto bg-default-100/50 backdrop-blur-xl border-r border-default-200/50 dark:border-white/5 shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_1px_0_rgba(255,255,255,0.05)] transition-[width] duration-300 flex flex-col"
+      className="side relative z-[80] h-full shrink-0 overflow-y-auto pointer-events-auto bg-default-100/50 dark:bg-[#15181E]/92 backdrop-blur-xl border-r border-default-200/50 dark:border-white/[0.06] shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_0_0_rgba(255,255,255,0.03)] transition-[width] duration-300 flex flex-col"
     >
       {/* 保留顶部拖拽条与 macOS 无边框红绿灯安全区，去除重复的品牌/设置顶栏 */}
       <div className={`app-drag shrink-0 ${platform === 'darwin' ? 'h-[38px]' : 'h-2'}`} />

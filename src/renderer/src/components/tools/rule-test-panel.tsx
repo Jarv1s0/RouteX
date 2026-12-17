@@ -152,7 +152,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
         {ruleError && <div className="text-danger text-sm">{ruleError}</div>}
 
         {ruleResult && (
-          <div className="p-3 rounded-xl bg-default-100/50 border border-default-200/50 space-y-2 animate-fade-in-up">
+          <div className={`p-3 ${CARD_STYLES.SUB_PANEL} space-y-2 animate-fade-in-up`}>
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
                 <span className="text-foreground/70 text-xs">{t('tools.matchedRule')}</span>
@@ -173,7 +173,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
                   )}
                 </Button>
               </div>
-              <div className="font-mono text-sm bg-background/50 p-1.5 rounded-lg border border-default-200/50 break-all select-all">
+              <div className={`font-mono text-sm p-1.5 ${CARD_STYLES.SUB_LIST_PANEL} break-all select-all`}>
                 {fullRuleText}
               </div>
             </div>

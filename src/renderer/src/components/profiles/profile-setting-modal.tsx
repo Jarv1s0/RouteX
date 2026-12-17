@@ -223,7 +223,7 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
                       <button
                         type="button"
                         aria-label={t('proxies.resetToDefault')}
-                        className="rounded-full p-0.5 text-foreground/60 transition-colors hover:bg-default-200/70 hover:text-foreground"
+                        className="rounded-full p-0.5 text-foreground/60 transition-colors hover:bg-default-200/70 dark:hover:bg-white/10 hover:text-foreground"
                         onClick={() => {
                           setUa('')
                           commitUa('')

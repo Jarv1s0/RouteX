@@ -139,7 +139,7 @@ function ConnectionTableComponent({
                   aria-sort={
                     direction ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'
                   }
-                  className={`${CARD_STYLES.GLASS_TABLE_HEADER} ${pin ? 'bg-white/92 dark:bg-zinc-900/92' : ''}`}
+                  className={`${CARD_STYLES.GLASS_TABLE_HEADER} ${pin ? 'bg-white/92 dark:bg-[#191D25]/96' : ''}`}
                   style={{ ...layout.styles[column.id], zIndex: pin ? 4 : 3 }}
                 >
                   <div

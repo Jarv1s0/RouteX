@@ -15,7 +15,6 @@ import {
 import { getFilePath } from '@renderer/api/file'
 import { Check, CloudDownload, FolderUp, Pencil, RotateCcw, X } from 'lucide-react'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import { calcTraffic } from '@renderer/utils/calc'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { DEFAULT_GEOX_URL } from '../../../../shared/defaults/runtime'
 import type { GeoDataDownloadStatusEvent, GeoDataKey, GeoDataStatusItem } from '../../../../shared/ipc'
@@ -250,11 +249,7 @@ const GeoData: React.FC = () => {
           const hasDivider = index < geoDataKeys.length - 1
           const itemStatus = statusMap[key]
           const statusTooltip = itemStatus
-            ? itemStatus.available
-              ? itemStatus.sizeBytes
-                ? `${t('resources.statusReady')} · ${calcTraffic(itemStatus.sizeBytes)}`
-                : t('resources.statusReady')
-              : t('resources.statusMissing')
+            ? t(itemStatus.available ? 'resources.statusReady' : 'resources.statusMissing')
             : undefined
 
           const { prefix, suffix } = splitGeoUrlForDisplay(savedUrl)

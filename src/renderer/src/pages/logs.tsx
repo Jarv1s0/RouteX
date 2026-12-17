@@ -385,7 +385,7 @@ const Logs: React.FC = () => {
               }}
               listboxProps={{
                 itemClasses: {
-                  base: 'gap-2 px-2 rounded-lg data-[hover=true]:bg-default-100/50',
+                  base: 'gap-2 px-2 rounded-lg data-[hover=true]:bg-default-100/50 dark:data-[hover=true]:bg-white/[0.08]',
                   selectedIcon: 'w-3 h-3'
                 }
               }}
@@ -440,7 +440,7 @@ const Logs: React.FC = () => {
                     className={`min-w-7 h-6 px-2 rounded-full text-xs font-mono font-semibold transition-all ${
                       isRegex
                         ? 'bg-primary text-primary-foreground border border-primary shadow-sm'
-                        : 'bg-default-200/75 dark:bg-default-100/45 text-foreground/80 border border-default-300/60 dark:border-white/15 hover:bg-default-300/80 hover:text-foreground'
+                        : 'bg-default-200/75 dark:bg-white/[0.055] text-foreground/80 border border-default-300/60 dark:border-white/[0.08] hover:bg-default-300/80 dark:hover:bg-white/[0.1] hover:text-foreground'
                     }`}
                     onPress={() => setIsRegex((prev) => !prev)}
                   >

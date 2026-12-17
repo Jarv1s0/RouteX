@@ -401,7 +401,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                         <button
                           type="button"
                           aria-label={t('proxies.resetToDefault')}
-                          className="rounded-full p-0.5 text-foreground/60 transition-colors hover:bg-default-200/70 hover:text-foreground"
+                          className="rounded-full p-0.5 text-foreground/60 transition-colors hover:bg-default-200/70 dark:hover:bg-white/10 hover:text-foreground"
                           onClick={() => {
                             setUrl('')
                             commitUrl('')
@@ -428,7 +428,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                     aria-label={t('proxies.concurrencyDecrease')}
                     isDisabled={effectiveConcurrency <= MIN_DELAY_TEST_CONCURRENCY}
                     onPress={() => stepConcurrency(-1)}
-                    className="h-8 w-8 min-w-8 bg-default-100/90 text-foreground/80 hover:bg-default-200/80 hover:text-foreground dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
+                    className="h-8 w-8 min-w-8 bg-default-100/90 text-foreground/80 hover:bg-default-200/80 hover:text-foreground dark:border dark:border-white/[0.07] dark:bg-white/[0.055] dark:hover:bg-white/[0.1]"
                   >
                     <Minus className="text-base" />
                   </Button>
@@ -461,7 +461,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                     aria-label={t('proxies.concurrencyIncrease')}
                     isDisabled={effectiveConcurrency >= MAX_DELAY_TEST_CONCURRENCY}
                     onPress={() => stepConcurrency(1)}
-                    className="h-8 w-8 min-w-8 bg-default-100/90 text-foreground/80 hover:bg-default-200/80 hover:text-foreground dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
+                    className="h-8 w-8 min-w-8 bg-default-100/90 text-foreground/80 hover:bg-default-200/80 hover:text-foreground dark:border dark:border-white/[0.07] dark:bg-white/[0.055] dark:hover:bg-white/[0.1]"
                   >
                     <Plus className="text-base" />
                   </Button>
@@ -678,7 +678,7 @@ const SortableGroupItem: React.FC<SortableGroupItemProps> = ({ name, nodeCount, 
       style={style}
       {...attributes}
       {...listeners}
-      className="flex items-center gap-2.5 rounded-xl border border-default-200/50 bg-default-100/60 px-3 py-2 cursor-grab transition-colors hover:bg-default-200/60 active:cursor-grabbing dark:border-white/10 dark:bg-white/[0.05] dark:hover:bg-white/[0.09]"
+      className="flex items-center gap-2.5 rounded-xl border border-default-200/50 bg-default-100/60 px-3 py-2 cursor-grab transition-colors hover:bg-default-200/60 active:cursor-grabbing dark:border-white/[0.07] dark:bg-[#1E222A]/88 dark:hover:bg-[#252A34]/95"
     >
       <GripVertical className="shrink-0 text-base text-foreground/55" />
       <span className="w-5 shrink-0 text-center text-xs font-medium text-foreground/70">

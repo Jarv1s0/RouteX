@@ -267,7 +267,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
                 chains.map((chain) => (
                   <div
                     key={chain.id}
-                    className={`group flex items-center gap-3 p-3 ${CARD_STYLES.MODAL_ITEM_CARD} transition-[background-color,border-color,box-shadow] duration-200 hover:bg-white hover:border-default-300/90 hover:shadow-md dark:hover:bg-white/[0.07] dark:hover:border-white/18`}
+                    className={`group flex items-center gap-3 p-3 ${CARD_STYLES.MODAL_ITEM_CARD} transition-[background-color,border-color,box-shadow] duration-200 hover:bg-white hover:border-default-300/90 hover:shadow-md dark:hover:bg-[#222730]/95 dark:hover:border-white/[0.115]`}
                   >
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                       <Link className="text-lg" />

@@ -57,7 +57,7 @@ const getLatencyValueClass = (
         return 'text-amber-600 dark:text-amber-400'
       case 'timeout':
       case 'poor':
-        return 'text-rose-500'
+        return 'text-danger'
     }
   })()
 
@@ -192,7 +192,7 @@ const StatusGrid: React.FC = () => {
   return (
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} w-full`}>
       <CardBody className="p-3">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-0 md:divide-x divide-default-200/60 dark:divide-white/[0.08]">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-0 md:divide-x divide-default-200/60 dark:divide-white/[0.06]">
           {stats.map((stat, index) => (
             <div
               key={stat.label}

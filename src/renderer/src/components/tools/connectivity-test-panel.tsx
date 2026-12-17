@@ -301,7 +301,7 @@ export const ConnectivityTestPanel: React.FC = () => {
       className={`${CARD_STYLES.GLASS_ITEM_CARD} relative ${
         target.status === 'testing'
           ? 'opacity-80 scale-[0.98]'
-          : 'hover:-translate-y-px hover:bg-white/80 dark:hover:bg-white/[0.09] hover:border-primary/25 dark:hover:border-primary/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_12px_rgba(0,111,238,0.08)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none'
+          : 'hover:-translate-y-px hover:bg-white/80 dark:hover:bg-[#232832]/94 hover:border-primary/25 dark:hover:border-primary/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_12px_rgba(0,111,238,0.08)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.085),0_8px_20px_rgba(0,0,0,0.42)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none'
       }`}
     >
       {target.custom && (
@@ -405,7 +405,7 @@ export const ConnectivityTestPanel: React.FC = () => {
         </div>
 
         {showAddForm && (
-          <div className="flex flex-wrap items-center gap-2 p-2 rounded-xl bg-default-100/40 border border-default-200/50 animate-fade-in">
+          <div className={`flex flex-wrap items-center gap-2 p-2 ${CARD_STYLES.SUB_PANEL} animate-fade-in`}>
             <Input
               size="sm"
               placeholder={t('tools.customTargetName')}

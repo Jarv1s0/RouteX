@@ -68,7 +68,6 @@ export type GeoDataKey = 'geoip' | 'geosite' | 'mmdb' | 'asn'
 export interface GeoDataStatusItem {
   key: GeoDataKey
   available: boolean
-  sizeBytes?: number
 }
 
 export interface GeoDataDownloadStatusEvent {

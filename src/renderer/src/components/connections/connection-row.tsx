@@ -135,7 +135,7 @@ const ConnectionRowComponent: React.FC<RowProps> = ({
       return (
         <div className="flex items-center gap-2.5 truncate">
           {displayIcon && (
-            <div className="w-6 h-6 rounded-full bg-default-200/45 dark:bg-white/[0.07] flex items-center justify-center shrink-0">
+            <div className="w-6 h-6 rounded-full bg-default-200/45 dark:bg-white/[0.06] flex items-center justify-center shrink-0">
               {useMihomoIcon ? (
                 <MihomoIcon className="w-4 h-4 text-foreground/75" />
               ) : iconUrl ? (
@@ -172,7 +172,7 @@ const ConnectionRowComponent: React.FC<RowProps> = ({
       const downloadSpeed = getColumnValue('downloadSpeed')
       return (
         <div
-          className={`flex items-center justify-end font-data-numeric ${conn.downloadSpeed ? 'text-purple-500' : 'text-foreground/70'}`}
+          className={`flex items-center justify-end font-data-numeric ${conn.downloadSpeed ? 'text-purple-500 dark:text-[var(--rt-traffic-down)]' : 'text-foreground/70'}`}
         >
           {downloadSpeed}
         </div>
@@ -183,7 +183,7 @@ const ConnectionRowComponent: React.FC<RowProps> = ({
       const uploadSpeed = getColumnValue('uploadSpeed')
       return (
         <div
-          className={`flex items-center justify-end font-data-numeric ${conn.uploadSpeed ? 'text-cyan-500' : 'text-foreground/70'}`}
+          className={`flex items-center justify-end font-data-numeric ${conn.uploadSpeed ? 'text-cyan-500 dark:text-[var(--rt-traffic-up)]' : 'text-foreground/70'}`}
         >
           {uploadSpeed}
         </div>
@@ -237,11 +237,11 @@ const ConnectionRowComponent: React.FC<RowProps> = ({
         return (
           <td
             key={col}
-            className={`px-3 py-2.5 text-sm border-b border-default-200/45 dark:border-white/[0.06] transition-colors ${
+            className={`px-3 py-2.5 text-sm border-b border-default-200/45 dark:border-white/[0.055] transition-colors ${
               isPinned
                 ? isSelected
-                  ? 'bg-white/92 dark:bg-zinc-900/92 backdrop-blur-md'
-                  : 'bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md'
+                  ? 'bg-white/92 dark:bg-[#181D25]/96 backdrop-blur-md'
+                  : 'bg-white/90 dark:bg-[#14171D]/95 backdrop-blur-md'
                 : ''
             } ${shadowClass}`}
             style={{ ...columnStyles[col], width: columnWidths[col] || DEFAULT_COLUMN_WIDTHS[col] }}

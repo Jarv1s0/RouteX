@@ -4,8 +4,10 @@
 @source '../../../../node_modules/@heroui/theme/dist/components/{accordion,button,chip,scroll-shadow,toggle}.js';
 @source '../traymenu.tsx';
 @source '../TrayMenuApp.tsx';
+@source '../components/base/app-switch.tsx';
 @source '../components/base/empty-state.tsx';
 @source '../components/base/error-boundary.tsx';
+@source '../utils/{card-styles,delay-color,proxy-colors}.ts';
 @custom-variant dark (&:is(.dark *));
 
 @layer base {
@@ -23,11 +25,26 @@ html:not(.dark) {
   --heroui-foreground-600: 240 6% 24%;
 }
 
-.dark {
+.dark,
+html.dark {
   --heroui-foreground: 210 20% 98%;
   --heroui-foreground-400: 220 8% 66%;
   --heroui-foreground-500: 220 10% 76%;
   --heroui-foreground-600: 215 12% 85%;
+  --heroui-background: 222 14% 7%;
+  --heroui-content1: 222 11% 12%;
+  --heroui-content2: 222 10% 15.5%;
+  --heroui-default-50: 222 12% 9.5%;
+  --heroui-default-100: 222 10% 14.5%;
+  --heroui-default-200: 222 9% 20%;
+  --heroui-primary: 214 82% 53%;
+  --heroui-primary-foreground: 210 40% 98%;
+  --heroui-secondary: 258 60% 64%;
+  --heroui-success: 154 52% 46%;
+  --heroui-warning: 37 78% 54%;
+  --heroui-danger: 2 36% 55%;
+  --rt-traffic-up: #38c6d9;
+  --rt-traffic-down: #a799e2;
 }
 
 html {
@@ -80,6 +97,10 @@ body {
   opacity: 0.9;
 }
 
+.dark .traymenu-shell::before {
+  opacity: 0.35;
+}
+
 .traymenu-panel {
   position: relative;
 }
@@ -104,8 +125,8 @@ html.reduce-transparency .traymenu-panel {
 }
 
 html.reduce-transparency.dark .traymenu-panel {
-  background-color: rgba(15, 23, 42, 0.98);
-  border-color: rgba(255, 255, 255, 0.16);
+  background-color: hsl(222 12% 10% / 0.98);
+  border-color: rgba(255, 255, 255, 0.1);
   backdrop-filter: none;
 }
 

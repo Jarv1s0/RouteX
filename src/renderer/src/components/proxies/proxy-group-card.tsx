@@ -134,7 +134,7 @@ export const GroupIconBadge: React.FC<{
   if (iconSrc && !iconLoadFailed) {
     return (
       <img
-        className={`${sizeClass} shrink-0 object-contain drop-shadow-sm transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none`}
+        className={`${sizeClass} shrink-0 object-contain drop-shadow-sm dark:drop-shadow-[0_0_1px_rgba(255,255,255,0.22)] transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none`}
         src={iconSrc}
         alt=""
         onError={(e) => {

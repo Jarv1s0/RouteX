@@ -98,7 +98,7 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
                   </span>
                 )}
                 {!enabled && (
-                  <span className="shrink-0 rounded-full border border-default-300/60 bg-default-200/70 px-1.5 py-0.5 text-[10px] font-medium text-foreground/75 dark:border-white/10 dark:bg-white/[0.08]">
+                  <span className="shrink-0 rounded-full border border-default-300/60 bg-default-200/70 px-1.5 py-0.5 text-[10px] font-medium text-foreground/75 dark:border-white/[0.075] dark:bg-white/[0.055]">
                     {t('rules.disabledBadge')}
                   </span>
                 )}

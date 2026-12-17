@@ -59,7 +59,7 @@ const PeriodSummary: React.FC<PeriodSummaryProps> = ({ label, upload, download }
       </div>
       <div className="mt-1.5 flex flex-col gap-0.5 border-t border-default-200/45 pt-1.5 text-[10px] leading-tight text-foreground/70 font-mono tabular-nums dark:border-white/[0.06]">
         <div className="flex items-center justify-between gap-1 min-w-0">
-          <span className="text-cyan-600/85 dark:text-cyan-400/85">↑</span>
+          <span className="stats-upload-accent opacity-85">↑</span>
           <span className="truncate">{calcTraffic(upload)}</span>
         </div>
         <div className="flex items-center justify-between gap-1 min-w-0">
@@ -147,14 +147,14 @@ const TrafficOverview: React.FC<TrafficOverviewProps> = ({
 
         <div className="flex items-center gap-1.5 pb-0.5">
           <div
-            className="flex items-center gap-1 rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-2.5 py-1 text-xs font-semibold text-cyan-600 font-mono tabular-nums dark:text-cyan-400"
+            className="flex items-center gap-1 rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-2.5 py-1 text-xs font-semibold font-mono tabular-nums stats-upload-accent dark:border-[#38C6D9]/22 dark:bg-[#38C6D9]/10"
             title={t('stats.upload')}
           >
             <span>↑</span>
             <span>{calcTraffic(sessionUpload)}</span>
           </div>
           <div
-            className="flex items-center gap-1 rounded-lg border border-purple-500/20 bg-purple-500/10 px-2.5 py-1 text-xs font-semibold font-mono tabular-nums stats-download-accent"
+            className="flex items-center gap-1 rounded-lg border border-purple-500/20 bg-purple-500/10 px-2.5 py-1 text-xs font-semibold font-mono tabular-nums stats-download-accent dark:border-[#A799E2]/22 dark:bg-[#A799E2]/10"
             title={t('stats.download')}
           >
             <span>↓</span>
@@ -193,7 +193,7 @@ const TrafficOverview: React.FC<TrafficOverviewProps> = ({
           </div>
         </div>
 
-        <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-default-200/60 p-[1px] dark:bg-white/10">
+        <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-default-200/60 p-[1px] dark:bg-white/[0.075]">
           {sessionRouteTotal > 0 && (
             <>
               {sessionRouteRatios.primary > 0 && (

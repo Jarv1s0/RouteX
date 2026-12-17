@@ -231,7 +231,7 @@ const QuickRuleEditorModal: React.FC<Props> = ({
           </ModalFormField>
 
           {supportsNoResolve && (
-            <div className="mt-2 flex min-h-10 items-center justify-between gap-4 rounded-xl border border-default-200/60 bg-default-100/50 px-3.5 py-2 dark:border-white/10 dark:bg-white/[0.04]">
+            <div className="mt-2 flex min-h-10 items-center justify-between gap-4 rounded-xl border border-default-200/60 bg-default-100/50 px-3.5 py-2 dark:border-white/[0.07] dark:bg-white/[0.04]">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="shrink-0 text-sm font-medium text-foreground/90">
                   no-resolve
@@ -250,7 +250,7 @@ const QuickRuleEditorModal: React.FC<Props> = ({
           )}
 
           {ruleString && (
-            <div className="mt-2 flex min-h-10 items-center gap-2.5 rounded-xl border border-dashed border-default-300/70 bg-default-100/50 px-3.5 py-2 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="mt-2 flex min-h-10 items-center gap-2.5 rounded-xl border border-dashed border-default-300/70 bg-default-100/50 px-3.5 py-2 dark:border-white/[0.075] dark:bg-white/[0.03]">
               <div className="shrink-0 text-xs font-medium text-foreground/75">
                 {t('rules.preview')}
               </div>

@@ -80,7 +80,7 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <ArrowDown className="text-sm shrink-0 text-purple-500" />
+              <ArrowDown className="text-sm shrink-0 text-purple-500 dark:text-[var(--rt-traffic-down)]" />
               <div className="flex items-baseline leading-none gap-1 font-mono tabular-nums">
                 <span className="font-semibold text-[13px] text-foreground">
                   {calcTraffic(summary.download)}
@@ -88,9 +88,9 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
                 <span className="text-[11px] text-foreground/65">{t('stats.download')}</span>
               </div>
             </div>
-            <div className="h-3.5 w-px shrink-0 bg-default-200/70 dark:bg-white/10" />
+            <div className="h-3.5 w-px shrink-0 bg-default-200/70 dark:bg-white/[0.08]" />
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <ArrowUp className="text-sm shrink-0 text-sky-500" />
+              <ArrowUp className="text-sm shrink-0 text-sky-500 dark:text-[var(--rt-traffic-up)]" />
               <div className="flex items-baseline leading-none gap-1 font-mono tabular-nums">
                 <span className="font-semibold text-[13px] text-foreground">
                   {calcTraffic(summary.upload)}
@@ -125,7 +125,7 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
           </div>
         ) : (
           <ScrollShadow className="max-h-[420px] w-full">
-            <div className="divide-y divide-default-200/65 dark:divide-white/8">
+            <div className="divide-y divide-default-200/65 dark:divide-white/[0.06]">
               {details.map((hit, index) => {
                 const rowKey = hit.id || `${hit.host}-${hit.time}-${index}`
                 const formattedTime = formatHitTime(hit.time)
@@ -192,11 +192,11 @@ const RuleDetailList: React.FC<RuleDetailListProps> = ({ details, selectedRule, 
                         {formattedTime}
                       </span>
                       <div className="flex items-center gap-2 text-[11px] font-mono font-medium tabular-nums">
-                        <span className="inline-flex items-center gap-0.5 text-sky-500">
+                        <span className="inline-flex items-center gap-0.5 text-sky-500 dark:text-[var(--rt-traffic-up)]">
                           <ArrowUp className="text-[10px] opacity-80" />
                           <span>{calcTraffic(hit.upload)}</span>
                         </span>
-                        <span className="inline-flex items-center gap-0.5 text-purple-500">
+                        <span className="inline-flex items-center gap-0.5 text-purple-500 dark:text-[var(--rt-traffic-down)]">
                           <ArrowDown className="text-[10px] opacity-80" />
                           <span>{calcTraffic(hit.download)}</span>
                         </span>

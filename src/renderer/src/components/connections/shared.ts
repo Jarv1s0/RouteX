@@ -51,7 +51,7 @@ const NODE_BADGE_BASE_CLASS = 'inline-flex items-center gap-1.5 px-2 py-0.5 roun
 export function getNodeBadgeClass(chainName?: string): string {
   const normalized = (chainName || '').trim().toUpperCase()
   if (normalized === 'DIRECT') {
-    return `${NODE_BADGE_BASE_CLASS} border-default-200/80 dark:border-white/10 bg-default-100/70 dark:bg-white/[0.05] text-foreground/80`
+    return `${NODE_BADGE_BASE_CLASS} border-default-200/80 dark:border-white/[0.08] bg-default-100/70 dark:bg-white/[0.055] text-foreground/80`
   }
   if (normalized === 'REJECT' || normalized === 'REJECT-DROP') {
     return `${NODE_BADGE_BASE_CLASS} border-danger/20 bg-danger/[0.07] text-danger`

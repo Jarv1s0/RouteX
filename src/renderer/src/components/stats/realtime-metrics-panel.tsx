@@ -26,6 +26,7 @@ interface MetricSeries {
   name: string
   values: number[]
   color: string
+  darkColor?: string
   dashed?: boolean
 }
 
@@ -86,8 +87,8 @@ function MiniMetricChart({
   const isDark = (theme === 'system' ? systemTheme : theme) === 'dark'
 
   const chartOption = useMemo(() => {
-    const axisLabelColor = isDark ? 'rgba(203, 213, 225, 0.78)' : 'rgba(71, 85, 105, 0.82)'
-    const splitLineColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.14)'
+    const axisLabelColor = isDark ? 'rgba(182, 192, 208, 0.72)' : 'rgba(71, 85, 105, 0.82)'
+    const splitLineColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(100, 116, 139, 0.14)'
     const pointCount = Math.max(...series.map((item) => item.values.length), 1)
     const displayCount = pointCount === 1 ? 2 : pointCount
     const labels = Array.from({ length: displayCount }, (_, index) => String(index + 1))
@@ -143,17 +144,18 @@ function MiniMetricChart({
         }
       },
       series: series.map((item) => {
+        const lineColor = isDark && item.darkColor ? item.darkColor : item.color
         const normalizedValues =
           item.values.length === 1 ? [item.values[0], item.values[0]] : item.values
         return {
           name: item.name,
           type: 'line',
-          color: item.color,
+          color: lineColor,
           smooth: true,
           symbol: 'none',
           data: normalizedValues,
           lineStyle: {
-            color: item.color,
+            color: lineColor,
             width: item.dashed ? 1.5 : 2.25,
             type: item.dashed ? 'dashed' : 'solid',
             opacity: item.dashed ? 0.75 : 1,
@@ -170,8 +172,8 @@ function MiniMetricChart({
                   x2: 0,
                   y2: 1,
                   colorStops: [
-                    { offset: 0, color: `${item.color}38` },
-                    { offset: 1, color: `${item.color}05` }
+                    { offset: 0, color: `${lineColor}38` },
+                    { offset: 1, color: `${lineColor}05` }
                   ]
                 }
               },
@@ -276,12 +278,14 @@ const RealtimeMetricsPanel: React.FC = () => {
           {
             name: t('stats.active'),
             values: points.map((point) => point.active),
-            color: '#3b82f6'
+            color: '#3b82f6',
+            darkColor: '#4b93f3'
           },
           {
             name: t('stats.tracked'),
             values: points.map((point) => point.tracked),
             color: '#64748b',
+            darkColor: '#7b879a',
             dashed: true
           }
         ]}
@@ -293,7 +297,7 @@ const RealtimeMetricsPanel: React.FC = () => {
           {
             label: t('stats.current'),
             value: formatMemoryValue(memory),
-            className: 'text-cyan-600 dark:text-cyan-400'
+            className: 'stats-upload-accent'
           },
           {
             label: t('stats.peak'),
@@ -305,7 +309,8 @@ const RealtimeMetricsPanel: React.FC = () => {
           {
             name: t('stats.memory'),
             values: points.map((point) => point.memory),
-            color: '#06b6d4'
+            color: '#06b6d4',
+            darkColor: '#38c6d9'
           }
         ]}
         axisValueFormatter={formatMemoryAxisValue}

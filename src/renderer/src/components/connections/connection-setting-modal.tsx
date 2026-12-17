@@ -96,7 +96,7 @@ const SortableChip: React.FC<{
         className={`cursor-grab active:cursor-grabbing select-none border transition-colors ${
           isSelected
             ? 'border-primary/30 bg-primary/14 text-primary hover:bg-primary/20 dark:border-primary/40 dark:bg-primary/20'
-            : 'border-default-200/85 bg-default-100/85 text-foreground/75 hover:bg-default-200/75 hover:text-foreground dark:border-white/12 dark:bg-white/[0.06] dark:hover:bg-white/[0.12]'
+            : 'border-default-200/85 bg-default-100/85 text-foreground/75 hover:bg-default-200/75 hover:text-foreground dark:border-white/[0.08] dark:bg-white/[0.05] dark:hover:bg-white/[0.09]'
         }`}
         classNames={{
           content: 'flex items-center gap-1 px-0.5 text-xs font-medium'

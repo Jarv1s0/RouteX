@@ -308,7 +308,9 @@ ASN: ${ipInfo.as}`
         ) : ipError ? (
           <div className="text-danger text-sm px-1">{ipError}</div>
         ) : ipInfo ? (
-          <div className="grid gap-3 rounded-xl bg-default-50/50 p-2.5 md:grid-cols-[minmax(180px,0.55fr)_minmax(0,1.45fr)] md:items-center">
+          <div
+            className={`grid gap-3 p-2.5 ${CARD_STYLES.SUB_PANEL} md:grid-cols-[minmax(180px,0.55fr)_minmax(0,1.45fr)] md:items-center`}
+          >
             <div className="relative min-w-0 pr-9">
               <div className="min-w-0">
                 <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-medium text-foreground/70">
@@ -342,7 +344,7 @@ ASN: ${ipInfo.as}`
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 gap-x-5 gap-y-2.5 border-t border-default-200/40 pt-2.5 sm:grid-cols-2 md:border-l md:border-t-0 md:pl-3 md:pt-0">
+            <div className="grid grid-cols-1 gap-x-5 gap-y-2.5 border-t border-default-200/40 dark:border-white/[0.06] pt-2.5 sm:grid-cols-2 md:border-l md:border-t-0 md:pl-3 md:pt-0">
               <IpInfoMetaItem
                 icon={<MapIcon className="text-success" />}
                 label={t('tools.location')}

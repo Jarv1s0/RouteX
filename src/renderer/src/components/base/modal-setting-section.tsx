@@ -3,19 +3,20 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 export const MODAL_SECTION_INPUT_CLASSNAMES = {
   ...CARD_STYLES.FORM_INPUT,
-  inputWrapper: `${CARD_STYLES.FORM_INPUT.inputWrapper} !bg-default-100/80 dark:!bg-white/[0.06] !border-default-200/85 dark:!border-white/12 !shadow-none group-data-[hover=true]:!bg-default-100 dark:group-data-[hover=true]:!bg-white/10 group-data-[focus=true]:!bg-white dark:group-data-[focus=true]:!bg-default-100/60 group-data-[focus=true]:!border-primary/60`
+  inputWrapper: `${CARD_STYLES.FORM_INPUT.inputWrapper} !bg-default-100/80 dark:!bg-white/[0.045] !border-default-200/85 dark:!border-white/[0.075] !shadow-none group-data-[hover=true]:!bg-default-100 dark:group-data-[hover=true]:!bg-white/[0.08] group-data-[focus=true]:!bg-white dark:group-data-[focus=true]:!bg-white/[0.095] group-data-[focus=true]:!border-primary/60`
 }
 
 export const MODAL_SECTION_SELECT_CLASSNAMES = {
   ...CARD_STYLES.FORM_SELECT,
-  trigger: `${CARD_STYLES.FORM_SELECT.trigger} !bg-default-100/80 dark:!bg-white/[0.06] !border-default-200/85 dark:!border-white/12 !shadow-none data-[hover=true]:!bg-default-100 dark:data-[hover=true]:!bg-white/10 data-[open=true]:!bg-white dark:data-[open=true]:!bg-default-100/80`
+  trigger: `${CARD_STYLES.FORM_SELECT.trigger} !bg-default-100/80 dark:!bg-white/[0.045] !border-default-200/85 dark:!border-white/[0.075] !shadow-none data-[hover=true]:!bg-default-100 dark:data-[hover=true]:!bg-white/[0.08] data-[open=true]:!bg-white dark:data-[open=true]:!bg-[#222730]/95`
 }
 
 export const MODAL_SECTION_TABS_CLASSNAMES = {
   ...CARD_STYLES.GLASS_TABS,
   tabList:
-    'bg-default-200/65 dark:bg-white/[0.07] border border-default-200/80 dark:border-white/12 p-0.5 overflow-visible rounded-full',
-  cursor: 'w-full bg-white dark:bg-default-200 shadow-sm rounded-full',
+    'bg-default-200/65 dark:bg-white/[0.05] border border-default-200/80 dark:border-white/[0.075] p-0.5 overflow-visible rounded-full',
+  cursor:
+    'w-full bg-white dark:bg-[#262B35] dark:border dark:border-white/[0.07] shadow-sm rounded-full',
   tabContent:
     'font-medium text-foreground/75 group-data-[selected=true]:text-primary group-data-[selected=true]:font-semibold transition-colors',
   tab: 'h-7 px-3'
@@ -38,7 +39,7 @@ export const ModalSettingSection: React.FC<{
     {title && (
       <h3 className="px-1.5 text-xs font-semibold tracking-wide text-foreground/80">{title}</h3>
     )}
-    <div className={`${CARD_STYLES.DETAIL_SURFACE} divide-y divide-default-200/70 dark:divide-white/10`}>
+    <div className={`${CARD_STYLES.DETAIL_SURFACE} divide-y divide-default-200/70 dark:divide-white/[0.06]`}>
       {children}
     </div>
   </section>

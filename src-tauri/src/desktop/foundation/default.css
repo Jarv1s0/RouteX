@@ -18,18 +18,61 @@ html:not(.dark) {
 
 .dark,
 html.dark {
-  /* 默认主题深色画布：纯净深空冷灰，保持克制通透的深色对比 */
-  --heroui-background: 230 15% 8%;
+  /* 默认主题深色画布：Precision Graphite 精密炭黑阶梯 */
+  --heroui-background: 222 14% 7%;
   --heroui-foreground: 210 20% 98%;
   --heroui-foreground-400: 220 8% 66%;
   --heroui-foreground-500: 220 10% 76%;
   --heroui-foreground-600: 215 12% 85%;
-  --heroui-content1: 230 12% 14%;
-  --heroui-content2: 230 10% 18%;
-  --heroui-default-50: 230 12% 11%;
-  --heroui-default-100: 230 10% 16%;
-  --heroui-default-200: 230 8% 22%;
-  --heroui-divider: 230 8% 22%;
+  --heroui-content1: 222 11% 12%;
+  --heroui-content2: 222 10% 15.5%;
+  --heroui-content3: 222 9% 19%;
+  --heroui-content4: 222 8% 23%;
+  --heroui-default-50: 222 12% 9.5%;
+  --heroui-default-100: 222 10% 14.5%;
+  --heroui-default-200: 222 9% 20%;
+  --heroui-default-300: 222 8% 28%;
+  --heroui-divider: 222 10% 18%;
+  --heroui-focus: 214 82% 54%;
+  --heroui-primary-50: 215 40% 12%;
+  --heroui-primary-100: 215 44% 17%;
+  --heroui-primary-200: 214 52% 24%;
+  --heroui-primary-300: 214 64% 36%;
+  --heroui-primary-400: 214 76% 48%;
+  --heroui-primary-500: 214 82% 53%;
+  --heroui-primary-600: 214 88% 64%;
+  --heroui-primary-700: 214 92% 73%;
+  --heroui-primary-800: 214 95% 83%;
+  --heroui-primary-900: 214 98% 92%;
+  --heroui-primary: 214 82% 53%;
+  --heroui-primary-foreground: 210 40% 98%;
+  --heroui-secondary-50: 258 32% 14%;
+  --heroui-secondary-100: 258 34% 19%;
+  --heroui-secondary-200: 258 38% 26%;
+  --heroui-secondary-300: 258 44% 38%;
+  --heroui-secondary-400: 258 52% 52%;
+  --heroui-secondary-500: 258 60% 64%;
+  --heroui-secondary-600: 258 66% 72%;
+  --heroui-secondary: 258 60% 64%;
+  --heroui-secondary-foreground: 0 0% 98%;
+  --heroui-success-50: 154 32% 12%;
+  --heroui-success-100: 154 36% 16%;
+  --heroui-success-200: 154 40% 22%;
+  --heroui-success-300: 154 44% 31%;
+  --heroui-success-400: 154 48% 39%;
+  --heroui-success-500: 154 52% 46%;
+  --heroui-success-600: 154 56% 56%;
+  --heroui-success: 154 52% 46%;
+  --heroui-success-foreground: 0 0% 98%;
+  --heroui-warning-50: 37 36% 12%;
+  --heroui-warning-100: 37 42% 17%;
+  --heroui-warning-200: 37 48% 24%;
+  --heroui-warning-300: 37 58% 34%;
+  --heroui-warning-400: 37 70% 45%;
+  --heroui-warning-500: 37 78% 54%;
+  --heroui-warning-600: 37 84% 63%;
+  --heroui-warning: 37 78% 54%;
+  --heroui-warning-foreground: 222 14% 8%;
 }
 
 /* 仅作用域于包含 .main 的主窗口，避免影响悬浮窗与托盘菜单的透明底 */
@@ -44,7 +87,7 @@ body:has(.main) .side {
 }
 
 .dark body:has(.main) .side {
-  background-color: hsl(230 15% 10% / 0.6);
+  background-color: hsl(222 12% 9.5% / 0.92);
   border-right-color: rgb(255 255 255 / 0.06);
 }
 

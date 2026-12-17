@@ -43,7 +43,7 @@ const TimelineNode: React.FC<TimelineNodeProps> = ({
     <div className="relative pl-8 pb-4 last:pb-0 group">
       {/* 连接线 */}
       {!isLast && (
-        <div className="absolute left-[13px] top-6 bottom-0 w-px bg-default-200/80 dark:bg-white/10 group-hover:bg-primary/30 transition-colors" />
+        <div className="absolute left-[13px] top-6 bottom-0 w-px bg-default-200/80 dark:bg-white/[0.075] group-hover:bg-primary/30 transition-colors" />
       )}
 
       {/* 节点图标/圆点 */}
@@ -54,7 +54,7 @@ const TimelineNode: React.FC<TimelineNodeProps> = ({
             ? 'left-[5px] top-1 w-4.5 h-4.5 border-emerald-500/60 shadow-[0_0_0_2px_rgba(16,185,129,0.1)]'
             : type === 'destination'
               ? 'left-[5px] top-1 w-4.5 h-4.5 border-secondary shadow-[0_0_0_2px_rgba(151,80,221,0.15)]'
-              : 'left-[7px] top-1.5 w-3.5 h-3.5 border-default-300 dark:border-white/25 group-hover:border-primary'
+              : 'left-[7px] top-1.5 w-3.5 h-3.5 border-default-300 dark:border-white/[0.16] group-hover:border-primary'
         )}
       >
         {/* 中心点，仅 Source/Dest 显示 */}
@@ -207,7 +207,7 @@ export const ConnectionChainPath: React.FC<Props> = ({
   }, [connection.chains, groups])
 
   return (
-    <div className="w-[320px] border-l border-default-200/75 dark:border-white/10 bg-white/55 dark:bg-black/20 p-2.5 flex flex-col min-h-0 relative overflow-hidden">
+    <div className="w-[320px] border-l border-default-200/75 dark:border-white/[0.06] bg-white/55 dark:bg-[#14171D]/78 p-2.5 flex flex-col min-h-0 relative overflow-hidden">
       <div className="flex items-center gap-2 mb-2.5 px-1 pt-0.5 relative z-10">
         <div className="p-1.5 bg-primary/10 rounded-lg text-primary">
           <Route className="text-base" />

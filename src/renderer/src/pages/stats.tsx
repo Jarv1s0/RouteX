@@ -154,17 +154,17 @@ const RuleDetailsModalSection = React.memo(function RuleDetailsModalSection({
                 >
                   {ruleParts.prefix || t('connections.detail.rule')}
                 </Chip>
-                <span className="inline-flex items-center h-5.5 px-2 rounded-full bg-default-200/65 dark:bg-white/[0.08] text-foreground/85 font-mono text-[11px] font-medium tabular-nums">
+                <span className="inline-flex items-center h-5.5 px-2 rounded-full bg-default-200/65 dark:bg-white/[0.06] dark:border dark:border-white/[0.06] text-foreground/85 font-mono text-[11px] font-medium tabular-nums">
                   {t('stats.top50ByTime')}
                 </span>
-                <span className="inline-flex items-center h-5.5 px-2 rounded-full bg-default-200/65 dark:bg-white/[0.08] text-foreground/75 font-mono text-[11px] font-medium tabular-nums">
+                <span className="inline-flex items-center h-5.5 px-2 rounded-full bg-default-200/65 dark:bg-white/[0.06] dark:border dark:border-white/[0.06] text-foreground/75 font-mono text-[11px] font-medium tabular-nums">
                   {t('stats.detailRecordCount', { count: visibleDetails.length })}
                 </span>
               </>
             }
           />
 
-          <ModalBody className="p-0 flex flex-col min-h-0 max-h-[calc(90vh-76px)] gap-0 bg-default-100/45 dark:bg-black/15">
+          <ModalBody className="p-0 flex flex-col min-h-0 max-h-[calc(90vh-76px)] gap-0 bg-default-100/45 dark:bg-[#13161C]/90">
             <RuleDetailList
               details={visibleDetails}
               selectedRule={selectedRule}

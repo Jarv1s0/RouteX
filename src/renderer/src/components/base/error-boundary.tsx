@@ -61,7 +61,7 @@ class ErrorBoundary extends Component<Props, State> {
               </p>
             </div>
 
-            <div className="w-full bg-default-50/50 border border-default-100 p-5 rounded-2xl overflow-hidden text-left relative group hover:bg-default-100/50 transition-colors">
+            <div className="w-full bg-default-50/50 dark:bg-[#1B1F26]/88 border border-default-100 dark:border-white/[0.07] p-5 rounded-2xl overflow-hidden text-left relative group hover:bg-default-100/50 dark:hover:bg-[#222730]/92 transition-colors">
               <div className="flex items-center gap-2 mb-2 text-foreground/65 text-xs font-semibold uppercase tracking-wider">
                 <span className="w-2 h-2 rounded-full bg-danger animate-pulse" />
                 Error Details
@@ -74,7 +74,7 @@ class ErrorBoundary extends Component<Props, State> {
             <div className="flex gap-4 w-full pt-2">
               <button
                 type="button"
-                className="min-h-12 flex-1 rounded-2xl border border-default-200 px-4 text-sm font-medium text-foreground/90 transition-colors hover:bg-default-100"
+                className="min-h-12 flex-1 rounded-2xl border border-default-200 dark:border-white/[0.09] dark:bg-white/[0.04] px-4 text-sm font-medium text-foreground/90 transition-colors hover:bg-default-100 dark:hover:bg-white/[0.08]"
                 onClick={this.handleCopyError}
               >
                 {translate('errorBoundary.copy')}
