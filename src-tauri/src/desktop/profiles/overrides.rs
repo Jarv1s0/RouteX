@@ -113,16 +113,21 @@ pub(crate) fn apply_js_override(
     item: &OverrideItemData,
     text: &str,
     profile: &mut Value,
+    write_logs: bool,
 ) -> Result<(), String> {
     match run_override_script(text, profile) {
         Ok(next_profile) => {
             *profile = next_profile;
-            let _ = write_override_exec_log(app, &item.id, "JS 覆写执行成功");
+            if write_logs {
+                let _ = write_override_exec_log(app, &item.id, "JS 覆写执行成功");
+            }
             Ok(())
         }
         Err(error) => {
             let message = format!("{}: {}", item.name, error);
-            let _ = write_override_exec_log(app, &item.id, &message);
+            if write_logs {
+                let _ = write_override_exec_log(app, &item.id, &message);
+            }
             Err(message)
         }
     }
@@ -132,6 +137,7 @@ pub(crate) fn apply_overrides_to_profile(
     app: &tauri::AppHandle,
     profile_id: Option<&str>,
     profile: &mut Value,
+    write_logs: bool,
 ) -> Result<(), String> {
     let override_config = read_override_config(app)?;
     let current_profile = get_profile_item_from_config(&read_profile_config(app)?, profile_id);
@@ -147,7 +153,7 @@ pub(crate) fn apply_overrides_to_profile(
                 let patch = parse_profile_yaml_value(&text)?;
                 merge_config_value(profile, &patch, true);
             }
-            "js" => apply_js_override(app, item, &text, profile)?,
+            "js" => apply_js_override(app, item, &text, profile, write_logs)?,
             _ => return Err(format!("不支持的覆写文件类型: {}", item.ext)),
         }
     }

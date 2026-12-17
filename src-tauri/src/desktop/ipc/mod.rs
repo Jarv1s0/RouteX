@@ -2,6 +2,7 @@ use crate::desktop::common::emit_ipc_event;
 use crate::desktop::geodata::{preflight_geo_data_for_active_profiles, preflight_geo_data_for_controlled_patch, preflight_geo_data_for_profile_change, preflight_geo_data_for_profile_submission, preflight_geo_data_for_profile_text, preflight_geo_data_for_quick_rule_type, preflight_geo_data_for_restart};
 use crate::desktop::icons::resolve_icon_data_urls;
 use crate::desktop::models::{CoreState, ProfileItemInput};
+use crate::desktop::network_control::is_core_running;
 use crate::desktop::profiles::{commit_prepared_profile_submission, is_profile_mutation_channel, prepare_profile_submission, restart_core_and_emit, with_profile_mutation, with_storage_mutation};
 use crate::desktop::updater::check_update_manifest;
 use super::*;
@@ -111,6 +112,14 @@ fn init_log_channels() -> HashSet<&'static str> {
     ])
 }
 
+fn patch_touches_geo_keys(value: &Value) -> bool {
+    value.get("geodata-mode").is_some()
+        || value.get("geox-url").is_some()
+        || value.get("dns").is_some()
+        || value.get("rules").is_some()
+        || value.get("rule-providers").is_some()
+}
+
 fn preflight_geo_data_for_ipc_channel(
     app: &tauri::AppHandle,
     state: &State<'_, CoreState>,
@@ -148,15 +157,15 @@ fn preflight_geo_data_for_ipc_channel(
         }
         "applyConfig" => {
             let core_patch = args.first().and_then(|request| request.get("core"));
-            preflight_geo_data_for_controlled_patch(app, state, core_patch)?;
+            // applyConfig starts a stopped core even without an explicit restart request.
+            let starting_stopped_core = !is_core_running(app, state).unwrap_or(false);
+            if starting_stopped_core || core_patch.is_some_and(patch_touches_geo_keys) {
+                preflight_geo_data_for_controlled_patch(app, state, core_patch)?;
+            }
         }
         "patchControledMihomoConfig" => {
             let patch = args.first();
-            if patch.is_some_and(|value| {
-                value.get("geodata-mode").is_some()
-                    || value.get("geox-url").is_some()
-                    || value.get("dns").is_some()
-            }) {
+            if patch.is_some_and(patch_touches_geo_keys) {
                 preflight_geo_data_for_controlled_patch(app, state, patch)?;
             }
         }

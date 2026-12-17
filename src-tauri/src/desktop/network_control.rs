@@ -539,6 +539,14 @@ pub(crate) fn stop_network_detection(state: &State<'_, CoreState>) -> Result<(),
     Ok(())
 }
 
+pub(crate) fn should_stop_network_detection(
+    state: &CoreState,
+    shutdown_rx: &mpsc::Receiver<()>,
+) -> bool {
+    state.shutdown_started.load(AtomicOrdering::SeqCst)
+        || !matches!(shutdown_rx.try_recv(), Err(mpsc::TryRecvError::Empty))
+}
+
 pub(crate) fn start_network_detection(
     app: &tauri::AppHandle,
     state: &State<'_, CoreState>,
@@ -590,28 +598,43 @@ pub(crate) fn start_network_detection(
     let (shutdown_tx, shutdown_rx) = mpsc::channel();
     let app_handle = app.clone();
     thread::spawn(move || loop {
-        if shutdown_rx
-            .recv_timeout(Duration::from_secs(interval_secs))
-            .is_ok()
-        {
+        if !matches!(
+            shutdown_rx.recv_timeout(Duration::from_secs(interval_secs)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ) {
+            break;
+        }
+
+        let state = app_handle.state::<CoreState>();
+        if should_stop_network_detection(&state, &shutdown_rx) {
             break;
         }
 
         let is_online = has_up_network_interface(&excluded) && has_network_connectivity();
-        let state = app_handle.state::<CoreState>();
-        let mut network_down_handled = match state.network_down_handled.lock() {
-            Ok(value) => value,
+        if should_stop_network_detection(&state, &shutdown_rx) {
+            break;
+        }
+
+        // 仅在读取或更新状态位时短暂持锁，避免跨慢速启停核操作阻塞退出路径
+        let was_down_handled = match state.network_down_handled.lock() {
+            Ok(value) => *value,
             Err(_) => break,
         };
 
         if is_online {
-            if *network_down_handled {
+            if was_down_handled {
                 match is_core_running(&app_handle, &state) {
                     Ok(false) => {
+                        if should_stop_network_detection(&state, &shutdown_rx) {
+                            break;
+                        }
                         let runtime_config = current_runtime_value(&app_handle, &state).ok();
                         if let Ok(value) =
                             restart_core_process(&app_handle, &state, runtime_config.as_ref())
                         {
+                            if should_stop_network_detection(&state, &shutdown_rx) {
+                                break;
+                            }
                             emit_ipc_event(&app_handle, "core-started", value);
                             emit_ipc_event(&app_handle, "groupsUpdated", Value::Null);
                             emit_ipc_event(&app_handle, "rulesUpdated", Value::Null);
@@ -623,10 +646,20 @@ pub(crate) fn start_network_detection(
                                     only_active_device,
                                 );
                             }
-                            *network_down_handled = false;
+                            if let Ok(mut guard) = state.network_down_handled.lock() {
+                                if !state.shutdown_started.load(AtomicOrdering::SeqCst) {
+                                    *guard = false;
+                                }
+                            }
                         }
                     }
-                    Ok(true) => {}
+                    Ok(true) => {
+                        if let Ok(mut guard) = state.network_down_handled.lock() {
+                            if !state.shutdown_started.load(AtomicOrdering::SeqCst) {
+                                *guard = false;
+                            }
+                        }
+                    }
                     Err(error) => {
                         eprintln!("[desktop.network] 无法确认内核运行状态，将重试: {error}");
                     }
@@ -635,13 +668,23 @@ pub(crate) fn start_network_detection(
             continue;
         }
 
-        if !*network_down_handled {
+        if !was_down_handled {
+            if should_stop_network_detection(&state, &shutdown_rx) {
+                break;
+            }
             if sysproxy_enabled {
                 let _ = trigger_sys_proxy(&app_handle, &state, false, only_active_device);
             }
             let _ = recover_dns(&app_handle);
             let _ = stop_core_process(&app_handle, &state);
-            *network_down_handled = true;
+            if should_stop_network_detection(&state, &shutdown_rx) {
+                break;
+            }
+            if let Ok(mut guard) = state.network_down_handled.lock() {
+                if !state.shutdown_started.load(AtomicOrdering::SeqCst) {
+                    *guard = true;
+                }
+            }
         }
     });
 
