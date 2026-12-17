@@ -4,7 +4,8 @@ import {
   isValidDomainWildcard,
   isValidListenAddress,
   isValidPort,
-  isValidPortRange
+  isValidPortRange,
+  isValidProxyHost
 } from './validate'
 
 describe('isValidPort', () => {
@@ -86,5 +87,22 @@ describe('isValidDnsServer', () => {
     expect(isValidDnsServer('easytier://').ok).toBe(false)
     expect(isValidDnsServer('easytier://mesh dns').ok).toBe(false)
     expect(isValidDnsServer('easytier://mesh-dns/path').ok).toBe(false)
+  })
+})
+
+describe('isValidProxyHost', () => {
+  it('accepts empty, IPv4, IPv6, and clean hostnames', () => {
+    expect(isValidProxyHost('').ok).toBe(true)
+    expect(isValidProxyHost('127.0.0.1').ok).toBe(true)
+    expect(isValidProxyHost('::1').ok).toBe(true)
+    expect(isValidProxyHost('proxy.local').ok).toBe(true)
+  })
+
+  it('rejects schemes, ports, paths, spaces, and invalid IPs', () => {
+    expect(isValidProxyHost('http://127.0.0.1').ok).toBe(false)
+    expect(isValidProxyHost('127.0.0.1:7890').ok).toBe(false)
+    expect(isValidProxyHost('999.0.0.1').ok).toBe(false)
+    expect(isValidProxyHost('127.0.0.1/path').ok).toBe(false)
+    expect(isValidProxyHost('127.0.0.1 ').ok).toBe(false)
   })
 })

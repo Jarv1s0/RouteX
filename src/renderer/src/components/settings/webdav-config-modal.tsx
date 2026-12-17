@@ -1,5 +1,5 @@
 import { formatErrorMessage, notifyError, notifySuccess } from '@renderer/utils/notify'
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ModalBody,
   Button,
@@ -63,27 +63,79 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
   const [backuping, setBackuping] = useState(false)
   const [filenames, setFilenames] = useState<string[]>([])
   const [restoreOpen, setRestoreOpen] = useState(false)
+  const pendingPatchRef = useRef<Partial<AppConfig>>({})
+  const pendingPatchPromiseRef = useRef<Promise<void> | null>(null)
+  const inFlightPatchRef = useRef<Partial<AppConfig>>({})
 
   useEffect(() => {
-    setWebdav({ webdavUrl, webdavUsername, webdavPassword, webdavDir })
+    const pendingPatch = { ...inFlightPatchRef.current, ...pendingPatchRef.current }
+    setWebdav({
+      webdavUrl: pendingPatch.webdavUrl ?? webdavUrl,
+      webdavUsername: pendingPatch.webdavUsername ?? webdavUsername,
+      webdavPassword: pendingPatch.webdavPassword ?? webdavPassword,
+      webdavDir: pendingPatch.webdavDir ?? webdavDir
+    })
   }, [isOpen, webdavUrl, webdavUsername, webdavPassword, webdavDir])
+
+  const flushPendingPatch = useCallback(async (): Promise<void> => {
+    while (true) {
+      const inFlight = pendingPatchPromiseRef.current
+      if (inFlight) {
+        await inFlight
+        continue
+      }
+
+      const patch = pendingPatchRef.current
+      if (Object.keys(patch).length === 0) return
+      pendingPatchRef.current = {}
+      inFlightPatchRef.current = patch
+      const request = patchAppConfig(patch).catch((error) => {
+        pendingPatchRef.current = { ...patch, ...pendingPatchRef.current }
+        throw error
+      })
+      pendingPatchPromiseRef.current = request
+      try {
+        await request
+      } finally {
+        if (pendingPatchPromiseRef.current === request) {
+          pendingPatchPromiseRef.current = null
+        }
+        if (inFlightPatchRef.current === patch) {
+          inFlightPatchRef.current = {}
+        }
+      }
+    }
+  }, [patchAppConfig])
 
   const debouncedPatch = useMemo(
     () =>
-      debounce((patch: Partial<AppConfig>) => {
-        void patchAppConfig(patch).catch((error) => notifyError(error))
+      debounce(() => {
+        void flushPendingPatch().catch((error) => notifyError(error))
       }, 500),
-    [patchAppConfig]
+    [flushPendingPatch]
   )
+
+  useEffect(() => {
+    return () => debouncedPatch.cancel()
+  }, [debouncedPatch])
 
   const handleValueChange = (field: WebdavField, value: string): void => {
     setWebdav((prev) => ({ ...prev, [field]: value }))
-    debouncedPatch({ [field]: value })
+    pendingPatchRef.current = { ...pendingPatchRef.current, [field]: value }
+    debouncedPatch()
+  }
+
+  const handleCloseModal = (): void => {
+    debouncedPatch.cancel()
+    void flushPendingPatch().catch((error) => notifyError(error))
+    onOpenChange(false)
   }
 
   const handleBackup = async () => {
     setBackuping(true)
     try {
+      debouncedPatch.cancel()
+      await flushPendingPatch()
       await webdavBackup()
       notifySuccess(t('settings.webdav.backupSuccess'))
     } catch (e) {
@@ -95,6 +147,8 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
 
   const handleOpenRestore = async () => {
     try {
+      debouncedPatch.cancel()
+      await flushPendingPatch()
       const files = await listWebdavBackups()
       setFilenames(files)
       setRestoreOpen(true)
@@ -107,7 +161,7 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
     <>
       <BaseModal
         isOpen={isOpen}
-        onClose={() => onOpenChange(false)}
+        onClose={handleCloseModal}
         size="2xl"
         maxWidthPx={540}
       >

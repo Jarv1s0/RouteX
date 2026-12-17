@@ -7,7 +7,7 @@ import EditableList from '@renderer/components/base/base-list-editor'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { restartCore, setupFirewall } from '@renderer/api/mihomo'
 import { platform } from '@renderer/utils/init'
-import React, { Key, useState } from 'react'
+import React, { Key, useEffect, useState } from 'react'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
@@ -49,14 +49,31 @@ const Tun: React.FC = () => {
     disableIcmpForwarding,
     mtu
   })
+  const [mtuInput, setMtuInput] = useState(() => String(mtu))
+
+  useEffect(() => {
+    if (!changed) {
+      setMtuInput(String(mtu))
+    }
+  }, [changed, mtu])
+
   const setValues = (v: typeof values): void => {
     originSetValues(v)
     setChanged(true)
   }
 
   const onSave = async (patch: Partial<MihomoConfig>): Promise<void> => {
+    const trimmedMtu = mtuInput.trim()
+    const parsedMtu = /^\d+$/.test(trimmedMtu) ? Number.parseInt(trimmedMtu, 10) : Number.NaN
+    if (!Number.isInteger(parsedMtu) || parsedMtu < 68 || parsedMtu > 65535) {
+      notifyError(t('tun.invalidMtu'))
+      return
+    }
     try {
-      await applyConfigChange({ core: patch, restart: true })
+      const nextPatch: Partial<MihomoConfig> = patch.tun
+        ? { ...patch, tun: { ...patch.tun, mtu: parsedMtu } }
+        : patch
+      await applyConfigChange({ core: nextPatch, restart: true })
       setChanged(false)
     } catch (error) {
       notifyError(error)
@@ -219,9 +236,14 @@ const Tun: React.FC = () => {
                 type="number"
                 className="w-[100px]"
                 classNames={CARD_STYLES.SETTING_INPUT}
-                value={values.mtu.toString()}
+                value={mtuInput}
                 onValueChange={(v) => {
-                  setValues({ ...values, mtu: parseInt(v) })
+                  setMtuInput(v)
+                  setChanged(true)
+                  const trimmed = v.trim()
+                  if (/^\d+$/.test(trimmed)) {
+                    originSetValues((prev) => ({ ...prev, mtu: Number.parseInt(trimmed, 10) }))
+                  }
                 }}
               />
             </SettingItem>

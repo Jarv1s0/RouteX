@@ -4,6 +4,7 @@ import { Download } from 'lucide-react'
 import { cancelUpdate } from '@renderer/api/app'
 import { useI18n } from '@renderer/i18n'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
+import { notifyError } from '@renderer/utils/notify'
 
 const UpdaterModal = React.lazy(() => import('./updater-modal'))
 
@@ -40,8 +41,8 @@ const UpdaterButton: React.FC<Props> = (props) => {
     try {
       await cancelUpdate()
       setUpdateStatus({ downloading: false, progress: 0 })
-    } catch {
-      // ignore
+    } catch (error) {
+      notifyError(error)
     }
   }
 

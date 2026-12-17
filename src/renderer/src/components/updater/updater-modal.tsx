@@ -25,7 +25,7 @@ interface Props {
 
 const UpdaterModal: React.FC<Props> = (props) => {
   const { t } = useI18n()
-  const { version, releaseNotes, updateStatus, onClose, onCancel } = props
+  const { version, releaseNotes, updateStatus, onClose } = props
   const [downloading, setDownloading] = useState(false)
   const onUpdate = async (): Promise<void> => {
     try {
@@ -37,12 +37,6 @@ const UpdaterModal: React.FC<Props> = (props) => {
     }
   }
   const handleCancel = (): void => {
-    if (updateStatus?.downloading) {
-      if (onCancel) {
-        onCancel()
-      }
-      return
-    }
     onClose()
   }
 
@@ -51,7 +45,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
   return (
     <BaseModal
       onClose={onClose}
-      isDismissable={!isDownloading}
+      isDismissable={!downloading}
       size="md"
       maxWidthPx={560}
       viewportPaddingPx={48}
@@ -119,6 +113,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
               {updateStatus.error && (
                 <div className="text-danger text-sm mt-1">{updateStatus.error}</div>
               )}
+              <div className="text-xs text-foreground/65">{t('updater.cancelUnavailable')}</div>
               <div className="flex justify-end pt-2">
                 <Button
                   size="sm"
@@ -127,7 +122,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
                   onPress={handleCancel}
                   className={SECONDARY_MODAL_ACTION_CLASSNAMES.cancel}
                 >
-                  {t('common.cancel')}
+                  {t('updater.backgroundDownload')}
                 </Button>
               </div>
             </div>

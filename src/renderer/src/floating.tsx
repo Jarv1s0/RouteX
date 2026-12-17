@@ -1,7 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { ThemeProvider as NextThemesProvider } from 'next-themes'
-import { HeroUIProvider } from '@heroui/react'
 import '@renderer/assets/floating.css'
 import FloatingApp from '@renderer/FloatingApp'
 import ErrorBoundary from './components/base/error-boundary'
@@ -11,18 +10,16 @@ import { ControledMihomoConfigProvider } from './hooks/use-controled-mihomo-conf
 import { I18nProvider } from './i18n'
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-  <HeroUIProvider>
-    <NextThemesProvider attribute="class" enableSystem defaultTheme="dark">
-      <ErrorBoundary>
-        <AppConfigProvider>
-          <I18nProvider>
-            <ControledMihomoConfigProvider>
-              <WindowThemeBridge />
-              <FloatingApp />
-            </ControledMihomoConfigProvider>
-          </I18nProvider>
-        </AppConfigProvider>
-      </ErrorBoundary>
-    </NextThemesProvider>
-  </HeroUIProvider>
+  <NextThemesProvider attribute="class" enableSystem defaultTheme="dark">
+    <ErrorBoundary>
+      <AppConfigProvider>
+        <I18nProvider>
+          <ControledMihomoConfigProvider>
+            <WindowThemeBridge />
+            <FloatingApp />
+          </ControledMihomoConfigProvider>
+        </I18nProvider>
+      </AppConfigProvider>
+    </ErrorBoundary>
+  </NextThemesProvider>
 )
