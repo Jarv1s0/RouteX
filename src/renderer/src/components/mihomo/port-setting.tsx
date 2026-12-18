@@ -1,6 +1,6 @@
 import { notifyError } from '@renderer/utils/notify'
 import { applyConfigChange } from '@renderer/utils/core-restart'
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
 import EditableList from '../base/base-list-editor'
@@ -21,6 +21,12 @@ import { areStringArraysEqual } from '@renderer/utils/array'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { createDefaultControledMihomoConfig, DEFAULT_MIXED_PORT } from '../../../../shared/defaults/runtime'
 
+function clampPort(raw: string): number {
+  const parsed = parseInt(raw.trim(), 10)
+  if (!Number.isFinite(parsed) || parsed < 0) return 0
+  return Math.min(65535, parsed)
+}
+
 // 端口输入子组件，整合确认按钮和 Input
 const PortInput: React.FC<{
   label: string
@@ -31,27 +37,46 @@ const PortInput: React.FC<{
   onChange: (v: number) => void
   confirmText: string
   divider?: boolean
-}> = ({ label, value, current, hasConflict, onSave, onChange, confirmText, divider = true }) => (
-  <SettingItem title={label} divider={divider}>
-    <div className="flex items-center gap-2">
-      {value !== current && (
-        <Button size="sm" color="primary" radius="full" isDisabled={hasConflict} onPress={onSave}>
-          {confirmText}
-        </Button>
-      )}
-      <Input
-        size="sm"
-        type="number"
-        className="w-[100px]"
-        classNames={CARD_STYLES.SETTING_INPUT}
-        value={value.toString()}
-        max={65535}
-        min={0}
-        onValueChange={(v) => onChange(parseInt(v) || 0)}
-      />
-    </div>
-  </SettingItem>
-)
+}> = ({ label, value, current, hasConflict, onSave, onChange, confirmText, divider = true }) => {
+  const [draft, setDraft] = useState(() => value.toString())
+
+  useEffect(() => {
+    setDraft(value.toString())
+  }, [value])
+
+  return (
+    <SettingItem title={label} divider={divider}>
+      <div className="flex items-center gap-2">
+        {value !== current && (
+          <Button size="sm" color="primary" radius="full" isDisabled={hasConflict} onPress={onSave}>
+            {confirmText}
+          </Button>
+        )}
+        <Input
+          size="sm"
+          type="number"
+          aria-label={label}
+          className="w-[100px]"
+          classNames={CARD_STYLES.SETTING_INPUT}
+          value={draft}
+          max={65535}
+          min={0}
+          onValueChange={(v) => {
+            setDraft(v)
+            if (/^\d+$/.test(v.trim())) {
+              onChange(clampPort(v))
+            }
+          }}
+          onBlur={() => {
+            const normalized = clampPort(draft)
+            setDraft(normalized.toString())
+            onChange(normalized)
+          }}
+        />
+      </div>
+    </SettingItem>
+  )
+}
 
 const PortSetting: React.FC = () => {
   const { t } = useI18n()
@@ -82,6 +107,63 @@ const PortSetting: React.FC = () => {
   const [authenticationInput, setAuthenticationInput] = useState(authentication)
   const [skipAuthPrefixesInput, setSkipAuthPrefixesInput] = useState(skipAuthPrefixes)
   const [lanOpen, setLanOpen] = useState(false)
+  const previousConfigRef = useRef(controledMihomoConfig)
+
+  useEffect(() => {
+    const previous = previousConfigRef.current
+    previousConfigRef.current = controledMihomoConfig
+    // A configuration refresh after saving one field must preserve the other drafts.
+    if (previous?.['mixed-port'] !== controledMihomoConfig?.['mixed-port']) {
+      setMixedPortInput(controledMihomoConfig?.['mixed-port'] ?? DEFAULT_MIXED_PORT)
+    }
+    if (previous?.['socks-port'] !== controledMihomoConfig?.['socks-port']) {
+      setSocksPortInput(controledMihomoConfig?.['socks-port'] ?? 0)
+    }
+    if (previous?.port !== controledMihomoConfig?.port) {
+      setHttpPortInput(controledMihomoConfig?.port ?? 0)
+    }
+    if (previous?.['redir-port'] !== controledMihomoConfig?.['redir-port']) {
+      setRedirPortInput(controledMihomoConfig?.['redir-port'] ?? 0)
+    }
+    if (previous?.['tproxy-port'] !== controledMihomoConfig?.['tproxy-port']) {
+      setTproxyPortInput(controledMihomoConfig?.['tproxy-port'] ?? 0)
+    }
+    if (
+      !areStringArraysEqual(
+        previous?.['lan-allowed-ips'] ?? [],
+        controledMihomoConfig?.['lan-allowed-ips'] ?? []
+      )
+    ) {
+      setLanAllowedIpsInput(controledMihomoConfig?.['lan-allowed-ips'] ?? [])
+    }
+    if (
+      !areStringArraysEqual(
+        previous?.['lan-disallowed-ips'] ?? [],
+        controledMihomoConfig?.['lan-disallowed-ips'] ?? []
+      )
+    ) {
+      setLanDisallowedIpsInput(controledMihomoConfig?.['lan-disallowed-ips'] ?? [])
+    }
+    if (
+      !areStringArraysEqual(
+        previous?.authentication ?? [],
+        controledMihomoConfig?.authentication ?? []
+      )
+    ) {
+      setAuthenticationInput(controledMihomoConfig?.authentication ?? [])
+    }
+    if (
+      !areStringArraysEqual(
+        previous?.['skip-auth-prefixes'] ?? [],
+        controledMihomoConfig?.['skip-auth-prefixes'] ?? []
+      )
+    ) {
+      setSkipAuthPrefixesInput(
+        controledMihomoConfig?.['skip-auth-prefixes'] ??
+          createDefaultControledMihomoConfig(platform)['skip-auth-prefixes'] ?? ['127.0.0.1/32']
+      )
+    }
+  }, [controledMihomoConfig])
 
   const parseAuth = (item: string): { part1: string; part2: string } => {
     const [user = '', pass = ''] = item.split(':')

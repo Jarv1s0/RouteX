@@ -1,6 +1,6 @@
 import { ModalHeader, ModalBody, Button, Progress } from '@heroui/react'
 import React, { Suspense, useState } from 'react'
-import { downloadAndInstallUpdate } from '@renderer/api/app'
+import { downloadAndInstallUpdate, openExternalUrl } from '@renderer/api/app'
 import BaseModal from '@renderer/components/base/base-modal'
 import SecondaryModalFooter, {
   SECONDARY_MODAL_ACTION_CLASSNAMES
@@ -75,11 +75,10 @@ const UpdaterModal: React.FC<Props> = (props) => {
               variant="flat"
               className="shrink-0 app-nodrag"
               onPress={() => {
-                if (version.includes('-autobuild.')) {
-                  open('https://github.com/Jarv1s0/RouteX/releases/tag/autobuild-main')
-                  return
-                }
-                open(`https://github.com/Jarv1s0/RouteX/releases/tag/v${version}`)
+                const url = version.includes('-autobuild.')
+                  ? 'https://github.com/Jarv1s0/RouteX/releases/tag/autobuild-main'
+                  : `https://github.com/Jarv1s0/RouteX/releases/tag/v${version}`
+                void openExternalUrl(url).catch(notifyError)
               }}
             >
               {t('updater.openDownload')}
@@ -87,7 +86,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
           )}
         </ModalHeader>
         <ModalBody className="p-0">
-          <div className="markdown-body flex-1 max-h-[520px] overflow-y-auto px-5 py-4 text-sm leading-6 select-text">
+          <div className="flex-1 max-h-[520px] overflow-y-auto px-5 py-4 text-sm leading-6 select-text">
             <Suspense
               fallback={
                 <div className="text-sm text-foreground/75">{t('updater.loadingReleaseNotes')}</div>

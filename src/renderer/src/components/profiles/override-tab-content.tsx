@@ -5,7 +5,7 @@ import OverrideEditInfoModal from '@renderer/components/override/edit-info-modal
 import { useOverrideConfig } from '@renderer/hooks/use-override-config'
 import { getFilePath, readTextFile } from '@renderer/api/file'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Key, KeyboardEvent } from 'react'
 import { FileText, Plus, RefreshCw } from 'lucide-react'
@@ -19,12 +19,14 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import { notifyError } from '@renderer/utils/notify'
-import { desktop } from '@renderer/api/desktop'
+import { useFileDropImport } from '@renderer/hooks/use-file-drop-import'
 import {
   DEFAULT_JAVASCRIPT_OVERRIDE,
   inferOverrideExt,
   OVERRIDE_FILE_EXTENSIONS
 } from '@renderer/utils/override-format'
+
+const OVERRIDE_DROP_EXTENSIONS = ['.js', '.yml', '.yaml', '.json', '.jsonc', '.json5', '.txt'] as const
 import { useI18n } from '@renderer/i18n'
 import { useProfileConfig } from '@renderer/hooks/use-profile-config'
 import { updateProfileItem } from '@renderer/api/profile'
@@ -55,7 +57,6 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
   const [sortedOverrideItems, setSortedOverrideItems] = useState(overrideItemsArray)
   const [overrideImporting, setOverrideImporting] = useState(false)
   const [overrideUpdating, setOverrideUpdating] = useState(false)
-  const [fileOver, setFileOver] = useState(false)
   const [showOverrideEditModal, setShowOverrideEditModal] = useState(false)
   const [editingOverrideItem, setEditingOverrideItem] = useState<OverrideItem | null>(null)
   const [overrideUrl, setOverrideUrl] = useState('')
@@ -203,76 +204,25 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
     }
   }, [addOverrideItem, overrideItemsArray])
 
-  const pageRef = useRef<HTMLDivElement>(null)
-  const isProcessingDrop = useRef(false)
-
-  useEffect(() => {
-    const pageElement = pageRef.current
-    if (!pageElement) return
-
-    const handleDragOver = (e: DragEvent): void => {
-      e.preventDefault()
-      e.stopPropagation()
-      setFileOver(true)
+  const { containerRef: pageRef, fileOver } = useFileDropImport({
+    extensions: OVERRIDE_DROP_EXTENSIONS,
+    onImportFile: async (file, _filePath, content) => {
+      await addOverrideItem({
+        name: file.name,
+        type: 'local',
+        file: content,
+        ext: inferOverrideExt(file.name)
+      })
+    },
+    onError: (e) => {
+      notifyError(t('profiles.fileImportFailed', { error: String(e) }), {
+        title: t('profiles.importFailed')
+      })
+    },
+    onUnsupportedFile: () => {
+      notifyError(t('profiles.unsupportedFileType'), { title: t('profiles.importFailed') })
     }
-
-    const handleDragLeave = (e: DragEvent): void => {
-      e.preventDefault()
-      e.stopPropagation()
-      setFileOver(false)
-    }
-
-    const handleDrop = async (event: DragEvent): Promise<void> => {
-      event.preventDefault()
-      event.stopPropagation()
-      if (isProcessingDrop.current) return
-      isProcessingDrop.current = true
-      try {
-        if (!event.dataTransfer?.files) return
-
-        const file = event.dataTransfer.files[0]
-        if (
-          file.name.endsWith('.js') ||
-          file.name.endsWith('.yml') ||
-          file.name.endsWith('.yaml') ||
-          file.name.endsWith('.json') ||
-          file.name.endsWith('.jsonc') ||
-          file.name.endsWith('.json5') ||
-          file.name.endsWith('.txt')
-        ) {
-          try {
-            const path = desktop.getPathForFile(file)
-            const content = await readTextFile(path)
-            await addOverrideItem({
-              name: file.name,
-              type: 'local',
-              file: content,
-              ext: file.name.endsWith('.js') ? 'js' : 'yaml'
-            })
-          } catch (e) {
-            notifyError(t('profiles.fileImportFailed', { error: String(e) }), {
-              title: t('profiles.importFailed')
-            })
-          }
-        } else {
-          notifyError(t('profiles.unsupportedFileType'), { title: t('profiles.importFailed') })
-        }
-      } finally {
-        isProcessingDrop.current = false
-        setFileOver(false)
-      }
-    }
-
-    pageElement.addEventListener('dragover', handleDragOver)
-    pageElement.addEventListener('dragleave', handleDragLeave)
-    pageElement.addEventListener('drop', handleDrop)
-
-    return (): void => {
-      pageElement.removeEventListener('dragover', handleDragOver)
-      pageElement.removeEventListener('dragleave', handleDragLeave)
-      pageElement.removeEventListener('drop', handleDrop)
-    }
-  }, [addOverrideItem, t])
+  })
 
   useEffect(() => {
     setSortedOverrideItems(overrideItemsArray)

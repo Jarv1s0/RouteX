@@ -1,5 +1,5 @@
 import { notifyError } from '@renderer/utils/notify'
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useState } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
 import { Button, Select, SelectItem, Tab, Tabs } from '@heroui/react'
@@ -67,19 +67,10 @@ const AppearanceConfig: React.FC = () => {
     appTheme = 'system'
   } = appConfig || {}
   const [localShowFloating, setLocalShowFloating] = useState(showFloating)
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
   useEffect(() => {
     resolveThemes().then((themes) => {
       setCustomThemes(themes)
     })
-  }, [])
-
-  useEffect(() => {
-    return (): void => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current)
-      }
-    }
   }, [])
 
   useEffect(() => {
@@ -109,28 +100,17 @@ const AppearanceConfig: React.FC = () => {
             size="sm"
             isSelected={localShowFloating}
             onValueChange={async (v) => {
+              setLocalShowFloating(v)
               try {
-                if (timeoutRef.current) {
-                  clearTimeout(timeoutRef.current)
-                  timeoutRef.current = null
-                }
-
-                setLocalShowFloating(v)
                 if (v) {
                   await showFloatingWindow()
-                  timeoutRef.current = setTimeout(async () => {
-                    try {
-                      await patchAppConfig({ showFloatingWindow: true })
-                      timeoutRef.current = null
-                    } catch (error) {
-                      notifyError(error)
-                    }
-                  }, 1000)
+                  await patchAppConfig({ showFloatingWindow: true })
                 } else {
                   await patchAppConfig({ showFloatingWindow: false })
                   await closeFloatingWindow()
                 }
               } catch (error) {
+                setLocalShowFloating(showFloating)
                 notifyError(error)
               }
             }}
@@ -310,6 +290,7 @@ const AppearanceConfig: React.FC = () => {
         >
           {customThemes && (
             <Select
+              aria-label={t('settings.appearance.theme')}
               classNames={CARD_STYLES.GLASS_SELECT}
               className="w-[150px]"
               size="sm"

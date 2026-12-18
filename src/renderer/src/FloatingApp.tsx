@@ -125,8 +125,8 @@ const FloatingApp: React.FC = () => {
         </div>
         <div className="floating-speed">
           <div className="floating-speed-inner">
-            <h2 className="floating-text">{calcTraffic(traffic.upload)}/s</h2>
-            <h2 className="floating-text">{calcTraffic(traffic.download)}/s</h2>
+            <span className="floating-text">{calcTraffic(traffic.upload)}/s</span>
+            <span className="floating-text">{calcTraffic(traffic.download)}/s</span>
           </div>
         </div>
       </div>

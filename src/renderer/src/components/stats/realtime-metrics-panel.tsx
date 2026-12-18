@@ -56,8 +56,8 @@ function scaleMemoryValue(byte: number): { value: number; unit: (typeof MEMORY_U
   let value = byte
   let unitIndex = 0
 
-  while (value >= 1000 && unitIndex < MEMORY_UNITS.length - 1) {
-    value /= 1000
+  while (value >= 1024 && unitIndex < MEMORY_UNITS.length - 1) {
+    value /= 1024
     unitIndex += 1
   }
 

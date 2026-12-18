@@ -56,44 +56,42 @@ const ConfirmModal: React.FC<Props> = (props) => {
       classNames={{ base: 'max-w-none w-full' }}
       contentClassName={className}
     >
-      <div className="animate-pop-in">
-        <ModalHeader>{title}</ModalHeader>
-        <ModalBody>
-          <div className="leading-relaxed">{description}</div>
-        </ModalBody>
-        {buttons && buttons.length > 0 ? (
-          <SecondaryModalFooter>
-            {buttons.map((button) => (
-              <Button
-                key={button.key}
-                size="sm"
-                radius="lg"
-                color={button.color || 'primary'}
-                variant={button.variant || 'solid'}
-                className={
-                  button.variant && button.variant !== 'solid'
-                    ? SECONDARY_MODAL_ACTION_CLASSNAMES.cancel
-                    : SECONDARY_MODAL_ACTION_CLASSNAMES.confirm
-                }
-                onPress={async () => {
-                  await button.onPress()
-                  onChange(false)
-                }}
-              >
-                {button.text}
-              </Button>
-            ))}
-          </SecondaryModalFooter>
-        ) : (
-          <SecondaryModalFooter
-            cancelText={cancelText}
-            onCancel={() => onChange(false)}
-            confirmText={confirmText}
-            confirmColor={confirmColor}
-            onConfirm={() => void handleConfirm()}
-          />
-        )}
-      </div>
+      <ModalHeader>{title}</ModalHeader>
+      <ModalBody>
+        <div className="leading-relaxed">{description}</div>
+      </ModalBody>
+      {buttons && buttons.length > 0 ? (
+        <SecondaryModalFooter>
+          {buttons.map((button) => (
+            <Button
+              key={button.key}
+              size="sm"
+              radius="lg"
+              color={button.color || 'primary'}
+              variant={button.variant || 'solid'}
+              className={
+                button.variant && button.variant !== 'solid'
+                  ? SECONDARY_MODAL_ACTION_CLASSNAMES.cancel
+                  : SECONDARY_MODAL_ACTION_CLASSNAMES.confirm
+              }
+              onPress={async () => {
+                await button.onPress()
+                onChange(false)
+              }}
+            >
+              {button.text}
+            </Button>
+          ))}
+        </SecondaryModalFooter>
+      ) : (
+        <SecondaryModalFooter
+          cancelText={cancelText}
+          onCancel={() => onChange(false)}
+          confirmText={confirmText}
+          confirmColor={confirmColor}
+          onConfirm={() => void handleConfirm()}
+        />
+      )}
     </BaseModal>
   )
 }

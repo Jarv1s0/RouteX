@@ -28,3 +28,14 @@ it('keeps modal positioning aligned with the collapsed sidebar', () => {
   expect(style.marginLeft).toBe('60px')
   expect(style.width).toBe('calc(100vw - 60px - 64px)')
 })
+
+it('omits sidebar offset from backdrop when fullViewport is enabled', () => {
+  const slots = modal()
+  const defaultBackdrop = slots.backdrop({ class: createSecondaryModalClassNames()?.backdrop })
+  const fullBackdrop = slots.backdrop({
+    class: createSecondaryModalClassNames({}, { fullViewport: true })?.backdrop
+  })
+
+  expect(defaultBackdrop.split(' ')).toContain('!left-[var(--sider-width,0px)]')
+  expect(fullBackdrop.split(' ')).not.toContain('!left-[var(--sider-width,0px)]')
+})

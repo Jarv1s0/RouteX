@@ -19,7 +19,7 @@ import GeoDownloadProgress from '@renderer/components/resources/geo-download-pro
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import type { GeoDataDownloadStatusEvent, GeoDataKey } from '../../../../shared/ipc'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Key, KeyboardEvent } from 'react'
 import {
@@ -33,8 +33,10 @@ import {
 import { SortableContext } from '@dnd-kit/sortable'
 import { FileText, Plus, RefreshCw } from 'lucide-react'
 import { notifyError } from '@renderer/utils/notify'
-import { desktop } from '@renderer/api/desktop'
+import { useFileDropImport } from '@renderer/hooks/use-file-drop-import'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
+
+const PROFILE_DROP_EXTENSIONS = ['.yml', '.yaml', '.json', '.jsonc', '.json5', '.txt'] as const
 
 const emptyProfileItems: ProfileItem[] = []
 
@@ -93,7 +95,6 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
   const [importing, setImporting] = useState(false)
   const [updating, setUpdating] = useState(false)
   const [switching, setSwitching] = useState(false)
-  const [fileOver, setFileOver] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
   const [editingItem, setEditingItem] = useState<ProfileItem | null>(null)
   const [url, setUrl] = useState('')
@@ -278,68 +279,18 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
     }
   }
 
-  const pageRef = useRef<HTMLDivElement>(null)
-  const isProcessingDrop = useRef(false)
-
-  useEffect(() => {
-    const pageElement = pageRef.current
-    if (!pageElement) return
-
-    const handleDragOver = (e: DragEvent): void => {
-      e.preventDefault()
-      e.stopPropagation()
-      setFileOver(true)
+  const { containerRef: pageRef, fileOver } = useFileDropImport({
+    extensions: PROFILE_DROP_EXTENSIONS,
+    onImportFile: async (file, _filePath, content) => {
+      await addProfileItem({ name: file.name, type: 'local', file: content })
+    },
+    onError: (e) => {
+      notifyError(t('profiles.fileImportFailed', { error: String(e) }))
+    },
+    onUnsupportedFile: () => {
+      notifyError(t('profiles.unsupportedFileType'))
     }
-
-    const handleDragLeave = (e: DragEvent): void => {
-      e.preventDefault()
-      e.stopPropagation()
-      setFileOver(false)
-    }
-
-    const handleDrop = async (event: DragEvent): Promise<void> => {
-      event.preventDefault()
-      event.stopPropagation()
-      if (isProcessingDrop.current) return
-      isProcessingDrop.current = true
-      try {
-        if (!event.dataTransfer?.files) return
-
-        const file = event.dataTransfer.files[0]
-        if (
-          file.name.endsWith('.yml') ||
-          file.name.endsWith('.yaml') ||
-          file.name.endsWith('.json') ||
-          file.name.endsWith('.jsonc') ||
-          file.name.endsWith('.json5') ||
-          file.name.endsWith('.txt')
-        ) {
-          try {
-            const path = desktop.getPathForFile(file)
-            const content = await readTextFile(path)
-            await addProfileItem({ name: file.name, type: 'local', file: content })
-          } catch (e) {
-            notifyError(t('profiles.fileImportFailed', { error: String(e) }))
-          }
-        } else {
-          notifyError(t('profiles.unsupportedFileType'))
-        }
-      } finally {
-        isProcessingDrop.current = false
-        setFileOver(false)
-      }
-    }
-
-    pageElement.addEventListener('dragover', handleDragOver)
-    pageElement.addEventListener('dragleave', handleDragLeave)
-    pageElement.addEventListener('drop', handleDrop)
-
-    return (): void => {
-      pageElement.removeEventListener('dragover', handleDragOver)
-      pageElement.removeEventListener('dragleave', handleDragLeave)
-      pageElement.removeEventListener('drop', handleDrop)
-    }
-  }, [addProfileItem, t])
+  })
 
   useEffect(() => {
     setSortedItems(itemsArray)

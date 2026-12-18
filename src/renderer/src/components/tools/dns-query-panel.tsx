@@ -7,6 +7,7 @@ import { fetchBatchIpInfo } from '@renderer/api/tools'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
+import { extractHostname } from '@renderer/utils/url'
 
 type DnsRecordType = 'A' | 'AAAA' | 'CNAME' | 'MX' | 'TXT'
 
@@ -17,26 +18,13 @@ interface DnsResultItem {
   region?: string
 }
 
-function extractHostname(raw: string): string {
-  const trimmed = raw.trim()
-  if (!trimmed) return ''
-  try {
-    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) {
-      return new URL(trimmed).hostname
-    }
-  } catch {
-    // 非标准 URL 时回退到原始字符串处理
-  }
-  return trimmed.split('/')[0].split(':')[0].trim()
-}
-
 interface DnsQueryPanelProps {
   onTestRule?: (domain: string) => void
   onInspectIp?: (ip: string) => void
 }
 
 export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInspectIp }) => {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [dnsQuery, setDnsQuery] = useState('')
   const [dnsType, setDnsType] = useState<DnsRecordType>('A')
   const [dnsResult, setDnsResult] = useState<DnsResultItem[]>([])
@@ -69,7 +57,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
           if (ipItems.length > 0) {
             try {
               const geoInfos = await fetchBatchIpInfo(
-                ipItems.map((item) => ({ query: item.value, lang: 'zh-CN' }))
+                ipItems.map((item) => ({ query: item.value, lang: locale }))
               )
               if (queryId !== queryIdRef.current) return
               let geoCursor = 0
@@ -100,7 +88,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
         if (queryId === queryIdRef.current) setDnsLoading(false)
       }
     },
-    [t]
+    [locale, t]
   )
 
   const handleDnsQuery = (): void => {

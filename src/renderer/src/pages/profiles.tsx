@@ -98,10 +98,10 @@ const ProfilesPage: React.FC = () => {
   )
 
   return (
-    <BasePage ref={pageRef} title={titleContent}>
+    <BasePage ref={pageRef} title={titleContent} contentClassName="flex flex-col overflow-hidden">
       {isSettingModalOpen && <ProfileSettingModal onClose={() => setIsSettingModalOpen(false)} />}
 
-      <div className="h-[calc(100vh-49px)] flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div className="shrink-0 z-40 w-full bg-transparent px-2 pb-2 pt-2">
           <div
             ref={setToolbarContainer}

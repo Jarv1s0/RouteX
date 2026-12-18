@@ -78,10 +78,30 @@ const GeneralConfig: React.FC = () => {
 
   const [isWebdavModalOpen, setIsWebdavModalOpen] = useState(false)
   const [isLightweightModalOpen, setIsLightweightModalOpen] = useState(false)
+  const [lightweightDelayInput, setLightweightDelayInput] = useState(() =>
+    (appConfig?.autoLightweightDelay ?? '').toString()
+  )
 
   useEffect(() => {
     setPauseSSIDInput(pauseSSIDArray)
   }, [pauseSSIDArray])
+
+  useEffect(() => {
+    setLightweightDelayInput((appConfig?.autoLightweightDelay ?? '').toString())
+  }, [appConfig?.autoLightweightDelay])
+
+  const commitLightweightDelay = async (rawValue: string): Promise<void> => {
+    const parsed = parseInt(rawValue.trim(), 10)
+    const normalized = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
+    setLightweightDelayInput(normalized.toString())
+    if (normalized !== appConfig?.autoLightweightDelay) {
+      try {
+        await patchAppConfig({ autoLightweightDelay: normalized })
+      } catch (error) {
+        notifyError(error)
+      }
+    }
+  }
 
   const [showRestartConfirm, setShowRestartConfirm] = useState(false)
   const [pendingDisableGPU, setPendingDisableGPU] = useState(disableGPU)
@@ -206,7 +226,10 @@ const GeneralConfig: React.FC = () => {
       )}
       <BaseModal
         isOpen={isLightweightModalOpen}
-        onClose={() => setIsLightweightModalOpen(false)}
+        onClose={() => {
+          void commitLightweightDelay(lightweightDelayInput)
+          setIsLightweightModalOpen(false)
+        }}
         size="2xl"
         maxWidthPx={460}
       >
@@ -232,14 +255,12 @@ const GeneralConfig: React.FC = () => {
                       classNames={MODAL_SECTION_TABS_CLASSNAMES}
                       selectedKey={autoLightweightMode}
                       onSelectionChange={(v) => {
-                        void patchAppConfig({ autoLightweightMode: v as 'core' | 'tray' }).catch(
-                          (error) => notifyError(error)
-                        )
-                        if (v === 'core') {
-                          void patchAppConfig({
-                            autoLightweightDelay: 1 /* delay check handled by hook */
-                          }).catch((error) => notifyError(error))
+                        const mode = v as 'core' | 'tray'
+                        const patch: Partial<AppConfig> = { autoLightweightMode: mode }
+                        if (mode === 'core' && !(Number(appConfig?.autoLightweightDelay) > 0)) {
+                          patch.autoLightweightDelay = 1
                         }
+                        void patchAppConfig(patch).catch((error) => notifyError(error))
                       }}
                     >
                       <Tab key="core" title={t('settings.clash.keepCore')} />
@@ -252,19 +273,16 @@ const GeneralConfig: React.FC = () => {
                     </span>
                     <Input
                       size="sm"
+                      aria-label={t('settings.clash.lightweightDelay')}
                       className="w-full sm:w-[120px]"
                       classNames={CARD_STYLES.SETTING_INPUT}
                       type="number"
+                      min={0}
                       endContent={t('settings.clash.seconds')}
-                      value={appConfig?.autoLightweightDelay?.toString()}
-                      onValueChange={async (v: string) => {
-                        try {
-                          let num = parseInt(v)
-                          if (isNaN(num)) num = 0
-                          await patchAppConfig({ autoLightweightDelay: num })
-                        } catch (error) {
-                          notifyError(error)
-                        }
+                      value={lightweightDelayInput}
+                      onValueChange={setLightweightDelayInput}
+                      onBlur={() => {
+                        void commitLightweightDelay(lightweightDelayInput)
                       }}
                     />
                   </div>

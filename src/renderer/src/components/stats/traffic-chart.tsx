@@ -97,12 +97,12 @@ function getChartColors(isDark: boolean) {
   return {
     axisLabelColor: isDark ? 'rgba(182, 192, 208, 0.72)' : 'rgba(71, 85, 105, 0.82)',
     splitLineColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(100, 116, 139, 0.14)',
-    uploadColor: isDark ? '#38c6d9' : '#06b6d4',
-    uploadAreaStart: isDark ? 'rgba(56, 198, 217, 0.22)' : 'rgba(6, 182, 212, 0.24)',
-    uploadAreaEnd: isDark ? 'rgba(56, 198, 217, 0.01)' : 'rgba(6, 182, 212, 0.02)',
-    downloadColor: isDark ? '#a799e2' : '#a855f7',
-    downloadAreaStart: isDark ? 'rgba(167, 153, 226, 0.20)' : 'rgba(168, 85, 247, 0.24)',
-    downloadAreaEnd: isDark ? 'rgba(167, 153, 226, 0.01)' : 'rgba(168, 85, 247, 0.02)'
+    uploadColor: isDark ? '#38c6d9' : '#0891b2',
+    uploadAreaStart: isDark ? 'rgba(56, 198, 217, 0.22)' : 'rgba(8, 145, 178, 0.22)',
+    uploadAreaEnd: isDark ? 'rgba(56, 198, 217, 0.01)' : 'rgba(8, 145, 178, 0.01)',
+    downloadColor: isDark ? '#a799e2' : '#9333ea',
+    downloadAreaStart: isDark ? 'rgba(167, 153, 226, 0.20)' : 'rgba(147, 51, 234, 0.20)',
+    downloadAreaEnd: isDark ? 'rgba(167, 153, 226, 0.01)' : 'rgba(147, 51, 234, 0.01)'
   }
 }
 
@@ -184,11 +184,11 @@ function createTooltipFormatter(speed: boolean): (params: unknown) => string {
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;">
               <div style="display:flex;align-items:center;gap:8px;min-width:0;">
                 <span style="width:8px;height:8px;border-radius:9999px;background:${entry.color};display:inline-block;flex:none;"></span>
-                <span class="tooltip-series-name">${entry.seriesName}</span>
+                <span class="rt-traffic-tooltip-series-name">${entry.seriesName}</span>
               </div>
               <div style="display:flex;align-items:baseline;justify-content:flex-end;gap:6px;min-width:0;flex:none;">
                 <span style="color:${entry.color};font-weight:700;font-size:13px;line-height:1;font-family:${APP_MONO_FONT_FAMILY};">${amount}</span>
-                <span class="tooltip-unit">${unit}</span>
+                <span class="rt-traffic-tooltip-unit">${unit}</span>
               </div>
             </div>
           `
@@ -196,55 +196,10 @@ function createTooltipFormatter(speed: boolean): (params: unknown) => string {
       .join('')
 
     const label = tooltipParams[0]?.axisValueLabel ?? ''
-    const uid = Math.random().toString(36).substring(7)
     return `
-        <style>
-          .traffic-glass-tooltip-${uid} {
-            background: rgba(255, 255, 255, 0.84);
-            backdrop-filter: blur(12px) saturate(150%);
-            border: 1px solid rgba(255, 255, 255, 0.75);
-            padding: 10px 12px;
-            border-radius: 14px;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-            min-width: 156px;
-          }
-          .dark .traffic-glass-tooltip-${uid} {
-            background: rgba(26, 30, 38, 0.94);
-            border: 1px solid rgba(255, 255, 255, 0.095);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 36px rgba(0, 0, 0, 0.56);
-          }
-          .traffic-glass-tooltip-${uid} .tooltip-title {
-            font-size: 12px;
-            font-weight: 700;
-            line-height: 1.1;
-            color: #0f172a;
-            margin-bottom: ${rows ? '8px' : '0'};
-          }
-          .dark .traffic-glass-tooltip-${uid} .tooltip-title {
-            color: #f8fafc;
-          }
-          .traffic-glass-tooltip-${uid} .tooltip-series-name {
-            color: #334155;
-            font-size: 12px;
-            white-space: nowrap;
-          }
-          .dark .traffic-glass-tooltip-${uid} .tooltip-series-name {
-            color: #cbd5e1;
-          }
-          .traffic-glass-tooltip-${uid} .tooltip-unit {
-            color: #475569;
-            font-weight: 600;
-            font-size: 11px;
-            line-height: 1;
-            white-space: nowrap;
-          }
-          .dark .traffic-glass-tooltip-${uid} .tooltip-unit {
-            color: #94a3b8;
-          }
-        </style>
-        <div class="traffic-glass-tooltip-${uid}">
-          <div class="tooltip-title">${label}</div>
-          ${rows}
+        <div class="rt-traffic-tooltip">
+          <div class="rt-traffic-tooltip-title">${label}</div>
+          ${rows ? `<div class="rt-traffic-tooltip-rows">${rows}</div>` : ''}
         </div>
       `
   }

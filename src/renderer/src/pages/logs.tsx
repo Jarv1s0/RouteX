@@ -317,6 +317,7 @@ const Logs: React.FC = () => {
 
   return (
     <BasePage
+      contentClassName="flex flex-col overflow-hidden"
       title={
         <div className="flex items-center gap-2">
           <span>{t('page.logs.title')}</span>
@@ -374,7 +375,7 @@ const Logs: React.FC = () => {
       }
     >
       {selectedLog && <LogDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />}
-      <div className="h-[calc(100vh-49px)] flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div className="shrink-0 z-40 bg-transparent w-full overflow-x-auto px-2 py-2">
           <div className={`w-full flex items-center gap-2 ${CARD_STYLES.GLASS_TOOLBAR}`}>
             {/* Left: Core Log Level */}

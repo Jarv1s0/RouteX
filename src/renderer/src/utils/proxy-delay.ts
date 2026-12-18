@@ -78,20 +78,29 @@ function newerDelayCandidate(
   return next.order > current.order ? next : current
 }
 
+let sharedDelayGroups: ControllerMixedGroup[] | undefined
+const sharedDelayCandidates = new Map<string, DelayCandidate>()
+
 function getSharedDelay(name: string): number {
   const groups = useGroupsStore.getState().groups
   if (!groups?.length) return -1
+  if (groups === sharedDelayGroups) return sharedDelayCandidates.get(name)?.delay ?? -1
 
+  sharedDelayGroups = groups
+  sharedDelayCandidates.clear()
   let order = 0
-  let best: DelayCandidate | undefined
   const visited = new WeakSet<object>()
 
   const visit = (proxy: ProxyDelayTarget): void => {
     if (visited.has(proxy)) return
     visited.add(proxy)
 
-    if (!isProxyGroup(proxy) && proxy.name === name) {
-      best = newerDelayCandidate(best, delayCandidate(proxy.history, order++))
+    if (!isProxyGroup(proxy)) {
+      const best = newerDelayCandidate(
+        sharedDelayCandidates.get(proxy.name),
+        delayCandidate(proxy.history, order++)
+      )
+      if (best) sharedDelayCandidates.set(proxy.name, best)
     }
 
     if (isProxyGroup(proxy)) {
@@ -104,7 +113,7 @@ function getSharedDelay(name: string): number {
   }
 
   groups.forEach(visit)
-  return best?.delay ?? -1
+  return sharedDelayCandidates.get(name)?.delay ?? -1
 }
 
 function getResolvedCurrentProxy(
@@ -195,4 +204,13 @@ export function getProxyDisplayDelay(proxy?: ProxyDelayTarget): number {
  */
 export function getGroupCurrentDelay(group: ControllerMixedGroup): number {
   return getProxyDisplayDelay(group)
+}
+
+/**
+ * 将毫秒延迟格式化为紧凑文本标签（供托盘菜单等区域复用）。
+ */
+export function formatDelayLabel(delay: number | undefined): string {
+  if (delay === undefined || delay < 0) return '--'
+  if (delay === 0) return 'Timeout'
+  return `${delay} ms`
 }

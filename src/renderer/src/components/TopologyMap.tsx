@@ -220,14 +220,14 @@ function TopologyMapInner() {
                 className="inline-flex w-[92px] shrink-0 items-center gap-1 whitespace-nowrap"
                 title={t('connections.column.downloadSpeed')}
               >
-                <ArrowDown className="shrink-0 text-success" aria-hidden />
+                <ArrowDown className="shrink-0 text-[var(--rt-traffic-down)]" aria-hidden />
                 {calcTraffic(graph.downloadSpeed)}/s
               </span>
               <span
                 className="inline-flex w-[92px] shrink-0 items-center gap-1 whitespace-nowrap"
                 title={t('connections.column.uploadSpeed')}
               >
-                <ArrowUp className="shrink-0 text-primary" aria-hidden />
+                <ArrowUp className="shrink-0 text-[var(--rt-traffic-up)]" aria-hidden />
                 {calcTraffic(graph.uploadSpeed)}/s
               </span>
             </span>
