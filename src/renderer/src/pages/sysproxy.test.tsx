@@ -56,7 +56,5 @@ describe('Sysproxy', () => {
     fireEvent.change(screen.getByLabelText('host'), { target: { value: 'proxy.local' } })
     expect((screen.getByLabelText('host') as HTMLInputElement).value).toBe('proxy.local')
     expect(screen.getByRole('button', { name: 'common.save' })).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'uwp.toolUnavailable' }) as HTMLButtonElement).disabled)
-      .toBe(true)
   })
 })

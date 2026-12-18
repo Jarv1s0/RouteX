@@ -8,10 +8,6 @@ export interface NetworkIpcInvokeContract {
   fetchBatchIpInfo: { args: [queries: IpInfoQuery[]]; result: IpInfoResult[] }
   fetchIpInfo: { args: []; result: IpInfoResult }
   fetchIpInfoQuery: { args: [query: string]; result: IpInfoResult }
-  httpGet: {
-    args: [url: string, timeout?: number]
-    result: { status: number; data: string; headers: Record<string, string>; error?: string }
-  }
   testConnectivity: {
     args: [url: string, timeout?: number]
     result: { success: boolean; latency: number; status?: number; error?: string }

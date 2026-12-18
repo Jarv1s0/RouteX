@@ -9,7 +9,6 @@ export interface MihomoIpcInvokeContract {
   mihomoChangeProxy: { args: [group: string, proxy: string]; result: ControllerProxiesDetail }
   mihomoCloseAllConnections: { args: [group?: string]; result: void }
   mihomoCloseConnection: { args: [id: string]; result: void }
-  mihomoConfig: { args: []; result: ControllerConfigs }
   mihomoConnections: { args: []; result: ControllerConnections }
   mihomoDnsQuery: { args: [name: string, type: string]; result: { Answer?: { data: string }[] } }
   mihomoGroupDelay: { args: [group: string, url?: string]; result: ControllerGroupDelay }
@@ -24,7 +23,6 @@ export interface MihomoIpcInvokeContract {
   mihomoUpdateProxyProviders: { args: [name: string]; result: void }
   mihomoUpdateRuleProviders: { args: [name: string]; result: void }
   mihomoUpgrade: { args: []; result: void }
-  mihomoUpgradeGeo: { args: []; result: void }
   mihomoUpgradeGeoFile: {
     args: [file: GeoDataKey, url: string]
     result: void

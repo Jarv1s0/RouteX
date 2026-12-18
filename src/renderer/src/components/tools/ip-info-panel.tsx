@@ -37,7 +37,7 @@ const IpInfoMetaItem: React.FC<{
       <span>{label}</span>
     </div>
     <div
-      className={`${mono ? 'font-mono ' : ''}truncate text-[13px] font-semibold text-foreground`}
+      className={`${mono ? 'font-mono ' : ''}truncate text-[13px] font-semibold text-foreground select-text`}
       title={value}
     >
       {value}

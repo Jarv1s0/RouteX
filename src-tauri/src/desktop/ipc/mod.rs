@@ -188,12 +188,6 @@ fn preflight_geo_data_for_ipc_channel(
                 }
             }
         }
-        "setQuickRulesEnabled" if args.first().and_then(Value::as_bool) == Some(true) => {
-            preflight_geo_data_for_controlled_patch(app, state, None)?;
-        }
-        "setQuickRulesConfig" => {
-            preflight_geo_data_for_controlled_patch(app, state, None)?;
-        }
         _ => {}
     }
 

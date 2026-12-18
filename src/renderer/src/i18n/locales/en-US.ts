@@ -489,7 +489,6 @@ export const enUS: Record<TranslationKey, string> = {
   'settings.clash.seconds': 's',
   'settings.clash.copyTerminalProxy': 'Copy terminal proxy command',
   'settings.clash.copyCommand': 'Copy command',
-  'settings.clash.uwpTools': 'UWP tools',
   'settings.clash.hotReloadOnSave': 'Hot reload after saving config',
   'settings.clash.hotReloadOnSaveHelp':
     'Use Mihomo hot reload after saving profiles, overrides, and managed config. Connections reconnect by default after hot reload; failures are shown as errors.',
@@ -979,7 +978,6 @@ export const enUS: Record<TranslationKey, string> = {
   'sysproxy.hostPlaceholder': 'Default 127.0.0.1. Do not change unless needed.',
   'sysproxy.mode': 'Proxy mode',
   'sysproxy.manual': 'Manual',
-  'sysproxy.uwpTools': 'UWP tools',
   'sysproxy.settingMode': 'Setting mode',
   'sysproxy.onlyActiveDevice': 'Only set active interface',
   'sysproxy.onlyActiveDeviceHelp':
@@ -991,7 +989,6 @@ export const enUS: Record<TranslationKey, string> = {
   'sysproxy.yamlParseFailed': 'Failed to parse YAML: {error}',
   'sysproxy.invalidHost': 'Invalid proxy host. Enter a valid hostname or IP address.',
   'sysproxy.pacRequired': 'PAC script cannot be empty in auto mode.',
-  'uwp.toolUnavailable': 'Unavailable in this build',
   'tools.dnsQuery': 'DNS query',
   'tools.domainPlaceholder': 'Enter a domain, e.g. google.com',
   'tools.noDnsResult': 'No DNS result',

@@ -443,13 +443,6 @@ const GeneralConfig: React.FC = () => {
             {t('settings.clash.copyCommand')}
           </Button>
         </SettingItem>
-        {platform === 'win32' && (
-          <SettingItem title={t('settings.clash.uwpTools')} divider>
-            <Button size="sm" variant="flat" isDisabled>
-              {t('uwp.toolUnavailable')}
-            </Button>
-          </SettingItem>
-        )}
 
         <SettingItem
           title={t('settings.clash.hotReloadOnSave')}

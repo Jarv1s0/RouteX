@@ -259,57 +259,6 @@ pub(crate) fn remove_quick_rule_store(
     write_quick_rules_config(app, &config)
 }
 
-pub(crate) fn set_quick_rules_enabled_store(
-    app: &tauri::AppHandle,
-    profile_id: &str,
-    enabled: bool,
-) -> Result<(), String> {
-    let mut config = read_quick_rules_config(app)?;
-    ensure_quick_rule_profile_mut(&mut config, profile_id).enabled = enabled;
-    write_quick_rules_config(app, &config)
-}
-
-pub(crate) fn reorder_quick_rules_store(
-    app: &tauri::AppHandle,
-    profile_id: &str,
-    rule_ids: &[String],
-) -> Result<(), String> {
-    let mut config = read_quick_rules_config(app)?;
-    let profile = ensure_quick_rule_profile_mut(&mut config, profile_id);
-    let mut rules_by_id = profile
-        .rules
-        .iter()
-        .cloned()
-        .map(|rule| (rule.id.clone(), rule))
-        .collect::<HashMap<_, _>>();
-    let mut ordered = Vec::new();
-    for id in rule_ids {
-        if let Some(rule) = rules_by_id.remove(id) {
-            ordered.push(rule);
-        }
-    }
-    ordered.extend(
-        profile
-            .rules
-            .iter()
-            .filter(|rule| rules_by_id.contains_key(&rule.id))
-            .cloned(),
-    );
-    profile.rules = ordered;
-    write_quick_rules_config(app, &config)
-}
-
-pub(crate) fn clear_quick_rules_store(
-    app: &tauri::AppHandle,
-    profile_id: &str,
-) -> Result<(), String> {
-    let mut config = read_quick_rules_config(app)?;
-    ensure_quick_rule_profile_mut(&mut config, profile_id)
-        .rules
-        .clear();
-    write_quick_rules_config(app, &config)
-}
-
 pub(crate) fn quick_rule_target_names(profile: &Value) -> HashSet<String> {
     let mut names = [
         "DIRECT",

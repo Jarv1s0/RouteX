@@ -6,13 +6,6 @@ use crate::desktop::profiles::{add_chain_item_store, remove_chain_item_store, up
 use crate::desktop::*;
 
 pub(super) fn register_chains_config_handlers(map: &mut HashMap<&'static str, IpcHandler>) {
-    map.insert("getChainsConfig", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(read_chains_config(app)?)) 
-    }) });
     map.insert("getAllChains", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;

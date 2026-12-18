@@ -57,7 +57,3 @@ export async function restartService(): Promise<void> {
 export async function stopService(): Promise<void> {
   return invokeTyped(C.stopService)
 }
-
-export async function findSystemMihomo(): Promise<string[]> {
-  return invokeTyped(C.findSystemMihomo)
-}

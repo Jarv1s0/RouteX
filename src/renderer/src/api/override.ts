@@ -8,10 +8,6 @@ export async function setOverrideConfig(config: OverrideConfig): Promise<void> {
   return invokeTyped(C.setOverrideConfig, config)
 }
 
-export async function getOverrideItem(id: string): Promise<OverrideItem | undefined> {
-  return invokeTyped(C.getOverrideItem, id)
-}
-
 export async function addOverrideItem(item: Partial<OverrideItem>): Promise<void> {
   return invokeTyped(C.addOverrideItem, item)
 }

@@ -99,15 +99,6 @@ pub(super) fn register_mihomo_handlers(
             core_request(state, reqwest::Method::GET, "/version", None, None)
         })
     });
-    map.insert("mihomoConfig", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-            core_request(state, reqwest::Method::GET, "/configs", None, None)
-        })
-    });
     map.insert("mihomoConnections", |app, window, state, args| {
         ipc_handle(|| {
             let _app = app;
@@ -441,17 +432,6 @@ pub(super) fn register_mihomo_handlers(
             let _state = state;
             let _args = args;
             upgrade_mihomo_core(app, state, read_core_name(app)? == "mihomo-alpha")
-        })
-    });
-    map.insert("mihomoUpgradeGeo", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            core_request(state, reqwest::Method::POST, "/upgrade/geo", None, None)
-                .map(|_| Value::Null)
         })
     });
     map.insert("mihomoUpgradeGeoFile", |app, window, state, args| {

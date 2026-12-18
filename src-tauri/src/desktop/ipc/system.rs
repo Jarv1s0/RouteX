@@ -4,17 +4,16 @@ use crate::desktop::config_store::{clear_traffic_stats_store, read_traffic_stats
 use crate::desktop::core_process::stop_core_process;
 use crate::desktop::diagnostics::authorize_read_paths;
 use crate::desktop::dialogs::{normalize_dialog_extensions, pick_open_file_paths_native, save_text_file_with_dialog};
-use crate::desktop::foundation::platform_name;
 use crate::desktop::fs_utils::app_storage_root;
 use crate::desktop::gist::get_gist_url_value;
 use crate::desktop::icons::{fetch_image_data_url, resolve_icon_data_url, resolve_icon_data_urls};
-use crate::desktop::monitors::{create_heap_snapshot, get_app_uptime_seconds, get_network_health_stats_value, open_path_in_shell, start_network_health_monitor, stop_network_health_monitor};
-use crate::desktop::resources::{build_proxy_env_command, copy_text_to_clipboard, find_system_mihomo_paths};
+use crate::desktop::monitors::{get_app_uptime_seconds, get_network_health_stats_value, open_path_in_shell, start_network_health_monitor, stop_network_health_monitor};
+use crate::desktop::resources::{build_proxy_env_command, copy_text_to_clipboard};
 use crate::desktop::service_lifecycle::{init_service, install_service, restart_service, service_status_value, start_service, stop_service, test_service_connection_value, uninstall_service};
 use crate::desktop::service_permissions::{check_core_permission_value, manual_grant_core_permission, revoke_core_permission};
 use crate::desktop::service_tasks::{check_auto_run_enabled, check_elevate_task, delete_elevate_task, disable_auto_run, enable_auto_run};
 use crate::desktop::shell_surfaces::sync_shell_surfaces;
-use crate::desktop::traffic_monitor::{get_interfaces_value, open_uwp_tool};
+use crate::desktop::traffic_monitor::get_interfaces_value;
 use crate::desktop::updater::{cancel_update_download, check_update_manifest, download_and_install_update};
 use crate::desktop::webdav::{list_webdav_backup_names, webdav_backup, webdav_delete, webdav_restore};
 use crate::desktop::*;
@@ -26,13 +25,6 @@ pub(super) fn register_system_handlers(map: &mut HashMap<&'static str, IpcHandle
         let _state = state;
         let _args = args;
          Ok(json!(app.package_info().version.to_string())) 
-    }) });
-    map.insert("platform", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(platform_name())) 
     }) });
     map.insert("checkAutoRun", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
@@ -135,13 +127,6 @@ pub(super) fn register_system_handlers(map: &mut HashMap<&'static str, IpcHandle
             copy_text_to_clipboard(&command)?;
             Ok(Value::Null)
         
-    }) });
-    map.insert("createHeapSnapshot", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(create_heap_snapshot(app, state)?)) 
     }) });
     map.insert("getFilePath", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
@@ -333,13 +318,6 @@ pub(super) fn register_system_handlers(map: &mut HashMap<&'static str, IpcHandle
             Ok(Value::Null)
         
     }) });
-    map.insert("findSystemMihomo", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(find_system_mihomo_paths())) 
-    }) });
     map.insert("getImageDataURL", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
@@ -476,16 +454,6 @@ pub(super) fn register_system_handlers(map: &mut HashMap<&'static str, IpcHandle
                 .and_then(Value::as_str)
                 .ok_or_else(|| "webdavDelete requires filename".to_string())?;
             webdav_delete(app, filename)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("openUWPTool", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            open_uwp_tool(app)?;
             Ok(Value::Null)
         
     }) });

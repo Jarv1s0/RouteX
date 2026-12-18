@@ -149,29 +149,6 @@ pub(super) fn register_shell_handlers(map: &mut HashMap<&'static str, IpcHandler
             Ok(Value::Null)
         
     }) });
-    map.insert("setAlwaysOnTop", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let always_on_top = args
-                .first()
-                .and_then(Value::as_bool)
-                .ok_or_else(|| "setAlwaysOnTop requires a boolean argument".to_string())?;
-            let _ = window.set_always_on_top(always_on_top);
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("isAlwaysOnTop", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(window
-            .is_always_on_top()
-            .map_err(|e| e.to_string())?)) 
-    }) });
     map.insert("setDockVisible", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;

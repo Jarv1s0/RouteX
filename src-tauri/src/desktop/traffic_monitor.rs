@@ -1,4 +1,3 @@
-use crate::desktop::resources::resolve_resource_binary;
 use super::*;
 
 use std::net::IpAddr;
@@ -56,6 +55,7 @@ pub(crate) fn get_interfaces_value() -> Value {
     Value::Object(interfaces)
 }
 
+#[cfg(test)]
 pub(crate) fn is_valid_windows_pe_file(path: &Path) -> bool {
     let Ok(mut file) = fs::File::open(path) else {
         return false;
@@ -73,33 +73,4 @@ pub(crate) fn is_valid_windows_pe_file(path: &Path) -> bool {
     }
     let mut pe_sig = [0_u8; 4];
     file.read_exact(&mut pe_sig).is_ok() && &pe_sig == b"PE\0\0"
-}
-
-pub(crate) fn ensure_enable_loopback_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    // 安全策略：仅使用随应用内置打包的可信 tools 资源，禁止运行时从互联网下载可执行文件
-    let path = resolve_resource_binary(app, "tools", "enableLoopback.exe").map_err(|_| {
-        "未在应用内置资源目录中找到 enableLoopback.exe（已禁用运行时在线下载）".to_string()
-    })?;
-    if !is_valid_windows_pe_file(&path) {
-        return Err(format!(
-            "内置 UWP 回环工具格式无效，拒绝执行: {}",
-            path.display()
-        ));
-    }
-    Ok(path)
-}
-
-pub(crate) fn open_uwp_tool(app: &tauri::AppHandle) -> Result<(), String> {
-    #[cfg(target_os = "windows")]
-    {
-        let tool_path = ensure_enable_loopback_path(app)?;
-        Command::new(tool_path).spawn().map_err(|e| e.to_string())?;
-        Ok(())
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = app;
-        Err("当前平台不支持 UWP 工具".to_string())
-    }
 }

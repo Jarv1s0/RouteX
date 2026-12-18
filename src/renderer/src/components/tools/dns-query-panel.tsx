@@ -174,7 +174,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
           </Button>
         </div>
 
-        {dnsError && <div className="text-danger text-sm">{dnsError}</div>}
+        {dnsError && <div className="text-danger text-sm select-text">{dnsError}</div>}
 
         {dnsResult.length > 0 && (
           <div className="space-y-1.5 animate-fade-in-up">

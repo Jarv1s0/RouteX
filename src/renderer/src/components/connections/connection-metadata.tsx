@@ -104,7 +104,7 @@ const InfoCard: React.FC<InfoCardProps> = ({ icon, label, value, subValue, theme
       </div>
       <span
         className={clsx(
-          'text-[13.5px] font-semibold font-mono truncate block pr-6',
+          'text-[13.5px] font-semibold font-mono truncate block pr-6 select-text',
           themeStyles.value
         )}
         title={value}
@@ -112,7 +112,7 @@ const InfoCard: React.FC<InfoCardProps> = ({ icon, label, value, subValue, theme
         {value || 'N/A'}
       </span>
       {subValue && (
-        <span className="text-[11px] text-foreground/65 truncate mt-1 block" title={subValue}>
+        <span className="text-[11px] text-foreground/65 truncate mt-1 block select-text" title={subValue}>
           {subValue}
         </span>
       )}
@@ -159,7 +159,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <ArrowDown className="text-sm shrink-0 text-purple-500 dark:text-[var(--rt-traffic-down)]" />
+              <ArrowDown className="text-sm shrink-0 text-[var(--rt-traffic-down)]" />
               <div className="flex items-baseline leading-none gap-1 font-mono tabular-nums">
                 <span className="font-semibold text-[13px] text-foreground">
                   {calcTraffic(connection.download)}
@@ -171,7 +171,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
             </div>
             <div className="h-3.5 w-px shrink-0 bg-default-200/70 dark:bg-white/[0.08]" />
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <ArrowUp className="text-sm shrink-0 text-sky-500 dark:text-[var(--rt-traffic-up)]" />
+              <ArrowUp className="text-sm shrink-0 text-[var(--rt-traffic-up)]" />
               <div className="flex items-baseline leading-none gap-1 font-mono tabular-nums">
                 <span className="font-semibold text-[13px] text-foreground">
                   {calcTraffic(connection.upload)}
@@ -204,7 +204,7 @@ export const ConnectionMetadata: React.FC<Props> = ({
             </span>
           </div>
           <span
-            className="text-[13px] font-semibold text-foreground font-mono [overflow-wrap:anywhere] leading-snug block pr-5"
+            className="text-[13px] font-semibold text-foreground font-mono [overflow-wrap:anywhere] leading-snug block pr-5 select-text"
             title={destination}
           >
             {destination}
@@ -213,12 +213,12 @@ export const ConnectionMetadata: React.FC<Props> = ({
             connection.metadata.destinationIPASN) && (
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
               {connection.metadata.destinationGeoIP?.length ? (
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-default-200/70 bg-default-100/90 text-foreground/85 dark:border-white/[0.08] dark:bg-white/[0.06]">
+                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-default-200/70 bg-default-100/90 text-foreground/85 dark:border-white/[0.08] dark:bg-white/[0.06] select-text">
                   {connection.metadata.destinationGeoIP.join(' ')}
                 </span>
               ) : null}
               {connection.metadata.destinationIPASN && (
-                <span className="text-[11px] text-foreground/70">
+                <span className="text-[11px] text-foreground/70 select-text">
                   {connection.metadata.destinationIPASN}
                 </span>
               )}

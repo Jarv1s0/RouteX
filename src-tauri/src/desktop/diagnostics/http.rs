@@ -85,15 +85,6 @@ pub(crate) fn http_post_json(url: &str, body: &Value, timeout_ms: u64) -> Result
     response.json::<Value>().map_err(|e| e.to_string())
 }
 
-pub(crate) fn http_get_value(url: &str, timeout_ms: u64) -> Result<Value, String> {
-    let (status, data, headers) = http_get_response(url, timeout_ms)?;
-    Ok(json!({
-        "status": status.as_u16(),
-        "data": data,
-        "headers": headers,
-    }))
-}
-
 pub(crate) fn test_connectivity_value(url: &str, timeout_ms: u64) -> Value {
     let start = std::time::Instant::now();
     match http_get_response(url, timeout_ms) {

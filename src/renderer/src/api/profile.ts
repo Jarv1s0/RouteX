@@ -16,14 +16,6 @@ export async function setProfileConfig(config: ProfileConfig): Promise<void> {
   return invokeTyped(C.setProfileConfig, config)
 }
 
-export async function getCurrentProfileItem(): Promise<ProfileItem> {
-  return invokeTyped(C.getCurrentProfileItem)
-}
-
-export async function getProfileItem(id: string | undefined): Promise<ProfileItem> {
-  return invokeTyped(C.getProfileItem, id)
-}
-
 export async function changeCurrentProfile(id: string): Promise<void> {
   return invokeTyped(C.changeCurrentProfile, id)
 }
@@ -54,10 +46,6 @@ export async function setProfileStr(id: string, str: string): Promise<void> {
 
 export async function getRawProfileStr(): Promise<string> {
   return invokeTyped(C.getRawProfileStr)
-}
-
-export async function getCurrentProfileStr(): Promise<string> {
-  return invokeTyped(C.getCurrentProfileStr)
 }
 
 export async function getGistUrl(): Promise<string> {
