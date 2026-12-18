@@ -16,13 +16,6 @@ export function onIpc<Args extends unknown[]>(
   return desktop.on(channel, listener)
 }
 
-export function onceIpc<Args extends unknown[]>(
-  channel: IpcOnChannel,
-  listener: DesktopListener<Args>
-): () => void {
-  return desktop.once(channel, listener)
-}
-
 export function sendIpc(channel: IpcSendChannel, ...args: unknown[]): void {
   desktop.send(channel, ...args)
 }

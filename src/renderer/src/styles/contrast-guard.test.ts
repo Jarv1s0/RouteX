@@ -131,6 +131,14 @@ describe('UI contrast guard', () => {
     }
   })
 
+  it('keeps six-pixel Chromium scrollbars from being overridden by standard scrollbar properties', () => {
+    const mainCss = fs.readFileSync(path.join(RENDERER_SRC_DIR, 'assets/main.css'), 'utf8')
+
+    expect(mainCss).toMatch(/\*\s*\{[^}]*scrollbar-width:\s*auto;[^}]*scrollbar-color:\s*auto;/s)
+    expect(mainCss).toContain('@supports not selector(::-webkit-scrollbar)')
+    expect(mainCss).toMatch(/\*::-webkit-scrollbar\s*\{[^}]*width:\s*6px;[^}]*height:\s*6px;/s)
+  })
+
   it('applies explicit high-contrast neutral styling to DIRECT and unknown delay chips', () => {
     expect(getProxyChipClassName('DIRECT')).toBe(NEUTRAL_CHIP_CLASSNAME)
     expect(getProxyChipClassName('REJECT')).toBe('')

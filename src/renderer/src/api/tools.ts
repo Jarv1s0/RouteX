@@ -62,10 +62,3 @@ export async function checkStreamingUnlock(service: string): Promise<{
 }> {
   return invokeRawTyped(C.checkStreamingUnlock, service)
 }
-
-export async function httpGet(
-  url: string,
-  timeout?: number
-): Promise<{ status: number; data: string; headers: Record<string, string>; error?: string }> {
-  return invokeRawTyped(C.httpGet, url, timeout)
-}

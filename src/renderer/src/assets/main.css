@@ -169,14 +169,48 @@ pre,
     'Noto Color Emoji', monospace;
 }
 
-/* 隐藏滚动条 */
-*::-webkit-scrollbar {
-  display: none;
+/* 极细低对比度滚动条；WebKit 伪元素规则用于 Chromium。 */
+* {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
 }
 
-* {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.28) transparent;
+  }
+
+  .dark * {
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: rgba(100, 116, 139, 0.24);
+  transition: background-color 150ms ease;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 116, 139, 0.42);
+}
+
+.dark *::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.dark *:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.28);
 }
 
 /* Tooltip 统一样式 */

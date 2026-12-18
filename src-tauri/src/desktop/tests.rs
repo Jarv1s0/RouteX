@@ -2431,7 +2431,8 @@ fn profile_snapshot_restores_quick_rules_and_chains_configs() {
     );
 
     assert!(is_profile_mutation_channel("addQuickRule"));
-    assert!(is_profile_mutation_channel("setQuickRulesConfig"));
+    assert!(is_profile_mutation_channel("updateQuickRule"));
+    assert!(!is_profile_mutation_channel("setQuickRulesConfig"));
     assert!(is_profile_mutation_channel("addChainItem"));
 }
 

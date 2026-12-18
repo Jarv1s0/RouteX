@@ -51,6 +51,7 @@ pub(crate) fn routex_autorun_task_name() -> &'static str {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn platform_name() -> &'static str {
     match std::env::consts::OS {
         "windows" => "win32",

@@ -1,12 +1,7 @@
 import { C, invokeTyped } from '@renderer/utils/ipc-core'
 import { APP_CONFIG_RESET_EVENT } from '@renderer/api/app'
 import { useAppStore } from '@renderer/store/use-app-store'
-import {
-  createDefaultControledMihomoConfig,
-  DEFAULT_KEEP_ALIVE_IDLE,
-  DEFAULT_KEEP_ALIVE_INTERVAL,
-  DEFAULT_MIXED_PORT
-} from '../../../shared/defaults/runtime'
+import { createDefaultControledMihomoConfig } from '../../../shared/defaults/runtime'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { createTauriRuntimeConfig, buildRuntimeGroupsFallback } from '@renderer/utils/mihomo-config-merge'
 import { mihomoConfigCache } from '@renderer/utils/mihomo-config-cache'
@@ -114,65 +109,6 @@ export function subscribeDesktopTraffic(
   return onTauriRealtimeTraffic(listener)
 }
 
-function createTauriControllerConfig(): ControllerConfigs {
-  const config = readTauriControledMihomoConfig()
-  return {
-    port: config.port ?? 0,
-    'socks-port': config['socks-port'] ?? 0,
-    'redir-port': config['redir-port'] ?? 0,
-    'tproxy-port': config['tproxy-port'] ?? 0,
-    'mixed-port': config['mixed-port'] ?? DEFAULT_MIXED_PORT,
-    tun: {
-      enable: config.tun?.enable ?? false,
-      device: config.tun?.device ?? '',
-      stack: config.tun?.stack ?? 'mixed',
-      'congestion-controller': config.tun?.['congestion-controller'],
-      'dns-hijack': config.tun?.['dns-hijack'] ?? [],
-      'dns-mode': config.tun?.['dns-mode'],
-      'auto-route': config.tun?.['auto-route'] ?? true,
-      'auto-redirect': config.tun?.['auto-redirect'] ?? false,
-      'auto-detect-interface': config.tun?.['auto-detect-interface'] ?? true,
-      mtu: config.tun?.mtu ?? 1500,
-      'inet4-address': [],
-      'inet6-address': [],
-      'file-descriptor': 0
-    },
-    authentication: config.authentication ?? [],
-    'skip-auth-prefixes': config['skip-auth-prefixes'] ?? [],
-    'lan-allowed-ips': config['lan-allowed-ips'] ?? [],
-    'lan-disallowed-ips': config['lan-disallowed-ips'] ?? [],
-    'allow-lan': config['allow-lan'] ?? false,
-    'bind-address': config['bind-address'] ?? '*',
-    'inbound-tfo': false,
-    'inbound-mptcp': false,
-    mode: config.mode ?? 'rule',
-    'unified-delay': config['unified-delay'] ?? false,
-    'log-level': config['log-level'] ?? 'info',
-    ipv6: config.ipv6 ?? true,
-    'interface-name': config['interface-name'] ?? '',
-    'routing-mark': 0,
-    'geox-url': {
-      mmdb: config['geox-url']?.mmdb ?? '',
-      asn: config['geox-url']?.asn ?? '',
-      'geo-ip': config['geox-url']?.geoip ?? '',
-      'geo-site': config['geox-url']?.geosite ?? ''
-    },
-    'geo-auto-update': config['geo-auto-update'] ?? false,
-    'geo-update-interval': config['geo-update-interval'] ?? 24,
-    'geodata-mode': config['geodata-mode'] ?? false,
-    'geodata-loader': 'standard',
-    'geosite-matcher': 'succinct',
-    'tcp-concurrent': config['tcp-concurrent'] ?? false,
-    'find-process-mode': config['find-process-mode'] ?? 'always',
-    sniffing: true,
-    'global-ua': '',
-    'etag-support': false,
-    'keep-alive-idle': config['keep-alive-idle'] ?? DEFAULT_KEEP_ALIVE_IDLE,
-    'keep-alive-interval': config['keep-alive-interval'] ?? DEFAULT_KEEP_ALIVE_INTERVAL,
-    'disable-keep-alive': config['disable-keep-alive'] ?? false
-  }
-}
-
 function createTauriRuntimeConfigWrapper(input?: Partial<MihomoConfig>): MihomoConfig {
   return createTauriRuntimeConfig(input, readTauriControledMihomoConfig(), __ROUTEX_PLATFORM__)
 }
@@ -186,14 +122,6 @@ export async function ensureMihomoCoreAvailable(
 
 export async function mihomoVersion(): Promise<ControllerVersion> {
   return invokeTyped(C.mihomoVersion)
-}
-
-export async function mihomoConfig(): Promise<ControllerConfigs> {
-  try {
-    return await invokeTyped(C.mihomoConfig)
-  } catch {
-    return createTauriControllerConfig()
-  }
 }
 
 export async function mihomoRules(): Promise<ControllerRules> {
@@ -477,10 +405,6 @@ export async function mihomoDnsQuery(
   type: string
 ): Promise<{ Answer?: { data: string }[] }> {
   return invokeTyped(C.mihomoDnsQuery, name, type)
-}
-
-export async function mihomoUpgradeGeo(): Promise<void> {
-  return invokeTyped(C.mihomoUpgradeGeo)
 }
 
 export async function mihomoUpgradeGeoFile(

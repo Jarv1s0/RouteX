@@ -6,7 +6,6 @@ import {
 } from '@renderer/api/mihomo'
 import { applyConfig } from '@renderer/api/app'
 import { notifyError } from './notify'
-import { createQueuedAsyncRunner } from './queued-async-runner'
 import { translate } from '@renderer/i18n'
 import { useAppStore } from '@renderer/store/use-app-store'
 import { useControledMihomoStore } from '@renderer/store/use-controled-mihomo-store'
@@ -57,14 +56,6 @@ async function applyCoreConfigChange(): Promise<void> {
 
 export function restartCoreInBackground(errorTitle = translate('common.applyConfigFailed')): void {
   void applyCoreConfigChange().catch((error) => {
-    notifyError(error, { title: errorTitle })
-  })
-}
-
-export function createQueuedCoreRestartRunner(
-  errorTitle = translate('common.applyConfigFailed')
-): () => void {
-  return createQueuedAsyncRunner(applyCoreConfigChange, (error) => {
     notifyError(error, { title: errorTitle })
   })
 }

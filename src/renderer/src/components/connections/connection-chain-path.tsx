@@ -143,7 +143,7 @@ const TimelineNode: React.FC<TimelineNodeProps> = ({
           {icon && <img src={icon} className="w-3.5 h-3.5 object-contain opacity-80" alt="" />}
           <span
             className={clsx(
-              'text-[13px] font-medium truncate',
+              'text-[13px] font-medium truncate select-text',
               isGroup ? 'text-foreground font-semibold' : 'text-foreground/90'
             )}
             title={title}
@@ -156,7 +156,10 @@ const TimelineNode: React.FC<TimelineNodeProps> = ({
         {subtitle && (
           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-foreground/75 min-w-0">
             <ArrowRight className="text-[10px] shrink-0 text-primary/70" />
-            <span className="font-mono truncate text-primary/90 font-medium" title={subtitle}>
+            <span
+              className="font-mono truncate text-primary/90 font-medium select-text"
+              title={subtitle}
+            >
               {subtitle}
             </span>
           </div>

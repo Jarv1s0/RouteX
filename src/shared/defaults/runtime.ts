@@ -33,9 +33,3 @@ export function createDefaultControledMihomoConfig(
   }
   return controlled
 }
-
-export const defaultProfileConfig: ProfileConfig = cloneJson(runtimeDefaultsJson.profileConfig)
-
-export const defaultOverrideConfig: OverrideConfig = cloneJson(runtimeDefaultsJson.overrideConfig)
-
-export const defaultProfile: Partial<MihomoConfig> = cloneJson(runtimeDefaultsJson.emptyProfile)

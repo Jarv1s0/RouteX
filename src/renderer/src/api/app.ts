@@ -119,10 +119,6 @@ export async function getVersion(): Promise<string> {
   return invokeTyped(C.getVersion)
 }
 
-export async function getPlatform(): Promise<NodeJS.Platform> {
-  return invokeTyped(C.platform)
-}
-
 export async function relaunchApp(): Promise<void> {
   return invokeTyped(C.relaunchApp)
 }
@@ -158,10 +154,6 @@ export async function resetAppConfig(): Promise<void> {
   }
 }
 
-export async function createHeapSnapshot(): Promise<void> {
-  await invokeTyped(C.createHeapSnapshot)
-}
-
 export async function setNativeTheme(theme: 'system' | 'light' | 'dark'): Promise<void> {
   if (lastAppliedNativeTheme === theme) {
     return
@@ -187,10 +179,6 @@ export async function setNativeTheme(theme: 'system' | 'light' | 'dark'): Promis
 
   pendingNativeTheme = { theme, promise: request }
   return request
-}
-
-export async function openUWPTool(): Promise<void> {
-  return invokeTyped(C.openUWPTool)
 }
 
 export async function getUserAgent(): Promise<string> {

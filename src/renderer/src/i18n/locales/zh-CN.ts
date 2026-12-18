@@ -470,7 +470,6 @@ export const zhCN = {
   'settings.clash.seconds': '秒',
   'settings.clash.copyTerminalProxy': '复制终端代理命令',
   'settings.clash.copyCommand': '复制命令',
-  'settings.clash.uwpTools': 'UWP 工具',
   'settings.clash.hotReloadOnSave': '保存配置后热重载',
   'settings.clash.hotReloadOnSaveHelp':
     '保存订阅、覆写和接管配置后使用 Mihomo 热重载；热重载后默认断开连接重连，失败时提示错误',
@@ -950,7 +949,6 @@ export const zhCN = {
   'sysproxy.hostPlaceholder': '默认 127.0.0.1 若无特殊需求请勿修改',
   'sysproxy.mode': '代理模式',
   'sysproxy.manual': '手动',
-  'sysproxy.uwpTools': 'UWP 工具',
   'sysproxy.settingMode': '设置方式',
   'sysproxy.onlyActiveDevice': '仅为活跃接口设置',
   'sysproxy.onlyActiveDeviceHelp': '开启后，系统代理仅会为当前活跃的网络接口设置，仅服务模式下生效',
@@ -961,7 +959,6 @@ export const zhCN = {
   'sysproxy.yamlParseFailed': 'YAML 解析失败：{error}',
   'sysproxy.invalidHost': '代理主机格式无效，请输入合法的主机名或 IP 地址',
   'sysproxy.pacRequired': 'PAC 模式下脚本内容不能为空',
-  'uwp.toolUnavailable': '当前版本暂不可用',
   'tools.dnsQuery': 'DNS 查询',
   'tools.domainPlaceholder': '输入域名，如 google.com',
   'tools.noDnsResult': '无解析结果',

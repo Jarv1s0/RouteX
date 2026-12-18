@@ -38,20 +38,6 @@ pub(super) fn register_overrides_config_handlers(map: &mut HashMap<&'static str,
             Ok(Value::Null)
         
     }) });
-    map.insert("getOverrideItem", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let id = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "getOverrideItem requires override id".to_string())?;
-            let config = read_override_config(app)?;
-            Ok(json!(config.items.into_iter().find(|item| item.id == id)))
-        
-    }) });
     map.insert("addOverrideItem", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;

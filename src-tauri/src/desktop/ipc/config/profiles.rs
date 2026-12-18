@@ -1,9 +1,9 @@
 use crate::desktop::ipc::{ipc_handle, IpcHandler};
 use crate::desktop::common::emit_ipc_event;
 use crate::desktop::config_store::{read_profile_config, write_profile_config};
-use crate::desktop::foundation::{dedupe_ids, default_empty_profile_item, read_profile_text, write_profile_text};
+use crate::desktop::foundation::{dedupe_ids, read_profile_text, write_profile_text};
 use crate::desktop::models::{ProfileConfigData, ProfileItemData, ProfileItemInput};
-use crate::desktop::profiles::{add_or_replace_profile_item, change_current_profile_store, current_profile_item, current_profile_runtime_details, get_profile_item_from_config, profile_affects_runtime, remove_profile_item_store, restart_core_and_emit, set_active_profiles_store, update_profile_item_store};
+use crate::desktop::profiles::{add_or_replace_profile_item, change_current_profile_store, current_profile_item, current_profile_runtime_details, profile_affects_runtime, remove_profile_item_store, restart_core_and_emit, set_active_profiles_store, update_profile_item_store};
 use crate::desktop::*;
 
 pub(super) fn register_profiles_config_handlers(map: &mut HashMap<&'static str, IpcHandler>) {
@@ -54,25 +54,6 @@ pub(super) fn register_profiles_config_handlers(map: &mut HashMap<&'static str, 
             emit_ipc_event(app, "profileConfigUpdated", Value::Null);
             emit_ipc_event(app, "rulesUpdated", Value::Null);
             Ok(Value::Null)
-        
-    }) });
-    map.insert("getCurrentProfileItem", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(current_profile_item(app)?)) 
-    }) });
-    map.insert("getProfileItem", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let id = args.first().and_then(Value::as_str);
-            let config = read_profile_config(app)?;
-            Ok(json!(get_profile_item_from_config(&config, id)
-                .unwrap_or_else(default_empty_profile_item)))
         
     }) });
     map.insert("changeCurrentProfile", |app, window, state, args| { ipc_handle(|| {
@@ -209,16 +190,6 @@ pub(super) fn register_profiles_config_handlers(map: &mut HashMap<&'static str, 
         
     }) });
     map.insert("getRawProfileStr", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let current = current_profile_item(app)?;
-            Ok(json!(read_profile_text(app, &current.id)?))
-        
-    }) });
-    map.insert("getCurrentProfileStr", |app, window, state, args| { ipc_handle(|| {
         let _app = app;
         let _window = window;
         let _state = state;

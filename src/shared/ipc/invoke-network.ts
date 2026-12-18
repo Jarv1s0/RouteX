@@ -3,7 +3,6 @@ export const NETWORK_IPC_INVOKE_CHANNELS = {
   fetchBatchIpInfo: 'fetchBatchIpInfo',
   fetchIpInfo: 'fetchIpInfo',
   fetchIpInfoQuery: 'fetchIpInfoQuery',
-  httpGet: 'httpGet',
   testConnectivity: 'testConnectivity',
   testRuleMatch: 'testRuleMatch'
 } as const

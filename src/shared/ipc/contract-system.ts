@@ -15,15 +15,12 @@ export interface SystemIpcInvokeContract {
   closeMainWindow: { args: []; result: void }
   closeTrayIcon: { args: []; result: void }
   copyEnv: { args: [type: 'bash' | 'cmd' | 'powershell' | 'nushell']; result: void }
-  createHeapSnapshot: { args: []; result: string }
   deleteElevateTask: { args: []; result: void }
   downloadAndInstallUpdate: { args: [version: string]; result: void }
   fetchThemes: { args: []; result: void }
-  findSystemMihomo: { args: []; result: string[] }
   getAppName: { args: [appPath: string]; result: string }
   getAppUptime: { args: []; result: number }
   getControllerUrl: { args: []; result: string | null }
-  getCurrentProfileStr: { args: []; result: string }
   getFilePath: { args: [ext: string[]]; result: string[] | undefined }
   getGistUrl: { args: []; result: string }
   getIconDataURL: { args: [appPath: string]; result: string }
@@ -40,7 +37,6 @@ export interface SystemIpcInvokeContract {
   getVersion: { args: []; result: string }
   initService: { args: [arg?: unknown]; result: void }
   installService: { args: []; result: void }
-  isAlwaysOnTop: { args: []; result: boolean }
   listWebdavBackups: { args: []; result: string[] }
   mainWindowReady: { args: []; result: void }
   manualGrantCorePermition: { args: [cores?: ('mihomo' | 'mihomo-alpha')[]]; result: void }
@@ -49,8 +45,6 @@ export interface SystemIpcInvokeContract {
   openExternalUrl: { args: [url: string]; result: void }
   openFile: { args: [type: 'profile' | 'override', id: string, ext?: 'yaml' | 'js']; result: void }
   openConfigDir: { args: []; result: void }
-  openUWPTool: { args: []; result: void }
-  platform: { args: []; result: NodeJS.Platform }
   quitApp: { args: []; result: void }
   quitWithoutCore: { args: []; result: void }
   readTextFile: { args: [filePath: string]; result: string }
@@ -63,7 +57,6 @@ export interface SystemIpcInvokeContract {
   revokeCorePermission: { args: [cores?: ('mihomo' | 'mihomo-alpha')[]]; result: void }
   saveFile: { args: [content: string, defaultName: string, ext: string]; result: boolean }
   serviceStatus: { args: []; result: ServiceStatusValue }
-  setAlwaysOnTop: { args: [alwaysOnTop: boolean]; result: void }
   setDockVisible: { args: [visible: boolean]; result: void }
   setNativeTheme: { args: [theme: 'system' | 'light' | 'dark']; result: void }
   setupFirewall: { args: []; result: void }

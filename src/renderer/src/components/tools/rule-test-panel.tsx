@@ -136,7 +136,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
           </div>
         )}
 
-        {ruleError && <div className="text-danger text-sm">{ruleError}</div>}
+        {ruleError && <div className="text-danger text-sm select-text">{ruleError}</div>}
 
         {ruleResult && (
           <div className={`p-3 ${CARD_STYLES.SUB_PANEL} space-y-2 animate-fade-in-up`}>

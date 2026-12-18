@@ -3,11 +3,10 @@ use crate::desktop::config_store::{flush_traffic_stats, read_connection_interval
 use crate::desktop::constants::{APP_STARTED_AT, NETWORK_HEALTH_MAX_HISTORY, NETWORK_HEALTH_TEST_INTERVAL, NETWORK_HEALTH_TIMEOUT, TRAFFIC_STATS_FILE};
 use crate::desktop::core_process::core_request;
 use crate::desktop::diagnostics::resolve_runtime_file_path;
-use crate::desktop::foundation::{create_id, current_timestamp_ms, default_delay_test_url, external_http_client, mihomo_http_client, platform_name};
-use crate::desktop::fs_utils::{storage_file, write_json_file};
+use crate::desktop::foundation::{create_id, current_timestamp_ms, default_delay_test_url, external_http_client, mihomo_http_client};
+use crate::desktop::fs_utils::storage_file;
 use crate::desktop::models::{CoreEventsMonitorHandle, CoreState, NetworkHealthMonitorHandle, NetworkHealthState};
 use crate::desktop::resources::resolve_core_binary;
-use crate::desktop::runtime_dir::ensure_runtime_dirs;
 use super::*;
 
 pub(crate) fn current_controller_url(
@@ -424,11 +423,12 @@ pub(crate) fn get_app_uptime_seconds() -> u64 {
     APP_STARTED_AT.get_or_init(Instant::now).elapsed().as_secs()
 }
 
+#[cfg(test)]
 pub(crate) fn collect_process_memory_snapshot() -> Value {
     let pid = std::process::id();
     let mut snapshot = json!({
         "pid": pid,
-        "platform": platform_name(),
+        "platform": crate::desktop::foundation::platform_name(),
         "timestamp": current_timestamp_ms(),
         "uptimeSeconds": get_app_uptime_seconds(),
         "executable": std::env::current_exe()
@@ -460,36 +460,6 @@ pub(crate) fn collect_process_memory_snapshot() -> Value {
     }
 
     snapshot
-}
-
-pub(crate) fn create_heap_snapshot(
-    app: &tauri::AppHandle,
-    state: &State<'_, CoreState>,
-) -> Result<String, String> {
-    let (base_dir, _, _, _) = ensure_runtime_dirs(app, None, false)?;
-    let diagnostics_dir = base_dir.join("diagnostics");
-    fs::create_dir_all(&diagnostics_dir).map_err(|e| e.to_string())?;
-
-    let runtime = state.runtime.lock().map_err(|e| e.to_string())?;
-    let output_path = diagnostics_dir.join(format!(
-        "{}-diagnostic.heapsnapshot.json",
-        current_timestamp_ms()
-    ));
-    let payload = json!({
-        "kind": "tauri-diagnostic-snapshot",
-        "process": collect_process_memory_snapshot(),
-        "runtime": {
-            "binaryPath": runtime.binary_path.as_ref().map(|path| path.to_string_lossy().to_string()),
-            "workDir": runtime.work_dir.as_ref().map(|path| path.to_string_lossy().to_string()),
-            "logPath": runtime.log_path.as_ref().map(|path| path.to_string_lossy().to_string()),
-            "controllerUrl": runtime.controller_url.clone(),
-            "configPath": runtime.config_path.as_ref().map(|path| path.to_string_lossy().to_string()),
-        }
-    });
-    drop(runtime);
-
-    write_json_file(&output_path, &payload)?;
-    Ok(output_path.to_string_lossy().to_string())
 }
 
 pub(crate) fn convert_mrs_ruleset(

@@ -158,13 +158,6 @@ const Sysproxy: React.FC = () => {
               <Tab key="auto" title="PAC" />
             </Tabs>
           </SettingItem>
-          {platform === 'win32' && (
-            <SettingItem title={t('sysproxy.uwpTools')} divider>
-              <Button size="sm" isDisabled>
-                {t('uwp.toolUnavailable')}
-              </Button>
-            </SettingItem>
-          )}
           {platform == 'darwin' && (
             <>
               <SettingItem title={t('sysproxy.settingMode')} divider>
