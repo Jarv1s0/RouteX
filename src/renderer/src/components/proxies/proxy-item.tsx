@@ -1,7 +1,7 @@
 import { Button, Card, CardBody, Spinner } from '@heroui/react'
 import { mihomoUnfixedProxy } from '@renderer/api/mihomo'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import React, { useEffect, useMemo, useState, memo } from 'react'
+import React, { useMemo, useState, memo } from 'react'
 import { Pin } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@renderer/store/use-app-store'
@@ -11,6 +11,7 @@ import { getDelayColorClass } from '@renderer/utils/delay-color'
 import FlaggedName from '@renderer/components/base/flagged-name'
 import { getFlag } from '@renderer/utils/flags'
 import CountryFlag from '@renderer/components/base/country-flag'
+import { useResolvedImageSrc } from '@renderer/components/base/remote-image'
 import { DEFAULT_DELAY_THRESHOLDS } from '../../../../shared/defaults/app'
 
 interface Props {
@@ -54,8 +55,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
     proxy,
     selected,
     onSelect,
-    onProxyDelay,
-    delayVersion
+    onProxyDelay
   } = props
 
   const { t } = useI18n()
@@ -63,7 +63,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
     useShallow((state) => state.appConfig?.delayThresholds ?? DEFAULT_DELAY_THRESHOLDS)
   )
 
-  const displayDelay = useMemo(() => getProxyDisplayDelay(proxy), [proxy, delayVersion])
+  const displayDelay = getProxyDisplayDelay(proxy)
 
   // 如果是子组，获取当前选中节点的信息和延迟
   const subGroupInfo = useMemo(() => {
@@ -73,14 +73,11 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
       now: subGroup.now,
       nodeCount: subGroup.all.length
     }
-  }, [proxy, delayVersion])
+  }, [proxy])
 
   const [loading, setLoading] = useState(false)
-  const [proxyIconFailed, setProxyIconFailed] = useState(false)
-
-  useEffect(() => {
-    setProxyIconFailed(false)
-  }, [proxy.icon])
+  const resolvedProxyIcon = useResolvedImageSrc(proxy.icon, { resolveRemote: true })
+  const hasProxyIcon = Boolean(resolvedProxyIcon.src && !resolvedProxyIcon.failed)
 
   function delayText(delay: number): string {
     if (delay === -1) return t('proxies.test')
@@ -102,7 +99,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
   const currentNodeFlag = getFlag(subGroupInfo ? subGroupInfo.now : proxy.name)
   const showNodeFlag = subGroupInfo
     ? !groupFlag || groupFlag !== currentNodeFlag
-    : !proxy.icon?.trim() || proxyIconFailed
+    : !hasProxyIcon
 
   return (
     <Card
@@ -134,18 +131,14 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                   {subGroupInfo && (
                     <>
                       <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                        {proxy.icon && !proxyIconFailed && (
+                        {hasProxyIcon ? (
                           <img
                             className={`h-4 w-4 object-contain drop-shadow-sm transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none ${displayDelay === 0 ? 'opacity-50' : ''}`}
-                            src={proxy.icon}
+                            src={resolvedProxyIcon.src}
                             alt=""
-                            onError={(e) => {
-                              ;(e.target as HTMLImageElement).style.display = 'none'
-                              setProxyIconFailed(true)
-                            }}
+                            onError={resolvedProxyIcon.onError}
                           />
-                        )}
-                        {(!proxy.icon?.trim() || proxyIconFailed) && (
+                        ) : (
                           <CountryFlag flag={groupFlag} />
                         )}
                       </span>
@@ -164,6 +157,8 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                 <div
                   className="flex shrink-0 items-center justify-center gap-1"
                   onClick={(event) => event.stopPropagation()}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onKeyDown={(event) => event.stopPropagation()}
                 >
                   {fixed && (
                     <Button
@@ -211,18 +206,14 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                   </span>
                 ) : (
                   <>
-                    {proxy.icon && !proxyIconFailed && (
+                    {hasProxyIcon ? (
                       <img
                         className={`h-4 w-4 shrink-0 object-contain drop-shadow-sm transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none ${displayDelay === 0 ? 'opacity-50' : ''}`}
-                        src={proxy.icon}
+                        src={resolvedProxyIcon.src}
                         alt=""
-                        onError={(e) => {
-                          ;(e.target as HTMLImageElement).style.display = 'none'
-                          setProxyIconFailed(true)
-                        }}
+                        onError={resolvedProxyIcon.onError}
                       />
-                    )}
-                    {(!proxy.icon?.trim() || proxyIconFailed) && (
+                    ) : (
                       <CountryFlag flag={currentNodeFlag} />
                     )}
                   </>
@@ -238,21 +229,18 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
           ) : (
             <>
               <div className="flex-1 min-w-0 overflow-hidden whitespace-nowrap text-sm flex items-center gap-1.5">
-                {proxy.icon && (
+                {hasProxyIcon && (
                   <img
                     className={`w-4 h-4 shrink-0 object-contain drop-shadow-sm dark:drop-shadow-[0_0_1px_rgba(255,255,255,0.22)] transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none ${displayDelay === 0 ? 'opacity-50' : ''}`}
-                    src={proxy.icon}
+                    src={resolvedProxyIcon.src}
                     alt=""
-                    onError={(e) => {
-                      ;(e.target as HTMLImageElement).style.display = 'none'
-                      setProxyIconFailed(true)
-                    }}
+                    onError={resolvedProxyIcon.onError}
                   />
                 )}
                 <FlaggedName
                   name={proxy.name === 'COMPATIBLE' ? 'DIRECT' : proxy.name}
                   className={`min-w-0 flex-1 font-semibold text-[13px] ${displayDelay === 0 ? 'text-foreground/60' : 'text-foreground'}`}
-                  showFlag={!proxy.icon?.trim() || proxyIconFailed}
+                  showFlag={!hasProxyIcon}
                   title={proxy.name}
                 />
                 {proxyDisplayLayout === 'single' && (
@@ -278,6 +266,8 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
               <div
                 className="flex items-center gap-1 shrink-0 pl-2"
                 onClick={(event) => event.stopPropagation()}
+                onPointerDown={(event) => event.stopPropagation()}
+                onKeyDown={(event) => event.stopPropagation()}
               >
                 {fixed && (
                   <div className="flex items-center">

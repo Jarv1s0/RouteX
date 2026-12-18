@@ -28,16 +28,16 @@ const TRAFFIC_TONE_STYLES: Record<
   }
 > = {
   upload: {
-    icon: 'text-[12px] text-cyan-500 dark:text-[var(--rt-traffic-up)]',
+    icon: 'text-[12px] text-[var(--rt-traffic-up)]',
     amount:
-      'text-[15px] font-bold font-data-numeric tabular-nums leading-none text-cyan-500 dark:text-[var(--rt-traffic-up)]',
-    unit: 'text-[9px] font-medium uppercase tracking-[0.1em] leading-none text-cyan-600/60 dark:text-[var(--rt-traffic-up)]/65'
+      'text-[15px] font-bold font-data-numeric tabular-nums leading-none text-[var(--rt-traffic-up)]',
+    unit: 'text-[9px] font-medium uppercase tracking-[0.1em] leading-none text-[var(--rt-traffic-up)]/75'
   },
   download: {
-    icon: 'text-[12px] text-purple-500 dark:text-[var(--rt-traffic-down)]',
+    icon: 'text-[12px] text-[var(--rt-traffic-down)]',
     amount:
-      'text-[15px] font-bold font-data-numeric tabular-nums leading-none text-purple-500 dark:text-[var(--rt-traffic-down)]',
-    unit: 'text-[9px] font-medium uppercase tracking-[0.1em] leading-none text-purple-600/60 dark:text-[var(--rt-traffic-down)]/65'
+      'text-[15px] font-bold font-data-numeric tabular-nums leading-none text-[var(--rt-traffic-down)]',
+    unit: 'text-[9px] font-medium uppercase tracking-[0.1em] leading-none text-[var(--rt-traffic-down)]/75'
   }
 }
 

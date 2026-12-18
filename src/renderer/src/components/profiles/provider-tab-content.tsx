@@ -172,7 +172,9 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
           type={showProviderDetails.type}
           path={showProviderDetails.path}
           privderType={showProviderDetails.privderType}
-          onClose={() => setShowProviderDetails((prev) => ({ ...prev, show: false, path: '' }))}
+          onClose={() =>
+            setShowProviderDetails((prev) => ({ ...prev, show: false, path: '', title: '' }))
+          }
         />
       )}
     </div>

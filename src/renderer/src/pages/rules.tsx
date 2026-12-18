@@ -458,8 +458,8 @@ const RulesPage: React.FC = () => {
   }, [])
 
   return (
-    <BasePage title={t('page.rules.title')}>
-      <div className="h-[calc(100vh-49px)] flex flex-col overflow-hidden">
+    <BasePage title={t('page.rules.title')} contentClassName="flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div className="shrink-0 z-40 bg-transparent w-full overflow-x-auto pb-2 px-2 pt-2">
           <div className={`w-full flex items-center gap-2 ${CARD_STYLES.GLASS_TOOLBAR}`}>
             <Tabs

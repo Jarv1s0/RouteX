@@ -88,6 +88,7 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
               <SettingItem title={t('confirm.name')}>
                 <Input
                   size="sm"
+                  aria-label={t('confirm.name')}
                   className={inputClassName}
                   value={values.name}
                   onValueChange={(v) => {
@@ -100,6 +101,7 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
                   <SettingItem title={t('profiles.url')}>
                     <Input
                       size="sm"
+                      aria-label={t('profiles.url')}
                       isClearable
                       className={inputClassName}
                       value={values.url}
@@ -111,6 +113,7 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
                   <SettingItem title={t('profiles.customUa')}>
                     <Input
                       size="sm"
+                      aria-label={t('profiles.customUa')}
                       className={inputClassName}
                       value={values.ua ?? ''}
                       onValueChange={(v) => {
@@ -152,8 +155,9 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
                         <Input
                           size="sm"
                           type="text"
+                          aria-label={t('profiles.updateIntervalMinutes')}
                           className="w-[100px]"
-                          placeholder="默认 1440"
+                          placeholder={t('profiles.defaultIntervalPlaceholder')}
                           value={values.interval === undefined ? '' : values.interval.toString()}
                           onValueChange={(v) => {
                             if (!/^\d*$/.test(v)) return
@@ -240,6 +244,7 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
                     </Button>
                   </DropdownTrigger>
                   <DropdownMenu
+                    aria-label={t('profiles.overrides')}
                     itemClasses={overrideDropdownItemClasses}
                     emptyContent={t('profiles.noOverrides')}
                     onAction={(key) => {

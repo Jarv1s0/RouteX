@@ -16,6 +16,11 @@ import {
 import { useTrayActions } from './hooks/use-tray-actions'
 import { CARD_STYLES } from './utils/card-styles'
 import { handleKeyboardActivate } from './utils/keyboard'
+import {
+  formatDelayLabel,
+  getGroupCurrentDelay,
+  getProxyDisplayDelay
+} from './utils/proxy-delay'
 
 import AppSwitch from '@renderer/components/base/app-switch'
 interface TrafficData {
@@ -65,25 +70,6 @@ const TrayMenuApp: React.FC = () => {
     handleTestDelay,
     handleSelectProxy
   } = useTrayActions()
-
-  const formatDelay = (delay: number | undefined): string => {
-    if (delay === undefined || delay < 0) return '--'
-    if (delay === 0) return 'Timeout'
-    return `${delay} ms`
-  }
-
-  const getCurrentDelay = (group: ControllerMixedGroup): number | undefined => {
-    const current = group.all?.find((p) => p.name === group.now)
-    if (!current?.history?.length) return undefined
-    return current.history[current.history.length - 1].delay
-  }
-
-  const getProxyDelay = (
-    proxy: ControllerProxiesDetail | ControllerGroupDetail
-  ): number | undefined => {
-    if (!proxy.history?.length) return undefined
-    return proxy.history[proxy.history.length - 1].delay
-  }
 
   const defaultExpandedKeys = useMemo(() => {
     if (!groups) return []
@@ -210,11 +196,11 @@ const TrayMenuApp: React.FC = () => {
 
         <div className="flex items-center justify-center gap-3 border-b border-default-200/70 bg-[linear-gradient(90deg,rgba(14,165,233,0.08),rgba(56,189,248,0.03),rgba(59,130,246,0.08))] px-4 py-3 dark:border-white/[0.06] dark:bg-[linear-gradient(90deg,rgba(56,198,217,0.06),rgba(255,255,255,0.01),rgba(167,153,226,0.06))]">
           <div className="flex items-center gap-1.5 rounded-full bg-white/72 px-3 py-1 shadow-sm dark:border dark:border-white/[0.065] dark:bg-[#1B1F26]/90">
-            <span className="text-xs text-cyan-500 dark:text-[var(--rt-traffic-up)]">↑</span>
+            <span className="text-xs text-[var(--rt-traffic-up)]">↑</span>
             <span className="font-mono text-xs font-semibold">{calcTraffic(traffic.up)}/s</span>
           </div>
           <div className="flex items-center gap-1.5 rounded-full bg-white/72 px-3 py-1 shadow-sm dark:border dark:border-white/[0.065] dark:bg-[#1B1F26]/90">
-            <span className="text-xs text-sky-600 dark:text-[var(--rt-traffic-down)]">↓</span>
+            <span className="text-xs text-[var(--rt-traffic-down)]">↓</span>
             <span className="font-mono text-xs font-semibold">{calcTraffic(traffic.down)}/s</span>
           </div>
         </div>
@@ -235,19 +221,23 @@ const TrayMenuApp: React.FC = () => {
                 content: 'pt-0 pb-2'
               }}
             >
-              {groups.map((group) => (
+              {groups.map((group) => {
+                const groupDelay = getGroupCurrentDelay(group)
+                return (
                 <AccordionItem
                   key={group.name}
                   aria-label={group.name}
                   title={
-                    <div className="flex w-full items-center justify-between pr-2">
-                      <div className="flex items-center gap-2">
-                        <span>{group.name}</span>
-                        <Chip size="sm" variant="flat" className="h-4 text-[10px]">
+                    <div className="flex w-full items-center justify-between gap-2 pr-2 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className="truncate" title={group.name}>
+                          {group.name}
+                        </span>
+                        <Chip size="sm" variant="flat" className="h-4 shrink-0 text-[10px]">
                           {group.type}
                         </Chip>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <div
                           className="flex items-center"
                           onClick={(e) => e.stopPropagation()}
@@ -268,18 +258,18 @@ const TrayMenuApp: React.FC = () => {
                         <Chip
                           size="sm"
                           color={getBoundedDelayColor(
-                            getCurrentDelay(group),
+                            groupDelay,
                             delayThresholds.good,
                             delayThresholds.fair
                           )}
                           variant="flat"
                           className={`h-5 min-w-[56px] rounded-full text-[10px] ${getBoundedDelayChipClassName(
-                            getCurrentDelay(group),
+                            groupDelay,
                             delayThresholds.good,
                             delayThresholds.fair
                           )}`}
                         >
-                          {formatDelay(getCurrentDelay(group))}
+                          {formatDelayLabel(groupDelay)}
                         </Chip>
                       </div>
                     </div>
@@ -288,7 +278,7 @@ const TrayMenuApp: React.FC = () => {
                   <div className="flex flex-col gap-1.5 pl-2 pr-1 pt-1">
                     {group.all?.map((proxy) => {
                       const isActive = proxy.name === group.now
-                      const delay = getProxyDelay(proxy)
+                      const delay = getProxyDisplayDelay(proxy)
                       return (
                         <div
                           key={proxy.name}
@@ -330,14 +320,15 @@ const TrayMenuApp: React.FC = () => {
                               delayThresholds.fair
                             )}`}
                           >
-                            {formatDelay(delay)}
+                            {formatDelayLabel(delay)}
                           </Chip>
                         </div>
                       )
                     })}
                   </div>
                 </AccordionItem>
-              ))}
+                )
+              })}
             </Accordion>
           )}
         </ScrollShadow>

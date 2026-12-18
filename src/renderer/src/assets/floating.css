@@ -68,6 +68,11 @@ html.reduce-transparency.dark .floating-bg {
   opacity: 0.8;
 }
 
+.floating-thumb:focus-visible {
+  outline: 2px solid hsl(var(--heroui-primary, 212 100% 47%));
+  outline-offset: 1px;
+}
+
 .floating-thumb.is-spinning {
   animation-name: routex-floating-spin;
   animation-timing-function: linear;

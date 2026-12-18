@@ -311,7 +311,10 @@ export const ConnectivityTestPanel: React.FC = () => {
             e.stopPropagation()
             handleRemoveCustomTarget(target.id)
           }}
-          className="absolute right-1.5 top-1.5 z-10 rounded-full p-0.5 text-foreground/60 hover:bg-danger/15 hover:text-danger transition-colors"
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          className="absolute right-1.5 top-1.5 z-10 rounded-full p-0.5 text-foreground/60 hover:bg-danger/15 hover:text-danger transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-danger"
+          aria-label={t('common.delete')}
           title={t('common.delete')}
         >
           <X className="text-xs" />

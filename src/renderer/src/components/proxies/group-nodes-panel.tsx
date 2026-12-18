@@ -139,7 +139,7 @@ const GroupNodesPanel: React.FC<GroupNodesPanelProps> = ({
     <div
       className={
         variant === 'single'
-          ? 'h-[calc(100vh-49px)] flex flex-col overflow-hidden'
+          ? 'flex-1 min-h-0 flex flex-col overflow-hidden'
           : 'h-full w-full min-w-[320px] flex flex-col overflow-hidden'
       }
     >

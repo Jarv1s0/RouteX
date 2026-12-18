@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGroupsStore } from '@renderer/store/use-groups-store'
 import {
   getGroupCurrentDelay,
@@ -83,6 +83,38 @@ describe('proxy delay display', () => {
     expect(getGroupCurrentDelay(ai)).toBe(0)
     expect(getGroupCurrentDelay(us)).toBe(0)
     expect(getResolvedProxyTarget(ai)?.name).toBe('美国01')
+  })
+
+  it('indexes shared delay histories once per groups snapshot', () => {
+    const readHistory = vi.fn(() => history(120, '2026-12-18T10:00:00.000Z'))
+    const nodes = Array.from({ length: 100 }, (_, index) => {
+      const node = proxy(`node-${index}`)
+      Object.defineProperty(node, 'history', { get: readHistory })
+      return node
+    })
+    useGroupsStore.setState({ groups: [group('all', nodes[0].name, nodes)] })
+
+    nodes.forEach((node) => expect(getProxyDisplayDelay(node)).toBe(120))
+    const initialReads = readHistory.mock.calls.length
+    expect(initialReads).toBeLessThanOrEqual(nodes.length * 2)
+    nodes.forEach((node) => expect(getProxyDisplayDelay(node)).toBe(120))
+    expect(readHistory).toHaveBeenCalledTimes(initialReads)
+  })
+
+  it('rebuilds the shared delay index after a store update or config refresh', () => {
+    const older = proxy('shared', history(100, '2026-12-18T09:00:00.000Z'))
+    const newer = proxy('shared', history(200, '2026-12-18T10:00:00.000Z'))
+    useGroupsStore.setState({
+      groups: [group('old', 'shared', [older]), group('new', 'shared', [newer])]
+    })
+    expect(getProxyDisplayDelay(older)).toBe(200)
+
+    useGroupsStore.getState().updateProxyDelay('shared', 0)
+    expect(getProxyDisplayDelay(older)).toBe(0)
+
+    const refreshed = proxy('shared', history(300, '2026-12-18T11:00:00.000Z'))
+    useGroupsStore.setState({ groups: [group('refreshed', 'shared', [refreshed])] })
+    expect(getProxyDisplayDelay(older)).toBe(300)
   })
 
   it('ignores group extra delay when the same leaf appears in multiple groups', () => {

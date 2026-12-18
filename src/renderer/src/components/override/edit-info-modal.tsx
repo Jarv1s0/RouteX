@@ -56,6 +56,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
         <SettingItem title={t('override.name')}>
           <Input
             size="sm"
+            aria-label={t('override.name')}
             className={inputClassName}
             value={values.name}
             onValueChange={(v) => {
@@ -67,6 +68,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
           <SettingItem title={t('override.url')}>
             <Input
               size="sm"
+              aria-label={t('override.url')}
               className={inputClassName}
               value={values.url || ''}
               onValueChange={(v) => {
@@ -78,6 +80,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
         <SettingItem title={t('override.fileType')}>
           <Select
             size="sm"
+            aria-label={t('override.fileType')}
             className={inputClassName}
             classNames={CARD_STYLES.GLASS_SELECT}
             selectedKeys={[values.ext]}

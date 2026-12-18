@@ -1,4 +1,5 @@
 import { C, invokeTyped } from '@renderer/utils/ipc-core'
+import { resolveIconImageSrc } from '@renderer/components/base/remote-image'
 
 function isDirectResource(value: string): boolean {
   return /^data:/i.test(value) || /^https?:\/\//i.test(value)
@@ -18,7 +19,7 @@ export async function getImageDataURL(url: string): Promise<string> {
   }
 
   if (url.trim().startsWith('<svg')) {
-    return `data:image/svg+xml;utf8,${url}`
+    return resolveIconImageSrc(url)
   }
 
   return invokeTyped(C.getImageDataURL, url)

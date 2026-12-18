@@ -10,7 +10,7 @@ import { platform } from '@renderer/utils/init'
 import React, { Key, useEffect, useState } from 'react'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import { notifyError } from '@renderer/utils/notify'
+import { notifyError, notifySuccess } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
 import { DEFAULT_AUTO_SET_DNS_MODE } from '../../../shared/defaults/app'
 import { createDefaultControledMihomoConfig } from '../../../shared/defaults/runtime'
@@ -124,7 +124,7 @@ const Tun: React.FC = () => {
                     setLoading(true)
                     try {
                       await setupFirewall()
-                      new Notification(t('tun.resetFirewallSuccess'))
+                      notifySuccess(t('tun.resetFirewallSuccess'))
                       await restartCore()
                     } catch (e) {
                       notifyError(e, { title: t('tun.resetFirewallFailed') })

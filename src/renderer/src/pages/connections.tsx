@@ -12,6 +12,7 @@ const Connections: React.FC = () => {
 
   return (
     <BasePage
+      contentClassName="flex flex-col overflow-hidden"
       title={
         <div className="flex items-center gap-2">
           <span>{t('page.connections.title')}</span>

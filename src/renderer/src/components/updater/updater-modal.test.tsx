@@ -3,6 +3,7 @@ import React from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import UpdaterModal from './updater-modal'
+import { openExternalUrl } from '@renderer/api/app'
 
 vi.mock('@heroui/react', () => ({
   ModalHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -35,7 +36,8 @@ vi.mock('./release-notes-markdown', () => ({
 }))
 
 vi.mock('@renderer/api/app', () => ({
-  downloadAndInstallUpdate: vi.fn()
+  downloadAndInstallUpdate: vi.fn(),
+  openExternalUrl: vi.fn().mockResolvedValue(undefined)
 }))
 
 vi.mock('@renderer/utils/notify', () => ({
@@ -71,5 +73,28 @@ describe('UpdaterModal', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(onCancel).not.toHaveBeenCalled()
+  })
+
+  it('opens release links via openExternalUrl instead of window.open', () => {
+    const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
+
+    const { rerender } = render(
+      <UpdaterModal version="4.7.1" releaseNotes="notes" onClose={vi.fn()} />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'updater.openDownload' }))
+    expect(openExternalUrl).toHaveBeenCalledWith(
+      'https://github.com/Jarv1s0/RouteX/releases/tag/v4.7.1'
+    )
+
+    rerender(
+      <UpdaterModal version="4.7.1-autobuild.1" releaseNotes="notes" onClose={vi.fn()} />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'updater.openDownload' }))
+    expect(openExternalUrl).toHaveBeenCalledWith(
+      'https://github.com/Jarv1s0/RouteX/releases/tag/autobuild-main'
+    )
+    expect(windowOpenSpy).not.toHaveBeenCalled()
+
+    windowOpenSpy.mockRestore()
   })
 })

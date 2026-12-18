@@ -133,6 +133,7 @@ describe('stats UI components', () => {
 
     const firstChartSeries = JSON.parse(charts[0].getAttribute('data-series-points') || '[]')
     expect(firstChartSeries[0]).toEqual([12, 12])
+    expect(screen.getAllByText('64.0 MB')).toHaveLength(2)
   })
 
   it('renders RuleDetailList and confirms copying only after the clipboard write succeeds', async () => {

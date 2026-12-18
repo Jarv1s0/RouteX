@@ -135,9 +135,8 @@ const ServiceModal: React.FC<Props> = (props) => {
     <BaseModal
       onClose={() => onChange(false)}
       size="5xl"
-      maxWidthPx={450}
+      maxWidthPx={540}
       classNames={{ base: 'max-w-none w-full' }}
-      contentClassName="w-[450px]"
     >
       <BaseModalHeader title={t('mihomo.service.title')} onClose={() => onChange(false)} />
       <ModalBody>

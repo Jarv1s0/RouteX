@@ -32,13 +32,22 @@ export const SECONDARY_MODAL_ICON_CLOSE_BUTTON_CLASSNAME =
 export const SECONDARY_MODAL_HEADER_CLASSNAME =
   'flex items-center justify-between gap-3 app-drag px-6 pt-5 pb-3'
 
-export function createSecondaryModalClassNames(overrides: ModalClassNames = {}): ModalClassNames {
+interface SecondaryModalClassNameOptions {
+  fullViewport?: boolean
+}
+
+export function createSecondaryModalClassNames(
+  overrides: ModalClassNames = {},
+  options: SecondaryModalClassNameOptions = {}
+): ModalClassNames {
+  const { fullViewport = false } = options
   const overrideWrapper = normalizeSlotClassName(overrides?.wrapper)
   const layerClassName = overrideWrapper?.match(/\bz-\S+/)?.[0] ?? 'z-[9999]'
   return {
     base: mergeClassNames(MODAL_SURFACE_BASE_CLASSNAME, overrides?.base),
     backdrop: mergeClassNames(
-      '!left-[var(--sider-width,0px)] bg-black/40 dark:bg-black/55 backdrop-blur-[2px]',
+      fullViewport ? undefined : '!left-[var(--sider-width,0px)]',
+      'bg-black/40 dark:bg-black/55 backdrop-blur-[2px]',
       layerClassName,
       overrides?.backdrop
     ),

@@ -6,6 +6,7 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { normalizeNodeName } from '@renderer/utils/flags'
 import CountryFlag from '@renderer/components/base/country-flag'
 import FlaggedName from '@renderer/components/base/flagged-name'
+import { useResolvedImageSrc } from '@renderer/components/base/remote-image'
 import React, { useMemo } from 'react'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
@@ -20,14 +21,6 @@ type ProxyLookupItem = {
   icon?: string
   now?: string
   all?: Array<ProxyLookupItem>
-}
-
-function toSvgDataUrl(value: string): string {
-  return `data:image/svg+xml;utf8,${value}`
-}
-
-function getIconImageSrc(icon: string): string {
-  return icon.startsWith('<svg') ? toSvgDataUrl(icon) : icon
 }
 
 const ProxyCard: React.FC<Props> = (props) => {
@@ -80,6 +73,7 @@ const ProxyCard: React.FC<Props> = (props) => {
     if (!groupName) return ''
     return allProxies[groupName]?.icon?.trim() || ''
   }, [allProxies, firstGroup, mode])
+  const resolvedGroupIcon = useResolvedImageSrc(currentGroupIcon, { resolveRemote: true })
 
   const finalNodeName = useMemo(() => {
     if (mode === 'direct') return ''
@@ -155,14 +149,12 @@ const ProxyCard: React.FC<Props> = (props) => {
             <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-[13px] leading-none flag-emoji">
               {mode === 'direct' ? (
                 <Zap className="h-4 w-4 text-teal-500" />
-              ) : currentGroupIcon ? (
+              ) : resolvedGroupIcon.src && !resolvedGroupIcon.failed ? (
                 <img
                   className="h-4 w-4 object-contain"
-                  src={getIconImageSrc(currentGroupIcon)}
+                  src={resolvedGroupIcon.src}
                   alt=""
-                  onError={(event) => {
-                    ;(event.currentTarget as HTMLImageElement).style.display = 'none'
-                  }}
+                  onError={resolvedGroupIcon.onError}
                 />
               ) : currentGroupName ? (
                 <CountryFlag flag={currentGroupName.flag} />

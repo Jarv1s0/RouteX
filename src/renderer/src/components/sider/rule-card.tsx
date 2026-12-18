@@ -78,6 +78,8 @@ const RuleCard: React.FC<Props> = (props) => {
         <div
           className="flex shrink-0 items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity"
           onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
         >
           <Button
             isIconOnly

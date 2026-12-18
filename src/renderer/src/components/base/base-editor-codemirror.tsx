@@ -62,7 +62,7 @@ const mergeHeaderItemClassName = 'px-4 py-2'
 const mergeContainerClassName = 'min-h-0 flex-1 w-full overflow-auto'
 const getSelectionBackground = (isLight: boolean): string =>
   isLight
-    ? 'hsl(var(--heroui-primary) / 0.92) !important'
+    ? 'hsl(var(--heroui-primary) / 0.22) !important'
     : 'hsl(var(--heroui-primary) / 0.30) !important'
 const getSelectionMatchBackground = (isLight: boolean): string =>
   isLight

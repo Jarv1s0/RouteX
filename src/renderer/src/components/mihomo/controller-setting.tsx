@@ -1,4 +1,4 @@
-import { notifyError } from '@renderer/utils/notify'
+import { notifyError, notifySuccess } from '@renderer/utils/notify'
 import { applyConfigChange } from '@renderer/utils/core-restart'
 import React, { useEffect, useState } from 'react'
 import SettingCard from '../base/base-setting-card'
@@ -219,7 +219,7 @@ const ControllerSetting: React.FC = () => {
     try {
       setUpgrading(true)
       await mihomoUpgradeUI()
-      new Notification(t('mihomo.controllerUiUpdated'))
+      notifySuccess(t('mihomo.controllerUiUpdated'))
     } catch (e) {
       notifyError(e)
     } finally {
@@ -240,7 +240,9 @@ const ControllerSetting: React.FC = () => {
   }
   const generateRandomString = (length: number): string => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
-    return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+    const bytes = new Uint32Array(length)
+    crypto.getRandomValues(bytes)
+    return Array.from(bytes, (value) => chars[value % chars.length]).join('')
   }
 
   return (
@@ -273,8 +275,10 @@ const ControllerSetting: React.FC = () => {
           >
             <Input
               size="sm"
-              className={`w-[200px] ${externalControllerError ? 'border-danger ring-1 ring-danger rounded-2xl' : ''}`}
-              classNames={externalControllerError ? undefined : CARD_STYLES.SETTING_INPUT}
+              aria-label={t('mihomo.listenAddress')}
+              isInvalid={!!externalControllerError}
+              className="w-[200px]"
+              classNames={CARD_STYLES.SETTING_INPUT}
               value={externalControllerInput}
               onValueChange={(v) => {
                 setExternalControllerInput(v)
@@ -400,6 +404,7 @@ const ControllerSetting: React.FC = () => {
               </Button>
             )}
             <Select
+              aria-label={t('mihomo.controllerUi')}
               classNames={CARD_STYLES.GLASS_SELECT}
               className="w-[150px]"
               size="sm"

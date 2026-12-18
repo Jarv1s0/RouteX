@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button, cn } from '@heroui/react'
 import { platform } from '@renderer/utils/init'
 import { closeMainWindow, windowMax, windowMin } from '@renderer/api/window'
 import React, { forwardRef, useImperativeHandle, useRef } from 'react'
@@ -31,9 +31,9 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
   })
 
   return (
-    <div ref={contentRef} className={`w-full h-full ${props.className || ''}`}>
+    <div ref={contentRef} className={cn('w-full h-full flex flex-col', props.className)}>
       <div
-        className={`sticky top-0 z-40 h-[49px] w-full border-b border-black/[0.05] dark:border-white/[0.06] ${props.headerClassName || 'bg-background/75 dark:bg-[#12151B]/82 backdrop-blur-md'}`}
+        className={`sticky top-0 z-40 h-[49px] shrink-0 w-full border-b border-black/[0.05] dark:border-white/[0.06] ${props.headerClassName || 'bg-background/75 dark:bg-[#12151B]/82 backdrop-blur-md'}`}
       >
         <div className="app-drag p-2 flex justify-between h-[48px]">
           <div className="title h-full flex items-center select-none">
@@ -101,7 +101,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
           </div>
         </div>
       </div>
-      <div className="content h-[calc(100vh-49px)] overflow-y-auto relative">
+      <div className={cn('content flex-1 min-h-0 overflow-y-auto relative', props.contentClassName)}>
         {props.children}
         {props.footer && (
           <div className="sticky bottom-0 z-30 flex justify-end px-3 pb-3 pointer-events-none">

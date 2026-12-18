@@ -61,10 +61,13 @@ export const BaseModal: React.FC<BaseModalProps> = ({
       isKeyboardDismissDisabled={isKeyboardDismissDisabled}
       scrollBehavior={scrollBehavior}
       motionProps={motionProps}
-      classNames={createSecondaryModalClassNames({
-        ...classNames,
-        wrapper: zIndexClassName ?? classNames?.wrapper
-      })}
+      classNames={createSecondaryModalClassNames(
+        {
+          ...classNames,
+          wrapper: zIndexClassName ?? classNames?.wrapper
+        },
+        { fullViewport: maxWidthPx === null }
+      )}
       onOpenChange={(open) => {
         if (!open) {
           onClose()

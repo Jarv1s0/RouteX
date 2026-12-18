@@ -1,8 +1,17 @@
-import React from 'react'
-import { Button, Divider, Input, Tooltip } from '@heroui/react'
+import React, { useEffect, useRef, useState } from 'react'
+import { Button, Divider, Input } from '@heroui/react'
 import { Trash2 } from 'lucide-react'
 import type { ValidationResult } from '@renderer/utils/validate'
 import { translate } from '@renderer/i18n'
+
+function normalizeValidationResult(
+  result: boolean | ValidationResult,
+  fallbackError: string
+): ValidationResult {
+  return typeof result === 'boolean'
+    ? { ok: result, error: result ? undefined : fallbackError }
+    : result
+}
 
 interface EditableListProps {
   title?: string
@@ -70,27 +79,46 @@ const EditableList: React.FC<EditableListProps> = ({
   const extra = isDual || objectMode ? { part1: '', part2: '' } : { part1: '' }
   const displayed = [...processedItems, extra]
 
+  const nextRowIdRef = useRef(0)
+  const [rowIds, setRowIds] = useState<number[]>(() =>
+    Array.from({ length: displayed.length }, () => ++nextRowIdRef.current)
+  )
+
+  useEffect(() => {
+    setRowIds((prev) => {
+      if (prev.length === displayed.length) return prev
+      if (prev.length > displayed.length) return prev.slice(0, displayed.length)
+      return [
+        ...prev,
+        ...Array.from({ length: displayed.length - prev.length }, () => ++nextRowIdRef.current)
+      ]
+    })
+  }, [displayed.length])
+
   const handleUpdate = (idx: number, part1: string, part2?: string): void => {
     const isEmpty = !part1.trim() && (!part2 || !part2.trim())
+    const nextItems = [...processedItems]
 
-    if (idx < processedItems.length && isEmpty) {
-      processedItems.splice(idx, 1)
-    } else if (idx === processedItems.length) {
+    if (idx < nextItems.length && isEmpty) {
+      nextItems.splice(idx, 1)
+      setRowIds((prev) => prev.filter((_, i) => i !== idx))
+    } else if (idx === nextItems.length) {
       if (isEmpty) return
-      processedItems.push({ part1, part2 })
+      nextItems.push({ part1, part2 })
+      setRowIds((prev) => [...prev, ++nextRowIdRef.current])
     } else {
-      processedItems[idx] = { part1, part2 }
+      nextItems[idx] = { part1, part2 }
     }
 
     if (objectMode === 'array') {
-      const result: string[] = processedItems.map((item) => item.part1)
+      const result: string[] = nextItems.map((item) => item.part1)
       onChange(result)
       return
     }
 
     if (objectMode === 'record') {
       const result: Record<string, string[]> = {}
-      processedItems.forEach((item) => {
+      nextItems.forEach((item) => {
         if (item.part1.trim()) {
           const values = item.part2 ? item.part2.split(',').map((s) => s.trim()) : []
           result[item.part1] = values
@@ -101,7 +129,7 @@ const EditableList: React.FC<EditableListProps> = ({
     }
 
     if (objectMode === 'keyValue') {
-      const result = processedItems.map((item) => ({
+      const result = nextItems.map((item) => ({
         key: item.part1,
         value: item.part2 ? item.part2.split(',').map((s) => s.trim()) : []
       }))
@@ -110,12 +138,12 @@ const EditableList: React.FC<EditableListProps> = ({
     }
 
     if (isDual) {
-      const formatted = processedItems.map(({ part1, part2 }) => format!(part1, part2))
+      const formatted = nextItems.map(({ part1, part2 }) => format!(part1, part2))
       onChange(formatted)
       return
     }
 
-    onChange(processedItems.map((item) => item.part1))
+    onChange(nextItems.map((item) => item.part1))
   }
 
   return (
@@ -131,47 +159,24 @@ const EditableList: React.FC<EditableListProps> = ({
           const inputDisabled = isDisabled || disabled
           const isExtra = idx === processedItems.length
           const isEmpty = !entry.part1.trim() && (!entry.part2 || !entry.part2.trim())
+          const rowKey = rowIds[idx] ?? `row-${idx}`
+          const fallbackError = translate('common.formatError')
 
           // 整体验证（向后兼容）
-          const rawValidation =
-            isExtra || isEmpty ? true : validate ? validate(entry.part1, entry.part2) : true
-          const validation: ValidationResult =
-            typeof rawValidation === 'boolean'
-              ? {
-                  ok: rawValidation,
-                  error: rawValidation ? undefined : translate('common.formatError')
-                }
-              : rawValidation
-
+          const validation = normalizeValidationResult(
+            isExtra || isEmpty || !validate ? true : validate(entry.part1, entry.part2),
+            fallbackError
+          )
           // part1 单独验证
-          const rawValidation1 =
-            isExtra || !entry.part1.trim()
-              ? true
-              : validatePart1
-                ? validatePart1(entry.part1)
-                : true
-          const validation1: ValidationResult =
-            typeof rawValidation1 === 'boolean'
-              ? {
-                  ok: rawValidation1,
-                  error: rawValidation1 ? undefined : translate('common.formatError')
-                }
-              : rawValidation1
-
+          const validation1 = normalizeValidationResult(
+            isExtra || !entry.part1.trim() || !validatePart1 ? true : validatePart1(entry.part1),
+            fallbackError
+          )
           // part2 单独验证
-          const rawValidation2 =
-            isExtra || !entry.part2?.trim()
-              ? true
-              : validatePart2
-                ? validatePart2(entry.part2)
-                : true
-          const validation2: ValidationResult =
-            typeof rawValidation2 === 'boolean'
-              ? {
-                  ok: rawValidation2,
-                  error: rawValidation2 ? undefined : translate('common.formatError')
-                }
-              : rawValidation2
+          const validation2 = normalizeValidationResult(
+            isExtra || !entry.part2?.trim() || !validatePart2 ? true : validatePart2(entry.part2),
+            fallbackError
+          )
 
           // 使用单独验证优先，如果没有则使用整体验证
           const part1Valid = validatePart1 ? validation1.ok : validation.ok
@@ -182,73 +187,54 @@ const EditableList: React.FC<EditableListProps> = ({
           const showPart2Error = !isDisabled && !part2Valid
 
           return (
-            <div key={idx} className="flex items-center space-x-2">
+            <div key={rowKey} className="flex items-start space-x-2">
               {isDual || objectMode ? (
                 <>
                   <div className="w-1/3">
-                    <Tooltip
-                      content={part1Error ?? translate('common.formatError')}
-                      placement="left"
-                      isOpen={showPart1Error}
-                      showArrow={true}
-                      color="danger"
-                      offset={10}
-                    >
-                      <Input
-                        size="sm"
-                        fullWidth
-                        isInvalid={showPart1Error}
-                        classNames={inputClassNames}
-                        isDisabled={inputDisabled}
-                        placeholder={placeholder}
-                        value={entry.part1}
-                        onValueChange={(v) => handleUpdate(idx, v, entry.part2)}
-                      />
-                    </Tooltip>
+                    <Input
+                      size="sm"
+                      fullWidth
+                      aria-label={placeholder || title || 'key'}
+                      isInvalid={showPart1Error}
+                      errorMessage={showPart1Error ? (part1Error ?? fallbackError) : undefined}
+                      classNames={inputClassNames}
+                      isDisabled={inputDisabled}
+                      placeholder={placeholder}
+                      value={entry.part1}
+                      onValueChange={(v) => handleUpdate(idx, v, entry.part2)}
+                    />
                   </div>
-                  <span className="mx-1">:</span>
+                  <span className="mx-1 leading-8">:</span>
                   <div className="flex-1">
-                    <Tooltip
-                      content={part2Error ?? translate('common.formatError')}
-                      placement="left"
-                      isOpen={showPart2Error}
-                      showArrow={true}
-                      color="danger"
-                      offset={10}
-                    >
-                      <Input
-                        size="sm"
-                        fullWidth
-                        isInvalid={showPart2Error}
-                        classNames={inputClassNames}
-                        isDisabled={inputDisabled}
-                        placeholder={part2Placeholder}
-                        value={entry.part2 || ''}
-                        onValueChange={(v) => handleUpdate(idx, entry.part1, v)}
-                      />
-                    </Tooltip>
+                    <Input
+                      size="sm"
+                      fullWidth
+                      aria-label={part2Placeholder || title || 'value'}
+                      isInvalid={showPart2Error}
+                      errorMessage={showPart2Error ? (part2Error ?? fallbackError) : undefined}
+                      classNames={inputClassNames}
+                      isDisabled={inputDisabled}
+                      placeholder={part2Placeholder}
+                      value={entry.part2 || ''}
+                      onValueChange={(v) => handleUpdate(idx, entry.part1, v)}
+                    />
                   </div>
                 </>
               ) : (
-                <Tooltip
-                  content={part1Error ?? translate('common.formatError')}
-                  placement="left"
-                  isOpen={showPart1Error}
-                  showArrow={true}
-                  color="danger"
-                  offset={10}
-                >
+                <div className="flex-1 min-w-0">
                   <Input
                     size="sm"
                     fullWidth
+                    aria-label={placeholder || title || 'item'}
                     isInvalid={showPart1Error}
+                    errorMessage={showPart1Error ? (part1Error ?? fallbackError) : undefined}
                     classNames={inputClassNames}
                     isDisabled={inputDisabled}
                     placeholder={placeholder}
                     value={entry.part1}
                     onValueChange={(v) => handleUpdate(idx, v)}
                   />
-                </Tooltip>
+                </div>
               )}
               {idx < processedItems.length && !inputDisabled && (
                 <Button

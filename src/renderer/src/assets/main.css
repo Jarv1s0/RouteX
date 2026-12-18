@@ -443,11 +443,11 @@ html.dark {
 }
 
 /* Switch 开关动画优化 */
-[data-slot='wrapper'] {
+[data-slot='base']:has(input[role='switch']) [data-slot='wrapper'] {
   transition: background 0.15s ease !important;
 }
 
-[data-slot='thumb'] {
+[data-slot='base']:has(input[role='switch']) [data-slot='thumb'] {
   transition:
     transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
     width 0.1s ease,
@@ -697,11 +697,14 @@ div[data-slot='input-wrapper'] {
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     0 1px 3px rgba(0, 0, 0, 0.04);
   border-radius: 1rem; /* rounded-2xl */
-  height: 2rem; /* h-8 */
   transition:
     background-color 200ms ease,
     border-color 200ms ease,
     box-shadow 200ms ease;
+}
+
+div[data-slot='input-wrapper']:not(:has(textarea)) {
+  height: 2rem; /* h-8 */
 }
 
 [data-slot='base'][data-invalid='true'] div[data-slot='input-wrapper'] {
@@ -754,6 +757,62 @@ div[data-slot='input-wrapper'] {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     0 0 0 3px hsl(var(--heroui-primary) / 0.14);
+}
+
+/* ECharts 流量悬停提示静态样式 */
+.rt-traffic-tooltip {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  padding: 10px 12px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  min-width: 156px;
+}
+
+.dark .rt-traffic-tooltip {
+  background: rgba(26, 30, 38, 0.94);
+  border-color: rgba(255, 255, 255, 0.095);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 36px rgba(0, 0, 0, 0.56);
+}
+
+.rt-traffic-tooltip-title {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #0f172a;
+}
+
+.dark .rt-traffic-tooltip-title {
+  color: #f8fafc;
+}
+
+.rt-traffic-tooltip-rows {
+  margin-top: 2px;
+}
+
+.rt-traffic-tooltip-series-name {
+  color: #334155;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dark .rt-traffic-tooltip-series-name {
+  color: #cbd5e1;
+}
+
+.rt-traffic-tooltip-unit {
+  color: #475569;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dark .rt-traffic-tooltip-unit {
+  color: #94a3b8;
 }
 
 /* 减弱透明（高对比度底色）模式 */
@@ -842,14 +901,16 @@ html.reduce-transparency.dark .rt-glass-control:not([data-slot='input-wrapper'])
 }
 
 html.reduce-transparency .rt-glass-popover,
-html.reduce-transparency [data-slot='content'][role='tooltip'] {
+html.reduce-transparency [data-slot='content'][role='tooltip'],
+html.reduce-transparency .rt-traffic-tooltip {
   background-color: rgba(255, 255, 255, 0.98) !important;
   border-color: rgba(15, 23, 42, 0.14) !important;
   backdrop-filter: none !important;
 }
 
 html.reduce-transparency.dark .rt-glass-popover,
-html.reduce-transparency.dark [data-slot='content'][role='tooltip'] {
+html.reduce-transparency.dark [data-slot='content'][role='tooltip'],
+html.reduce-transparency.dark .rt-traffic-tooltip {
   background-color: hsl(222 12% 13.5% / 0.99) !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
   backdrop-filter: none !important;

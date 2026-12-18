@@ -84,7 +84,7 @@ const SecondaryModalFooter: React.FC<SecondaryModalFooterProps> = ({
     return (
       <ModalFooter className={cn('px-6 pt-2 pb-3 flex items-center justify-between gap-2', className)}>
         <div className="flex flex-wrap items-center gap-3">{leftContent}</div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {extraActions}
           {cancelButton}
           {confirmButton}
@@ -94,7 +94,7 @@ const SecondaryModalFooter: React.FC<SecondaryModalFooterProps> = ({
   }
 
   return (
-    <ModalFooter className={cn('px-6 pt-2 pb-3 gap-2', className)}>
+    <ModalFooter className={cn('px-6 pt-2 pb-3 flex-wrap gap-2', className)}>
       {cancelButton}
       {extraActions}
       {confirmButton}

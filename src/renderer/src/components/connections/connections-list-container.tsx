@@ -224,7 +224,7 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
   }, [getConnectionById, selected])
 
   return (
-    <div className="h-[calc(100vh-49px)] flex flex-col overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       {isDetailModalOpen && selected && (
         <ConnectionDetailModal
           onClose={() => setIsDetailModalOpen(false)}

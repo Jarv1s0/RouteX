@@ -129,12 +129,10 @@ patches/          pnpm patch 补丁
 - `/proxies`：代理组与节点。
 - `/connections`：连接列表与连接详情。
 - `/profiles`：配置、订阅和覆写管理。
-- `/mihomo`：Mihomo 核心相关设置。
+- `/mihomo`：Mihomo 核心相关设置（含 DNS、Sniffer 标签页）。
 - `/rules`：规则与规则 Provider。
 - `/sysproxy`：系统代理。
 - `/tun`：TUN。
-- `/dns`：DNS。
-- `/sniffer`：Sniffer。
 - `/stats`：统计中心。
 - `/tools`：网络工具。
 - `/logs`：日志。

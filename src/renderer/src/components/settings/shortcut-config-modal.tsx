@@ -52,10 +52,11 @@ const keyMap: Record<string, string> = {
 const ShortcutInput: React.FC<{
   value: string
   action: string
+  label: string
   patchAppConfig: (value: Partial<AppConfig>) => Promise<void>
 }> = (props) => {
   const { t } = useI18n()
-  const { value, action, patchAppConfig } = props
+  const { value, action, label, patchAppConfig } = props
   const [inputValue, setInputValue] = useState(value)
   const [isFocused, setIsFocused] = useState(false)
 
@@ -104,6 +105,7 @@ const ShortcutInput: React.FC<{
   return (
     <div className="relative w-full group">
       <Input
+        aria-label={label}
         placeholder={t('settings.shortcut.unset')}
         onKeyDown={(e) => parseShortcut(e, setInputValue)}
         onFocus={() => setIsFocused(true)}
@@ -225,19 +227,20 @@ const ShortcutConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
             onClose={onClose}
           />
           <ModalBody className="py-2 px-6">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {items.map((item) => (
                 <div
                   key={item.action}
                   className={`group flex items-center justify-between gap-3 px-3 py-2.5 ${CARD_STYLES.MODAL_OPTION_CARD}`}
                 >
-                  <span className="whitespace-nowrap shrink-0 text-sm font-medium text-foreground/90 group-hover:text-foreground transition-colors">
+                  <span className="min-w-0 flex-1 text-sm font-medium text-foreground/90 group-hover:text-foreground transition-colors">
                     {item.title}
                   </span>
-                  <div className="w-52">
+                  <div className="w-44 sm:w-52 shrink-0">
                     <ShortcutInput
                       value={item.value}
                       action={item.action}
+                      label={item.title}
                       patchAppConfig={patchAppConfig}
                     />
                   </div>

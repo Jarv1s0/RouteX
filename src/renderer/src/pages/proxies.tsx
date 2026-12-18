@@ -385,6 +385,7 @@ const Proxies: React.FC = () => {
 
   return (
     <BasePage
+      contentClassName="flex flex-col overflow-hidden"
       title={
         <div className="flex items-center gap-1.5">
           <span className="mr-0.5">{t('page.proxies.title')}</span>
@@ -410,8 +411,8 @@ const Proxies: React.FC = () => {
           description={t('page.proxies.directModeDescription')}
         />
       ) : isLoading && (!allGroups || allGroups.length === 0) ? (
-        <div className="p-4 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="grid gap-2 px-2 pt-2 pb-4 grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
             {Array.from({ length: 8 }).map((_, i) => (
               <ProxyCardSkeleton key={i} />
             ))}
@@ -439,7 +440,7 @@ const Proxies: React.FC = () => {
           virtuosoRef={virtuosoRef}
         />
       ) : (
-        <div ref={splitContainerRef} className="relative h-[calc(100vh-49px)] flex overflow-hidden">
+        <div ref={splitContainerRef} className="relative flex-1 min-h-0 flex overflow-hidden">
           <div
             data-testid="proxies-scroll-container"
             className="flex-1 min-w-0 h-full overflow-y-auto"

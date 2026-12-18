@@ -5,22 +5,10 @@ import { testRuleMatch } from '@renderer/api/tools'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
+import { extractHostname } from '@renderer/utils/url'
 
 const RULE_HISTORY_STORAGE_KEY = 'routex:tools:ruleHistory'
 const MAX_HISTORY_COUNT = 5
-
-function extractDomainForRule(raw: string): string {
-  const trimmed = raw.trim()
-  if (!trimmed) return ''
-  try {
-    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) {
-      return new URL(trimmed).hostname
-    }
-  } catch {
-    // 非标准 URL 时回退到文本提取
-  }
-  return trimmed.split('/')[0].split(':')[0].trim()
-}
 
 function loadRuleHistory(): string[] {
   try {
@@ -65,7 +53,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
   const runRuleTest = useCallback(
     async (rawInput: string): Promise<void> => {
       const target = rawInput.trim()
-      const domain = extractDomainForRule(target)
+      const domain = extractHostname(target)
       if (!target || !domain) return
       setRuleQuery(target)
       setRuleLoading(true)
@@ -136,15 +124,14 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
         {history.length > 0 && (
           <div className="flex flex-wrap items-center gap-1">
             {history.map((domain) => (
-              <Chip
+              <button
                 key={domain}
-                size="sm"
-                variant="flat"
-                className="h-5 text-[11px] cursor-pointer hover:bg-warning/20 transition-colors"
+                type="button"
                 onClick={() => void runRuleTest(domain)}
+                className="inline-flex items-center h-5 px-2.5 rounded-full bg-default/40 text-[11px] text-foreground/85 cursor-pointer hover:bg-warning/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-warning"
               >
                 {domain}
-              </Chip>
+              </button>
             ))}
           </div>
         )}
