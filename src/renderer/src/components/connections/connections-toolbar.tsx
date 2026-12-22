@@ -92,6 +92,12 @@ const VIEW_MODE_ICONS: Record<ConnectionViewMode, React.ReactNode> = {
 
 const COUNT_BADGE_CLASS = 'text-[11px] font-medium leading-none tabular-nums text-current'
 
+// 排序菜单合并了字段与方向共十项，适当放宽高度上限以在常规与最小窗口下一次展示
+const SORT_DROPDOWN_CLASS_NAMES = {
+  ...CARD_STYLES.GLASS_DROPDOWN,
+  content: `${CARD_STYLES.GLASS_DROPDOWN.content} max-h-[min(460px,calc(100vh-128px))]`
+}
+
 const ORDER_OPTIONS: {
   key: ConnectionOrderBy
   labelKey: TranslationKey
@@ -233,7 +239,7 @@ export default function ConnectionsToolbar({
         />
 
         {/* 合并排序字段与升降序为紧凑单下拉触发器，保证窄窗单行空间 */}
-        <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN}>
+        <Dropdown classNames={SORT_DROPDOWN_CLASS_NAMES}>
           <DropdownTrigger>
             <Button
               size="sm"
