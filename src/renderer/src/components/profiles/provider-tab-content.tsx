@@ -28,7 +28,7 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
     path: '',
     type: '',
     title: '',
-    privderType: ''
+    providerType: ''
   })
   const {
     data: providersData,
@@ -159,7 +159,7 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
                   path: provider.name,
                   type: provider.vehicleType,
                   title: provider.name,
-                  privderType: 'proxy-providers'
+                  providerType: 'proxy-providers'
                 }))
               }
             />
@@ -171,7 +171,7 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
           title={showProviderDetails.title}
           type={showProviderDetails.type}
           path={showProviderDetails.path}
-          privderType={showProviderDetails.privderType}
+          providerType={showProviderDetails.providerType}
           onClose={() =>
             setShowProviderDetails((prev) => ({ ...prev, show: false, path: '', title: '' }))
           }

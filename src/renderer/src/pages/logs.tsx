@@ -71,27 +71,51 @@ function matchesViewLevel(type: LogLevel, viewLevel: ViewLevelFilter): boolean {
   return type === 'warning' || type === 'error'
 }
 
-function matchesLogQuery(log: ControllerLog, query: string, isRegex: boolean): boolean {
+type CompiledLogQuery =
+  | { kind: 'empty' }
+  | { kind: 'invalid-regex' }
+  | { kind: 'regex'; regex: RegExp }
+  | { kind: 'tokens'; includes: string[]; excludes: string[] }
+
+function compileLogQuery(query: string, isRegex: boolean): CompiledLogQuery {
   const trimmed = query.trim()
-  if (!trimmed) return true
+  if (!trimmed) return { kind: 'empty' }
 
   if (isRegex) {
     try {
-      const regex = new RegExp(trimmed, 'i')
-      return regex.test(log.payload) || regex.test(log.type)
+      return { kind: 'regex', regex: new RegExp(trimmed, 'i') }
     } catch {
-      return false
+      return { kind: 'invalid-regex' }
     }
   }
 
-  const tokens = trimmed.split(/\s+/).filter(Boolean)
-  for (const token of tokens) {
+  const includes: string[] = []
+  const excludes: string[] = []
+  for (const token of trimmed.split(/\s+/)) {
+    if (!token) continue
     if (token.startsWith('-') && token.length > 1) {
-      const exclude = token.slice(1)
-      if (includesIgnoreCase(log.payload, exclude) || includesIgnoreCase(log.type, exclude)) {
-        return false
-      }
-    } else if (!includesIgnoreCase(log.payload, token) && !includesIgnoreCase(log.type, token)) {
+      excludes.push(token.slice(1))
+    } else {
+      includes.push(token)
+    }
+  }
+  return { kind: 'tokens', includes, excludes }
+}
+
+function matchesLogQuery(log: ControllerLog, compiled: CompiledLogQuery): boolean {
+  if (compiled.kind === 'empty') return true
+  if (compiled.kind === 'invalid-regex') return false
+  if (compiled.kind === 'regex') {
+    return compiled.regex.test(log.payload) || compiled.regex.test(log.type)
+  }
+
+  for (const exclude of compiled.excludes) {
+    if (includesIgnoreCase(log.payload, exclude) || includesIgnoreCase(log.type, exclude)) {
+      return false
+    }
+  }
+  for (const include of compiled.includes) {
+    if (!includesIgnoreCase(log.payload, include) && !includesIgnoreCase(log.type, include)) {
       return false
     }
   }
@@ -128,15 +152,11 @@ const Logs: React.FC = () => {
   // Use deferred filter to prevent input lagging and reduce frequent re-filters on high volume incoming logs
   const deferredFilter = useDeferredValue(filter)
 
-  const isInvalidRegex = useMemo(() => {
-    if (!isRegex || !deferredFilter.trim()) return false
-    try {
-      new RegExp(deferredFilter.trim(), 'i')
-      return false
-    } catch {
-      return true
-    }
-  }, [isRegex, deferredFilter])
+  const compiledQuery = useMemo(
+    () => compileLogQuery(deferredFilter, isRegex),
+    [deferredFilter, isRegex]
+  )
+  const isInvalidRegex = compiledQuery.kind === 'invalid-regex'
 
   const levelVisibleLogs = useMemo(() => {
     if (logLevel === 'silent') return []
@@ -183,9 +203,9 @@ const Logs: React.FC = () => {
         const parsed = parseLogPayload(log.payload)
         if (parsed.tag?.toUpperCase() !== moduleFilter) return false
       }
-      return matchesLogQuery(log, deferredFilter, isRegex)
+      return matchesLogQuery(log, compiledQuery)
     })
-  }, [levelVisibleLogs, moduleFilter, viewLevelFilter, deferredFilter, isRegex])
+  }, [levelVisibleLogs, moduleFilter, viewLevelFilter, compiledQuery])
 
   useEffect(() => {
     retainLogsListeners()
@@ -204,15 +224,19 @@ const Logs: React.FC = () => {
   useEffect(() => {
     const prevIds = prevLogIdsRef.current
     const nextIds = new Set(logs.map((log) => log.id ?? String(log.time ?? '') + '-' + log.payload))
-    const addedIds = new Set([...nextIds].filter((id) => !prevIds.has(id)))
-    const addedCount = filteredLogs.filter((log) =>
-      addedIds.has(log.id ?? String(log.time ?? '') + '-' + log.payload)
-    ).length
     prevLogIdsRef.current = nextIds
 
     if (isAtBottom || paused) {
       if (isAtBottom) setUnreadCount(0)
       return
+    }
+
+    let addedCount = 0
+    for (const log of filteredLogs) {
+      const id = log.id ?? String(log.time ?? '') + '-' + log.payload
+      if (!prevIds.has(id)) {
+        addedCount += 1
+      }
     }
     if (addedCount > 0) {
       setUnreadCount((prev) => prev + addedCount)

@@ -44,11 +44,20 @@ vi.mock('swr', () => ({
   })
 }))
 vi.mock('@renderer/store/use-rules-store', () => ({
-  useRulesStore: () => ({
-    disabledRules: mocks.disabledRules,
-    setRuleDisabledBatch: vi.fn(),
-    toggleRuleDisabled: vi.fn()
-  })
+  useRulesStore: <T,>(
+    selector?: (state: {
+      disabledRules: Record<number, boolean>
+      setRuleDisabledBatch: ReturnType<typeof vi.fn>
+      toggleRuleDisabled: ReturnType<typeof vi.fn>
+    }) => T
+  ) => {
+    const state = {
+      disabledRules: mocks.disabledRules,
+      setRuleDisabledBatch: vi.fn(),
+      toggleRuleDisabled: vi.fn()
+    }
+    return selector ? selector(state) : state
+  }
 }))
 vi.mock('@renderer/api/mihomo', () => ({
   getRuntimeConfig: vi.fn(),

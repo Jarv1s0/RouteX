@@ -93,7 +93,9 @@ const RulesPage: React.FC = () => {
   const [isQuickRuleModalOpen, setIsQuickRuleModalOpen] = useState(false)
   const { groups = [] } = useGroups()
 
-  const { disabledRules, setRuleDisabledBatch, toggleRuleDisabled } = useRulesStore()
+  const disabledRules = useRulesStore((state) => state.disabledRules)
+  const setRuleDisabledBatch = useRulesStore((state) => state.setRuleDisabledBatch)
+  const toggleRuleDisabled = useRulesStore((state) => state.toggleRuleDisabled)
 
   const [showDetails, setShowDetails] = useState({
     show: false,
@@ -101,7 +103,7 @@ const RulesPage: React.FC = () => {
     type: '',
     title: '',
     format: '',
-    privderType: '',
+    providerType: '',
     behavior: ''
   })
 
@@ -593,7 +595,7 @@ const RulesPage: React.FC = () => {
                 type={showDetails.type}
                 title={showDetails.title}
                 format={showDetails.format}
-                privderType={showDetails.privderType}
+                providerType={showDetails.providerType}
                 behavior={showDetails.behavior}
                 onClose={() =>
                   setShowDetails({
@@ -602,7 +604,7 @@ const RulesPage: React.FC = () => {
                     type: '',
                     title: '',
                     format: '',
-                    privderType: '',
+                    providerType: '',
                     behavior: ''
                   })
                 }
@@ -634,7 +636,7 @@ const RulesPage: React.FC = () => {
                           ? () => {
                               setShowDetails({
                                 show: false,
-                                privderType: 'rule-providers',
+                                providerType: 'rule-providers',
                                 path: item.provider!.name,
                                 type: item.provider!.vehicleType,
                                 title: item.provider!.name,

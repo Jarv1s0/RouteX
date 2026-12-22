@@ -2,19 +2,37 @@ import React from 'react'
 
 const KEYWORD_HIGHLIGHT_REGEX =
   /(\b(?:DIRECT|REJECT|MATCH)\b|RuleSet\([^)]+\)|-->|\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?::\d+)?\b)/g
+const DOMAIN_SEGMENT_REGEX = /^(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?::\d+)?$/
+
+let cachedHighlightKey = ''
+let cachedHighlightRegex: RegExp | null = null
 
 function buildHighlightRegex(searchQuery?: string, isRegexSearch?: boolean): RegExp | null {
   const trimmed = searchQuery?.trim()
   if (!trimmed || trimmed.startsWith('-')) return null
+
+  const cacheKey = `${isRegexSearch ? '1' : '0'}:${trimmed}`
+  if (cacheKey === cachedHighlightKey) {
+    if (cachedHighlightRegex) {
+      cachedHighlightRegex.lastIndex = 0
+    }
+    return cachedHighlightRegex
+  }
+
+  let compiled: RegExp | null = null
   try {
     if (isRegexSearch) {
-      return new RegExp(`(${trimmed})`, 'gi')
+      compiled = new RegExp(`(${trimmed})`, 'gi')
+    } else {
+      const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      compiled = new RegExp(`(${escaped})`, 'gi')
     }
-    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    return new RegExp(`(${escaped})`, 'gi')
   } catch {
-    return null
+    compiled = null
   }
+  cachedHighlightKey = cacheKey
+  cachedHighlightRegex = compiled
+  return compiled
 }
 
 function renderHighlightedSegment(text: string, keyPrefix: string): React.ReactNode {
@@ -57,7 +75,7 @@ function renderHighlightedSegment(text: string, keyPrefix: string): React.ReactN
         </span>
       )
     }
-    if (/^(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?::\d+)?$/.test(part)) {
+    if (DOMAIN_SEGMENT_REGEX.test(part)) {
       return (
         <span key={`${keyPrefix}-${idx}`} className="text-primary-600 dark:text-primary-400">
           {part}

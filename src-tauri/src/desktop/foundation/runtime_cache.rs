@@ -125,9 +125,14 @@ pub(crate) fn direct_http_client() -> Result<&'static Client, String> {
 }
 
 pub(crate) fn proxy_http_client(proxy_url: &str, mode: ProxyClientMode) -> Result<Client, String> {
+    const MAX_PROXY_HTTP_CLIENTS: usize = 16;
     let key = (mode, proxy_url.to_string());
-    let cache = PROXY_HTTP_CLIENTS.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Ok(guard) = cache.lock() {
+    let cache = PROXY_HTTP_CLIENTS.get_or_init(|| {
+        Mutex::new(lru::LruCache::new(
+            std::num::NonZeroUsize::new(MAX_PROXY_HTTP_CLIENTS).expect("non-zero cache capacity"),
+        ))
+    });
+    if let Ok(mut guard) = cache.lock() {
         if let Some(client) = guard.get(&key) {
             return Ok(client.clone());
         }
@@ -148,7 +153,10 @@ pub(crate) fn proxy_http_client(proxy_url: &str, mode: ProxyClientMode) -> Resul
 
     let client = builder.proxy(proxy).build().map_err(|e| e.to_string())?;
     if let Ok(mut guard) = cache.lock() {
-        return Ok(guard.entry(key).or_insert_with(|| client).clone());
+        if let Some(existing) = guard.get(&key) {
+            return Ok(existing.clone());
+        }
+        guard.put(key, client.clone());
     }
     Ok(client)
 }

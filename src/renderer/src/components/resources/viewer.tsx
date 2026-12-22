@@ -19,7 +19,7 @@ interface Props {
   path: string
   type: string
   title: string
-  privderType: string
+  providerType: string
   format?: string
   behavior?: string
 }
@@ -29,7 +29,7 @@ const Viewer: React.FC<Props> = ({
   path,
   title,
   format,
-  privderType,
+  providerType,
   behavior,
   onClose
 }) => {
@@ -64,14 +64,14 @@ const Viewer: React.FC<Props> = ({
       }
       if (parsedYaml && typeof parsedYaml === 'object') {
         const yamlObj = parsedYaml as Record<string, unknown>
-        const providerMap = yamlObj[privderType]
+        const providerMap = yamlObj[providerType]
         const targetObj =
           providerMap && typeof providerMap === 'object'
             ? (providerMap as Record<string, ResourceYamlEntry>)[title]
             : undefined
         const payload = targetObj?.payload
         if (payload) {
-          const payloadKey = privderType === 'proxy-providers' ? 'proxies' : 'rules'
+          const payloadKey = providerType === 'proxy-providers' ? 'proxies' : 'rules'
           return yaml.stringify({ [payloadKey]: payload })
         }
         if (targetObj) {
@@ -82,7 +82,7 @@ const Viewer: React.FC<Props> = ({
     } catch (error) {
       return `${t('common.operationFailed')}: ${formatErrorMessage(error)}`
     }
-  }, [behavior, format, path, privderType, t, title, type])
+  }, [behavior, format, path, providerType, t, title, type])
 
   const copyText = useCallback(
     async (text: string) => {

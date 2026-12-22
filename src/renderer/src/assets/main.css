@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 @import './fonts.css';
 @plugin './hero.mjs';
 @source '../../../../node_modules/@heroui/theme/dist/components/{accordion,autocomplete,avatar,button,card,checkbox,chip,code,divider,dropdown,input,modal,progress,scroll-shadow,select,skeleton,snippet,spinner,tabs,toggle,tooltip}.js';

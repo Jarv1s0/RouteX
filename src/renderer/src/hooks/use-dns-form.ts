@@ -118,7 +118,7 @@ export function useDnsSettingsEditor(): DnsSettingsEditorState {
   } = useForm<DnsEditorValues>({
     defaultValues: initialValues,
     resolver: zodResolver(dnsFormSchema),
-    mode: 'onChange'
+    mode: 'onSubmit'
   })
   const values = watch()
   const savingRef = useRef(false)
@@ -139,8 +139,9 @@ export function useDnsSettingsEditor(): DnsSettingsEditorState {
   const setValues = (next: DnsEditorValues): void => {
     if (savingRef.current) return
     for (const key of Object.keys(next) as (keyof DnsEditorValues)[]) {
+      if (Object.is(next[key], values[key])) continue
       if (JSON.stringify(next[key]) !== JSON.stringify(values[key])) {
-        setValue(key, next[key], { shouldDirty: true, shouldValidate: true })
+        setValue(key, next[key], { shouldDirty: true, shouldValidate: false })
       }
     }
   }

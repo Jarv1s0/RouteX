@@ -20,7 +20,14 @@ export interface ExtendedConnection extends ControllerConnectionDetail {
 
 import ConnectionsWorker from '@renderer/workers/connections-worker?worker'
 
-const connectionsWorker = new ConnectionsWorker()
+let connectionsWorker: Worker | null = null
+
+function getConnectionsWorker(): Worker {
+  if (!connectionsWorker) {
+    connectionsWorker = new ConnectionsWorker()
+  }
+  return connectionsWorker
+}
 
 interface ConnectionsState {
   activeConnections: ExtendedConnection[]
@@ -169,28 +176,31 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
     let isBaselineSnapshot = false
     let initialSnapshotFallbackTimer: number | null = null
 
-    connectionsWorker.onmessage = (event) => {
-      if (disposed || summaryOnly || event.data.generation !== generation) {
-        return
-      }
+    if (!summaryOnly) {
+      const worker = getConnectionsWorker()
+      worker.onmessage = (event) => {
+        if (disposed || event.data.generation !== generation) {
+          return
+        }
 
-      const { type, payload } = event.data
-      if (type === 'process_result') {
-        const { activeConnections, closedConnections, connectionCount } = payload
-        latestSeedActiveConnections = activeConnections
-        set({
-          activeConnections,
-          closedConnections,
-          connectionCount,
-          trackedConnectionCount: activeConnections.length + closedConnections.length,
-          loading: false
-        })
-      } else if (type === 'closed_update') {
-        const { closedConnections } = payload
-        set((state) => ({
-          closedConnections,
-          trackedConnectionCount: state.activeConnections.length + closedConnections.length
-        }))
+        const { type, payload } = event.data
+        if (type === 'process_result') {
+          const { activeConnections, closedConnections, connectionCount } = payload
+          latestSeedActiveConnections = activeConnections
+          set({
+            activeConnections,
+            closedConnections,
+            connectionCount,
+            trackedConnectionCount: activeConnections.length + closedConnections.length,
+            loading: false
+          })
+        } else if (type === 'closed_update') {
+          const { closedConnections } = payload
+          set((state) => ({
+            closedConnections,
+            trackedConnectionCount: state.activeConnections.length + closedConnections.length
+          }))
+        }
       }
     }
 
@@ -227,7 +237,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
       }
 
       if (isPaused || isHidden) {
-        connectionsWorker.postMessage({
+        getConnectionsWorker().postMessage({
           type: 'sample',
           generation,
           payload: {
@@ -242,7 +252,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
         return
       }
 
-      connectionsWorker.postMessage({
+      getConnectionsWorker().postMessage({
         type: 'process',
         generation,
         payload: {
@@ -395,9 +405,13 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
     const { clearSnapshot = true } = options
     currentSessionCleanup?.()
     currentSessionCleanup = null
-    connectionsWorker.onmessage = null
+    if (connectionsWorker) {
+      connectionsWorker.onmessage = null
+    }
     unregisterHandlers()
-    connectionsWorker.postMessage({ type: 'release', payload: { clearClosed: true } })
+    if (connectionsWorker) {
+      connectionsWorker.postMessage({ type: 'release', payload: { clearClosed: true } })
+    }
     if (clearSnapshot) {
       latestSeedActiveConnections = null
       latestSeedConnections = null
@@ -416,6 +430,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
   },
 
   trashClosedConnection: (id: string) => {
+    if (!connectionsWorker) return
     connectionsWorker.postMessage({
       type: 'trashClosedConnection',
       generation: sessionGeneration,
@@ -428,6 +443,7 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
   },
 
   trashAllClosedConnections: () => {
+    if (!connectionsWorker) return
     connectionsWorker.postMessage({
       type: 'trashAllClosedConnections',
       generation: sessionGeneration,

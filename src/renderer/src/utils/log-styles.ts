@@ -91,10 +91,18 @@ export interface ParsedLogPayload {
   quickFilterToken: string | null
 }
 
+const PARSED_LOG_PAYLOAD_CACHE_LIMIT = 600
+const parsedLogPayloadCache = new Map<string, ParsedLogPayload>()
+
 /**
  * 解析日志正文中的模块前缀与可快速过滤的关键字（优先进程名，其次模块名）。
  */
 export function parseLogPayload(payload: string): ParsedLogPayload {
+  const cached = parsedLogPayloadCache.get(payload)
+  if (cached) {
+    return cached
+  }
+
   const tagMatch = payload.match(/^\[([A-Za-z0-9_-]+)\]\s*(.*)$/)
   const tag = tagMatch ? tagMatch[1] : null
   const rest = tagMatch ? tagMatch[2] : payload
@@ -102,7 +110,15 @@ export function parseLogPayload(payload: string): ParsedLogPayload {
   const processMatch = rest.match(/\(([^()\s]+\.[A-Za-z0-9]+)\)/)
   const quickFilterToken = processMatch ? processMatch[1] : tag
 
-  return { tag, rest, quickFilterToken }
+  const parsed: ParsedLogPayload = { tag, rest, quickFilterToken }
+  if (parsedLogPayloadCache.size >= PARSED_LOG_PAYLOAD_CACHE_LIMIT) {
+    const oldestKey = parsedLogPayloadCache.keys().next().value
+    if (oldestKey !== undefined) {
+      parsedLogPayloadCache.delete(oldestKey)
+    }
+  }
+  parsedLogPayloadCache.set(payload, parsed)
+  return parsed
 }
 
 /**

@@ -1,13 +1,17 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 @import './fonts.css';
 @plugin './hero.mjs';
-@source '../../../../node_modules/@heroui/theme/dist/components/{accordion,button,chip,scroll-shadow,toggle}.js';
+@source '../../../../node_modules/@heroui/theme/dist/components/{accordion,button,chip,code,modal,scroll-shadow,toggle}.js';
 @source '../traymenu.tsx';
 @source '../TrayMenuApp.tsx';
 @source '../components/base/app-switch.tsx';
+@source '../components/base/app-toaster.tsx';
+@source '../components/base/base-modal.tsx';
 @source '../components/base/empty-state.tsx';
 @source '../components/base/error-boundary.tsx';
-@source '../utils/{card-styles,delay-color,proxy-colors}.ts';
+@source '../components/base/global-dialog-content.tsx';
+@source '../components/base/global-dialog-modal.tsx';
+@source '../utils/{card-styles,delay-color,modal-styles,proxy-colors}.ts';
 @custom-variant dark (&:is(.dark *));
 
 @layer base {

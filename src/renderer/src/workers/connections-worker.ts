@@ -133,17 +133,20 @@ self.onmessage = (event: MessageEvent) => {
 
     updateSpeedSamples(connections, activeIds, now)
 
-    const prevActiveList = Array.from(prevActiveMap.values())
-
-    const newlyClosed = prevActiveList
-      .filter((c) => !activeIds.has(c.id))
-      .map((c) => ({
-        ...c,
-        isActive: false,
-        downloadSpeed: 0,
-        uploadSpeed: 0,
-        completedAt: new Date(now).toISOString()
-      }))
+    const newlyClosed: ExtendedConnection[] = []
+    let completedAt: string | undefined
+    for (const c of prevActiveMap.values()) {
+      if (!activeIds.has(c.id)) {
+        completedAt ??= new Date(now).toISOString()
+        newlyClosed.push({
+          ...c,
+          isActive: false,
+          downloadSpeed: 0,
+          uploadSpeed: 0,
+          completedAt
+        })
+      }
+    }
 
     let nextClosed = prevClosed
     if (newlyClosed.length > 0) {

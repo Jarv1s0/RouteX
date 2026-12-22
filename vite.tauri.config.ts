@@ -136,7 +136,7 @@ export default defineConfig({
     modulePreload: false,
     outDir: resolve(__dirname, 'dist-tauri'),
     emptyOutDir: true,
-    chunkSizeWarningLimit: 2400,
+    chunkSizeWarningLimit: 1500,
     rollupOptions: {
       input: {
         index: resolve(__dirname, 'src/tauri-web/index.html'),

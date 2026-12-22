@@ -121,8 +121,9 @@ pub(crate) enum ProxyClientMode {
 pub(crate) static MIHOMO_HTTP_CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
 pub(crate) static EXTERNAL_HTTP_CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
 pub(crate) static DIRECT_HTTP_CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
-pub(crate) static PROXY_HTTP_CLIENTS: OnceLock<Mutex<HashMap<(ProxyClientMode, String), Client>>> =
-    OnceLock::new();
+pub(crate) static PROXY_HTTP_CLIENTS: OnceLock<
+    Mutex<lru::LruCache<(ProxyClientMode, String), Client>>,
+> = OnceLock::new();
 pub(crate) static PROFILE_RUNTIME_CONFIG_CACHE: OnceLock<Mutex<Option<ProfileRuntimeConfigCache>>> =
     OnceLock::new();
 pub(crate) static PROFILE_RUNTIME_CONFIG_REVISION: AtomicU64 = AtomicU64::new(0);

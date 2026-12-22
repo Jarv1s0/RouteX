@@ -118,26 +118,31 @@ async function bootstrap(): Promise<void> {
   })
   traceBootStep(BOOT_TRACE_ENTRY, 'events:registered')
 
-  try {
-    traceBootStep(BOOT_TRACE_ENTRY, 'init:start')
-    await init()
-    traceBootStep(BOOT_TRACE_ENTRY, 'init:done')
-  } catch (error) {
-    traceBootStep(BOOT_TRACE_ENTRY, 'init:failed', error)
-    console.error('Failed to initialize renderer bootstrap', error)
-  }
-
-  try {
-    traceBootStep(BOOT_TRACE_ENTRY, 'deep-link:start')
-    await initDeepLinkIntegration()
-    traceBootStep(BOOT_TRACE_ENTRY, 'deep-link:done')
-  } catch (error) {
-    traceBootStep(BOOT_TRACE_ENTRY, 'deep-link:failed', error)
-    console.error('Failed to initialize deep link integration', error)
-  }
-
   traceBootStep(BOOT_TRACE_ENTRY, 'preload-config:queued')
-  void preloadStartupConfig()
+
+  const runInit = async (): Promise<void> => {
+    try {
+      traceBootStep(BOOT_TRACE_ENTRY, 'init:start')
+      await init()
+      traceBootStep(BOOT_TRACE_ENTRY, 'init:done')
+    } catch (error) {
+      traceBootStep(BOOT_TRACE_ENTRY, 'init:failed', error)
+      console.error('Failed to initialize renderer bootstrap', error)
+    }
+  }
+
+  const runDeepLink = async (): Promise<void> => {
+    try {
+      traceBootStep(BOOT_TRACE_ENTRY, 'deep-link:start')
+      await initDeepLinkIntegration()
+      traceBootStep(BOOT_TRACE_ENTRY, 'deep-link:done')
+    } catch (error) {
+      traceBootStep(BOOT_TRACE_ENTRY, 'deep-link:failed', error)
+      console.error('Failed to initialize deep link integration', error)
+    }
+  }
+
+  await Promise.all([runInit(), runDeepLink(), preloadStartupConfig()])
 }
 
 void bootstrap()

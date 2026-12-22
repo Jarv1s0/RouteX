@@ -18,12 +18,19 @@ function reference(ref: string): MihomoSchema | undefined {
   }
   return typeof node === 'object' && node !== null ? (node as MihomoSchema) : undefined
 }
+function schemaValueEquals(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true
+  if (typeof left !== 'object' || left === null || typeof right !== 'object' || right === null) {
+    return false
+  }
+  return JSON.stringify(left) === JSON.stringify(right)
+}
+
 function matches(schema: MihomoSchema, value: unknown, checkRequired = true): boolean {
   if (!checkRequired && value == null) return true
   if (schema.$ref) return matches(reference(schema.$ref) || {}, value, checkRequired)
-  if ('const' in schema && JSON.stringify(schema.const) !== JSON.stringify(value)) return false
-  if (schema.enum && !schema.enum.some((item) => JSON.stringify(item) === JSON.stringify(value)))
-    return false
+  if ('const' in schema && !schemaValueEquals(schema.const, value)) return false
+  if (schema.enum && !schema.enum.some((item) => schemaValueEquals(item, value))) return false
   if (schema.allOf && !schema.allOf.every((item) => matches(item, value, checkRequired)))
     return false
   if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -106,6 +113,17 @@ export function expandSchema(
   }
   return merged
 }
+const patternRegexCache = new Map<string, RegExp>()
+
+function getPatternRegex(pattern: string): RegExp {
+  let regex = patternRegexCache.get(pattern)
+  if (!regex) {
+    regex = new RegExp(pattern)
+    patternRegexCache.set(pattern, regex)
+  }
+  return regex
+}
+
 export function schemaAtPath(path: YamlPath, data: unknown): MihomoSchema | undefined {
   let schema: MihomoSchema | undefined = rootSchema
   let value = data
@@ -116,7 +134,7 @@ export function schemaAtPath(path: YamlPath, data: unknown): MihomoSchema | unde
         ? expanded.items
         : expanded.properties?.[key] ||
           Object.entries(expanded.patternProperties || {}).find(([pattern]) =>
-            new RegExp(pattern).test(key)
+            getPatternRegex(pattern).test(key)
           )?.[1] ||
           (typeof expanded.additionalProperties === 'object'
             ? expanded.additionalProperties

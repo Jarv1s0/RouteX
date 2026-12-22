@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Accordion, AccordionItem, Button, Chip, ScrollShadow } from '@heroui/react'
 import { CircleCheck, Layers, RefreshCw, X } from 'lucide-react'
 import EmptyState from '@renderer/components/base/empty-state'
@@ -28,6 +28,30 @@ interface TrafficData {
   down: number
 }
 
+const TrayTrafficBar: React.FC = React.memo(() => {
+  const [traffic, setTraffic] = useState<TrafficData>({ up: 0, down: 0 })
+
+  useEffect(() => {
+    return subscribeDesktopTraffic((info) => {
+      setTraffic((prev) => (prev.up === info.up && prev.down === info.down ? prev : info))
+    }, true)
+  }, [])
+
+  return (
+    <div className="flex items-center justify-center gap-3 border-b border-default-200/70 bg-[linear-gradient(90deg,rgba(14,165,233,0.08),rgba(56,189,248,0.03),rgba(59,130,246,0.08))] px-4 py-3 dark:border-white/[0.06] dark:bg-[linear-gradient(90deg,rgba(56,198,217,0.06),rgba(255,255,255,0.01),rgba(167,153,226,0.06))]">
+      <div className="flex items-center gap-1.5 rounded-full bg-white/72 px-3 py-1 shadow-sm dark:border dark:border-white/[0.065] dark:bg-[#1B1F26]/90">
+        <span className="text-xs text-[var(--rt-traffic-up)]">↑</span>
+        <span className="font-mono text-xs font-semibold">{calcTraffic(traffic.up)}/s</span>
+      </div>
+      <div className="flex items-center gap-1.5 rounded-full bg-white/72 px-3 py-1 shadow-sm dark:border dark:border-white/[0.065] dark:bg-[#1B1F26]/90">
+        <span className="text-xs text-[var(--rt-traffic-down)]">↓</span>
+        <span className="font-mono text-xs font-semibold">{calcTraffic(traffic.down)}/s</span>
+      </div>
+    </div>
+  )
+})
+TrayTrafficBar.displayName = 'TrayTrafficBar'
+
 const TrayMenuApp: React.FC = () => {
   const { t } = useI18n()
   const { groups } = useGroups()
@@ -35,8 +59,6 @@ const TrayMenuApp: React.FC = () => {
   const { controledMihomoConfig } = useControledMihomoConfig()
   const { sysProxy, delayThresholds = DEFAULT_DELAY_THRESHOLDS } = appConfig || {}
   const { tun, mode } = controledMihomoConfig || {}
-
-  const [traffic, setTraffic] = useState<TrafficData>({ up: 0, down: 0 })
 
   const sysProxyEnabled = sysProxy?.enable ?? false
   const tunEnabled = tun?.enable ?? false
@@ -50,11 +72,6 @@ const TrayMenuApp: React.FC = () => {
     [t]
   )
 
-  useEffect(() => {
-    return subscribeDesktopTraffic((info) => {
-      setTraffic(info)
-    }, true)
-  }, [])
   const {
     busyAction,
     testingGroup,
@@ -194,16 +211,7 @@ const TrayMenuApp: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-3 border-b border-default-200/70 bg-[linear-gradient(90deg,rgba(14,165,233,0.08),rgba(56,189,248,0.03),rgba(59,130,246,0.08))] px-4 py-3 dark:border-white/[0.06] dark:bg-[linear-gradient(90deg,rgba(56,198,217,0.06),rgba(255,255,255,0.01),rgba(167,153,226,0.06))]">
-          <div className="flex items-center gap-1.5 rounded-full bg-white/72 px-3 py-1 shadow-sm dark:border dark:border-white/[0.065] dark:bg-[#1B1F26]/90">
-            <span className="text-xs text-[var(--rt-traffic-up)]">↑</span>
-            <span className="font-mono text-xs font-semibold">{calcTraffic(traffic.up)}/s</span>
-          </div>
-          <div className="flex items-center gap-1.5 rounded-full bg-white/72 px-3 py-1 shadow-sm dark:border dark:border-white/[0.065] dark:bg-[#1B1F26]/90">
-            <span className="text-xs text-[var(--rt-traffic-down)]">↓</span>
-            <span className="font-mono text-xs font-semibold">{calcTraffic(traffic.down)}/s</span>
-          </div>
-        </div>
+        <TrayTrafficBar />
 
         <ScrollShadow className="traymenu-scroll flex-1 overflow-y-auto px-2 pb-2 pt-1">
           {!groups || groups.length === 0 ? (
