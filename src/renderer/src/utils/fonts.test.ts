@@ -90,4 +90,12 @@ describe('font consistency', () => {
     expect(declaration.indexOf("'twemoji'")).toBeLessThan(declaration.indexOf("'Segoe UI Emoji'"))
     expect(declaration.indexOf("'twemoji'")).toBeLessThan(declaration.indexOf('monospace'))
   })
+
+  it('scopes antialiased smoothing to darwin and aligns non-darwin medium weight to 400', () => {
+    expect(fontsCss).toContain("html[data-platform='darwin']")
+    expect(fontsCss).toContain("html:not([data-platform='darwin']) .antialiased")
+    expect(fontsCss).toMatch(
+      /html:not\(\[data-platform='darwin'\]\)\s*\{[^}]*--font-weight-medium:\s*400;/s
+    )
+  })
 })

@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useLayoutEffect } from 'react'
 import { useTheme } from 'next-themes'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { setNativeTheme } from '@renderer/api/app'
 import { applyReduceTransparencyClass, applyTheme } from '@renderer/api/theme'
+import { platform } from '@renderer/utils/init'
 import { DEFAULT_CUSTOM_THEME } from '../../../../shared/defaults/app'
 
 interface WindowThemeBridgeProps {
@@ -20,6 +21,10 @@ export const WindowThemeBridge: React.FC<WindowThemeBridgeProps> = ({
   const appTheme = appConfig?.appTheme || 'system'
   const customTheme = appConfig?.customTheme || DEFAULT_CUSTOM_THEME
   const reduceTransparency = appConfig?.reduceTransparency ?? false
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.platform = platform
+  }, [])
 
   useEffect(() => {
     if (!appConfig) {

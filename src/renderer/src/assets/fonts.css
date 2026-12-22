@@ -19,6 +19,21 @@
 html,
 body {
   font-family: var(--font-sans);
+}
+
+/* 仅 macOS 启用灰度抗锯齿；Windows 等平台保持原生 DirectWrite / ClearType，避免雅黑笔画发虚 */
+html[data-platform='darwin'],
+html[data-platform='darwin'] body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html:not([data-platform='darwin']) .antialiased {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
+/* 微软雅黑缺少 500 字重会回退到 400，非 macOS 端将 medium 统一为 400 以对齐中英混排粗细 */
+html:not([data-platform='darwin']) {
+  --font-weight-medium: 400;
 }
