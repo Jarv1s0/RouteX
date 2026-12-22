@@ -150,6 +150,8 @@ const Proxies: React.FC = () => {
   const drawerSearchInputRef = useRef<HTMLInputElement>(null)
   const activeGroupNameRef = useRef<string | null>(activeGroupName)
   activeGroupNameRef.current = activeGroupName
+  const openedGroupDelaySeqRef = useRef(0)
+  const pageActiveRef = useRef(true)
   const lastDrawerSnapshotRef = useRef<DrawerSnapshot | null>(null)
 
   const {
@@ -266,7 +268,16 @@ const Proxies: React.FC = () => {
     }
   }, [activeGroupName, activeGroup, isSingleGroupMode])
 
+  useEffect(() => {
+    pageActiveRef.current = true
+    return () => {
+      pageActiveRef.current = false
+      openedGroupDelaySeqRef.current += 1
+    }
+  }, [])
+
   const closeDrawer = useCallback(() => {
+    openedGroupDelaySeqRef.current += 1
     activeGroupNameRef.current = null
     setActiveGroupName(null)
     setShowDrawerSearch(false)
@@ -312,19 +323,23 @@ const Proxies: React.FC = () => {
 
   const handleOpenGroup = useCallback(
     (groupName: string) => {
-      if (activeGroupNameRef.current === groupName) {
-        closeDrawer()
-        return
-      }
-      activeGroupNameRef.current = groupName
-      setActiveGroupName(groupName)
-      setShowDrawerSearch(false)
-      setSearchQuery('')
-      virtuosoRef.current?.scrollTo({ top: 0 })
-      if (autoDelayTestOnShow) {
-        const group = groupsRef.current.find((item) => item.name === groupName)
-        void delayOpenedGroup(group)
-      }
+    if (activeGroupNameRef.current === groupName) {
+      closeDrawer()
+      return
+    }
+    const requestSeq = ++openedGroupDelaySeqRef.current
+    activeGroupNameRef.current = groupName
+    setActiveGroupName(groupName)
+    setShowDrawerSearch(false)
+    setSearchQuery('')
+    virtuosoRef.current?.scrollTo({ top: 0 })
+    if (autoDelayTestOnShow) {
+      const group = groupsRef.current.find((item) => item.name === groupName)
+      void delayOpenedGroup(
+        group,
+        () => pageActiveRef.current && openedGroupDelaySeqRef.current === requestSeq
+      )
+    }
     },
     [autoDelayTestOnShow, closeDrawer, delayOpenedGroup]
   )

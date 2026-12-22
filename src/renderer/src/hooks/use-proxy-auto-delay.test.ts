@@ -75,11 +75,110 @@ it.each([true, false])(
     const selected = useGroupsStore.getState().groups?.[0].all[0]
     expect(selected?.history.at(-1)?.delay).toBe(42)
 
-    await act(async () => vi.advanceTimersByTimeAsync(5000))
-    expect(mihomoProxyDelay).toHaveBeenCalledTimes(3)
-    expect(mihomoProxyDelay).toHaveBeenLastCalledWith('Other', undefined)
+    // Unexpanded groups are no longer blindly backfilled in the background.
+    await act(async () => vi.advanceTimersByTimeAsync(60000))
+    expect(mihomoProxyDelay).toHaveBeenCalledTimes(2)
   }
 )
+
+it('scopes initial auto-delay loading indicators to stale selected groups and coalesces updates', async () => {
+  vi.useFakeTimers()
+  const freshTime = new Date().toISOString()
+  const staleTime = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+  const groups = [
+    {
+      name: 'FreshGroup',
+      now: 'FreshNode',
+      all: [{ name: 'FreshNode', history: [{ delay: 30, time: freshTime }] }]
+    },
+    {
+      name: 'StaleGroup',
+      now: 'StaleNode',
+      all: [{ name: 'StaleNode', history: [{ delay: 90, time: staleTime }] }]
+    }
+  ] as ControllerMixedGroup[]
+  useGroupsStore.setState({ groups })
+
+  let resolveDelay!: (value: { delay: number }) => void
+  vi.mocked(mihomoProxyDelay).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveDelay = resolve
+      })
+  )
+  const mutate = vi.fn()
+  const loadingSnapshots: Record<string, boolean>[] = []
+
+  renderHook(() => {
+    const groupsRef = useRef(groups)
+    const delayTestConcurrencyRef = useRef(4)
+    const { delaying, runDelayTargets } = useProxyDelayRunner({ mutate, delayTestConcurrency: 4 })
+    loadingSnapshots.push({
+      FreshGroup: Boolean(delaying.FreshGroup),
+      StaleGroup: Boolean(delaying.StaleGroup)
+    })
+    useProxyAutoDelay({
+      groupsRef,
+      autoDelayGroupSignature: 'FreshGroup|StaleGroup',
+      autoDelayTestOnShow: true,
+      delayTestConcurrencyRef,
+      runDelayTargets
+    })
+  })
+
+  await act(async () => {})
+  expect(loadingSnapshots.at(-1)).toEqual({ FreshGroup: false, StaleGroup: true })
+
+  await act(async () => {
+    resolveDelay({ delay: 55 })
+    await Promise.resolve()
+  })
+  // Delay store writes are coalesced until flush instead of mutating on every single probe.
+  const storeAfterFirstResolve = useGroupsStore.getState().groups?.[1].all[0].history.at(-1)?.delay
+  expect([55, 90]).toContain(storeAfterFirstResolve)
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(200)
+  })
+  expect(useGroupsStore.getState().groups?.[1].all[0].history.at(-1)?.delay).toBe(55)
+})
+
+it('cancels pending opened-group probes when shouldContinue returns false', async () => {
+  vi.useFakeTimers()
+  const oldTime = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+  const group = {
+    name: 'Group',
+    now: 'N1',
+    all: [
+      { name: 'N1', history: [{ delay: 100, time: oldTime }] },
+      { name: 'N2', history: [{ delay: 100, time: oldTime }] }
+    ]
+  } as ControllerMixedGroup
+
+  let continueProbe = true
+  let resolveFirst!: (value: { delay: number }) => void
+  vi.mocked(mihomoProxyDelay).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveFirst = resolve
+      })
+  )
+  const mutate = vi.fn()
+  const { result } = renderHook(() => useProxyDelayRunner({ mutate, delayTestConcurrency: 1 }))
+
+  let promise!: Promise<void>
+  await act(async () => {
+    promise = result.current.delayOpenedGroup(group, () => continueProbe)
+  })
+  expect(mihomoProxyDelay).toHaveBeenCalledTimes(1)
+
+  continueProbe = false
+  await act(async () => {
+    resolveFirst({ delay: 20 })
+    await promise
+  })
+  expect(mihomoProxyDelay).toHaveBeenCalledTimes(1)
+  expect(mutate).not.toHaveBeenCalled()
+})
 
 it('refreshes groups immediately when a manual group delay request fails', async () => {
   const group = { name: 'Group' } as ControllerMixedGroup

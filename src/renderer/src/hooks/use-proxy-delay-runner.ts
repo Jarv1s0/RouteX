@@ -18,8 +18,11 @@ export type ResolvedDelayTarget = {
   testUrl?: string
 }
 
+const DELAY_FLUSH_INTERVAL_MS = 180
+
 export type RunDelayTargetsOptions = {
   groupsForLoading?: ControllerMixedGroup[]
+  loadingGroupNames?: string[]
   logScope: string
   concurrency?: number
   shouldContinue?: () => boolean
@@ -92,14 +95,15 @@ export function useProxyDelayRunner({
   const [delaying, setDelaying] = useState<Record<string, number>>({})
 
   const setGroupsDelaying = useCallback(
-    (targetGroups: ControllerMixedGroup[], value: boolean): void => {
-      if (targetGroups.length === 0) return
-      setDelaying((prev) => ({
-        ...prev,
-        ...Object.fromEntries(
-          targetGroups.map(({ name }) => [name, (prev[name] ?? 0) + (value ? 1 : -1)])
-        )
-      }))
+    (groupNames: string[], value: boolean): void => {
+      if (groupNames.length === 0) return
+      setDelaying((prev) => {
+        const next = { ...prev }
+        for (const name of groupNames) {
+          next[name] = Math.max(0, (prev[name] ?? 0) + (value ? 1 : -1))
+        }
+        return next
+      })
     },
     []
   )
@@ -112,8 +116,37 @@ export function useProxyDelayRunner({
       if (delayTargets.length === 0) return false
       if (options.shouldContinue && !options.shouldContinue()) return false
 
-      const loadingGroups = options.groupsForLoading || []
-      setGroupsDelaying(loadingGroups, true)
+      const loadingGroupNames = Array.from(
+        new Set([
+          ...(options.loadingGroupNames || []),
+          ...(options.groupsForLoading || []).map((group) => group.name)
+        ])
+      )
+      setGroupsDelaying(loadingGroupNames, true)
+
+      let pendingDelays = new Map<string, number>()
+      let flushTimer: ReturnType<typeof setTimeout> | undefined
+
+      const flushPendingDelays = (): void => {
+        if (flushTimer !== undefined) {
+          clearTimeout(flushTimer)
+          flushTimer = undefined
+        }
+        if (pendingDelays.size === 0) return
+        const batch = pendingDelays
+        pendingDelays = new Map<string, number>()
+        const store = useGroupsStore.getState()
+        for (const [proxyName, delay] of batch) {
+          store.updateProxyDelay(proxyName, delay)
+        }
+      }
+
+      const queueDelayUpdate = (proxyName: string, delay: number): void => {
+        pendingDelays.set(proxyName, delay)
+        if (flushTimer === undefined) {
+          flushTimer = setTimeout(flushPendingDelays, DELAY_FLUSH_INTERVAL_MS)
+        }
+      }
 
       try {
         let hasSuccessfulProbe = false
@@ -126,7 +159,7 @@ export function useProxyDelayRunner({
               if (options.shouldContinue && !options.shouldContinue()) return
               if (res && typeof res.delay === 'number') {
                 hasSuccessfulProbe ||= res.delay > 0
-                useGroupsStore.getState().updateProxyDelay(target.proxyName, res.delay)
+                queueDelayUpdate(target.proxyName, res.delay)
               }
             })
             .catch((error) => {
@@ -138,12 +171,18 @@ export function useProxyDelayRunner({
           tasks,
           normalizeDelayTestConcurrency(options.concurrency ?? delayTestConcurrency)
         )
+        flushPendingDelays()
         if (options.shouldContinue && !options.shouldContinue()) return false
 
         await mutate(true)
         return hasSuccessfulProbe && (options.shouldContinue?.() ?? true)
       } finally {
-        setGroupsDelaying(loadingGroups, false)
+        if (flushTimer !== undefined) {
+          clearTimeout(flushTimer)
+          flushTimer = undefined
+        }
+        pendingDelays.clear()
+        setGroupsDelaying(loadingGroupNames, false)
       }
     },
     [setGroupsDelaying, delayTestConcurrency, mutate]
@@ -173,7 +212,7 @@ export function useProxyDelayRunner({
   const onGroupDelay = useCallback(
     async (group: ControllerMixedGroup | undefined): Promise<void> => {
       if (!group) return
-      setGroupsDelaying([group], true)
+      setGroupsDelaying([group.name], true)
 
       try {
         await mihomoGroupDelay(group.name, group.testUrl)
@@ -183,7 +222,7 @@ export function useProxyDelayRunner({
         try {
           await mutate(true)
         } finally {
-          setGroupsDelaying([group], false)
+          setGroupsDelaying([group.name], false)
         }
       }
     },
@@ -191,12 +230,13 @@ export function useProxyDelayRunner({
   )
 
   const delayOpenedGroup = useCallback(
-    async (group: ControllerMixedGroup | undefined): Promise<void> => {
+    async (group: ControllerMixedGroup | undefined, shouldContinue?: () => boolean): Promise<void> => {
       if (!group) return
       const delayTargets = getDirectGroupDelayTargets(group)
       await runDelayTargets(delayTargets, {
         groupsForLoading: [group],
-        logScope: 'open-group'
+        logScope: 'open-group',
+        shouldContinue
       })
     },
     [runDelayTargets]

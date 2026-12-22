@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { warnLog } from '@renderer/utils/logger'
-import { getResolvedProxyTarget, getResolvedProxyTargets } from '@renderer/utils/proxy-delay'
+import { getResolvedProxyTarget } from '@renderer/utils/proxy-delay'
 import {
   normalizeDelayTestConcurrency,
   shouldAutoDelay,
@@ -10,43 +10,30 @@ import {
 
 const AUTO_DELAY_RETRY_MS = 5000
 const AUTO_DELAY_MAX_ATTEMPTS = 3
-const AUTO_DELAY_IDLE_BACKFILL_MS = 5000
 
-function pushAutoDelayTarget(
-  targets: Map<string, ResolvedDelayTarget>,
-  proxy: ControllerProxiesDetail | undefined,
-  testUrl?: string,
-  retryTimeout = false
-): void {
-  if (!proxy) return
-  if (!shouldAutoDelay(proxy, retryTimeout)) return
-  if (targets.has(proxy.name)) return
-
-  targets.set(proxy.name, {
-    proxyName: proxy.name,
-    testUrl
-  })
-}
-
-function getCurrentSelectedDelayTargets(groups: ControllerMixedGroup[]): ResolvedDelayTarget[] {
+function getCurrentSelectedDelayTargets(groups: ControllerMixedGroup[]): {
+  targets: ResolvedDelayTarget[]
+  loadingGroupNames: string[]
+} {
   const targets = new Map<string, ResolvedDelayTarget>()
-  groups.forEach((group) => {
-    pushAutoDelayTarget(targets, getResolvedProxyTarget(group), group.testUrl, true)
-  })
-  return Array.from(targets.values())
-}
+  const loadingGroupNames: string[] = []
 
-function getAutoBackfillDelayTargets(
-  groups: ControllerMixedGroup[],
-  retryTimeout: boolean
-): ResolvedDelayTarget[] {
-  const targets = new Map<string, ResolvedDelayTarget>()
   groups.forEach((group) => {
-    getResolvedProxyTargets(group).forEach((target) => {
-      pushAutoDelayTarget(targets, target, group.testUrl, retryTimeout)
-    })
+    const proxy = getResolvedProxyTarget(group)
+    if (!proxy || !shouldAutoDelay(proxy, true)) return
+    loadingGroupNames.push(group.name)
+    if (!targets.has(proxy.name)) {
+      targets.set(proxy.name, {
+        proxyName: proxy.name,
+        testUrl: group.testUrl
+      })
+    }
   })
-  return Array.from(targets.values())
+
+  return {
+    targets: Array.from(targets.values()),
+    loadingGroupNames
+  }
 }
 
 interface UseProxyAutoDelayProps {
@@ -74,13 +61,11 @@ export function useProxyAutoDelay({
     let running = false
     let attempts = 0
     let initialCheckDone = false
-    let retryBackfillTimeouts = false
-    let backfilled = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const canRun = (): boolean => !disposed && !document.hidden
 
     const schedule = (delay: number): void => {
-      if (!canRun() || running || backfilled || timer !== undefined) return
+      if (!canRun() || running || initialCheckDone || timer !== undefined) return
       timer = setTimeout(() => {
         timer = undefined
         void run().catch((error) => warnLog('[proxy-delay:auto] failed', error))
@@ -88,7 +73,7 @@ export function useProxyAutoDelay({
     }
 
     const run = async (): Promise<void> => {
-      if (!canRun() || running || backfilled) return
+      if (!canRun() || running || initialCheckDone) return
       running = true
       let nextDelay: number | undefined
       const concurrency = Math.min(
@@ -97,42 +82,23 @@ export function useProxyAutoDelay({
       )
 
       try {
-        if (!initialCheckDone) {
-          const groups = groupsRef.current
-          const targets = getCurrentSelectedDelayTargets(groups)
-          if (targets.length > 0) {
-            const succeeded = await runDelayTargets(targets, {
-              groupsForLoading: groups,
-              logScope: 'auto',
-              concurrency,
-              shouldContinue: canRun
-            })
-            if (!canRun()) return
-            attempts += 1
-            if (!succeeded && attempts < AUTO_DELAY_MAX_ATTEMPTS) {
-              nextDelay = AUTO_DELAY_RETRY_MS
-              return
-            }
-            if (!succeeded) {
-              backfilled = true
-              return
-            }
-            retryBackfillTimeouts = true
-          }
-          initialCheckDone = true
-          nextDelay = AUTO_DELAY_IDLE_BACKFILL_MS
-          return
-        }
-
-        const targets = getAutoBackfillDelayTargets(groupsRef.current, retryBackfillTimeouts)
+        const groups = groupsRef.current
+        const { targets, loadingGroupNames } = getCurrentSelectedDelayTargets(groups)
         if (targets.length > 0) {
-          await runDelayTargets(targets, {
-            logScope: 'backfill',
+          const succeeded = await runDelayTargets(targets, {
+            loadingGroupNames,
+            logScope: 'auto',
             concurrency,
             shouldContinue: canRun
           })
+          if (!canRun()) return
+          attempts += 1
+          if (!succeeded && attempts < AUTO_DELAY_MAX_ATTEMPTS) {
+            nextDelay = AUTO_DELAY_RETRY_MS
+            return
+          }
         }
-        backfilled = canRun()
+        initialCheckDone = true
       } finally {
         running = false
         if (nextDelay !== undefined) schedule(nextDelay)
@@ -144,7 +110,7 @@ export function useProxyAutoDelay({
         clearTimeout(timer)
         timer = undefined
       } else {
-        schedule(initialCheckDone ? AUTO_DELAY_IDLE_BACKFILL_MS : 0)
+        schedule(0)
       }
     }
     document.addEventListener('visibilitychange', handleVisibilityChange)
