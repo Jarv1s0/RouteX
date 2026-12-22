@@ -6,7 +6,7 @@ use crate::desktop::core_process::{restart_core_process, stop_core_process};
 use crate::desktop::dns::recover_dns;
 use crate::desktop::foundation::{default_delay_test_url, default_pac_script, default_sysproxy_bypass, external_http_client, json_array_strings};
 use crate::desktop::models::{CoreState, NetworkDetectionHandle, PacServerHandle, SsidCheckHandle};
-use crate::desktop::monitors::stop_core_events_monitor;
+use crate::desktop::monitors::{stop_core_events_monitor, stop_network_health_monitor};
 use crate::desktop::profiles::{current_runtime_value, stop_profile_updater, with_storage_mutation};
 use crate::desktop::service_client::{run_service_command, service_command_args, service_core_status_info};
 use crate::desktop::service_config::{build_sysproxy_signature, read_mixed_port, read_only_active_device, read_sysproxy_value};
@@ -14,10 +14,63 @@ use crate::desktop::shell_tray_menu::refresh_native_tray_menu;
 use crate::desktop::shell_window::stop_lightweight_mode;
 use super::*;
 
+fn pac_wake_addr(local_addr: std::net::SocketAddr) -> std::net::SocketAddr {
+    match local_addr {
+        std::net::SocketAddr::V4(addr) if addr.ip().is_unspecified() => {
+            std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, addr.port()))
+        }
+        std::net::SocketAddr::V6(addr) if addr.ip().is_unspecified() => {
+            std::net::SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, addr.port()))
+        }
+        other => other,
+    }
+}
+
+fn spawn_pac_server_on_listener(
+    listener: TcpListener,
+    script: String,
+) -> Result<PacServerHandle, String> {
+    let local_addr = listener.local_addr().map_err(|e| e.to_string())?;
+    let wake_addr = pac_wake_addr(local_addr);
+    let shutdown = Arc::new(AtomicBool::new(false));
+    let shutdown_flag = shutdown.clone();
+
+    let thread = thread::spawn(move || loop {
+        if shutdown_flag.load(AtomicOrdering::SeqCst) {
+            break;
+        }
+
+        match listener.accept() {
+            Ok((mut stream, _)) => {
+                if shutdown_flag.load(AtomicOrdering::SeqCst) {
+                    break;
+                }
+                let _ = serve_pac_connection(&mut stream, &script);
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        }
+    });
+
+    Ok(PacServerHandle {
+        shutdown,
+        wake_addr,
+        thread: Some(thread),
+    })
+}
+
+fn stop_pac_server_handle(mut handle: PacServerHandle) {
+    handle.shutdown.store(true, AtomicOrdering::SeqCst);
+    let _ = std::net::TcpStream::connect_timeout(&handle.wake_addr, Duration::from_millis(200));
+    if let Some(thread) = handle.thread.take() {
+        let _ = thread.join();
+    }
+}
+
 pub(crate) fn stop_pac_server(state: &State<'_, CoreState>) -> Result<(), String> {
     let handle = state.pac_server.lock().map_err(|e| e.to_string())?.take();
     if let Some(handle) = handle {
-        let _ = handle.shutdown.send(());
+        stop_pac_server_handle(handle);
     }
     Ok(())
 }
@@ -72,31 +125,10 @@ pub(crate) fn start_pac_server(
     let listener = TcpListener::bind(format!("{host}:0"))
         .map_err(|e| format!("PAC server bind failed: {e}"))?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
-    listener
-        .set_nonblocking(true)
-        .map_err(|e| format!("PAC server configure failed: {e}"))?;
-
-    let (shutdown_tx, shutdown_rx) = mpsc::channel();
-    thread::spawn(move || loop {
-        if shutdown_rx.try_recv().is_ok() {
-            break;
-        }
-
-        match listener.accept() {
-            Ok((mut stream, _)) => {
-                let _ = serve_pac_connection(&mut stream, &script);
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                thread::sleep(Duration::from_millis(100));
-            }
-            Err(_) => break,
-        }
-    });
+    let handle = spawn_pac_server_on_listener(listener, script)?;
 
     let mut pac_server = state.pac_server.lock().map_err(|e| e.to_string())?;
-    *pac_server = Some(PacServerHandle {
-        shutdown: shutdown_tx,
-    });
+    *pac_server = Some(handle);
     Ok(Some((host, port)))
 }
 
@@ -695,11 +727,19 @@ pub(crate) fn start_network_detection(
     Ok(())
 }
 
-pub(crate) fn shutdown_runtime(app: &tauri::AppHandle, state: &State<'_, CoreState>) {
+fn stop_background_monitors(app: &tauri::AppHandle, state: &State<'_, CoreState>) {
     let _ = stop_profile_updater(state);
-    let only_active_device = read_only_active_device(app).unwrap_or(false);
     let _ = stop_network_detection(state);
+    let _ = stop_network_health_monitor(state);
+    let _ = stop_ssid_check(app);
+    let _ = stop_lightweight_mode(app);
+}
+
+pub(crate) fn shutdown_runtime(app: &tauri::AppHandle, state: &State<'_, CoreState>) {
+    stop_background_monitors(app, state);
+    let only_active_device = read_only_active_device(app).unwrap_or(false);
     let _ = trigger_sys_proxy(app, state, false, only_active_device);
+    let _ = stop_pac_server(state);
     let _ = recover_dns(app);
     let _ = stop_core_process(app, state);
 }
@@ -716,8 +756,8 @@ pub(crate) fn shutdown_runtime_once(app: &tauri::AppHandle) {
 
     if state.preserve_core_on_exit.load(AtomicOrdering::SeqCst) {
         let _ = stop_core_events_monitor(&state);
-        let _ = stop_profile_updater(&state);
-        let _ = stop_lightweight_mode(app);
+        stop_background_monitors(app, &state);
+        let _ = stop_pac_server(&state);
         return;
     }
 
@@ -731,4 +771,42 @@ pub(crate) fn install_process_signal_handlers(app: &tauri::AppHandle) -> Result<
         std::process::exit(0);
     })
     .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pac_wake_addr_maps_unspecified_addresses_to_loopback() {
+        let v4 = pac_wake_addr("0.0.0.0:17890".parse().unwrap());
+        assert_eq!(v4, "127.0.0.1:17890".parse().unwrap());
+
+        let v6 = pac_wake_addr("[::]:17891".parse().unwrap());
+        assert_eq!(v6, "[::1]:17891".parse().unwrap());
+
+        let specific = pac_wake_addr("127.0.0.1:17892".parse().unwrap());
+        assert_eq!(specific, "127.0.0.1:17892".parse().unwrap());
+    }
+
+    #[test]
+    fn blocking_pac_server_serves_script_and_stops_promptly() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let script = "function FindProxyForURL() { return 'DIRECT'; }".to_string();
+        let handle = spawn_pac_server_on_listener(listener, script.clone()).unwrap();
+
+        let mut stream = std::net::TcpStream::connect(addr).unwrap();
+        stream
+            .write_all(b"GET /pac HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            .unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        assert!(response.starts_with("HTTP/1.1 200 OK\r\n"));
+        assert!(response.ends_with(&script));
+
+        let started = Instant::now();
+        stop_pac_server_handle(handle);
+        assert!(started.elapsed() < Duration::from_secs(1));
+    }
 }

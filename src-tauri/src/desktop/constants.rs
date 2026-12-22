@@ -113,7 +113,6 @@ pub(crate) static ICON_DATA_URL_CACHE: OnceLock<Mutex<lru::LruCache<String, Stri
     OnceLock::new();
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum ProxyClientMode {
-    Http,
     All,
     AllNoSystemProxy,
 }

@@ -436,6 +436,9 @@ pub(crate) fn resolve_mihomo_asset(
     }
 }
 
+const MAX_CORE_ARCHIVE_BYTES: u64 = 128 * 1024 * 1024;
+const MAX_CORE_BINARY_BYTES: u64 = 256 * 1024 * 1024;
+
 pub(crate) fn send_with_update_client<T>(
     app: &tauri::AppHandle,
     url: &str,
@@ -456,6 +459,11 @@ pub(crate) fn send_with_update_client<T>(
         read_response(response)
     };
 
+    let has_proxy = crate::desktop::service_config::read_mixed_port(app).unwrap_or(0) != 0;
+    if !has_proxy {
+        return send(direct_http_client()?.clone());
+    }
+
     match update_client(app).and_then(send) {
         Ok(value) => Ok(value),
         Err(proxy_error) => {
@@ -475,10 +483,21 @@ pub(crate) fn download_with_update_client(
     timeout_secs: u64,
 ) -> Result<Vec<u8>, String> {
     send_with_update_client(app, url, timeout_secs, "下载", |response| {
+        if response
+            .content_length()
+            .is_some_and(|len| len > MAX_CORE_ARCHIVE_BYTES)
+        {
+            return Err("内核压缩包体积超过 128 MiB 上限".to_string());
+        }
+        let mut bytes = Vec::new();
         response
-            .bytes()
-            .map(|bytes| bytes.to_vec())
-            .map_err(|e| e.to_string())
+            .take(MAX_CORE_ARCHIVE_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|e| e.to_string())?;
+        if bytes.len() as u64 > MAX_CORE_ARCHIVE_BYTES {
+            return Err("内核压缩包体积超过 128 MiB 上限".to_string());
+        }
+        Ok(bytes)
     })
 }
 
@@ -512,13 +531,22 @@ pub(crate) fn find_mihomo_zip_entry(
     Err("Mihomo 下载完成但压缩包内未找到可执行文件".to_string())
 }
 
-fn write_mihomo_executable(target_path: &Path, source: &mut impl Read) -> Result<(), String> {
+fn write_mihomo_executable_with_limit(
+    target_path: &Path,
+    source: &mut impl Read,
+    max_bytes: u64,
+) -> Result<(), String> {
     ensure_parent(target_path)?;
     let parent = target_path.parent().ok_or("内核文件缺少父目录")?;
     let mut output = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
-    let bytes = std::io::copy(source, &mut output).map_err(|e| e.to_string())?;
+    let mut limited = source.take(max_bytes.saturating_add(1));
+    let bytes = std::io::copy(&mut limited, &mut output).map_err(|e| e.to_string())?;
     if bytes == 0 {
         return Err("内核文件为空".to_string());
+    }
+    if bytes > max_bytes {
+        let max_mib = (max_bytes / (1024 * 1024)).max(1);
+        return Err(format!("内核可执行文件体积超过 {max_mib} MiB 上限"));
     }
     #[cfg(unix)]
     {
@@ -531,6 +559,10 @@ fn write_mihomo_executable(target_path: &Path, source: &mut impl Read) -> Result
     output.as_file().sync_all().map_err(|e| e.to_string())?;
     output.persist(target_path).map_err(|e| e.to_string())?;
     Ok(())
+}
+
+fn write_mihomo_executable(target_path: &Path, source: &mut impl Read) -> Result<(), String> {
+    write_mihomo_executable_with_limit(target_path, source, MAX_CORE_BINARY_BYTES)
 }
 
 pub(crate) fn write_mihomo_zip_entry(bytes: Vec<u8>, target_path: &Path) -> Result<(), String> {
@@ -669,4 +701,30 @@ pub(crate) fn resolve_service_binary(app: &tauri::AppHandle) -> Result<PathBuf, 
     let file_name = format!("routex-service{extension}");
     resolve_resource_binary(app, "tools", &file_name)
         .map_err(|_| format!("RouteX service not found: {file_name}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn write_mihomo_executable_enforces_empty_and_size_bounds() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("mihomo");
+
+        let mut empty = Cursor::new(Vec::<u8>::new());
+        let empty_err = write_mihomo_executable_with_limit(&target, &mut empty, 16).unwrap_err();
+        assert!(empty_err.contains("为空"));
+        assert!(!target.exists());
+
+        let mut oversized = Cursor::new(vec![1u8; 17]);
+        let size_err =
+            write_mihomo_executable_with_limit(&target, &mut oversized, 16).unwrap_err();
+        assert!(size_err.contains("上限"));
+        assert!(!target.exists());
+
+        let mut valid = Cursor::new(b"binary-bytes".to_vec());
+        write_mihomo_executable_with_limit(&target, &mut valid, 16).unwrap();
+        assert_eq!(fs::read(&target).unwrap(), b"binary-bytes");
+    }
 }

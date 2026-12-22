@@ -3,6 +3,7 @@ import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import {
   formatDisplayLogTime,
+  formatFullLogTime,
   getLogTagBadgeClass,
   getLogTypeBadgeClass,
   getLogTypeMarkerClass,
@@ -27,6 +28,7 @@ const LogItem: React.FC<Props> = (props) => {
     type,
     payload,
     time,
+    timestamp,
     shortTime,
     compact = true,
     searchQuery,
@@ -39,21 +41,25 @@ const LogItem: React.FC<Props> = (props) => {
   const copied = isCopied()
 
   const parsed = useMemo(() => parseLogPayload(payload), [payload])
-  const displayTime = useMemo(() => formatDisplayLogTime(time, shortTime), [time, shortTime])
+  const fullTime = useMemo(() => formatFullLogTime({ time, timestamp }), [time, timestamp])
+  const displayTime = useMemo(
+    () => formatDisplayLogTime(fullTime, shortTime),
+    [fullTime, shortTime]
+  )
 
   const handlePress = useCallback(() => {
     if (onPress) {
-      onPress({ type, payload, time, shortTime })
+      onPress({ type, payload, time: fullTime || time, timestamp, shortTime })
     }
-  }, [onPress, payload, shortTime, time, type])
+  }, [fullTime, onPress, payload, shortTime, time, timestamp, type])
 
   const handleCopy = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation()
-      const fullLog = `[${time || ''}] [${type.toUpperCase()}] ${payload}`
+      const fullLog = `[${fullTime}] [${type.toUpperCase()}] ${payload}`
       void copy(fullLog)
     },
-    [copy, payload, time, type]
+    [copy, fullTime, payload, type]
   )
 
   const handleQuickFilter = useCallback(
@@ -123,9 +129,9 @@ const LogItem: React.FC<Props> = (props) => {
               <div className="flex h-5 items-center gap-1.5 shrink-0">
                 <span
                   title={
-                    time && shortTime && !time.includes(shortTime)
-                      ? `${time} (${shortTime})`
-                      : time || shortTime
+                    fullTime && shortTime && !fullTime.includes(shortTime)
+                      ? `${fullTime} (${shortTime})`
+                      : fullTime || shortTime
                   }
                   className="text-foreground/55 text-[10px] leading-none font-mono tracking-tight tabular-nums whitespace-nowrap"
                 >
@@ -155,10 +161,10 @@ const LogItem: React.FC<Props> = (props) => {
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
                 <span
-                  title={time}
+                  title={fullTime}
                   className="text-foreground/60 text-[10px] font-mono tracking-tight tabular-nums"
                 >
-                  {time}
+                  {fullTime}
                 </span>
                 <span
                   className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${getLogTypeBadgeClass(type, 'list')}`}
@@ -191,6 +197,7 @@ export default memo(LogItem, (prevProps, nextProps) => {
     prevProps.type === nextProps.type &&
     prevProps.payload === nextProps.payload &&
     prevProps.time === nextProps.time &&
+    prevProps.timestamp === nextProps.timestamp &&
     prevProps.shortTime === nextProps.shortTime &&
     prevProps.compact === nextProps.compact &&
     prevProps.searchQuery === nextProps.searchQuery &&

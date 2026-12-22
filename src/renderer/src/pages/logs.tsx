@@ -42,7 +42,7 @@ import {
 } from '@renderer/store/use-logs-store'
 import { useI18n } from '@renderer/i18n'
 import { includesIgnoreCase } from '@renderer/utils/includes'
-import { parseLogPayload } from '@renderer/utils/log-styles'
+import { formatFullLogTime, parseLogPayload } from '@renderer/utils/log-styles'
 
 function normalizeLogDaysInput(value: string): number {
   const parsed = Number.parseInt(value, 10)
@@ -146,7 +146,7 @@ const Logs: React.FC = () => {
 
   const virtuosoRef = useRef<VirtuosoHandle>(null)
   const prevLogIdsRef = useRef<Set<number | string>>(
-    new Set(logs.map((log) => log.id ?? String(log.time ?? '') + '-' + log.payload))
+    new Set(logs.map((log) => log.id ?? String(log.time ?? log.timestamp ?? '') + '-' + log.payload))
   )
 
   // Use deferred filter to prevent input lagging and reduce frequent re-filters on high volume incoming logs
@@ -223,7 +223,9 @@ const Logs: React.FC = () => {
   // Count newly buffered visible logs while the user is away from the bottom.
   useEffect(() => {
     const prevIds = prevLogIdsRef.current
-    const nextIds = new Set(logs.map((log) => log.id ?? String(log.time ?? '') + '-' + log.payload))
+    const nextIds = new Set(
+      logs.map((log) => log.id ?? String(log.time ?? log.timestamp ?? '') + '-' + log.payload)
+    )
     prevLogIdsRef.current = nextIds
 
     if (isAtBottom || paused) {
@@ -233,7 +235,7 @@ const Logs: React.FC = () => {
 
     let addedCount = 0
     for (const log of filteredLogs) {
-      const id = log.id ?? String(log.time ?? '') + '-' + log.payload
+      const id = log.id ?? String(log.time ?? log.timestamp ?? '') + '-' + log.payload
       if (!prevIds.has(id)) {
         addedCount += 1
       }
@@ -248,7 +250,7 @@ const Logs: React.FC = () => {
       return
     }
     const content = filteredLogs
-      .map((log) => `[${log.time}] [${log.type.toUpperCase()}] ${log.payload}`)
+      .map((log) => `[${formatFullLogTime(log)}] [${log.type.toUpperCase()}] ${log.payload}`)
       .join('\n')
     const defaultName = `routex-logs-${new Date().toISOString().slice(0, 10)}.txt`
     await saveFile(content, defaultName, 'txt')
@@ -561,8 +563,9 @@ const Logs: React.FC = () => {
                   <LogItem
                     index={i}
                     id={log.id}
-                    key={log.id ?? `${log.time ?? ''}-${log.payload}-${i}`}
+                    key={log.id ?? `${log.time ?? log.timestamp ?? ''}-${log.payload}-${i}`}
                     time={log.time}
+                    timestamp={log.timestamp}
                     shortTime={log.shortTime}
                     type={log.type}
                     payload={log.payload}

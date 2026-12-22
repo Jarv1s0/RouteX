@@ -6,6 +6,7 @@ import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import {
+  formatFullLogTime,
   getLogTagBadgeClass,
   getLogTypeBadgeClass,
   parseLogPayload
@@ -24,7 +25,8 @@ const LogDetailModal: React.FC<Props> = (props) => {
   const copied = isCopied()
 
   const parsed = useMemo(() => parseLogPayload(log.payload), [log.payload])
-  const fullLog = `[${log.time || ''}] [${log.type.toUpperCase()}] ${log.payload}`
+  const fullTime = useMemo(() => formatFullLogTime(log), [log])
+  const fullLog = `[${fullTime}] [${log.type.toUpperCase()}] ${log.payload}`
 
   const handleCopy = () => {
     void copy(fullLog)
@@ -86,7 +88,7 @@ const LogDetailModal: React.FC<Props> = (props) => {
             <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-default-200/70 dark:border-white/[0.065] bg-default-100/70 dark:bg-white/[0.03] text-[11px] text-foreground/75">
               <div className="flex items-center gap-1.5 font-mono tabular-nums select-text">
                 <Clock className="text-xs text-foreground/60" />
-                <span>{log.time || '-'}</span>
+                <span>{fullTime || '-'}</span>
                 {log.shortTime && (
                   <span className="text-[10px] text-foreground/65">({log.shortTime})</span>
                 )}

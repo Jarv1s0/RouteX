@@ -268,3 +268,36 @@ it('does not replace a coreStarted secret with a stale runtime config response',
   releaseReconnected()
   staleManager.stopTauriMihomoEventBridge()
 })
+
+it('skips reading appConfig on appConfigUpdated when no connections bridge is active', async () => {
+  mocks.invoke.mockClear()
+  mocks.listeners.get('appConfigUpdated')!()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(mocks.invoke).not.toHaveBeenCalled()
+})
+
+it('backs off reconnect delays exponentially and resets after a socket opens', async () => {
+  const release = manager.retainTauriMemoryBridge()
+  await vi.waitFor(() => expect(Socket.instances).toHaveLength(1))
+
+  Socket.instances[0].onerror!()
+  await vi.advanceTimersByTimeAsync(1199)
+  expect(Socket.instances).toHaveLength(1)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(Socket.instances).toHaveLength(2)
+
+  // Second consecutive failure backs off to 2400ms
+  Socket.instances[1].onerror!()
+  await vi.advanceTimersByTimeAsync(2399)
+  expect(Socket.instances).toHaveLength(2)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(Socket.instances).toHaveLength(3)
+
+  // Opening resets the backoff back to 1200ms
+  Socket.instances[2].onopen!()
+  Socket.instances[2].onerror!()
+  await vi.advanceTimersByTimeAsync(1200)
+  expect(Socket.instances).toHaveLength(4)
+
+  release()
+})

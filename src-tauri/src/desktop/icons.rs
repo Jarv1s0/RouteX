@@ -23,7 +23,13 @@ use windows_sys::Win32::{
     },
 };
 
+const MAX_ICON_BYTES: u64 = 5 * 1024 * 1024;
+
 pub(crate) fn fetch_image_data_url(url: &str) -> Result<String, String> {
+    fetch_image_data_url_with_client(url, external_http_client()?)
+}
+
+fn fetch_image_data_url_with_client(url: &str, client: &Client) -> Result<String, String> {
     if url.starts_with("data:") {
         return Ok(url.to_string());
     }
@@ -31,8 +37,17 @@ pub(crate) fn fetch_image_data_url(url: &str) -> Result<String, String> {
         return Ok(format!("data:image/svg+xml;utf8,{url}"));
     }
 
-    let response = external_http_client()?
-        .get(url)
+    let parsed = reqwest::Url::parse(url.trim()).map_err(|e| format!("图片地址无效: {e}"))?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err(format!("不支持的图片协议: {}", parsed.scheme()));
+    }
+    let normalized_url = parsed.as_str();
+    if let Some(cached) = read_cached_icon_data_url(normalized_url) {
+        return Ok(cached);
+    }
+
+    let response = client
+        .get(parsed.clone())
         .timeout(Duration::from_secs(20))
         .header(reqwest::header::USER_AGENT, "RouteX-Tauri/1.0")
         .send()
@@ -40,19 +55,35 @@ pub(crate) fn fetch_image_data_url(url: &str) -> Result<String, String> {
     if !response.status().is_success() {
         return Err(format!("图片请求失败: {}", response.status()));
     }
+    if response
+        .content_length()
+        .is_some_and(|len| len > MAX_ICON_BYTES)
+    {
+        return Err("图片体积超过 5 MiB 上限".to_string());
+    }
     let mime = response
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
         .unwrap_or("application/octet-stream")
         .to_string();
-    let bytes = response.bytes().map_err(|e| e.to_string())?;
-    Ok(to_data_url(&mime, &bytes))
+    let mut bytes = Vec::new();
+    response
+        .take(MAX_ICON_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    if bytes.len() as u64 > MAX_ICON_BYTES {
+        return Err("图片体积超过 5 MiB 上限".to_string());
+    }
+    let data_url = to_data_url(&mime, &bytes);
+    write_cached_icon_data_url(normalized_url, data_url.clone());
+    Ok(data_url)
 }
 
 pub(crate) fn read_local_icon_data_url(app_path: &str) -> Option<String> {
     let path = PathBuf::from(app_path);
-    if !path.exists() || !path.is_file() {
+    let metadata = fs::metadata(&path).ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_ICON_BYTES {
         return None;
     }
 
@@ -735,4 +766,77 @@ pub(crate) fn resolve_icon_data_urls(app_paths: &[String]) -> HashMap<String, St
     }
 
     resolved
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicUsize;
+
+    #[test]
+    fn fetch_image_data_url_rejects_non_http_scheme() {
+        let client = Client::builder().no_proxy().build().unwrap();
+        let error = fetch_image_data_url_with_client("file:///etc/passwd", &client).unwrap_err();
+        assert!(error.contains("不支持的图片协议"));
+    }
+
+    #[test]
+    fn fetch_image_data_url_rejects_oversized_response() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/huge.png", listener.local_addr().unwrap());
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut req = [0u8; 512];
+            let _ = stream.read(&mut req);
+            let header = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                MAX_ICON_BYTES + 1
+            );
+            let _ = stream.write_all(header.as_bytes());
+        });
+
+        let client = Client::builder().no_proxy().build().unwrap();
+        let error = fetch_image_data_url_with_client(&url, &client).unwrap_err();
+        server.join().unwrap();
+        assert!(error.contains("5 MiB"));
+    }
+
+    #[test]
+    fn fetch_image_data_url_caches_remote_response() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/icon.png", listener.local_addr().unwrap());
+        let hits = Arc::new(AtomicUsize::new(0));
+        let server_hits = hits.clone();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            server_hits.fetch_add(1, AtomicOrdering::SeqCst);
+            let mut req = [0u8; 512];
+            let _ = stream.read(&mut req);
+            let body = b"\x89PNG\r\n\x1a\n";
+            let header = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            stream.write_all(header.as_bytes()).unwrap();
+            stream.write_all(body).unwrap();
+        });
+
+        let client = Client::builder().no_proxy().build().unwrap();
+        let first = fetch_image_data_url_with_client(&url, &client).unwrap();
+        let second = fetch_image_data_url_with_client(&url, &client).unwrap();
+        server.join().unwrap();
+
+        assert!(first.starts_with("data:image/png;base64,"));
+        assert_eq!(first, second);
+        assert_eq!(hits.load(AtomicOrdering::SeqCst), 1);
+    }
+
+    #[test]
+    fn read_local_icon_data_url_rejects_oversized_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("oversized.png");
+        let file = fs::File::create(&path).unwrap();
+        file.set_len(MAX_ICON_BYTES + 1).unwrap();
+        assert!(read_local_icon_data_url(path.to_str().unwrap()).is_none());
+    }
 }

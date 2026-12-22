@@ -122,6 +122,17 @@ export function parseLogPayload(payload: string): ParsedLogPayload {
 }
 
 /**
+ * 延迟格式化完整日志时间戳，避免后台缓冲高流量日志时反复调用 Intl/toLocaleString。
+ */
+export function formatFullLogTime(log: Pick<ControllerLog, 'time' | 'timestamp'>): string {
+  if (log.time) return log.time
+  if (typeof log.timestamp === 'number' && Number.isFinite(log.timestamp)) {
+    return new Date(log.timestamp).toLocaleString()
+  }
+  return ''
+}
+
+/**
  * 列表行内使用短时间（HH:mm:ss 或 HH:mm:ss.SSS），保留完整时间用于详情与悬浮提示。
  */
 export function formatDisplayLogTime(time?: string, shortTime?: string): string {

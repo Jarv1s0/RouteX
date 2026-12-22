@@ -44,7 +44,7 @@ const updateStore = throttle(
 const handleLog = (log: ControllerLog) => {
   const now = new Date()
   log.id = nextLogId++
-  log.time = now.toLocaleString()
+  log.timestamp = now.getTime()
   log.shortTime = formatShortLogTime(now)
   logBuffer.push(log)
   if (logBuffer.length > LOG_BUFFER_LIMIT) {

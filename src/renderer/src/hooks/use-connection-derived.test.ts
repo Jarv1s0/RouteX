@@ -63,8 +63,7 @@ const sampleConnections = [
 describe('useDerivedConnections', () => {
   it('filters connections by orthogonal quickFilter dimensions and reports counts', () => {
     const baseInput = {
-      activeConnections: sampleConnections,
-      closedConnections: [],
+      connections: sampleConnections,
       tab: 'active' as const,
       filter: '',
       showHidden: false,

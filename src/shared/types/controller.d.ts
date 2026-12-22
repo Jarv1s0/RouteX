@@ -115,6 +115,7 @@ interface ControllerLog {
   type: LogLevel
   payload: string
   time?: string
+  timestamp?: number
   shortTime?: string
 }
 

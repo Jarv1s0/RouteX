@@ -142,7 +142,6 @@ pub(crate) fn proxy_http_client(proxy_url: &str, mode: ProxyClientMode) -> Resul
         .connect_timeout(Duration::from_secs(5))
         .pool_idle_timeout(Duration::from_secs(15));
     let proxy = match mode {
-        ProxyClientMode::Http => reqwest::Proxy::http(proxy_url),
         ProxyClientMode::All => reqwest::Proxy::all(proxy_url),
         ProxyClientMode::AllNoSystemProxy => {
             builder = builder.no_proxy();

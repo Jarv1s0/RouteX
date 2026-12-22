@@ -4,7 +4,7 @@ import { HeroUIProvider } from '@heroui/react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Logs from './logs'
-import { formatDisplayLogTime, parseLogPayload } from '@renderer/utils/log-styles'
+import { formatDisplayLogTime, formatFullLogTime, parseLogPayload } from '@renderer/utils/log-styles'
 
 const mocks = vi.hoisted(() => ({
   config: { 'log-level': 'info' } as Partial<MihomoConfig>,
@@ -157,4 +157,10 @@ it('parses log module tags, process tokens, and short display timestamps', () =>
   })
   expect(formatDisplayLogTime('2026/11/19 11:26:04')).toBe('11:26:04')
   expect(formatDisplayLogTime('2026/11/19 11:26:04', '11:26:04.123')).toBe('11:26:04.123')
+  const sampleTs = Date.UTC(2026, 10, 19, 11, 26, 4)
+  expect(formatFullLogTime({ time: '2026/11/19 11:26:04', timestamp: sampleTs })).toBe(
+    '2026/11/19 11:26:04'
+  )
+  expect(formatFullLogTime({ timestamp: sampleTs })).toBe(new Date(sampleTs).toLocaleString())
+  expect(formatFullLogTime({})).toBe('')
 })

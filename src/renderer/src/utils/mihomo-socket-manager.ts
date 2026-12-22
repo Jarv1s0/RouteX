@@ -17,6 +17,7 @@ export class MihomoSocketManager {
   private tauriSockets: Partial<Record<TauriSocketKey, WebSocket>> = {}
   private tauriBridgeReadyListeners = new Set<() => void>()
   private tauriSocketRetryTimer: number | null = null
+  private tauriReconnectAttempt = 0
   private tauriConnectionsBridgeRefCount = 0
   private tauriMemoryBridgeRefCount = 0
   private tauriLogsBridgeRefCount = 0
@@ -156,6 +157,7 @@ export class MihomoSocketManager {
     this.closeTauriSocket('logs')
     this.closeTauriSocket('connections')
     this.tauriBridgeActiveControllerUrl = null
+    this.tauriReconnectAttempt = 0
 
     if (this.tauriSocketRetryTimer !== null) {
       window.clearTimeout(this.tauriSocketRetryTimer)
@@ -265,6 +267,7 @@ export class MihomoSocketManager {
     this.tauriBridgeLifecycleInstalled = true
 
     desktop.on<[unknown]>(IPC_ON_CHANNELS.coreStarted, (payload) => {
+      this.tauriReconnectAttempt = 0
       this.options.invalidateRuntimeConfigCache()
       const record =
         payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null
@@ -290,7 +293,7 @@ export class MihomoSocketManager {
     })
 
     desktop.on(IPC_ON_CHANNELS.appConfigUpdated, () => {
-      if (this.tauriBridgeActiveControllerUrl) {
+      if (this.tauriBridgeActiveControllerUrl && this.tauriConnectionsBridgeRefCount > 0) {
         this.startTauriConnectionsSocket(
           this.tauriBridgeActiveControllerUrl,
           this.tauriBridgeStartVersion,
@@ -322,10 +325,15 @@ export class MihomoSocketManager {
       return
     }
 
+    const baseDelay = Math.min(10_000, 1200 * 2 ** Math.min(this.tauriReconnectAttempt, 4))
+    const delay =
+      typeof document !== 'undefined' && document.hidden ? Math.max(baseDelay, 5000) : baseDelay
+    this.tauriReconnectAttempt += 1
+
     this.tauriSocketRetryTimer = window.setTimeout(() => {
       this.tauriSocketRetryTimer = null
       this.startTauriMihomoEventBridge(reason)
-    }, 1200)
+    }, delay)
   }
 
   private emitParsedDesktopEvent<T>(
@@ -450,7 +458,9 @@ export class MihomoSocketManager {
       socket.onopen = () => {
         if (this.isStaleTauriBridgeStart(version) || this.tauriBridgeActiveControllerUrl === null) {
           this.closeTauriSocket(key)
+          return
         }
+        this.tauriReconnectAttempt = 0
       }
       socket.onmessage = (event) => {
         if (this.tauriSockets[key] !== socket || this.isStaleTauriBridgeStart(version)) {

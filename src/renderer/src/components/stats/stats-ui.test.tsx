@@ -228,6 +228,51 @@ describe('stats UI components', () => {
     }
   )
 
+  it('pauses 1Hz sampling in RealtimeMetricsPanel while hidden and resumes on visibilitychange', async () => {
+    vi.useFakeTimers()
+    let hidden = false
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      get: () => hidden
+    })
+
+    try {
+      render(
+        <HeroUIProvider>
+          <RealtimeMetricsPanel />
+        </HeroUIProvider>
+      )
+
+      await act(async () => {
+        await Promise.resolve()
+      })
+      const getSeriesLength = () => {
+        const charts = screen.getAllByTestId('traffic-echart-mock')
+        const series = JSON.parse(charts[0].getAttribute('data-series-points') || '[]')
+        return series[0]?.length ?? 0
+      }
+
+      const initialLength = getSeriesLength()
+      hidden = true
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3000)
+      })
+      expect(getSeriesLength()).toBe(initialLength)
+
+      hidden = false
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      expect(getSeriesLength()).toBeGreaterThan(initialLength)
+    } finally {
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        value: false
+      })
+      vi.useRealTimers()
+    }
+  })
+
   it('renders empty state in RuleDetailList when no records exist', () => {
     render(
       <HeroUIProvider>

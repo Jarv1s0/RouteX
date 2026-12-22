@@ -87,13 +87,23 @@ export function useConnectionViewState(): ConnectionViewState {
   const [showHidden, setShowHidden] = useState(false)
   const [timeRefreshTrigger, setTimeRefreshTrigger] = useState(0)
 
-  // 时间刷新驱动（每分钟触发一次，用于更新连接时长显示）
+  // 时间刷新驱动（仅活跃连接页且窗口可见时每分钟触发一次，用于更新连接时长显示）
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeRefreshTrigger((v) => v + 1)
-    }, 60000)
-    return () => clearInterval(timer)
-  }, [])
+    if (tab !== 'active') return
+
+    const bumpTrigger = (): void => {
+      if (!document.hidden) {
+        setTimeRefreshTrigger((v) => v + 1)
+      }
+    }
+
+    const timer = setInterval(bumpTrigger, 60000)
+    document.addEventListener('visibilitychange', bumpTrigger)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', bumpTrigger)
+    }
+  }, [tab])
 
   const closeAllConnections = useCallback((): void => {
     if (tab === 'active') {

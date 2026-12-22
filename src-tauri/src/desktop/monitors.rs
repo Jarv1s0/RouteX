@@ -321,9 +321,13 @@ pub(crate) fn start_core_events_monitor(
         };
         let connections_url = format!("{controller_url}/connections");
         let mut sampler = TrafficSampler::default();
+        let mut cached_traffic_path = storage_file(&app_handle, TRAFFIC_STATS_FILE);
 
         loop {
-            let traffic_path = storage_file(&app_handle, TRAFFIC_STATS_FILE);
+            if cached_traffic_path.is_err() {
+                cached_traffic_path = storage_file(&app_handle, TRAFFIC_STATS_FILE);
+            }
+            let traffic_path = &cached_traffic_path;
             let mut request = client
                 .get(&connections_url)
                 .timeout(Duration::from_secs(3));

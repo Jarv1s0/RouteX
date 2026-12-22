@@ -1,0 +1,136 @@
+name: Setup Build Environment
+description: Configure Node.js, pnpm, Rust, Linux system libraries, caches, and bundled Mihomo resources.
+
+inputs:
+  platform:
+    description: Target platform name (windows, linux, macos).
+    required: true
+  mihomo-version:
+    description: Pinned Mihomo release version for bundled resources.
+    required: true
+  github-token:
+    description: GitHub token used when downloading bundled resources.
+    required: true
+  auto-build:
+    description: Whether this run is an auto-build.
+    required: false
+    default: 'false'
+  install-macos-arm64-target:
+    description: Install the aarch64-apple-darwin Rust target on macOS.
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v6.1.0
+      with:
+        node-version: '24'
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v5.0.0
+
+    - name: Install Linux system dependencies
+      if: inputs.platform == 'linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+
+        WEBKIT_PACKAGE="libwebkit2gtk-4.1-dev"
+        if ! apt-cache show "$WEBKIT_PACKAGE" >/dev/null 2>&1; then
+          WEBKIT_PACKAGE="libwebkit2gtk-4.0-dev"
+        fi
+
+        sudo apt-get install -y \
+          build-essential \
+          curl \
+          file \
+          libgtk-3-dev \
+          libayatana-appindicator3-dev \
+          librsvg2-dev \
+          libssl-dev \
+          libxdo-dev \
+          patchelf \
+          pkg-config \
+          "$WEBKIT_PACKAGE"
+
+    - name: Get pnpm store directory
+      id: pnpm-store
+      shell: bash
+      run: |
+        echo "path=$(pnpm store path --silent | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+    - name: Setup pnpm cache
+      uses: actions/cache@v5
+      continue-on-error: true
+      with:
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-pnpm-store-
+
+    - name: Setup Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Normalize macOS cargo
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        cargo_path="$(rustup which cargo)"
+        rustc_path="$(rustup which rustc)"
+        cargo_bin="$RUNNER_TEMP/rust-bin"
+        mkdir -p "$cargo_bin"
+        ln -sf "$cargo_path" "$cargo_bin/cargo"
+        ln -sf "$rustc_path" "$cargo_bin/rustc"
+
+        echo "CARGO=$cargo_path" >> "$GITHUB_ENV"
+        echo "RUSTC=$rustc_path" >> "$GITHUB_ENV"
+        echo "$cargo_bin" >> "$GITHUB_PATH"
+        rustup component add rust-src
+        "$cargo_path" --version
+        "$rustc_path" -vV
+
+    - name: Install macOS ARM64 Rust Target
+      if: inputs.platform == 'macos' && inputs.install-macos-arm64-target == 'true'
+      shell: bash
+      run: rustup target add aarch64-apple-darwin
+
+    - name: Setup Rust cache
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: src-tauri -> target
+        cache-on-failure: true
+
+    - name: Setup bundled resource cache
+      id: resource-cache
+      uses: actions/cache@v5
+      continue-on-error: true
+      with:
+        path: |
+          extra/files
+          extra/sidecar
+        key: ${{ runner.os }}-${{ inputs.platform }}-routex-resources-v6-${{ inputs.mihomo-version }}-${{ hashFiles('scripts/prepare.mjs') }}
+        restore-keys: |
+          ${{ runner.os }}-${{ inputs.platform }}-routex-resources-v6-${{ inputs.mihomo-version }}-
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Prepare Resources
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        ROUTEX_AUTO_BUILD: ${{ inputs.auto-build }}
+        ROUTEX_MIHOMO_VERSION: ${{ inputs.mihomo-version }}
+        ROUTEX_REUSE_EXISTING_RESOURCES: ${{ steps.resource-cache.outputs.cache-hit == 'true' && '1' || '0' }}
+      shell: bash
+      run: |
+        if [ "${{ inputs.platform }}" = "macos" ]; then
+          pnpm prepare:resources -- arm64
+        else
+          pnpm prepare:resources
+        fi

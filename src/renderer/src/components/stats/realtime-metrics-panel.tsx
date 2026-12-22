@@ -223,9 +223,10 @@ const RealtimeMetricsPanel: React.FC = () => {
   const { t } = useI18n()
   const [points, setPoints] = useState<MetricPoint[]>(getInitialMetricPoints)
 
-  // 以固定 1Hz 采样 store 状态，避免高连接场景下每秒触发数十次重渲染
+  // 以固定 1Hz 采样 store 状态，避免高连接场景下每秒触发数十次重渲染；窗口隐藏时暂停采样
   useEffect(() => {
     const sampleMetrics = (): void => {
+      if (document.hidden) return
       const state = useConnectionsStore.getState()
       const active = state.connectionCount || state.activeConnections.length
       const tracked =
@@ -242,9 +243,19 @@ const RealtimeMetricsPanel: React.FC = () => {
       })
     }
 
+    const handleVisibilityChange = (): void => {
+      if (!document.hidden) {
+        sampleMetrics()
+      }
+    }
+
     sampleMetrics()
     const timer = setInterval(sampleMetrics, 1000)
-    return () => clearInterval(timer)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
   }, [])
 
   const latestPoint = points[points.length - 1]

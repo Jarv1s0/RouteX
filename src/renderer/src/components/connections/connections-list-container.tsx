@@ -52,8 +52,17 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
     handleTabChange
   } = viewState
 
-  const activeConnections = useConnectionsStore((state) => state.activeConnections)
-  const closedConnections = useConnectionsStore((state) => state.closedConnections)
+  const sourceConnections = useConnectionsStore((state) =>
+    tab === 'active' ? state.activeConnections : state.closedConnections
+  )
+
+  const getConnectionById = useCallback((id: string) => {
+    const state = useConnectionsStore.getState()
+    return (
+      state.activeConnections.find((connection) => connection.id === id) ||
+      state.closedConnections.find((connection) => connection.id === id)
+    )
+  }, [])
 
   const [quickFilter, setQuickFilter] = useState<ConnectionQuickFilter>(
     DEFAULT_CONNECTION_QUICK_FILTER
@@ -62,11 +71,9 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
   const {
     filteredConnections: searchedConnections,
     totalCount,
-    quickFilterCounts,
-    getConnectionById
+    quickFilterCounts
   } = useDerivedConnections({
-    activeConnections,
-    closedConnections,
+    connections: sourceConnections,
     tab,
     filter,
     quickFilter,
@@ -221,7 +228,7 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
     if (latestSelected && latestSelected !== selected) {
       setSelected(latestSelected)
     }
-  }, [getConnectionById, selected])
+  }, [getConnectionById, selected, sourceConnections])
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">

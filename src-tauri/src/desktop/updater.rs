@@ -223,6 +223,37 @@ async fn check_update_with_fallback(
     }
 }
 
+const UPDATE_PROGRESS_EMIT_INTERVAL: Duration = Duration::from_millis(100);
+
+struct UpdateProgressThrottle {
+    last_progress: Option<u64>,
+    last_emit: Option<Instant>,
+}
+
+impl UpdateProgressThrottle {
+    fn new(initial_progress: u64, now: Instant) -> Self {
+        Self {
+            last_progress: Some(initial_progress),
+            last_emit: Some(now),
+        }
+    }
+
+    fn should_emit(&mut self, progress: u64, now: Instant) -> bool {
+        if self.last_progress == Some(progress) {
+            return false;
+        }
+        let elapsed_ok = self
+            .last_emit
+            .is_none_or(|at| now.saturating_duration_since(at) >= UPDATE_PROGRESS_EMIT_INTERVAL);
+        if progress >= 100 || elapsed_ok {
+            self.last_progress = Some(progress);
+            self.last_emit = Some(now);
+            return true;
+        }
+        false
+    }
+}
+
 pub(crate) async fn download_and_install_update(
     app: &tauri::AppHandle,
     state: &State<'_, CoreState>,
@@ -239,6 +270,7 @@ pub(crate) async fn download_and_install_update(
 
         emit_update_status(app, true, 0, None);
         let mut downloaded_bytes = 0_u64;
+        let mut throttle = UpdateProgressThrottle::new(0, Instant::now());
         update
             .download_and_install(
                 |chunk_length, content_length| {
@@ -246,7 +278,9 @@ pub(crate) async fn download_and_install_update(
                     let progress = content_length
                         .map(|size| ((downloaded_bytes * 100) / size.max(1)).min(100))
                         .unwrap_or(0);
-                    emit_update_status(app, true, progress, None);
+                    if throttle.should_emit(progress, Instant::now()) {
+                        emit_update_status(app, true, progress, None);
+                    }
                 },
                 || {
                     emit_update_status(app, false, 100, None);
@@ -284,4 +318,23 @@ pub(crate) async fn check_update_manifest(app: &tauri::AppHandle) -> Result<Opti
             "releaseNotes": update.body.unwrap_or_default(),
         })
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn update_progress_throttle_coalesces_bursts_and_always_emits_completion() {
+        let t0 = Instant::now();
+        let mut throttle = UpdateProgressThrottle::new(0, t0);
+
+        assert!(!throttle.should_emit(0, t0 + Duration::from_millis(10)));
+        assert!(!throttle.should_emit(1, t0 + Duration::from_millis(20)));
+        assert!(!throttle.should_emit(2, t0 + Duration::from_millis(80)));
+        assert!(throttle.should_emit(3, t0 + Duration::from_millis(110)));
+        assert!(!throttle.should_emit(3, t0 + Duration::from_millis(250)));
+        assert!(throttle.should_emit(100, t0 + Duration::from_millis(120)));
+        assert!(!throttle.should_emit(100, t0 + Duration::from_millis(300)));
+    }
 }

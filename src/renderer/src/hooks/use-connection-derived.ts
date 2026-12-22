@@ -1,5 +1,5 @@
 import { includesIgnoreCase } from '@renderer/utils/includes'
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import {
   DEFAULT_CONNECTION_QUICK_FILTER,
   getConnectionHideRule,
@@ -124,8 +124,7 @@ export interface ConnectionQuickFilterCounts {
 }
 
 interface DerivedConnectionsInput {
-  activeConnections: ControllerConnectionDetail[]
-  closedConnections: ControllerConnectionDetail[]
+  connections: ControllerConnectionDetail[]
   tab: ConnectionTab
   filter: string
   quickFilter?: ConnectionQuickFilter
@@ -137,12 +136,10 @@ export interface DerivedConnectionsResult {
   filteredConnections: ControllerConnectionDetail[]
   totalCount: number
   quickFilterCounts: ConnectionQuickFilterCounts
-  getConnectionById: (id: string) => ControllerConnectionDetail | undefined
 }
 
 export function useDerivedConnections({
-  activeConnections,
-  closedConnections,
+  connections,
   tab,
   filter,
   quickFilter = DEFAULT_CONNECTION_QUICK_FILTER,
@@ -150,9 +147,8 @@ export function useDerivedConnections({
   hiddenRules
 }: DerivedConnectionsInput): DerivedConnectionsResult {
   const deferredFilter = useDeferredValue(filter)
-  const sourceConnections = tab === 'active' ? activeConnections : closedConnections
   const throttledSourceConnections = useThrottledValue(
-    sourceConnections,
+    connections,
     CONNECTION_DERIVED_THROTTLE_MS,
     tab
   )
@@ -202,20 +198,9 @@ export function useDerivedConnections({
     })
   }, [deferredFilter, quickFilter, visibleConnections])
 
-  const getConnectionById = useCallback(
-    (id: string) => {
-      return (
-        activeConnections.find((connection) => connection.id === id) ||
-        closedConnections.find((connection) => connection.id === id)
-      )
-    },
-    [activeConnections, closedConnections]
-  )
-
   return {
     filteredConnections: searchedConnections,
     totalCount: visibleConnections.length,
-    quickFilterCounts,
-    getConnectionById
+    quickFilterCounts
   }
 }

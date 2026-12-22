@@ -23,7 +23,9 @@ pub(crate) struct CoreRuntime {
 }
 
 pub(crate) struct PacServerHandle {
-    pub(crate) shutdown: mpsc::Sender<()>,
+    pub(crate) shutdown: Arc<AtomicBool>,
+    pub(crate) wake_addr: std::net::SocketAddr,
+    pub(crate) thread: Option<thread::JoinHandle<()>>,
 }
 
 pub(crate) struct NetworkDetectionHandle {
