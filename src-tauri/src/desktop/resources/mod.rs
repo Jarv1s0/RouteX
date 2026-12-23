@@ -17,7 +17,8 @@ pub(crate) use mihomo::{
 #[cfg(test)]
 pub(crate) use mihomo::{fallback_mihomo_asset, mihomo_asset_matches, write_mihomo_zip_entry};
 
+#[cfg(target_os = "windows")]
+pub(crate) use paths::{current_exe_dir, push_resource_candidate};
 pub(crate) use paths::{
-    current_exe_dir, dev_root, push_resource_candidate, resolve_core_binary,
-    resolve_resource_binary, resolve_service_binary,
+    dev_root, resolve_core_binary, resolve_resource_binary, resolve_service_binary,
 };
