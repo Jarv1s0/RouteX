@@ -1,16 +1,10 @@
 import BasePage from '@renderer/components/base/base-page'
-import EmptyState from '@renderer/components/base/empty-state'
 import ToolbarFilterInput from '@renderer/components/base/toolbar-filter-input'
-import QuickRuleEditorModal from '@renderer/components/rules/quick-rule-editor-modal'
-import RemoteRuleItem from '@renderer/components/rules/remote-rule-item'
-import LocalRuleItem from '@renderer/components/rules/local-rule-item'
-import ConfirmModal from '@renderer/components/base/base-confirm'
+import LocalRulesTab from '@renderer/components/rules/local-rules-tab'
+import RemoteRulesTab, { type RemoteRuleListItem } from '@renderer/components/rules/remote-rules-tab'
 import GeoData from '@renderer/components/resources/geo-data'
-import Viewer from '@renderer/components/resources/viewer'
-import { Virtuoso } from 'react-virtuoso'
 import { useEffect, useMemo, useState, useDeferredValue, useCallback, useRef } from 'react'
-import { Button, Chip, Tab, Tabs } from '@heroui/react'
-import { Box, List } from 'lucide-react'
+import { Button, Tab, Tabs } from '@heroui/react'
 
 import { useRules } from '@renderer/hooks/use-rules'
 import { useGroups } from '@renderer/hooks/use-groups'
@@ -21,19 +15,12 @@ import {
   mihomoToggleRuleDisabled,
   mihomoUpdateRuleProviders
 } from '@renderer/api/mihomo'
-import { getHash } from '@renderer/utils/hash'
-import {
-  GLOBAL_QUICK_RULES_PROFILE_ID,
-  getQuickRules,
-  removeQuickRule,
-  updateQuickRule
-} from '@renderer/api/quick-rules'
+import { GLOBAL_QUICK_RULES_PROFILE_ID, getQuickRules } from '@renderer/api/quick-rules'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import useSWR from 'swr'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useRulesStore } from '@renderer/store/use-rules-store'
 import { notifyError } from '@renderer/utils/notify'
-import { resolveFinalProxyNode } from '@renderer/utils/proxy-groups'
 import { BUILT_IN_RULE_TARGETS } from '@renderer/utils/rule-targets'
 
 import { useI18n } from '@renderer/i18n'
@@ -44,41 +31,10 @@ const isRemoteRule = (rule: ControllerRulesDetail): boolean => {
   return normalizeRuleType(rule.type) === 'ruleset'
 }
 
-const formatQuickRule = (
-  rule: Pick<QuickRule, 'type' | 'value' | 'target' | 'noResolve'>
-): string => {
-  let text = `${rule.type},${rule.value},${rule.target}`
-  if (rule.noResolve) {
-    text += ',no-resolve'
-  }
-  return text
-}
-
 const runtimeEntryName = (entry: unknown): string | undefined => {
   if (!entry || typeof entry !== 'object') return undefined
   const name = (entry as { name?: unknown }).name
   return typeof name === 'string' && name.trim() ? name : undefined
-}
-
-type RuleProviderConfigWithMerge = RuleProviderConfig & {
-  '<<'?: RuleProviderConfig | RuleProviderConfig[]
-}
-
-const mergeRuleProviderConfig = (
-  provider: RuleProviderConfigWithMerge | undefined
-): RuleProviderConfig | undefined => {
-  if (!provider) return undefined
-
-  const mergeValue = provider['<<']
-  const mergedFrom =
-    Array.isArray(mergeValue) ? Object.assign({}, ...mergeValue) : mergeValue || {}
-
-  const ownFields = { ...provider }
-  delete ownFields['<<']
-  return {
-    ...mergedFrom,
-    ...ownFields
-  }
 }
 
 const RulesPage: React.FC = () => {
@@ -89,23 +45,12 @@ const RulesPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState('local')
   const [updating, setUpdating] = useState<Record<string, boolean>>({})
   const [editingQuickRule, setEditingQuickRule] = useState<QuickRule | null>(null)
-  const [pendingDeleteQuickRule, setPendingDeleteQuickRule] = useState<QuickRule | null>(null)
   const [isQuickRuleModalOpen, setIsQuickRuleModalOpen] = useState(false)
   const { groups = [] } = useGroups()
 
   const disabledRules = useRulesStore((state) => state.disabledRules)
   const setRuleDisabledBatch = useRulesStore((state) => state.setRuleDisabledBatch)
   const toggleRuleDisabled = useRulesStore((state) => state.toggleRuleDisabled)
-
-  const [showDetails, setShowDetails] = useState({
-    show: false,
-    path: '',
-    type: '',
-    title: '',
-    format: '',
-    providerType: '',
-    behavior: ''
-  })
 
   // Optimize: Use ref to track initialization to prevent infinite loops
   const initializedRef = useRef(false)
@@ -182,48 +127,27 @@ const RulesPage: React.FC = () => {
     }
   }, [mutateQuickRules])
 
-  const updateAll = (): void => {
+  const onUpdate = useCallback(
+    async (name: string): Promise<void> => {
+      setUpdating((prev) => ({ ...prev, [name]: true }))
+      try {
+        await mihomoUpdateRuleProviders(name)
+        mutate()
+      } catch (e) {
+        notifyError(e, { title: t('rules.updateProviderFailed', { name, error: String(e) }) })
+      } finally {
+        setUpdating((prev) => ({ ...prev, [name]: false }))
+      }
+    },
+    [mutate, t]
+  )
+
+  const updateAll = useCallback((): void => {
     if (!providersData) return
     Object.values(providersData.providers).forEach((provider) => {
-      onUpdate(provider.name)
+      void onUpdate(provider.name)
     })
-  }
-
-  useEffect(() => {
-    if (showDetails.title) {
-      const fetchProviderPath = async (name: string): Promise<void> => {
-        try {
-          const config = await getRuntimeConfig()
-          const provider = mergeRuleProviderConfig(
-            config?.['rule-providers']?.[name] as RuleProviderConfigWithMerge | undefined
-          )
-          if (provider) {
-            setShowDetails((prev) => ({
-              ...prev,
-              show: true,
-              path: provider?.path || `rules/${getHash(provider?.url || '')}`,
-              behavior: provider?.behavior || 'domain'
-            }))
-          }
-        } catch {
-          setShowDetails((prev) => ({ ...prev, path: '' }))
-        }
-      }
-      fetchProviderPath(showDetails.title)
-    }
-  }, [showDetails.title])
-
-  const onUpdate = async (name: string): Promise<void> => {
-    setUpdating((prev) => ({ ...prev, [name]: true }))
-    try {
-      await mihomoUpdateRuleProviders(name)
-      mutate()
-    } catch (e) {
-      notifyError(e, { title: t('rules.updateProviderFailed', { name, error: String(e) }) })
-    } finally {
-      setUpdating((prev) => ({ ...prev, [name]: false }))
-    }
-  }
+  }, [onUpdate, providersData])
 
   const remoteRuleIndices = useMemo(() => {
     if (!rules?.rules) return []
@@ -276,38 +200,10 @@ const RulesPage: React.FC = () => {
     })
   }, [deferredFilter, quickRulesData])
 
-  const getQuickRuleRuntimeIndex = useCallback(
-    (targetRule: QuickRule): number | null => {
-      if (quickRulesData?.enabled === false) {
-        return null
-      }
-
-      let runtimeIndex = 0
-      for (const rule of quickRulesData?.rules ?? []) {
-        if (!runtimeRuleTargets.has(rule.target)) {
-          continue
-        }
-        if (rule.id === targetRule.id) {
-          return runtimeIndex
-        }
-        runtimeIndex += 1
-      }
-      return null
-    },
-    [quickRulesData, runtimeRuleTargets]
-  )
-
   const baseRemoteItems = useMemo(() => {
     if (!rules?.rules || !providersData) return []
 
-    const firstSeenItems = new Map<
-      string,
-      {
-        rule?: ControllerRulesDetail
-        provider?: ControllerRuleProviderDetail
-        originalIndex?: number
-      }
-    >()
+    const firstSeenItems = new Map<string, RemoteRuleListItem>()
 
     remoteRuleIndices.forEach((index) => {
       const rule = rules.rules[index]
@@ -338,7 +234,7 @@ const RulesPage: React.FC = () => {
   }, [remoteRuleIndices, rules, providersData])
 
   const isRemoteItemDisabled = useCallback(
-    (item: (typeof baseRemoteItems)[number]): boolean => {
+    (item: RemoteRuleListItem): boolean => {
       return item.originalIndex !== undefined
         ? disabledRules[item.originalIndex] || item.rule?.disabled || false
         : false
@@ -386,77 +282,6 @@ const RulesPage: React.FC = () => {
   const closeQuickRuleModal = useCallback(() => {
     setEditingQuickRule(null)
     setIsQuickRuleModalOpen(false)
-  }, [])
-
-  const handleQuickRuleSaved = useCallback(async () => {
-    await mutateQuickRules()
-    setTimeout(() => {
-      void mutateRules()
-    }, 250)
-  }, [mutateQuickRules, mutateRules])
-
-  const handleToggleQuickRule = useCallback(
-    async (rule: QuickRule) => {
-      const nextEnabled = !rule.enabled
-      const runtimeIndex = getQuickRuleRuntimeIndex(rule)
-      const previousQuickRulesData = quickRulesData
-      await mutateQuickRules(
-        (current) =>
-          current
-            ? {
-                ...current,
-                rules: current.rules.map((item) =>
-                  item.id === rule.id ? { ...item, enabled: nextEnabled } : item
-                )
-              }
-            : current,
-        { revalidate: false }
-      )
-
-      try {
-        if (runtimeIndex !== null) {
-          await mihomoToggleRuleDisabled({ [runtimeIndex]: !nextEnabled })
-        }
-        await updateQuickRule(quickRulesProfileId, rule.id, { enabled: nextEnabled })
-        await mutateQuickRules()
-        setTimeout(() => {
-          void mutateRules()
-        }, 250)
-      } catch (error) {
-        if (runtimeIndex !== null) {
-          await mihomoToggleRuleDisabled({ [runtimeIndex]: !rule.enabled }).catch(() => undefined)
-        }
-        await mutateQuickRules(previousQuickRulesData, { revalidate: false })
-        notifyError(t('rules.toggleFailed', { error: String(error) }))
-      }
-    },
-    [
-      getQuickRuleRuntimeIndex,
-      quickRulesData,
-      quickRulesProfileId,
-      mutateQuickRules,
-      mutateRules,
-      t
-    ]
-  )
-
-  const confirmDeleteQuickRule = useCallback(
-    async (rule: QuickRule) => {
-      try {
-        await removeQuickRule(quickRulesProfileId, rule.id)
-        await mutateQuickRules()
-        setTimeout(() => {
-          void mutateRules()
-        }, 250)
-      } catch (error) {
-        notifyError(t('rules.deleteFailed', { error: String(error) }))
-      }
-    },
-    [quickRulesProfileId, mutateQuickRules, mutateRules, t]
-  )
-
-  const handleDeleteQuickRule = useCallback((rule: QuickRule) => {
-    setPendingDeleteQuickRule(rule)
   }, [])
 
   return (
@@ -511,147 +336,31 @@ const RulesPage: React.FC = () => {
           </div>
         </div>
         {activeTab === 'local' && (
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            {isQuickRuleModalOpen && (
-              <QuickRuleEditorModal
-                profileId={quickRulesProfileId}
-                rule={editingQuickRule}
-                onClose={closeQuickRuleModal}
-                onSaved={handleQuickRuleSaved}
-              />
-            )}
-            {pendingDeleteQuickRule && (
-              <ConfirmModal
-                title={t('page.rules.delete')}
-                confirmText={t('common.delete')}
-                cancelText={t('common.cancel')}
-                confirmColor="danger"
-                onChange={(open) => {
-                  if (!open) setPendingDeleteQuickRule(null)
-                }}
-                onConfirm={() => confirmDeleteQuickRule(pendingDeleteQuickRule)}
-                description={
-                  <div className="flex flex-col gap-3">
-                    <p className="text-sm text-foreground/85">
-                      {t('rules.deleteConfirmDescription')}
-                    </p>
-                    <code className="rounded-2xl border border-danger/20 bg-danger/10 px-3 py-2 font-mono text-sm text-danger">
-                      {formatQuickRule(pendingDeleteQuickRule)}
-                    </code>
-                  </div>
-                }
-              />
-            )}
-
-            <div className="w-full min-h-full flex flex-col px-2 pb-6">
-              {quickRulesData?.enabled === false && (
-                <div className="mx-2 mb-3 flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning-700 dark:text-warning-300">
-                  <Chip
-                    size="sm"
-                    variant="flat"
-                    color="warning"
-                    classNames={{ content: 'text-[10px] font-medium' }}
-                  >
-                    {t('rules.disabledBadge')}
-                  </Chip>
-                  <span>{t('rules.disabledDescription')}</span>
-                </div>
-              )}
-              {filteredQuickRules.length > 0 ? (
-                <div className="flex flex-col">
-                  {filteredQuickRules.map((rule, index) => {
-                    const targetMissing = missingRuleTargetIds.has(rule.id)
-                    const finalNode = resolveFinalProxyNode(groups, rule.target) ?? undefined
-                    return (
-                      <LocalRuleItem
-                        key={rule.id}
-                        rule={rule}
-                        index={index}
-                        targetMissing={targetMissing}
-                        finalNode={finalNode}
-                        onToggle={handleToggleQuickRule}
-                        onEdit={openEditQuickRule}
-                        onDelete={handleDeleteQuickRule}
-                      />
-                    )
-                  })}
-                </div>
-              ) : (
-                <div className="flex-1 min-h-0">
-                  <EmptyState
-                    icon={<List />}
-                    title={deferredFilter ? t('rules.noMatchedLocal') : t('rules.emptyLocal')}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
+          <LocalRulesTab
+            profileId={quickRulesProfileId}
+            quickRulesData={quickRulesData}
+            filteredQuickRules={filteredQuickRules}
+            missingRuleTargetIds={missingRuleTargetIds}
+            runtimeRuleTargets={runtimeRuleTargets}
+            groups={groups}
+            deferredFilter={deferredFilter}
+            isQuickRuleModalOpen={isQuickRuleModalOpen}
+            editingQuickRule={editingQuickRule}
+            onOpenEditQuickRule={openEditQuickRule}
+            onCloseQuickRuleModal={closeQuickRuleModal}
+            mutateQuickRules={mutateQuickRules}
+            mutateRules={mutateRules}
+          />
         )}
         {activeTab === 'remote' && (
-          <div className="flex-1 min-h-0">
-            {showDetails.show && (
-              <Viewer
-                path={showDetails.path}
-                type={showDetails.type}
-                title={showDetails.title}
-                format={showDetails.format}
-                providerType={showDetails.providerType}
-                behavior={showDetails.behavior}
-                onClose={() =>
-                  setShowDetails({
-                    show: false,
-                    path: '',
-                    type: '',
-                    title: '',
-                    format: '',
-                    providerType: '',
-                    behavior: ''
-                  })
-                }
-              />
-            )}
-            {remoteItems.length === 0 && deferredFilter ? (
-              <EmptyState icon={<Box />} title={t('rules.noMatchedRemote')} />
-            ) : (
-              <Virtuoso
-                data={remoteItems}
-                itemContent={(i, item) => {
-                  const isDisabled = isRemoteItemDisabled(item)
-
-                  return (
-                    <RemoteRuleItem
-                      rule={item.rule}
-                      provider={item.provider}
-                      index={i}
-                      enabled={!isDisabled}
-                      updating={item.provider ? updating[item.provider.name] || false : false}
-                      onToggle={
-                        item.originalIndex !== undefined
-                          ? () => toggleRule(item.originalIndex!)
-                          : undefined
-                      }
-                      onUpdate={item.provider ? () => onUpdate(item.provider!.name) : undefined}
-                      onView={
-                        item.provider
-                          ? () => {
-                              setShowDetails({
-                                show: false,
-                                providerType: 'rule-providers',
-                                path: item.provider!.name,
-                                type: item.provider!.vehicleType,
-                                title: item.provider!.name,
-                                format: item.provider!.format,
-                                behavior: item.provider!.behavior
-                              })
-                            }
-                          : undefined
-                      }
-                    />
-                  )
-                }}
-              />
-            )}
-          </div>
+          <RemoteRulesTab
+            remoteItems={remoteItems}
+            deferredFilter={deferredFilter}
+            updating={updating}
+            isRemoteItemDisabled={isRemoteItemDisabled}
+            onToggleRule={toggleRule}
+            onUpdateProvider={onUpdate}
+          />
         )}
         {activeTab === 'geodata' && (
           <div className="flex-1 min-h-0 overflow-y-auto">
