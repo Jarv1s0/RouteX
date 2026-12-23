@@ -3,7 +3,7 @@ use crate::desktop::config_store::{read_chains_config, read_override_config, rea
 use crate::desktop::core_process::restart_core_process;
 use crate::desktop::foundation::{create_id, current_timestamp_ms, dedupe_ids, default_empty_profile_item, normalize_profile_config, override_file_path, override_rollback_path, profile_file_path, write_override_text, write_profile_text};
 use crate::desktop::models::{ChainItemData, ChainItemInput, CoreState, OverrideItemData, OverrideItemInput, ProfileConfigData, ProfileItemData, ProfileItemInput};
-use crate::desktop::profiles::{DEFAULT_LOCAL_PROFILE_NAME, DEFAULT_PROFILE_UPDATE_INTERVAL_MINUTES, DEFAULT_REMOTE_PROFILE_NAME, RemoteFetchOptions, default_remote_profile_name, fetch_remote_text, guess_name_from_url, parse_profile_yaml_value};
+use crate::desktop::profiles::{DEFAULT_LOCAL_PROFILE_NAME, DEFAULT_PROFILE_UPDATE_INTERVAL_MINUTES, DEFAULT_REMOTE_PROFILE_NAME, RemoteFetchOptions, RemoteProfileMetadata, default_remote_profile_name, fetch_remote_profile, fetch_remote_text, guess_name_from_url, parse_profile_yaml_value};
 use super::super::*;
 
 pub(crate) fn get_profile_item_from_config(
@@ -147,7 +147,35 @@ pub(crate) struct PreparedProfileSubmission {
     pub(crate) item: ProfileItemInput,
     pub(crate) existing: Option<ProfileItemData>,
     pub(crate) content: Option<String>,
+    pub(crate) remote_metadata: Option<RemoteProfileMetadata>,
     pub(crate) runtime_profile_affected: bool,
+}
+
+pub(crate) fn apply_remote_profile_metadata(
+    profile: &mut ProfileItemData,
+    metadata: &RemoteProfileMetadata,
+    is_new: bool,
+    has_explicit_name: bool,
+    has_explicit_interval: bool,
+) {
+    if let Some(extra) = metadata.extra.as_ref() {
+        profile.extra = Some(extra.clone());
+    }
+    if profile.home.is_none() {
+        if let Some(home) = metadata.home.as_ref() {
+            profile.home = Some(home.clone());
+        }
+    }
+    if is_new && !has_explicit_interval {
+        if let Some(interval) = metadata.interval {
+            profile.interval = Some(interval);
+        }
+    }
+    if is_new && !has_explicit_name {
+        if let Some(filename) = metadata.filename.as_ref() {
+            profile.name = filename.clone();
+        }
+    }
 }
 
 pub(crate) fn compute_change_current_profile_config(
@@ -236,7 +264,7 @@ pub(crate) fn prepare_profile_submission(
         .or_else(|| existing.as_ref().map(|value| value.item_type.clone()))
         .unwrap_or_else(|| "local".to_string());
 
-    let content = if item_type == "remote" {
+    let (content, remote_metadata) = if item_type == "remote" {
         let url = item
             .url
             .clone()
@@ -246,7 +274,7 @@ pub(crate) fn prepare_profile_submission(
             .use_proxy
             .or_else(|| existing.as_ref().and_then(|value| value.use_proxy))
             .unwrap_or(false);
-        let content = fetch_remote_text(
+        let fetched = fetch_remote_profile(
             app,
             &url,
             RemoteFetchOptions {
@@ -257,10 +285,10 @@ pub(crate) fn prepare_profile_submission(
                 use_proxy,
             },
         )?;
-        parse_profile_yaml_value(&content)?;
-        Some(content)
+        parse_profile_yaml_value(&fetched.content)?;
+        (Some(fetched.content), Some(fetched.metadata))
     } else {
-        item.file.clone()
+        (item.file.clone(), None)
     };
 
     Ok(PreparedProfileSubmission {
@@ -268,6 +296,7 @@ pub(crate) fn prepare_profile_submission(
         item,
         existing,
         content,
+        remote_metadata,
         runtime_profile_affected,
     })
 }
@@ -288,12 +317,30 @@ pub(crate) fn commit_prepared_profile_submission(
         write_profile_text(app, &submission.id, content)?;
     }
 
+    let is_new = existing.is_none();
+    let has_explicit_name = submission
+        .item
+        .name
+        .as_deref()
+        .is_some_and(|value| !value.trim().is_empty());
+    let has_explicit_interval = submission.item.interval.is_some();
+
     let mut next_item = build_profile_item(
         submission.item,
         existing.as_ref(),
         submission.content.is_some(),
     );
     next_item.id = submission.id.clone();
+
+    if let Some(metadata) = submission.remote_metadata.as_ref() {
+        apply_remote_profile_metadata(
+            &mut next_item,
+            metadata,
+            is_new,
+            has_explicit_name,
+            has_explicit_interval,
+        );
+    }
 
     if next_item.name.is_empty() {
         next_item.name = if next_item.item_type == "remote" {

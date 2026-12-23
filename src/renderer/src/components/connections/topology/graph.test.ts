@@ -3,7 +3,8 @@ import {
   buildTopologyGraph,
   filterTopologyConnections,
   layoutTopologyGraph,
-  mergeTopologyGraph
+  mergeTopologyGraph,
+  NODE_GAP
 } from './graph'
 
 function connection(
@@ -116,7 +117,7 @@ describe('topology graph', () => {
         .sort((a, b) => a.position.y - b.position.y)
       for (let index = 1; index < column.length; index++) {
         expect(column[index].position.y).toBeGreaterThanOrEqual(
-          column[index - 1].position.y + column[index - 1].height! + 20
+          column[index - 1].position.y + column[index - 1].height! + NODE_GAP
         )
       }
     }

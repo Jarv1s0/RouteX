@@ -1,12 +1,10 @@
 import React, { useState, useRef, useCallback } from 'react'
-import { Card, CardBody, Button, Input, Chip } from '@heroui/react'
+import { Card, CardBody, Button, Input } from '@heroui/react'
 import {
-  CircleCheck,
-  CirclePlay,
-  CircleX,
   Globe,
   Plus,
   RefreshCw,
+  Sparkles,
   Wifi,
   X
 } from 'lucide-react'
@@ -74,8 +72,7 @@ const defaultStreamingServices = [
   },
   {
     key: 'gemini',
-    name: 'Gemini',
-    icon: 'https://cdn.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Google.png'
+    name: 'Gemini'
   },
   {
     key: 'netflix',
@@ -163,6 +160,12 @@ function getLatencyColorClass(latency: number): string {
   if (latency < 200) return 'text-success'
   if (latency <= 800) return 'text-warning'
   return 'text-danger'
+}
+
+function getLatencyDotClass(latency: number): string {
+  if (latency < 200) return 'bg-success'
+  if (latency <= 800) return 'bg-warning'
+  return 'bg-danger'
 }
 
 export const ConnectivityTestPanel: React.FC = () => {
@@ -291,116 +294,135 @@ export const ConnectivityTestPanel: React.FC = () => {
   const connectivityOkCount = connectivityTargets.filter((item) => item.status === 'success').length
   const streamingOkCount = streamingTargets.filter((item) => item.status === 'unlocked').length
 
-  const renderTargetCard = (target: CombinedTestTarget): React.ReactNode => (
-    <Card
-      key={target.id}
-      isPressable
-      onPress={() =>
-        target.status !== 'testing' && target.status !== 'queued' && void testSingle(target.id)
-      }
-      className={`${CARD_STYLES.GLASS_ITEM_CARD} relative ${
-        target.status === 'testing'
-          ? 'opacity-80 scale-[0.98]'
-          : 'hover:-translate-y-px hover:bg-white/80 dark:hover:bg-[#232832]/94 hover:border-primary/25 dark:hover:border-primary/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_12px_rgba(0,111,238,0.08)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.085),0_8px_20px_rgba(0,0,0,0.42)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none'
-      }`}
-    >
-      {target.custom && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            handleRemoveCustomTarget(target.id)
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-          className="absolute right-1.5 top-1.5 z-10 rounded-full p-0.5 text-foreground/60 hover:bg-danger/15 hover:text-danger transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-danger"
-          aria-label={t('common.delete')}
-          title={t('common.delete')}
-        >
-          <X className="text-xs" />
-        </button>
-      )}
-      <CardBody className="p-2 text-center">
-        {target.icon ? (
-          <RemoteImage
-            src={target.icon}
-            alt={target.name}
-            className="w-6 h-6 mx-auto mb-1"
-          />
-        ) : (
-          <div className="w-6 h-6 mx-auto mb-1 rounded-full bg-primary/15 flex items-center justify-center">
-            <Globe className="text-primary text-sm" />
-          </div>
-        )}
-        <div className="text-xs font-medium mb-1.5 truncate" title={target.url || target.name}>
-          {target.name}
+  const renderTargetCard = (target: CombinedTestTarget): React.ReactNode => {
+    const busy = target.status === 'testing' || target.status === 'queued'
+
+    return (
+      <div
+        key={target.id}
+        role="button"
+        tabIndex={0}
+        onClick={() => !busy && void testSingle(target.id)}
+        onKeyDown={(e) => {
+          if ((e.key === 'Enter' || e.key === ' ') && !busy) {
+            e.preventDefault()
+            void testSingle(target.id)
+          }
+        }}
+        title={target.error || target.url || target.name}
+        className={`group relative flex items-center justify-between gap-2 rounded-xl border border-default-200/55 bg-default-100/45 px-2.5 py-2 transition-colors select-none dark:border-white/[0.06] dark:bg-white/[0.03] ${
+          busy
+            ? 'cursor-wait opacity-75'
+            : 'cursor-pointer hover:border-default-300/80 hover:bg-default-100/80 dark:hover:border-white/[0.12] dark:hover:bg-white/[0.06] active:scale-[0.99]'
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          {target.icon ? (
+            <RemoteImage
+              src={target.icon}
+              alt={target.name}
+              className="h-[18px] w-[18px] shrink-0 object-contain"
+            />
+          ) : target.id === 'gemini' ? (
+            <Sparkles className="h-[18px] w-[18px] shrink-0 text-primary" />
+          ) : (
+            <Globe className="h-[18px] w-[18px] shrink-0 text-foreground/55" />
+          )}
+          <span className="truncate text-[13px] font-medium text-foreground">{target.name}</span>
         </div>
-        {target.status === 'testing' ? (
-          <div className="text-primary text-xs animate-pulse">{t('tools.testing')}</div>
-        ) : target.status === 'queued' ? (
-          <div className="text-foreground/70 text-xs">{t('tools.queued')}</div>
-        ) : target.status === 'success' || target.status === 'unlocked' ? (
-          <div
-            className={`inline-flex items-center justify-center gap-1 text-xs whitespace-nowrap animate-fade-in ${
-              target.type === 'connectivity'
-                ? getLatencyColorClass(target.latency)
-                : 'text-success'
-            }`}
-          >
-            <CircleCheck className="shrink-0 text-base animate-zoom-in" />
-            <span>
-              {target.type === 'connectivity'
-                ? `${target.latency}ms`
-                : target.region || t('tools.unlocked')}
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {target.status === 'testing' ? (
+            <span className="text-[11px] font-medium text-primary animate-pulse">
+              {t('tools.testing')}
             </span>
-          </div>
-        ) : target.status === 'locked' ? (
-          <div className="inline-flex items-center justify-center gap-1 text-danger text-xs whitespace-nowrap animate-fade-in">
-            <CircleX className="shrink-0 text-base animate-zoom-in" />
-            <span>{t('tools.locked')}</span>
-          </div>
-        ) : target.status === 'error' ? (
-          <div
-            className="inline-flex items-center justify-center gap-1 text-warning text-xs whitespace-nowrap animate-fade-in"
-            title={target.error}
-          >
-            <CircleX className="shrink-0 text-base animate-zoom-in" />
-            <span>{t('tools.testFailed')}</span>
-          </div>
-        ) : (
-          <div className="text-primary text-xs">{t('tools.clickToTest')}</div>
-        )}
-      </CardBody>
-    </Card>
-  )
+          ) : target.status === 'queued' ? (
+            <span className="text-[11px] text-foreground/50">{t('tools.queued')}</span>
+          ) : target.status === 'success' || target.status === 'unlocked' ? (
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap tabular-nums ${
+                target.type === 'connectivity'
+                  ? `font-mono ${getLatencyColorClass(target.latency)}`
+                  : 'text-success'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  target.type === 'connectivity'
+                    ? getLatencyDotClass(target.latency)
+                    : 'bg-success'
+                }`}
+              />
+              <span>
+                {target.type === 'connectivity'
+                  ? `${target.latency} ms`
+                  : target.region || t('tools.unlocked')}
+              </span>
+            </span>
+          ) : target.status === 'locked' ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-danger whitespace-nowrap">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-danger" />
+              <span>{t('tools.locked')}</span>
+            </span>
+          ) : target.status === 'error' ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-warning whitespace-nowrap">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />
+              <span>{t('tools.testFailed')}</span>
+            </span>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-default-300/85 transition-colors group-hover:bg-primary/65 dark:bg-white/20"
+            />
+          )}
+
+          {target.custom && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleRemoveCustomTarget(target.id)
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+              className="rounded-full p-0.5 text-foreground/45 opacity-0 transition-opacity hover:bg-danger/15 hover:text-danger group-hover:opacity-100 focus:opacity-100 focus:outline-none"
+              aria-label={t('common.delete')}
+              title={t('common.delete')}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE}`}>
-      <CardBody className="p-2 flex flex-col gap-3">
+      <CardBody className="p-3 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-success/20">
-              <Wifi className="text-success text-lg" />
-            </div>
-            <span className="font-medium">{t('tools.networkTest')}</span>
+            <Wifi className="h-4 w-4 text-foreground/55" />
+            <span className="text-sm font-semibold text-foreground">{t('tools.networkTest')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <Button
               size="sm"
               variant="light"
+              className="h-7 px-2.5 text-xs text-foreground/70 hover:text-foreground"
               onPress={() => setShowAddForm((prev) => !prev)}
-              startContent={<Plus />}
+              startContent={<Plus className="h-3.5 w-3.5" />}
             >
               {t('tools.addCustomTarget')}
             </Button>
             <Button
               size="sm"
-              color="success"
+              color="primary"
               variant="flat"
+              className="h-7 px-2.5 text-xs font-medium"
               isLoading={allTesting}
               isDisabled={allTesting}
               onPress={() => void testAll()}
-              startContent={!allTesting && <RefreshCw />}
+              startContent={!allTesting && <RefreshCw className="h-3.5 w-3.5" />}
             >
               {t('tools.testAll')}
             </Button>
@@ -408,7 +430,7 @@ export const ConnectivityTestPanel: React.FC = () => {
         </div>
 
         {showAddForm && (
-          <div className={`flex flex-wrap items-center gap-2 p-2 ${CARD_STYLES.SUB_PANEL} animate-fade-in`}>
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-default-200/55 bg-default-100/45 p-2 dark:border-white/[0.06] dark:bg-white/[0.03] animate-fade-in">
             <Input
               size="sm"
               placeholder={t('tools.customTargetName')}
@@ -426,7 +448,7 @@ export const ConnectivityTestPanel: React.FC = () => {
               className="flex-1 min-w-[200px]"
               classNames={CARD_STYLES.GLASS_INPUT}
             />
-            <Button size="sm" color="primary" onPress={handleAddCustomTarget}>
+            <Button size="sm" color="primary" variant="flat" onPress={handleAddCustomTarget}>
               {t('common.confirm')}
             </Button>
           </div>
@@ -434,30 +456,28 @@ export const ConnectivityTestPanel: React.FC = () => {
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between px-0.5">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-foreground/75">
-              <Globe className="text-primary" />
-              <span>{t('tools.connectivitySection')}</span>
-            </div>
-            <Chip size="sm" variant="flat" className="h-5 text-[11px]">
+            <span className="text-xs font-medium text-foreground/55">
+              {t('tools.connectivitySection')}
+            </span>
+            <span className="font-mono text-[11px] tabular-nums text-foreground/50">
               {connectivityOkCount}/{connectivityTargets.length}
-            </Chip>
+            </span>
           </div>
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {connectivityTargets.map(renderTargetCard)}
           </div>
         </div>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between px-0.5">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-foreground/75">
-              <CirclePlay className="text-secondary" />
-              <span>{t('tools.streamingSection')}</span>
-            </div>
-            <Chip size="sm" variant="flat" className="h-5 text-[11px]">
+            <span className="text-xs font-medium text-foreground/55">
+              {t('tools.streamingSection')}
+            </span>
+            <span className="font-mono text-[11px] tabular-nums text-foreground/50">
               {streamingOkCount}/{streamingTargets.length}
-            </Chip>
+            </span>
           </div>
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {streamingTargets.map(renderTargetCard)}
           </div>
         </div>

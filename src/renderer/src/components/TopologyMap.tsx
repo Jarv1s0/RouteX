@@ -47,7 +47,8 @@ import {
 } from './connections/topology/graph'
 
 const REFRESH_INTERVAL = 250
-const FIT_VIEW_PADDING = 0.05
+const FIT_VIEW_PADDING = 0.03
+
 // Refit on canvas resize or explicit requests, preserving the view during traffic updates.
 function ViewportHelper({ fitKey, options }: { fitKey: string; options: FitViewOptions }) {
   const { fitView, viewportInitialized } = useReactFlow()
@@ -85,6 +86,8 @@ function TopologyMapInner() {
   const [fitRequest, setFitRequest] = useState(0)
   const canvasRef = useRef<HTMLDivElement>(null)
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 })
+  const canvasSizeRef = useRef(canvasSize)
+  const layoutAppliedWithCanvas = useRef(false)
 
   const onNodesChange = useCallback((changes: NodeChange<TopologyNode>[]) => {
     // Controlled nodes must retain React Flow's measured dimensions.
@@ -99,6 +102,7 @@ function TopologyMapInner() {
     const measure = () => {
       const width = canvas.clientWidth
       const height = canvas.clientHeight
+      canvasSizeRef.current = { width, height }
       setCanvasSize((previous) =>
         previous.width === width && previous.height === height ? previous : { width, height }
       )
@@ -131,18 +135,46 @@ function TopologyMapInner() {
     [minimumZoom]
   )
 
+  const getAspectRatio = useCallback(() => {
+    const { width, height } = canvasSizeRef.current
+    return width > 0 && height > 0 ? width / height : undefined
+  }, [])
+
   const commitGraph = useCallback(() => {
     pending.current = null
     const next = buildTopologyGraph(latestConnections.current)
     const previous = graphRef.current
+    const aspectRatio = getAspectRatio()
+    if (aspectRatio && next.nodes.length) {
+      layoutAppliedWithCanvas.current = true
+    }
     const updated =
       next.structureKey === previous.structureKey
         ? mergeTopologyGraph(previous, next)
-        : layoutTopologyGraph(next, previous)
+        : layoutTopologyGraph(next, previous, aspectRatio)
     graphRef.current = updated
     lastCommit.current = Date.now()
     setGraph(updated)
-  }, [])
+  }, [getAspectRatio])
+
+  useEffect(() => {
+    if (
+      layoutAppliedWithCanvas.current ||
+      !canvasSize.width ||
+      !canvasSize.height ||
+      !graphRef.current.nodes.length
+    ) {
+      return
+    }
+    layoutAppliedWithCanvas.current = true
+    const next = layoutTopologyGraph(
+      graphRef.current,
+      EMPTY_GRAPH,
+      canvasSize.width / canvasSize.height
+    )
+    graphRef.current = next
+    setGraph(next)
+  }, [canvasSize.height, canvasSize.width])
 
   useEffect(() => {
     latestConnections.current = filtered
@@ -169,7 +201,9 @@ function TopologyMapInner() {
     if (pending.current !== null) clearTimeout(pending.current)
     pending.current = null
     const next = layoutTopologyGraph(
-      mergeTopologyGraph(graphRef.current, buildTopologyGraph(latestConnections.current))
+      mergeTopologyGraph(graphRef.current, buildTopologyGraph(latestConnections.current)),
+      EMPTY_GRAPH,
+      getAspectRatio()
     )
     graphRef.current = next
     lastCommit.current = Date.now()
@@ -305,6 +339,7 @@ function TopologyMapInner() {
               options={fitOptions}
             />
             <Controls
+              position="bottom-right"
               showInteractive={false}
               orientation="horizontal"
               fitViewOptions={fitOptions}

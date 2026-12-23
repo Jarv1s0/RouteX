@@ -109,13 +109,13 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
 
   return (
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} h-full`}>
-      <CardBody className="p-2.5 flex flex-col gap-2">
+      <CardBody className="p-3 flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="p-1.5 rounded-lg bg-primary/20 shrink-0">
-              <Globe className="text-primary text-base" />
-            </div>
-            <span className="font-medium text-sm shrink-0">{t('tools.dnsQuery')}</span>
+            <Globe className="h-4 w-4 shrink-0 text-foreground/55" />
+            <span className="text-sm font-semibold text-foreground shrink-0">
+              {t('tools.dnsQuery')}
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -124,7 +124,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
               classNames={{
                 ...CARD_STYLES.GLASS_TABS,
                 tabList: CARD_STYLES.GLASS_TABS.tabList + ' gap-0.5',
-                tab: 'h-7 px-2 text-xs'
+                tab: 'h-6 px-2 text-xs'
               }}
               selectedKey={dnsType}
               onSelectionChange={handleTypeChange}
@@ -139,9 +139,9 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
               <Button
                 size="sm"
                 variant="light"
-                color="warning"
+                color="primary"
                 className="h-7 px-2 text-xs shrink-0"
-                startContent={<Shield className="text-sm" />}
+                startContent={<Shield className="h-3.5 w-3.5" />}
                 onPress={() => onTestRule(normalizedDomain)}
               >
                 {t('tools.testRuleForDomain')}
@@ -150,29 +150,29 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Input
-            size="sm"
-            placeholder={t('tools.domainPlaceholder')}
-            value={dnsQuery}
-            onValueChange={setDnsQuery}
-            onKeyDown={(e) => e.key === 'Enter' && handleDnsQuery()}
-            className="flex-1 min-w-0"
-            classNames={CARD_STYLES.GLASS_INPUT}
-          />
-          <Button
-            size="sm"
-            color="primary"
-            isLoading={dnsLoading}
-            onPress={handleDnsQuery}
-            isIconOnly
-            aria-label={t('common.search')}
-            title={t('common.search')}
-            className="shrink-0"
-          >
-            <Search className="text-base" />
-          </Button>
-        </div>
+        <Input
+          size="sm"
+          placeholder={t('tools.domainPlaceholder')}
+          value={dnsQuery}
+          onValueChange={setDnsQuery}
+          onKeyDown={(e) => e.key === 'Enter' && handleDnsQuery()}
+          className="w-full"
+          classNames={CARD_STYLES.GLASS_INPUT}
+          endContent={
+            <Button
+              size="sm"
+              variant="light"
+              isLoading={dnsLoading}
+              onPress={handleDnsQuery}
+              isIconOnly
+              aria-label={t('common.search')}
+              title={t('common.search')}
+              className="h-6 w-6 min-w-6 text-foreground/60 hover:text-primary"
+            >
+              <Search className="h-3.5 w-3.5" />
+            </Button>
+          }
+        />
 
         {dnsError && <div className="text-danger text-sm select-text">{dnsError}</div>}
 
@@ -181,22 +181,19 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
             {dnsResult.map((item, i) => (
               <div
                 key={`${item.value}-${i}`}
-                className={`flex items-center justify-between gap-2 p-2 ${CARD_STYLES.SUB_PANEL}`}
+                className="flex items-center justify-between gap-2 rounded-xl border border-default-200/55 bg-default-100/45 px-2.5 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]"
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <Chip size="sm" variant="flat" color="primary" className="h-6 shrink-0">
+                  <Chip size="sm" variant="flat" color="primary" className="h-5 text-[11px] shrink-0">
                     {dnsType}
                   </Chip>
-                  <span className="font-mono text-sm select-all truncate" title={item.value}>
+                  <span className="font-mono text-[13px] select-all truncate" title={item.value}>
                     {item.value}
                   </span>
                   {(item.country || item.region) && (
-                    <div className="flex items-center gap-1 shrink-0">
-                      <MapPin className="text-primary-500 text-sm" />
-                      <span className="text-xs text-primary-600 dark:text-primary-400 font-semibold">
-                        {item.country} {item.region}
-                      </span>
-                    </div>
+                    <span className="truncate text-xs text-foreground/55 shrink-0">
+                      {item.country} {item.region}
+                    </span>
                   )}
                 </div>
 
@@ -206,12 +203,12 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
                       size="sm"
                       isIconOnly
                       variant="light"
-                      className="h-6 w-6 min-w-6"
+                      className="h-6 w-6 min-w-6 text-foreground/55 hover:text-primary"
                       onPress={() => onInspectIp(item.value)}
                       aria-label={t('tools.inspectIp')}
                       title={t('tools.inspectIp')}
                     >
-                      <MapPin className="text-xs text-primary" />
+                      <MapPin className="h-3.5 w-3.5" />
                     </Button>
                   )}
                   <Button
@@ -219,15 +216,15 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
                     isIconOnly
                     variant="light"
                     color={copiedIndex === i ? 'success' : 'default'}
-                    className="h-6 w-6 min-w-6"
+                    className="h-6 w-6 min-w-6 text-foreground/55 hover:text-foreground"
                     onPress={() => void handleCopy(item.value, i)}
                     aria-label={t('common.copy')}
                     title={t('common.copy')}
                   >
                     {copiedIndex === i ? (
-                      <CircleCheck className="text-xs" />
+                      <CircleCheck className="h-3.5 w-3.5" />
                     ) : (
-                      <Copy className="text-xs text-foreground/60" />
+                      <Copy className="h-3.5 w-3.5" />
                     )}
                   </Button>
                 </div>

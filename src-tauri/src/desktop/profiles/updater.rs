@@ -3,7 +3,7 @@ use crate::desktop::config_store::{read_profile_config, write_profile_config};
 use crate::desktop::foundation::{current_timestamp_ms, write_profile_text};
 use crate::desktop::geodata::preflight_geo_data_for_profile_text;
 use crate::desktop::models::{CoreState, ProfileItemData, ProfileUpdaterHandle};
-use crate::desktop::profiles::{RemoteFetchOptions, fetch_remote_text, get_profile_item_from_config, parse_profile_yaml_value, profile_affects_runtime, restart_core_and_emit, with_profile_mutation};
+use crate::desktop::profiles::{RemoteFetchOptions, RemoteProfileMetadata, apply_remote_profile_metadata, fetch_remote_profile, get_profile_item_from_config, parse_profile_yaml_value, profile_affects_runtime, restart_core_and_emit, with_profile_mutation};
 use super::super::*;
 
 const PROFILE_UPDATER_POLL_INTERVAL: Duration = Duration::from_secs(60);
@@ -64,7 +64,7 @@ fn download_profile_update(
     app: &tauri::AppHandle,
     id: &str,
     expected_signature: &str,
-) -> Result<Option<(ProfileItemData, String)>, String> {
+) -> Result<Option<(ProfileItemData, String, RemoteProfileMetadata)>, String> {
     let config = read_profile_config(app)?;
     let item = get_profile_item_from_config(&config, Some(id))
         .ok_or_else(|| "Profile not found".to_string())?;
@@ -76,7 +76,7 @@ fn download_profile_update(
         .url
         .as_deref()
         .ok_or_else(|| "远程配置缺少 URL".to_string())?;
-    let content = fetch_remote_text(
+    let fetched = fetch_remote_profile(
         app,
         url,
         RemoteFetchOptions {
@@ -84,8 +84,8 @@ fn download_profile_update(
             use_proxy: item.use_proxy.unwrap_or(false),
         },
     )?;
-    parse_profile_yaml_value(&content)?;
-    Ok(Some((item, content)))
+    parse_profile_yaml_value(&fetched.content)?;
+    Ok(Some((item, fetched.content, fetched.metadata)))
 }
 
 fn run_profile_update_tick(
@@ -139,7 +139,7 @@ fn run_profile_update_tick(
         return Ok(());
     }
 
-    for (item, content) in &updates {
+    for (item, content, _) in &updates {
         preflight_geo_data_for_profile_text(app, &state, &item.id, content)?;
     }
 
@@ -149,7 +149,7 @@ fn run_profile_update_tick(
         let mut latest_config = read_profile_config(app)?;
         let mut any_profile_updated = false;
         let mut runtime_profile_affected = false;
-        for (downloaded_item, content) in updates {
+        for (downloaded_item, content, metadata) in updates {
             let Some(index) = latest_config
                 .items
                 .iter()
@@ -166,6 +166,7 @@ fn run_profile_update_tick(
             runtime_profile_affected |=
                 profile_affects_runtime(&latest_config, &downloaded_item.id);
             write_profile_text(app, &downloaded_item.id, &content)?;
+            apply_remote_profile_metadata(&mut latest_config.items[index], &metadata, false, true, true);
             latest_config.items[index].updated = Some(current_timestamp_ms());
             any_profile_updated = true;
         }

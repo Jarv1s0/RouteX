@@ -89,46 +89,47 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
 
   return (
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} h-full`}>
-      <CardBody className="p-2.5 flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-warning/20 shrink-0">
-            <Shield className="text-warning text-base" />
-          </div>
-          <span className="font-medium text-sm shrink-0">{t('tools.ruleTest')}</span>
-          <span className="text-foreground/70 text-xs truncate">{t('tools.ruleTestHelp')}</span>
+      <CardBody className="p-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <Shield className="h-4 w-4 shrink-0 text-foreground/55" />
+          <span className="text-sm font-semibold text-foreground shrink-0">
+            {t('tools.ruleTest')}
+          </span>
+          <span className="text-foreground/45 text-xs truncate">{t('tools.ruleTestHelp')}</span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Input
-            size="sm"
-            placeholder={t('tools.domainPlaceholder')}
-            value={ruleQuery}
-            onValueChange={setRuleQuery}
-            onKeyDown={(e) => e.key === 'Enter' && void runRuleTest(ruleQuery)}
-            className="flex-1"
-            classNames={CARD_STYLES.GLASS_INPUT}
-          />
-          <Button
-            size="sm"
-            color="warning"
-            isLoading={ruleLoading}
-            onPress={() => void runRuleTest(ruleQuery)}
-            isIconOnly
-            aria-label={t('common.search')}
-            title={t('common.search')}
-          >
-            <Search className="text-base" />
-          </Button>
-        </div>
+        <Input
+          size="sm"
+          placeholder={t('tools.domainPlaceholder')}
+          value={ruleQuery}
+          onValueChange={setRuleQuery}
+          onKeyDown={(e) => e.key === 'Enter' && void runRuleTest(ruleQuery)}
+          className="w-full"
+          classNames={CARD_STYLES.GLASS_INPUT}
+          endContent={
+            <Button
+              size="sm"
+              variant="light"
+              isLoading={ruleLoading}
+              onPress={() => void runRuleTest(ruleQuery)}
+              isIconOnly
+              aria-label={t('common.search')}
+              title={t('common.search')}
+              className="h-6 w-6 min-w-6 text-foreground/60 hover:text-primary"
+            >
+              <Search className="h-3.5 w-3.5" />
+            </Button>
+          }
+        />
 
         {history.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {history.map((domain) => (
               <button
                 key={domain}
                 type="button"
                 onClick={() => void runRuleTest(domain)}
-                className="inline-flex items-center h-5 px-2.5 rounded-full bg-default/40 text-[11px] text-foreground/85 cursor-pointer hover:bg-warning/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-warning"
+                className="inline-flex items-center h-5 px-2.5 rounded-full bg-default-100/80 text-[11px] text-foreground/70 cursor-pointer hover:bg-default-200/70 hover:text-foreground dark:bg-white/[0.06] dark:hover:bg-white/[0.12] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {domain}
               </button>
@@ -139,35 +140,39 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
         {ruleError && <div className="text-danger text-sm select-text">{ruleError}</div>}
 
         {ruleResult && (
-          <div className={`p-3 ${CARD_STYLES.SUB_PANEL} space-y-2 animate-fade-in-up`}>
+          <div className="rounded-xl border border-default-200/55 bg-default-100/45 p-2.5 dark:border-white/[0.06] dark:bg-white/[0.03] space-y-2 animate-fade-in-up">
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
-                <span className="text-foreground/70 text-xs">{t('tools.matchedRule')}</span>
+                <span className="text-foreground/55 text-[11px] font-medium">
+                  {t('tools.matchedRule')}
+                </span>
                 <Button
                   size="sm"
                   isIconOnly
                   variant="light"
                   color={copiedField === 'rule' ? 'success' : 'default'}
-                  className="h-5 w-5 min-w-5"
+                  className="h-5 w-5 min-w-5 text-foreground/55 hover:text-foreground"
                   onPress={() => void handleCopy(fullRuleText, 'rule')}
                   aria-label={t('common.copy')}
                   title={t('common.copy')}
                 >
                   {copiedField === 'rule' ? (
-                    <CircleCheck className="text-xs" />
+                    <CircleCheck className="h-3 w-3" />
                   ) : (
-                    <Copy className="text-xs text-foreground/60" />
+                    <Copy className="h-3 w-3" />
                   )}
                 </Button>
               </div>
-              <div className={`font-mono text-sm p-1.5 ${CARD_STYLES.SUB_LIST_PANEL} break-all select-all`}>
+              <div className="font-mono text-[13px] text-foreground break-all select-all">
                 {fullRuleText}
               </div>
             </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-foreground/70 text-xs">{t('tools.outboundProxy')}</span>
+            <div className="flex items-center justify-between gap-2 border-t border-default-200/45 pt-2 dark:border-white/[0.06]">
+              <span className="text-foreground/55 text-[11px] font-medium">
+                {t('tools.outboundProxy')}
+              </span>
               <div className="flex items-center gap-1.5">
-                <Chip size="sm" variant="flat" color="success" className="h-6">
+                <Chip size="sm" variant="flat" color="primary" className="h-5 text-[11px]">
                   {ruleResult.proxy}
                 </Chip>
                 <Button
@@ -175,15 +180,15 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
                   isIconOnly
                   variant="light"
                   color={copiedField === 'proxy' ? 'success' : 'default'}
-                  className="h-5 w-5 min-w-5"
+                  className="h-5 w-5 min-w-5 text-foreground/55 hover:text-foreground"
                   onPress={() => void handleCopy(ruleResult.proxy, 'proxy')}
                   aria-label={t('common.copy')}
                   title={t('common.copy')}
                 >
                   {copiedField === 'proxy' ? (
-                    <CircleCheck className="text-xs" />
+                    <CircleCheck className="h-3 w-3" />
                   ) : (
-                    <Copy className="text-xs text-foreground/60" />
+                    <Copy className="h-3 w-3" />
                   )}
                 </Button>
               </div>

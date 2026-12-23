@@ -15,7 +15,7 @@ import {
   TrafficSummaryCard
 } from '@renderer/components/stats/traffic-ranking'
 import RuleDetailList, { type RuleHitDetail } from '@renderer/components/stats/rule-detail-list'
-import RealtimeMetricsPanel from '@renderer/components/stats/realtime-metrics-panel'
+import OutboundDistributionCard from '@renderer/components/stats/outbound-distribution-card'
 import { useTrafficStore } from '@renderer/store/use-traffic-store'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
@@ -92,6 +92,12 @@ const TrafficRankingOnlySection = React.memo(function TrafficRankingOnlySection(
       onSelectRule={onSelectRule}
     />
   )
+})
+
+const OutboundDistributionSection = React.memo(function OutboundDistributionSection() {
+  const outboundStats = useTrafficStore((state) => state.outboundStats)
+
+  return <OutboundDistributionCard outboundStats={outboundStats} />
 })
 
 const RuleDetailsModalSection = React.memo(function RuleDetailsModalSection({
@@ -248,13 +254,13 @@ const Stats: React.FC = () => {
           </div>
         </div>
 
-        {/* Row 3: Ranking list + Compact runtime curves */}
+        {/* Row 3: Ranking list + Outbound node distribution */}
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-6">
             <TrafficRankingOnlySection onSelectRule={setSelectedRule} />
           </div>
-          <div className="lg:col-span-5">
-            <RealtimeMetricsPanel />
+          <div className="lg:col-span-6">
+            <OutboundDistributionSection />
           </div>
         </div>
       </div>

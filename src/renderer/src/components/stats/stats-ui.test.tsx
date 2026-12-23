@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TrafficOverview from './traffic-overview'
 import { TrafficRankingCard } from './traffic-ranking'
-import RealtimeMetricsPanel from './realtime-metrics-panel'
+import OutboundDistributionCard from './outbound-distribution-card'
 import RuleDetailList from './rule-detail-list'
 import { notifyError } from '@renderer/utils/notify'
 
@@ -26,27 +26,6 @@ vi.mock('next-themes', () => ({
 
 vi.mock('@renderer/i18n', () => ({
   useI18n: () => ({ t: (key: string) => key })
-}))
-
-vi.mock('./traffic-echart', () => ({
-  default: ({ option }: { option: { series?: Array<{ data?: number[] }> } }) => (
-    <div
-      data-testid="traffic-echart-mock"
-      data-series-points={JSON.stringify((option.series || []).map((item) => item.data || []))}
-    />
-  )
-}))
-
-vi.mock('@renderer/store/use-connections-store', () => ({
-  useConnectionsStore: {
-    getState: () => ({
-      connectionCount: 12,
-      trackedConnectionCount: 18,
-      activeConnections: [],
-      closedConnections: [],
-      memory: 64 * 1024 * 1024
-    })
-  }
 }))
 
 describe('stats UI components', () => {
@@ -121,19 +100,27 @@ describe('stats UI components', () => {
     expect(screen.getByText('40.00 MB').className).toContain('text-right')
   })
 
-  it('avoids 32 zero-padded points on initial render in RealtimeMetricsPanel', async () => {
+  it('orders outbounds by traffic and filters to proxy nodes in OutboundDistributionCard', () => {
+    const outboundStats = new Map([
+      ['DIRECT', { hits: 20, upload: 100 * 1024 * 1024, download: 700 * 1024 * 1024 }],
+      ['🇭🇰 Hong Kong 01', { hits: 8, upload: 20 * 1024 * 1024, download: 180 * 1024 * 1024 }]
+    ])
+
     render(
       <HeroUIProvider>
-        <RealtimeMetricsPanel />
+        <OutboundDistributionCard outboundStats={outboundStats} />
       </HeroUIProvider>
     )
 
-    const charts = await screen.findAllByTestId('traffic-echart-mock')
-    expect(charts.length).toBe(2)
+    expect(screen.getByText('stats.directRoute')).toBeTruthy()
+    expect(screen.getByText('Hong Kong 01')).toBeTruthy()
+    expect(screen.getByText('80%')).toBeTruthy()
+    expect(screen.getByText('20%')).toBeTruthy()
 
-    const firstChartSeries = JSON.parse(charts[0].getAttribute('data-series-points') || '[]')
-    expect(firstChartSeries[0]).toEqual([12, 12])
-    expect(screen.getAllByText('64.0 MB')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('tab', { name: 'stats.proxyOnly' }))
+    expect(screen.queryByText('stats.directRoute')).toBeNull()
+    expect(screen.getByText('Hong Kong 01')).toBeTruthy()
+    expect(screen.getByText('100%')).toBeTruthy()
   })
 
   it('renders RuleDetailList and confirms copying only after the clipboard write succeeds', async () => {
@@ -227,51 +214,6 @@ describe('stats UI components', () => {
       expect(copyButton.className).not.toContain('text-success')
     }
   )
-
-  it('pauses 1Hz sampling in RealtimeMetricsPanel while hidden and resumes on visibilitychange', async () => {
-    vi.useFakeTimers()
-    let hidden = false
-    Object.defineProperty(document, 'hidden', {
-      configurable: true,
-      get: () => hidden
-    })
-
-    try {
-      render(
-        <HeroUIProvider>
-          <RealtimeMetricsPanel />
-        </HeroUIProvider>
-      )
-
-      await act(async () => {
-        await Promise.resolve()
-      })
-      const getSeriesLength = () => {
-        const charts = screen.getAllByTestId('traffic-echart-mock')
-        const series = JSON.parse(charts[0].getAttribute('data-series-points') || '[]')
-        return series[0]?.length ?? 0
-      }
-
-      const initialLength = getSeriesLength()
-      hidden = true
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(3000)
-      })
-      expect(getSeriesLength()).toBe(initialLength)
-
-      hidden = false
-      await act(async () => {
-        document.dispatchEvent(new Event('visibilitychange'))
-      })
-      expect(getSeriesLength()).toBeGreaterThan(initialLength)
-    } finally {
-      Object.defineProperty(document, 'hidden', {
-        configurable: true,
-        value: false
-      })
-      vi.useRealTimers()
-    }
-  })
 
   it('renders empty state in RuleDetailList when no records exist', () => {
     render(

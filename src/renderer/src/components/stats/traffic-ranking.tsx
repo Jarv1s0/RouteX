@@ -30,45 +30,7 @@ interface TrafficRankingProps {
 
 const RANKING_LIMIT = 6
 
-const HEADER_ICON_CHIP_CLASS = `${CARD_STYLES.STATS_ICON_CHIP} h-6 w-6 rounded-lg`
-
-interface RankingTierStyle {
-  bar: string
-  track: string
-  badgeClass: string
-}
-
-const TOP_TIER_STYLES: readonly RankingTierStyle[] = [
-  {
-    bar: 'linear-gradient(90deg, #0891b2 0%, #22d3ee 100%)',
-    track: 'rgba(6, 182, 212, 0.1)',
-    badgeClass:
-      'border border-cyan-500/25 bg-cyan-500/12 text-cyan-700 dark:text-cyan-300'
-  },
-  {
-    bar: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)',
-    track: 'rgba(37, 99, 235, 0.09)',
-    badgeClass:
-      'border border-blue-500/25 bg-blue-500/12 text-blue-700 dark:text-blue-300'
-  },
-  {
-    bar: 'linear-gradient(90deg, #6366f1 0%, #a5b4fc 100%)',
-    track: 'rgba(99, 102, 241, 0.09)',
-    badgeClass:
-      'border border-indigo-500/25 bg-indigo-500/12 text-indigo-700 dark:text-indigo-300'
-  }
-]
-
-const REST_TIER_STYLE: RankingTierStyle = {
-  bar: 'linear-gradient(90deg, rgba(100, 116, 139, 0.55) 0%, rgba(148, 163, 184, 0.72) 100%)',
-  track: 'rgba(148, 163, 184, 0.12)',
-  badgeClass:
-    'border border-default-200/60 bg-default-100/80 text-foreground/70 dark:border-white/[0.075] dark:bg-white/[0.055]'
-}
-
-function getRankingTierStyle(index: number): RankingTierStyle {
-  return TOP_TIER_STYLES[index] ?? REST_TIER_STYLE
-}
+const RANKING_BAR_GRADIENT = 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)'
 
 export function splitRuleLabel(name: string): { prefix?: string; label: string } {
   const commaIdx = name.indexOf(',')
@@ -103,10 +65,8 @@ export const TrafficSummaryCard: React.FC<TrafficSummaryCardProps> = ({
       <CardBody className="flex h-full flex-col gap-2.5 p-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className={HEADER_ICON_CHIP_CLASS}>
-              <Layers className="text-sm" />
-            </div>
-            <span className="text-sm font-bold text-foreground">{t('stats.summary')}</span>
+            <Layers className="h-4 w-4 text-foreground/55" />
+            <span className="text-sm font-semibold text-foreground">{t('stats.summary')}</span>
           </div>
         </div>
 
@@ -234,10 +194,10 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
       <CardBody className="flex h-full flex-col gap-2.5 overflow-hidden p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <div className={HEADER_ICON_CHIP_CLASS}>
-              <ChartBar className="text-sm" />
-            </div>
-            <span className="truncate text-sm font-bold text-foreground">{t('stats.ranking')}</span>
+            <ChartBar className="h-4 w-4 shrink-0 text-foreground/55" />
+            <span className="truncate text-sm font-semibold text-foreground">
+              {t('stats.ranking')}
+            </span>
           </div>
           <Tabs
             size="sm"
@@ -251,7 +211,7 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
           </Tabs>
         </div>
 
-        <div className="flex-1 min-h-0 space-y-1 overflow-y-auto -mx-2">
+        <div className="flex-1 min-h-0 space-y-1.5 overflow-y-auto -mx-2">
           {currentRanking.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-2.5 py-6 text-foreground/70">
               <div className="flex h-14 w-14 items-center justify-center rounded-full border border-default-200/50 bg-default-100/70 dark:border-white/[0.075] dark:bg-white/[0.055]">
@@ -261,26 +221,31 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
             </div>
           ) : (
             currentRanking.map((item, index) => {
-              const tier = getRankingTierStyle(index)
               const maxTraffic = currentRanking[0]?.traffic || 0
               const percentage =
-                maxTraffic > 0 ? Math.max((item.traffic / maxTraffic) * 100, 3) : 3
+                maxTraffic > 0
+                  ? Math.max(Math.sqrt(item.traffic / maxTraffic) * 100, 6)
+                  : 6
               const ruleParts =
                 rankingTab === 'rule' ? splitRuleLabel(item.name) : { label: item.name }
 
               return (
                 <div
                   key={item.name}
-                  className={`group flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors ${
+                  className={`group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors ${
                     rankingTab === 'rule'
                       ? 'cursor-pointer hover:bg-default-100/55 dark:hover:bg-white/[0.045]'
                       : 'hover:bg-default-100/40 dark:hover:bg-white/[0.03]'
                   }`}
                   onClick={() => rankingTab === 'rule' && onSelectRule(item.name)}
                 >
-                  {/* Rank Badge */}
+                  {/* Rank Index */}
                   <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold font-mono ${tier.badgeClass}`}
+                    className={`w-4 shrink-0 text-right font-mono text-xs tabular-nums ${
+                      index < 3
+                        ? 'font-semibold text-foreground/75'
+                        : 'font-medium text-foreground/45'
+                    }`}
                   >
                     {index + 1}
                   </span>
@@ -291,7 +256,7 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
                       {/* Name */}
                       <div className="min-w-0 truncate text-[13px]" title={item.name}>
                         {ruleParts.prefix && (
-                          <span className="mr-1.5 text-[11px] font-medium text-foreground/60">
+                          <span className="mr-1.5 text-[11px] font-normal text-foreground/45">
                             {ruleParts.prefix}
                           </span>
                         )}
@@ -301,15 +266,15 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
                       <div className="flex shrink-0 items-center gap-2 whitespace-nowrap tabular-nums">
                         {rankingTab === 'rule' && item.hits !== undefined && (
                           <>
-                            <span className="inline-flex items-baseline text-xs text-foreground/85">
+                            <span className="inline-flex items-baseline text-xs text-foreground/75">
                               <span className="font-mono font-semibold">{item.hits}</span>
-                              <span className="ml-0.5 text-[11px] font-normal text-foreground/55">
+                              <span className="ml-0.5 text-[11px] font-normal text-foreground/50">
                                 {t('stats.hitsSuffix')}
                               </span>
                             </span>
                             <span
                               aria-hidden="true"
-                              className="h-3 w-px shrink-0 bg-default-300/75 dark:bg-white/[0.09]"
+                              className="h-3 w-px shrink-0 bg-default-300/60 dark:bg-white/[0.08]"
                             />
                           </>
                         )}
@@ -320,15 +285,13 @@ export const TrafficRankingCard: React.FC<TrafficRankingCardProps> = ({
                     </div>
 
                     {/* Progress Bar */}
-                    <div
-                      className="h-1.5 w-full overflow-hidden rounded-full"
-                      style={{ backgroundColor: tier.track }}
-                    >
+                    <div className="h-[3px] w-full overflow-hidden rounded-full bg-default-200/45 dark:bg-white/[0.05]">
                       <div
                         className="h-full rounded-full transition-all duration-500 ease-out"
                         style={{
                           width: `${percentage}%`,
-                          background: tier.bar
+                          background: RANKING_BAR_GRADIENT,
+                          opacity: index < 3 ? 0.92 : 0.6
                         }}
                       />
                     </div>

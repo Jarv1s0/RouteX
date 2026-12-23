@@ -60,25 +60,23 @@ const RealtimeSpeedBadges = React.memo(function RealtimeSpeedBadges() {
   const decDown = downAmount.includes('.') ? downAmount.split('.')[1].length : 0
 
   return (
-    <div className="flex items-center gap-3.5">
-      <div className="flex items-center gap-1.5 tabular-nums">
-        <span className="size-1.5 rounded-full bg-cyan-500 dark:bg-[var(--rt-traffic-up)]" />
-        <ArrowUp className="stats-upload-accent text-xs" />
-        <span className="stats-upload-accent text-sm font-bold leading-none font-mono">
+    <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1 tabular-nums">
+        <ArrowUp className="stats-upload-accent h-3.5 w-3.5" />
+        <span className="stats-upload-accent text-sm font-semibold leading-none font-mono">
           <AnimatedNumber end={numUp} decimals={decUp} duration={1} preserveValue />
         </span>
-        <span className="stats-upload-accent text-[11px] font-semibold uppercase tracking-wider opacity-80 leading-none">
+        <span className="stats-upload-accent text-[11px] font-medium uppercase tracking-wider opacity-75 leading-none">
           {upUnit}
         </span>
       </div>
       <div className="h-3 w-px bg-default-200/70 dark:bg-white/[0.08]" />
-      <div className="flex items-center gap-1.5 tabular-nums">
-        <span className="stats-download-dot size-1.5 rounded-full" />
-        <ArrowDown className="stats-download-accent text-xs" />
-        <span className="stats-download-accent text-sm font-bold leading-none font-mono">
+      <div className="flex items-center gap-1 tabular-nums">
+        <ArrowDown className="stats-download-accent h-3.5 w-3.5" />
+        <span className="stats-download-accent text-sm font-semibold leading-none font-mono">
           <AnimatedNumber end={numDown} decimals={decDown} duration={1} preserveValue />
         </span>
-        <span className="stats-download-accent text-[11px] font-semibold uppercase tracking-wider opacity-80 leading-none">
+        <span className="stats-download-accent text-[11px] font-medium uppercase tracking-wider opacity-75 leading-none">
           {downUnit}
         </span>
       </div>
@@ -95,8 +93,8 @@ function formatHourLabel(hour: string): string {
 
 function getChartColors(isDark: boolean) {
   return {
-    axisLabelColor: isDark ? 'rgba(182, 192, 208, 0.72)' : 'rgba(71, 85, 105, 0.82)',
-    splitLineColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(100, 116, 139, 0.14)',
+    axisLabelColor: isDark ? 'rgba(182, 192, 208, 0.56)' : 'rgba(71, 85, 105, 0.62)',
+    splitLineColor: isDark ? 'rgba(255, 255, 255, 0.045)' : 'rgba(100, 116, 139, 0.1)',
     uploadColor: isDark ? '#38c6d9' : '#0891b2',
     uploadAreaStart: isDark ? 'rgba(56, 198, 217, 0.22)' : 'rgba(8, 145, 178, 0.22)',
     uploadAreaEnd: isDark ? 'rgba(56, 198, 217, 0.01)' : 'rgba(8, 145, 178, 0.01)',

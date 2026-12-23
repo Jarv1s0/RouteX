@@ -1,16 +1,14 @@
 import { notifyError } from '@renderer/utils/notify'
 import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from '@heroui/react'
-import TrafficProgress from '@renderer/components/base/traffic-progress'
 import SortableManagementCard, {
   type ManagementCardMenuItem
 } from '@renderer/components/base/sortable-management-card'
-import { calcPercent, calcTraffic } from '@renderer/utils/calc'
+import { calcTraffic } from '@renderer/utils/calc'
 import dayjs from '@renderer/utils/dayjs'
 import React, { Key, useMemo, useState } from 'react'
 import EditFileModal from './edit-file-modal'
 import EditInfoModal from './edit-info-modal'
 import { openFile } from '@renderer/api/file'
-import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import ConfirmModal from '../base/base-confirm'
 import { useI18n } from '@renderer/i18n'
@@ -49,8 +47,17 @@ const ProfileItem: React.FC<Props> = (props) => {
   const extra = info?.extra
   const usage = (extra?.upload ?? 0) + (extra?.download ?? 0)
   const total = extra?.total ?? 0
-  const { appConfig, patchAppConfig } = useAppConfig()
-  const { profileDisplayDate = 'expire' } = appConfig || {}
+  const expireShortText = extra
+    ? extra.expire
+      ? dayjs.unix(extra.expire).format('YY-MM-DD')
+      : t('profiles.longTermValid')
+    : null
+  const expireFullText = extra
+    ? extra.expire
+      ? dayjs.unix(extra.expire).format('YYYY-MM-DD')
+      : t('profiles.longTermValid')
+    : null
+  const updatedText = dayjs(info.updated).fromNow()
   const [updating, setUpdating] = useState(false)
   const [selecting, setSelecting] = useState(false)
   const [openInfoEditor, setOpenInfoEditor] = useState(false)
@@ -255,62 +262,36 @@ const ProfileItem: React.FC<Props> = (props) => {
           )}
         </>
       }
-      bodyContent={
-        info.type === 'remote' && extra ? (
-          <div className={`mt-2 flex justify-between ${CARD_STYLES.MANAGEMENT_META_TEXT}`}>
-            <small>{`${calcTraffic(usage)}/${calcTraffic(total)}`}</small>
-            {profileDisplayDate === 'expire' ? (
-              <Button
-                size="sm"
-                variant="light"
-                className={CARD_STYLES.MANAGEMENT_META_BUTTON}
-                onPress={async () => {
-                  try {
-                    await patchAppConfig({ profileDisplayDate: 'update' })
-                  } catch (error) {
-                    notifyError(error)
-                  }
-                }}
-              >
-                {extra.expire
-                  ? dayjs.unix(extra.expire).format('YYYY-MM-DD')
-                  : t('profiles.longTermValid')}
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                variant="light"
-                className={CARD_STYLES.MANAGEMENT_META_BUTTON}
-                onPress={async () => {
-                  try {
-                    await patchAppConfig({ profileDisplayDate: 'expire' })
-                  } catch (error) {
-                    notifyError(error)
-                  }
-                }}
-              >
-                {dayjs(info.updated).fromNow()}
-              </Button>
-            )}
-          </div>
+      headerExtra={
+        info.type === 'remote' ? (
+          <span
+            className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-foreground/50"
+            title={dayjs(info.updated).format('YYYY-MM-DD HH:mm:ss')}
+          >
+            {updatedText}
+          </span>
         ) : null
       }
+      bodyContent={null}
       footerContent={
-        <div className="mt-2 flex w-full flex-col gap-2">
-          <div
-            className={CARD_STYLES.MANAGEMENT_FOOTER_ROW}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {statusControl}
-            {info.type === 'remote' && !extra && (
-              <small className="text-xs text-foreground/70">{dayjs(info.updated).fromNow()}</small>
-            )}
-          </div>
-          {extra && (
-            <TrafficProgress
-              value={calcPercent(extra?.upload, extra?.download, extra?.total)}
-              isActive={isEnabled}
-            />
+        <div
+          className={`mt-2 w-full ${CARD_STYLES.MANAGEMENT_FOOTER_ROW} gap-2`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="shrink-0">{statusControl}</div>
+          {info.type === 'remote' && extra && (
+            <div
+              className="flex min-w-0 items-center justify-end gap-1.5 text-[11px] tabular-nums text-foreground/65"
+              title={`${calcTraffic(usage)}/${calcTraffic(total)} · ${expireFullText}`}
+            >
+              <span className="truncate font-mono">
+                {`${calcTraffic(usage)}/${calcTraffic(total)}`}
+              </span>
+              <span aria-hidden="true" className="text-foreground/30">
+                ·
+              </span>
+              <span className="shrink-0">{expireShortText}</span>
+            </div>
           )}
         </div>
       }

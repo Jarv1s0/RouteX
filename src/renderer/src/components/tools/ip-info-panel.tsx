@@ -1,14 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { Card, CardBody, Button, Skeleton, Input, Chip } from '@heroui/react'
 import {
-  Building2,
   CircleCheck,
-  Clock,
   Copy,
   Eye,
   EyeOff,
-  Globe,
-  Map as MapIcon,
   MapPin,
   RefreshCw,
   Search,
@@ -26,18 +22,14 @@ import { useI18n } from '@renderer/i18n'
 const SHOW_IP_STORAGE_KEY = 'routex:tools:showIp'
 
 const IpInfoMetaItem: React.FC<{
-  icon: React.ReactNode
   label: string
   value: string
   mono?: boolean
-}> = ({ icon, label, value, mono = false }) => (
+}> = ({ label, value, mono = false }) => (
   <div className="min-w-0">
-    <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-medium text-foreground/70">
-      {icon}
-      <span>{label}</span>
-    </div>
+    <div className="text-[11px] font-medium text-foreground/50">{label}</div>
     <div
-      className={`${mono ? 'font-mono ' : ''}truncate text-[13px] font-semibold text-foreground select-text`}
+      className={`${mono ? 'font-mono text-[12.5px]' : 'text-[13px]'} mt-0.5 truncate font-medium text-foreground select-text`}
       title={value}
     >
       {value}
@@ -206,123 +198,121 @@ ASN: ${ipInfo.as}`
 
   return (
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE}`}>
-      <CardBody className="p-2 flex flex-col gap-2">
+      <CardBody className="p-3 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="rounded-lg bg-primary/20 p-2">
-              <MapPin className="text-primary text-lg" />
-            </div>
-            <span className="font-medium">{t('tools.ipInfo')}</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <MapPin className="h-4 w-4 shrink-0 text-foreground/55" />
+            <span className="text-sm font-semibold text-foreground">{t('tools.ipInfo')}</span>
             {activeQuery && (
               <Chip
                 size="sm"
                 variant="flat"
                 color="primary"
                 onClose={() => void handleResetToCurrentIp()}
-                className="h-6"
+                className="h-5 text-[11px]"
               >
                 {activeQuery}
               </Chip>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 flex-1 justify-end min-w-[220px]">
+          <div className="flex items-center gap-1 flex-1 justify-end min-w-[260px]">
             <Input
               size="sm"
               placeholder={t('tools.ipQueryPlaceholder')}
               value={queryInput}
               onValueChange={setQueryInput}
               onKeyDown={(e) => e.key === 'Enter' && void handleSearch()}
-              className="max-w-xs"
+              className="w-full max-w-[340px]"
               classNames={CARD_STYLES.GLASS_INPUT}
               endContent={
-                queryInput ? (
+                <div className="flex items-center gap-1">
+                  {queryInput && (
+                    <button
+                      type="button"
+                      onClick={() => void handleResetToCurrentIp()}
+                      className="text-foreground/45 hover:text-foreground transition-colors"
+                      aria-label={t('tools.resetToCurrentIp')}
+                      title={t('tools.resetToCurrentIp')}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => void handleResetToCurrentIp()}
-                    className="text-foreground/60 hover:text-foreground transition-colors"
-                    aria-label={t('tools.resetToCurrentIp')}
-                    title={t('tools.resetToCurrentIp')}
+                    onClick={() => void handleSearch()}
+                    disabled={ipLoading}
+                    className="text-foreground/55 hover:text-primary transition-colors disabled:opacity-40"
+                    aria-label={t('common.search')}
+                    title={t('common.search')}
                   >
-                    <X className="text-sm" />
+                    <Search className="h-3.5 w-3.5" />
                   </button>
-                ) : null
+                </div>
               }
             />
             <Button
               size="sm"
-              color="primary"
-              variant="flat"
-              isIconOnly
-              isLoading={ipLoading}
-              onPress={() => void handleSearch()}
-              aria-label={t('common.search')}
-              title={t('common.search')}
-            >
-              <Search className="text-base" />
-            </Button>
-            <Button
-              size="sm"
               isIconOnly
               variant="light"
+              className="h-7 w-7 min-w-7 text-foreground/65 hover:text-foreground"
               onPress={toggleShowIp}
               aria-label={showIp ? t('tools.hideIp') : t('tools.showIp')}
               title={showIp ? t('tools.hideIp') : t('tools.showIp')}
             >
-              {showIp ? <EyeOff className="text-base" /> : <Eye className="text-base" />}
+              {showIp ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </Button>
             <Button
               size="sm"
               isIconOnly
               variant={ipInfoCopied ? 'flat' : 'light'}
               color={ipInfoCopied ? 'success' : 'default'}
+              className="h-7 w-7 min-w-7 text-foreground/65 hover:text-foreground"
               onPress={() => void copyIpInfo()}
               aria-label={ipInfoCopied ? t('common.copied') : t('tools.copyFullIpInfo')}
               title={ipInfoCopied ? t('common.copied') : t('tools.copyFullIpInfo')}
               isDisabled={!ipInfo}
             >
               {ipInfoCopied ? (
-                <CircleCheck className="text-base" />
+                <CircleCheck className="h-4 w-4" />
               ) : (
-                <Copy className="text-base" />
+                <Copy className="h-4 w-4" />
               )}
             </Button>
             <Button
               size="sm"
               isIconOnly
               variant="light"
+              className="h-7 w-7 min-w-7 text-foreground/65 hover:text-foreground"
               isLoading={ipLoading}
               onPress={() => void loadIpInfo({ force: true })}
               aria-label={t('common.refresh')}
               title={t('common.refresh')}
             >
-              <RefreshCw className="text-base" />
+              <RefreshCw className="h-4 w-4" />
             </Button>
           </div>
         </div>
 
         {ipLoading && !ipInfo ? (
-          <div className="space-y-2.5">
-            <Skeleton className="h-20 rounded-xl" />
-          </div>
+          <Skeleton className="h-16 rounded-xl" />
         ) : ipError ? (
-          <div className="text-danger text-sm px-1">{ipError}</div>
+          <div className="text-danger text-sm px-0.5">{ipError}</div>
         ) : ipInfo ? (
-          <div
-            className={`grid gap-3 p-2.5 ${CARD_STYLES.SUB_PANEL} md:grid-cols-[minmax(180px,0.55fr)_minmax(0,1.45fr)] md:items-center`}
-          >
-            <div className="relative min-w-0 pr-9">
+          <div className="grid gap-x-6 gap-y-3 pt-0.5 md:grid-cols-[minmax(190px,0.52fr)_minmax(0,1.48fr)] md:items-center">
+            <div className="flex items-center justify-between gap-2 min-w-0 pr-1">
               <div className="min-w-0">
-                <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-medium text-foreground/70">
-                  <Globe className="text-primary" />
-                  <span>{ipInfo.query ? t('tools.ipInfo') : t('tools.publicIp')}</span>
+                <div className="text-[11px] font-medium text-foreground/50">
+                  {ipInfo.query ? t('tools.ipInfo') : t('tools.publicIp')}
                 </div>
-                <div
-                  className="max-w-full truncate font-mono text-xl font-bold leading-tight text-foreground select-all"
+                <button
+                  type="button"
+                  onClick={() => void copyIpOnly()}
+                  className="mt-0.5 max-w-full truncate text-left text-[22px] font-semibold leading-tight tracking-tight text-foreground tabular-nums hover:text-primary transition-colors"
                   title={isIpVisible ? ipInfo.ip : t('tools.ipHidden')}
                 >
                   {isIpVisible ? ipInfo.ip : '•••.•••.•••.•••'}
-                </div>
+                </button>
               </div>
 
               <Button
@@ -330,42 +320,25 @@ ASN: ${ipInfo.as}`
                 isIconOnly
                 variant="light"
                 color={ipOnlyCopied ? 'success' : 'default'}
-                className="absolute right-0 top-0 h-6 w-6 min-w-6"
+                className="h-6 w-6 min-w-6 shrink-0 text-foreground/50 hover:text-foreground"
                 onPress={() => void copyIpOnly()}
                 aria-label={ipOnlyCopied ? t('common.copied') : t('tools.copyIp')}
                 title={ipOnlyCopied ? t('common.copied') : t('tools.copyIp')}
                 isDisabled={!ipInfo}
               >
                 {ipOnlyCopied ? (
-                  <CircleCheck className="text-xs" />
+                  <CircleCheck className="h-3.5 w-3.5" />
                 ) : (
-                  <Copy className="text-xs text-foreground/60" />
+                  <Copy className="h-3.5 w-3.5" />
                 )}
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 gap-x-5 gap-y-2.5 border-t border-default-200/40 dark:border-white/[0.06] pt-2.5 sm:grid-cols-2 md:border-l md:border-t-0 md:pl-3 md:pt-0">
-              <IpInfoMetaItem
-                icon={<MapIcon className="text-success" />}
-                label={t('tools.location')}
-                value={ipLocationText}
-              />
-              <IpInfoMetaItem
-                icon={<Clock className="text-warning" />}
-                label={t('tools.timezone')}
-                value={ipTimezoneText}
-              />
-              <IpInfoMetaItem
-                icon={<Building2 className="text-secondary" />}
-                label="ISP"
-                value={ipIspText}
-              />
-              <IpInfoMetaItem
-                icon={<Globe className="text-primary" />}
-                label="ASN"
-                value={ipAsnText}
-                mono
-              />
+            <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
+              <IpInfoMetaItem label={t('tools.location')} value={ipLocationText} />
+              <IpInfoMetaItem label={t('tools.timezone')} value={ipTimezoneText} />
+              <IpInfoMetaItem label="ISP" value={ipIspText} />
+              <IpInfoMetaItem label="ASN" value={ipAsnText} mono />
             </div>
           </div>
         ) : null}

@@ -17,7 +17,7 @@ import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useI18n } from '@renderer/i18n'
 
-const LATENCY_VALUE_CLASS = 'font-mono tracking-tight tabular-nums'
+const LATENCY_VALUE_CLASS = 'tracking-tight tabular-nums'
 
 interface StatValueParts {
   primary: string
@@ -62,8 +62,6 @@ const getLatencyValueClass = (
 
   return `${colorClass} ${LATENCY_VALUE_CLASS}`
 }
-
-const MUTED_ICON_CHIP_CLASS = `${CARD_STYLES.STATS_ICON_CHIP} h-5 w-5 rounded-md`
 
 const StatusGrid: React.FC = () => {
   const { t } = useI18n()
@@ -166,19 +164,19 @@ const StatusGrid: React.FC = () => {
       label: t('stats.uptime'),
       parts: { primary: uptime || '00:00:00' },
       icon: Clock,
-      valueClass: 'text-foreground font-mono tracking-tight tabular-nums'
+      valueClass: 'text-foreground tracking-tight tabular-nums'
     },
     {
       label: t('stats.connections'),
       parts: { primary: String(connectionCount ?? 0) },
       icon: ArrowLeftRight,
-      valueClass: 'text-foreground font-mono tracking-tight tabular-nums'
+      valueClass: 'text-foreground tracking-tight tabular-nums'
     },
     {
       label: t('stats.memory'),
       parts: splitFormattedTraffic(memoryUsage || '0 B'),
       icon: Server,
-      valueClass: 'text-foreground font-mono tracking-tight tabular-nums'
+      valueClass: 'text-foreground tracking-tight tabular-nums'
     },
     {
       label: t('stats.networkLatency'),
@@ -196,33 +194,31 @@ const StatusGrid: React.FC = () => {
 
   return (
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} w-full`}>
-      <CardBody className="p-3">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-0 md:divide-x divide-default-200/60 dark:divide-white/[0.06]">
+      <CardBody className="px-3 py-2.5">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-5 md:gap-0 md:divide-x divide-default-200/55 dark:divide-white/[0.06]">
           {stats.map((stat, index) => (
             <div
               key={stat.label}
-              className={`flex flex-col items-start justify-center gap-1 last:col-span-2 md:last:col-span-1 ${
+              className={`flex items-center justify-between gap-2 min-w-0 last:col-span-2 md:last:col-span-1 ${
                 index > 0 ? 'md:pl-3' : ''
               } ${index < stats.length - 1 ? 'md:pr-3' : ''}`}
             >
-              <div className="flex items-center gap-1.5 min-w-0 max-w-full">
-                <div className={MUTED_ICON_CHIP_CLASS}>
-                  <stat.icon className="text-[11px]" />
-                </div>
-                <span className="truncate text-[11px] font-medium text-foreground/70">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <stat.icon className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
+                <span className="truncate text-xs font-medium text-foreground/60">
                   {stat.label}
                 </span>
               </div>
-              <div className="flex items-baseline gap-1 min-w-0 max-w-full pl-0.5">
+              <div className="flex items-baseline gap-0.5 shrink-0">
                 <span
-                  className={`truncate font-bold leading-tight ${
-                    stat.parts.primary === 'TIMEOUT' ? 'text-sm' : 'text-[19px]'
+                  className={`font-semibold leading-none ${
+                    stat.parts.primary === 'TIMEOUT' ? 'text-xs' : 'text-[14px]'
                   } ${stat.valueClass}`}
                 >
                   {stat.parts.primary}
                 </span>
                 {stat.parts.unit && (
-                  <span className="shrink-0 text-[11px] font-semibold text-foreground/65 font-mono">
+                  <span className="shrink-0 text-[10px] font-medium text-foreground/55">
                     {stat.parts.unit}
                   </span>
                 )}

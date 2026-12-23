@@ -39,11 +39,12 @@ export const EMPTY_GRAPH: TopologyGraph = {
   downloadSpeed: 0
 }
 
-const COLUMN_GAP = 72
-const NODE_GAP = 20
+const COLUMN_GAP = 80
+const MAX_COLUMN_GAP = 480
+export const NODE_GAP = 12
 
-/** 按拓扑层序与每列最大节点宽度计算各列起始 X 坐标，保持列间连线间隙均匀紧凑。 */
-function computeColumnX(nodes: TopologyNode[]): Map<number, number> {
+/** 按拓扑层序与每列最大节点宽度计算各列起始 X 坐标；高度较高时按画布宽高比动态拉宽列间距，减少全图适配时的左右留白。 */
+function computeColumnX(nodes: TopologyNode[], columnGap = COLUMN_GAP): Map<number, number> {
   const maxWidthByLayer = new Map<number, number>()
   for (const node of nodes) {
     const layer = node.data.layerIndex
@@ -53,9 +54,29 @@ function computeColumnX(nodes: TopologyNode[]): Map<number, number> {
   let x = 0
   for (const layer of [...maxWidthByLayer.keys()].sort((a, b) => a - b)) {
     columnX.set(layer, x)
-    x += maxWidthByLayer.get(layer)! + COLUMN_GAP
+    x += maxWidthByLayer.get(layer)! + columnGap
   }
   return columnX
+}
+
+function computeAdaptiveColumnGap(
+  nodes: TopologyNode[],
+  graphHeight: number,
+  aspectRatio?: number
+): number {
+  if (!aspectRatio || aspectRatio <= 0 || graphHeight <= 0) return COLUMN_GAP
+  const maxWidthByLayer = new Map<number, number>()
+  for (const node of nodes) {
+    const layer = node.data.layerIndex
+    maxWidthByLayer.set(layer, Math.max(maxWidthByLayer.get(layer) ?? 0, node.width ?? 180))
+  }
+  const columnCount = maxWidthByLayer.size
+  if (columnCount <= 1) return COLUMN_GAP
+  let totalNodeWidth = 0
+  for (const width of maxWidthByLayer.values()) totalNodeWidth += width
+  const targetWidth = graphHeight * aspectRatio * 0.96
+  const gap = (targetWidth - totalNodeWidth) / (columnCount - 1)
+  return Math.round(Math.max(COLUMN_GAP, Math.min(MAX_COLUMN_GAP, gap)))
 }
 
 function normalizeChain(chain: string[]): string[] {
@@ -211,9 +232,13 @@ export function buildTopologyGraph(connections: ControllerConnectionDetail[]): T
   }
 }
 
-export function layoutTopologyGraph(graph: TopologyGraph, previous = EMPTY_GRAPH): TopologyGraph {
+export function layoutTopologyGraph(
+  graph: TopologyGraph,
+  previous = EMPTY_GRAPH,
+  aspectRatio?: number
+): TopologyGraph {
   if (!graph.nodes.length) return graph
-  const columnX = computeColumnX(graph.nodes)
+  let columnX = computeColumnX(graph.nodes)
   const previousNodes = new Map(previous.nodes.map((node) => [node.id, node]))
   const retained = graph.nodes.filter((node) => previousNodes.has(node.id))
   const bottomByLayer = new Map<number, number>()
@@ -239,7 +264,7 @@ export function layoutTopologyGraph(graph: TopologyGraph, previous = EMPTY_GRAPH
     dagre.layout(layout)
     for (const node of graph.nodes) {
       positions.set(node.id, {
-        x: columnX.get(node.data.layerIndex) ?? 0,
+        x: 0,
         y: Math.round(layout.node(node.id).y - node.height! / 2)
       })
     }
@@ -250,6 +275,8 @@ export function layoutTopologyGraph(graph: TopologyGraph, previous = EMPTY_GRAPH
       column.push(node)
       columns.set(node.data.layerIndex, column)
     }
+    let minY = Infinity
+    let maxY = -Infinity
     for (const column of columns.values()) {
       column.sort((a, b) => positions.get(a.id)!.y - positions.get(b.id)!.y)
       let bottom = -Infinity
@@ -257,7 +284,15 @@ export function layoutTopologyGraph(graph: TopologyGraph, previous = EMPTY_GRAPH
         const position = positions.get(node.id)!
         position.y = Math.max(position.y, bottom)
         bottom = position.y + node.height! + NODE_GAP
+        minY = Math.min(minY, position.y)
+        maxY = Math.max(maxY, position.y + node.height!)
       }
+    }
+    const graphHeight = maxY > minY ? maxY - minY : 0
+    const adaptiveGap = computeAdaptiveColumnGap(graph.nodes, graphHeight, aspectRatio)
+    columnX = computeColumnX(graph.nodes, adaptiveGap)
+    for (const node of graph.nodes) {
+      positions.get(node.id)!.x = columnX.get(node.data.layerIndex) ?? 0
     }
   }
   return {

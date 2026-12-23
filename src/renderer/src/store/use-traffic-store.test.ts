@@ -155,4 +155,9 @@ it('does not mutate published rule details when a later snapshot adds a connecti
     upload: 21,
     download: 12
   })
+  expect(useTrafficStore.getState().outboundStats.get('DIRECT')).toEqual({
+    hits: 2,
+    upload: 21,
+    download: 12
+  })
 })

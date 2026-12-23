@@ -39,6 +39,7 @@ interface SortableManagementCardProps {
   menuItems: ManagementCardMenuItem[]
   onMenuAction: (key: Key) => Promise<void> | void
   modals?: ReactNode
+  headerExtra?: ReactNode
   bodyContent?: ReactNode
   footerContent: ReactNode
 }
@@ -59,6 +60,7 @@ const SortableManagementCard: React.FC<SortableManagementCardProps> = ({
   menuItems,
   onMenuAction,
   modals,
+  headerExtra,
   bodyContent,
   footerContent
 }) => {
@@ -93,16 +95,17 @@ const SortableManagementCard: React.FC<SortableManagementCardProps> = ({
         )}
         <div ref={setNodeRef} {...attributes} {...listeners} className="w-full h-full">
           <CardBody className="pt-2.5 pb-1 px-3 overflow-hidden">
-            <div className="flex min-h-[28px] items-start justify-between gap-3">
+            <div className="flex min-h-[28px] items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <h3 title={title} className={CARD_STYLES.MANAGEMENT_TITLE}>
                   {title}
                 </h3>
               </div>
               <div
-                className="flex shrink-0 items-center gap-1.5"
+                className="flex shrink-0 items-center gap-1"
                 onClick={(e) => e.stopPropagation()}
               >
+                {headerExtra}
                 {showUpdateButton && (
                   <Button
                     isIconOnly

@@ -21,8 +21,9 @@ interface TrafficState {
   sessionStats: { upload: number; download: number }
   routeStats: { proxy: number; direct: number }
 
-  // Rule Stats
+  // Rule & Outbound Stats
   ruleStats: Map<string, { hits: number; upload: number; download: number }>
+  outboundStats: Map<string, { hits: number; upload: number; download: number }>
   ruleHitDetails: Map<
     string,
     Array<{
@@ -48,6 +49,7 @@ const processedConnIds = new Set<string>()
 const MAX_DATA_POINTS = 60
 const MAX_DETAILS_PER_RULE = 10
 const MAX_RULES_TRACKED = 500
+const MAX_OUTBOUNDS_TRACKED = 200
 const CONNECTION_SNAPSHOT_THROTTLE_MS = 1000
 const HISTORICAL_STATS_REFRESH_INTERVAL_MS = 30_000
 
@@ -106,9 +108,13 @@ function isDirectConnection(conn: ControllerConnectionDetail): boolean {
   return !currentOutbound || currentOutbound === 'DIRECT'
 }
 
-function createEmptyRuleStats(): Pick<TrafficState, 'ruleStats' | 'ruleHitDetails'> {
+function createEmptyRuleStats(): Pick<
+  TrafficState,
+  'ruleStats' | 'outboundStats' | 'ruleHitDetails'
+> {
   return {
     ruleStats: new Map(),
+    outboundStats: new Map(),
     ruleHitDetails: new Map()
   }
 }
@@ -170,8 +176,13 @@ export const useTrafficStore = create<TrafficState>((set, get) => ({
         set((state) => {
           let newStats: Map<string, { hits: number; upload: number; download: number }> | null =
             null
+          let newOutboundStats: Map<
+            string,
+            { hits: number; upload: number; download: number }
+          > | null = null
           let newDetails: TrafficState['ruleHitDetails'] | null = null
           const copiedStats = new Set<string>()
+          const copiedOutbounds = new Set<string>()
           const nextRouteSamples = new Map<
             string,
             { upload: number; download: number; isDirect: boolean }
@@ -195,10 +206,26 @@ export const useTrafficStore = create<TrafficState>((set, get) => ({
             return stats
           }
 
+          const getMutableOutboundStats = (outboundName: string) => {
+            newOutboundStats ??= new Map(state.outboundStats)
+            let stats = newOutboundStats.get(outboundName)
+            if (!stats) {
+              stats = { hits: 0, upload: 0, download: 0 }
+              newOutboundStats.set(outboundName, stats)
+              copiedOutbounds.add(outboundName)
+            } else if (!copiedOutbounds.has(outboundName)) {
+              stats = { ...stats }
+              newOutboundStats.set(outboundName, stats)
+              copiedOutbounds.add(outboundName)
+            }
+            return stats
+          }
+
           connections.forEach((conn) => {
             const upload = Math.max(0, Math.trunc(conn.upload || 0))
             const download = Math.max(0, Math.trunc(conn.download || 0))
             const isDirect = isDirectConnection(conn)
+            const outboundName = conn.chains?.[0]?.trim() || 'DIRECT'
             const previousRouteSample = routeTrafficConnectionSamples.get(conn.id)
             const uploadDelta = previousRouteSample
               ? Math.max(0, upload - previousRouteSample.upload)
@@ -207,6 +234,7 @@ export const useTrafficStore = create<TrafficState>((set, get) => ({
               ? Math.max(0, download - previousRouteSample.download)
               : download
             const trafficDelta = uploadDelta + downloadDelta
+            const isNewConnection = !processedConnIds.has(conn.id)
 
             nextRouteSamples.set(conn.id, { upload, download, isDirect })
 
@@ -219,6 +247,20 @@ export const useTrafficStore = create<TrafficState>((set, get) => ({
               hasChanges = true
             }
 
+            if (isNewConnection || uploadDelta > 0 || downloadDelta > 0) {
+              const outbound = getMutableOutboundStats(outboundName)
+              if (isNewConnection) {
+                outbound.hits += 1
+              }
+              outbound.upload += uploadDelta
+              outbound.download += downloadDelta
+              hasChanges = true
+            }
+
+            if (isNewConnection) {
+              processedConnIds.add(conn.id)
+            }
+
             if (!conn.rule) return
 
             const ruleName = conn.rulePayload ? `${conn.rule},${conn.rulePayload}` : conn.rule
@@ -229,10 +271,9 @@ export const useTrafficStore = create<TrafficState>((set, get) => ({
               hasChanges = true
             }
 
-            if (!processedConnIds.has(conn.id)) {
+            if (isNewConnection) {
               existing = getMutableRuleStats(ruleName)
               existing.hits += 1
-              processedConnIds.add(conn.id)
               hasChanges = true
               hasDetailsChanges = true
 
@@ -252,7 +293,7 @@ export const useTrafficStore = create<TrafficState>((set, get) => ({
                 time: timeStr,
                 host: conn.metadata?.host || conn.metadata?.destinationIP || '-',
                 process: conn.metadata?.process || '-',
-                proxy: conn.chains?.length ? conn.chains[0] : 'DIRECT',
+                proxy: outboundName,
                 upload: conn.upload,
                 download: conn.download
               })
@@ -291,6 +332,18 @@ export const useTrafficStore = create<TrafficState>((set, get) => ({
             hasDetailsChanges = true
           }
 
+          if ((newOutboundStats ?? state.outboundStats).size > MAX_OUTBOUNDS_TRACKED) {
+            newOutboundStats ??= new Map(state.outboundStats)
+            const evictCount = Math.ceil(MAX_OUTBOUNDS_TRACKED * 0.2)
+            const sorted = [...newOutboundStats.entries()].sort(
+              (a, b) => a[1].upload + a[1].download - (b[1].upload + b[1].download)
+            )
+            for (let i = 0; i < evictCount && i < sorted.length; i++) {
+              newOutboundStats.delete(sorted[i][0])
+            }
+            hasChanges = true
+          }
+
           // Garbage collect processedConnIds: remove IDs no longer in current connections
           for (const id of processedConnIds) {
             if (!nextRouteSamples.has(id)) {
@@ -304,6 +357,7 @@ export const useTrafficStore = create<TrafficState>((set, get) => ({
 
           const updates: Partial<TrafficState> = {
             ruleStats: newStats ?? state.ruleStats,
+            outboundStats: newOutboundStats ?? state.outboundStats,
             routeStats: {
               proxy: state.routeStats.proxy + routeDelta.proxy,
               direct: state.routeStats.direct + routeDelta.direct
