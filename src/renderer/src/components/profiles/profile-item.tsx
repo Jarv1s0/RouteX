@@ -1,32 +1,19 @@
 import { notifyError } from '@renderer/utils/notify'
-import {
-  Button,
-  Card,
-  CardBody,
-  CardFooter,
-  Dropdown,
-  DropdownItem,
-  DropdownMenu,
-  DropdownTrigger,
-  Spinner
-} from '@heroui/react'
+import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from '@heroui/react'
 import TrafficProgress from '@renderer/components/base/traffic-progress'
+import SortableManagementCard, {
+  type ManagementCardMenuItem
+} from '@renderer/components/base/sortable-management-card'
 import { calcPercent, calcTraffic } from '@renderer/utils/calc'
-import { EllipsisVertical, RefreshCw } from 'lucide-react'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
-import React, { Key, useEffect, useMemo, useRef, useState } from 'react'
+import dayjs from '@renderer/utils/dayjs'
+import React, { Key, useMemo, useState } from 'react'
 import EditFileModal from './edit-file-modal'
 import EditInfoModal from './edit-info-modal'
-import { useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
 import { openFile } from '@renderer/api/file'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import ConfirmModal from '../base/base-confirm'
 import { useI18n } from '@renderer/i18n'
-
-dayjs.extend(relativeTime)
 
 interface Props {
   info: ProfileItem
@@ -43,13 +30,6 @@ interface Props {
   canDisable: boolean
 }
 
-interface MenuItem {
-  key: string
-  label: string
-  showDivider: boolean
-  color: 'default' | 'danger'
-  className: string
-}
 const ProfileItem: React.FC<Props> = (props) => {
   const {
     info,
@@ -75,22 +55,8 @@ const ProfileItem: React.FC<Props> = (props) => {
   const [selecting, setSelecting] = useState(false)
   const [openInfoEditor, setOpenInfoEditor] = useState(false)
   const [openFileEditor, setOpenFileEditor] = useState(false)
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform: tf,
-    transition,
-    isDragging
-  } = useSortable({
-    id: info.id
-  })
-  const transform = tf ? { x: tf.x, y: tf.y, scaleX: 1, scaleY: 1 } : null
-  const [disableSelect, setDisableSelect] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const disableActionDisabled = switching || (isEnabled && !canDisable)
-  const dragReleaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const wasDraggingRef = useRef(false)
 
   const statusLabel = isCurrent
     ? t('profiles.status.primary')
@@ -103,36 +69,36 @@ const ProfileItem: React.FC<Props> = (props) => {
       ? CARD_STYLES.MANAGEMENT_STATUS_ENABLED
       : CARD_STYLES.MANAGEMENT_STATUS_INACTIVE
 
-  const menuItems: MenuItem[] = useMemo(() => {
-    const list = [
+  const menuItems: ManagementCardMenuItem[] = useMemo(() => {
+    const list: ManagementCardMenuItem[] = [
       {
         key: 'edit-info',
         label: t('profiles.editInfo'),
         showDivider: false,
         color: 'default',
         className: ''
-      } as MenuItem,
+      },
       {
         key: 'edit-file',
         label: t('profiles.editContent'),
         showDivider: false,
         color: 'default',
         className: ''
-      } as MenuItem,
+      },
       {
         key: 'open-file',
         label: t('profiles.openExternal'),
         showDivider: true,
         color: 'default',
         className: ''
-      } as MenuItem,
+      },
       {
         key: 'delete',
         label: t('common.delete'),
         showDivider: false,
         color: 'danger',
         className: 'text-danger'
-      } as MenuItem
+      }
     ]
     if (info.home) {
       list.unshift({
@@ -141,7 +107,7 @@ const ProfileItem: React.FC<Props> = (props) => {
         showDivider: false,
         color: 'default',
         className: ''
-      } as MenuItem)
+      })
     }
 
     return list
@@ -165,7 +131,6 @@ const ProfileItem: React.FC<Props> = (props) => {
         setConfirmOpen(true)
         break
       }
-
       case 'home': {
         open(info.home)
         break
@@ -230,224 +195,126 @@ const ProfileItem: React.FC<Props> = (props) => {
     </Dropdown>
   )
 
-  useEffect(() => {
-    if (dragReleaseTimerRef.current) {
-      clearTimeout(dragReleaseTimerRef.current)
-      dragReleaseTimerRef.current = null
-    }
-
-    if (isDragging) {
-      wasDraggingRef.current = true
-      setDisableSelect(true)
-      return
-    }
-
-    if (wasDraggingRef.current) {
-      dragReleaseTimerRef.current = setTimeout(() => {
-        setDisableSelect(false)
-        dragReleaseTimerRef.current = null
-      }, 100)
-      wasDraggingRef.current = false
-    }
-
-    return () => {
-      if (dragReleaseTimerRef.current) {
-        clearTimeout(dragReleaseTimerRef.current)
-        dragReleaseTimerRef.current = null
-      }
-    }
-  }, [isDragging])
-
   return (
-    <div
-      className="grid col-span-1"
-      style={{
-        position: 'relative',
-        transform: CSS.Transform.toString(transform),
-        transition,
-        zIndex: isDragging ? 'calc(infinity)' : undefined
+    <SortableManagementCard
+      id={info.id}
+      title={info?.name}
+      highlighted={isCurrent}
+      loading={selecting}
+      pressDisabled={switching}
+      releaseDelayMs={100}
+      onPress={() => {
+        setSelecting(true)
+        onClick().finally(() => {
+          setSelecting(false)
+        })
       }}
-    >
-      {openFileEditor && (
-        <EditFileModal
-          id={info.id}
-          isRemote={info.type === 'remote'}
-          onClose={() => setOpenFileEditor(false)}
-        />
-      )}
-      {openInfoEditor && (
-        <EditInfoModal
-          item={info}
-          onClose={() => setOpenInfoEditor(false)}
-          updateProfileItem={updateProfileItem}
-        />
-      )}
-      {confirmOpen && (
-        <ConfirmModal
-          onChange={setConfirmOpen}
-          title={t('settings.advanced.confirmResetTitle')}
-          confirmText={t('settings.advanced.confirmDelete')}
-          cancelText={t('common.cancel')}
-          confirmColor="danger"
-          onConfirm={() => {
-            removeProfileItem(info.id)
-            mutateProfileConfig()
-          }}
-        />
-      )}
-      <Card
-        as="div"
-        fullWidth
-        isPressable
-        disableRipple
-        onPress={() => {
-          if (disableSelect || switching) return
-          setSelecting(true)
-          onClick().finally(() => {
-            setSelecting(false)
-          })
-        }}
-        className={`
-          group
-          ${CARD_STYLES.MANAGEMENT_CARD}
-          ${isCurrent ? CARD_STYLES.MANAGEMENT_PRIMARY : CARD_STYLES.MANAGEMENT_NEUTRAL}
-        `}
-      >
-        {selecting && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-background/60">
-            <Spinner size="sm" />
-          </div>
-        )}
-        <div ref={setNodeRef} {...attributes} {...listeners} className="w-full h-full">
-          <CardBody className="pt-2.5 pb-1 px-3 overflow-hidden">
-            <div className="flex min-h-[28px] items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <h3 title={info?.name} className={CARD_STYLES.MANAGEMENT_TITLE}>
-                  {info?.name}
-                </h3>
-              </div>
-              <div
-                className="flex shrink-0 items-center gap-1.5"
-                onClick={(e) => e.stopPropagation()}
+      showUpdateButton={info.type === 'remote'}
+      updating={updating}
+      updateHoverReveal
+      onUpdate={async () => {
+        setUpdating(true)
+        try {
+          await addProfileItem(info)
+        } catch (error) {
+          notifyError(error)
+        } finally {
+          setUpdating(false)
+        }
+      }}
+      menuItems={menuItems}
+      onMenuAction={onMenuAction}
+      modals={
+        <>
+          {openFileEditor && (
+            <EditFileModal
+              id={info.id}
+              isRemote={info.type === 'remote'}
+              onClose={() => setOpenFileEditor(false)}
+            />
+          )}
+          {openInfoEditor && (
+            <EditInfoModal
+              item={info}
+              onClose={() => setOpenInfoEditor(false)}
+              updateProfileItem={updateProfileItem}
+            />
+          )}
+          {confirmOpen && (
+            <ConfirmModal
+              onChange={setConfirmOpen}
+              title={t('settings.advanced.confirmResetTitle')}
+              confirmText={t('settings.advanced.confirmDelete')}
+              cancelText={t('common.cancel')}
+              confirmColor="danger"
+              onConfirm={() => {
+                removeProfileItem(info.id)
+                mutateProfileConfig()
+              }}
+            />
+          )}
+        </>
+      }
+      bodyContent={
+        info.type === 'remote' && extra ? (
+          <div className={`mt-2 flex justify-between ${CARD_STYLES.MANAGEMENT_META_TEXT}`}>
+            <small>{`${calcTraffic(usage)}/${calcTraffic(total)}`}</small>
+            {profileDisplayDate === 'expire' ? (
+              <Button
+                size="sm"
+                variant="light"
+                className={CARD_STYLES.MANAGEMENT_META_BUTTON}
+                onPress={async () => {
+                  try {
+                    await patchAppConfig({ profileDisplayDate: 'update' })
+                  } catch (error) {
+                    notifyError(error)
+                  }
+                }}
               >
-                {info.type === 'remote' && (
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    variant="light"
-                    color="default"
-                    aria-label={t('common.update')}
-                    title={t('common.update')}
-                    className={`${CARD_STYLES.MANAGEMENT_ACTION_BUTTON} transition-opacity ${
-                      updating ? 'opacity-100' : 'opacity-45 group-hover:opacity-100'
-                    }`}
-                    isDisabled={updating}
-                    onPress={async () => {
-                      setUpdating(true)
-                      try {
-                        await addProfileItem(info)
-                      } catch (error) {
-                        notifyError(error)
-                      } finally {
-                        setUpdating(false)
-                      }
-                    }}
-                  >
-                    <RefreshCw
-                      className={`${CARD_STYLES.MANAGEMENT_ACTION_ICON} ${updating ? 'animate-spin' : ''}`}
-                    />
-                  </Button>
-                )}
-
-                <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN}>
-                  <DropdownTrigger>
-                    <Button
-                      isIconOnly
-                      size="sm"
-                      variant="light"
-                      color="default"
-                      aria-label={t('common.manage')}
-                      className={CARD_STYLES.MANAGEMENT_ACTION_BUTTON}
-                    >
-                      <EllipsisVertical className={CARD_STYLES.MANAGEMENT_ACTION_ICON} />
-                    </Button>
-                  </DropdownTrigger>
-                  <DropdownMenu onAction={onMenuAction}>
-                    {menuItems.map((item) => (
-                      <DropdownItem
-                        showDivider={item.showDivider}
-                        key={item.key}
-                        color={item.color}
-                        className={item.className}
-                      >
-                        {item.label}
-                      </DropdownItem>
-                    ))}
-                  </DropdownMenu>
-                </Dropdown>
-              </div>
-            </div>
-            {info.type === 'remote' && extra && (
-              <div className={`mt-2 flex justify-between ${CARD_STYLES.MANAGEMENT_META_TEXT}`}>
-                <small>{`${calcTraffic(usage)}/${calcTraffic(total)}`}</small>
-                {profileDisplayDate === 'expire' ? (
-                  <Button
-                    size="sm"
-                    variant="light"
-                    className={CARD_STYLES.MANAGEMENT_META_BUTTON}
-                    onPress={async () => {
-                      try {
-                        await patchAppConfig({ profileDisplayDate: 'update' })
-                      } catch (error) {
-                        notifyError(error)
-                      }
-                    }}
-                  >
-                    {extra.expire
-                      ? dayjs.unix(extra.expire).format('YYYY-MM-DD')
-                      : t('profiles.longTermValid')}
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="light"
-                    className={CARD_STYLES.MANAGEMENT_META_BUTTON}
-                    onPress={async () => {
-                      try {
-                        await patchAppConfig({ profileDisplayDate: 'expire' })
-                      } catch (error) {
-                        notifyError(error)
-                      }
-                    }}
-                  >
-                    {dayjs(info.updated).fromNow()}
-                  </Button>
-                )}
-              </div>
+                {extra.expire
+                  ? dayjs.unix(extra.expire).format('YYYY-MM-DD')
+                  : t('profiles.longTermValid')}
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="light"
+                className={CARD_STYLES.MANAGEMENT_META_BUTTON}
+                onPress={async () => {
+                  try {
+                    await patchAppConfig({ profileDisplayDate: 'expire' })
+                  } catch (error) {
+                    notifyError(error)
+                  }
+                }}
+              >
+                {dayjs(info.updated).fromNow()}
+              </Button>
             )}
-          </CardBody>
-          <CardFooter className="pt-0 pb-2.5 px-3">
-            <div className="mt-2 flex w-full flex-col gap-2">
-              <div
-                className={CARD_STYLES.MANAGEMENT_FOOTER_ROW}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {statusControl}
-                {info.type === 'remote' && !extra && (
-                  <small className="text-xs text-foreground/70">{dayjs(info.updated).fromNow()}</small>
-                )}
-              </div>
-              {extra && (
-                <TrafficProgress
-                  value={calcPercent(extra?.upload, extra?.download, extra?.total)}
-                  isActive={isEnabled}
-                />
-              )}
-            </div>
-          </CardFooter>
+          </div>
+        ) : null
+      }
+      footerContent={
+        <div className="mt-2 flex w-full flex-col gap-2">
+          <div
+            className={CARD_STYLES.MANAGEMENT_FOOTER_ROW}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {statusControl}
+            {info.type === 'remote' && !extra && (
+              <small className="text-xs text-foreground/70">{dayjs(info.updated).fromNow()}</small>
+            )}
+          </div>
+          {extra && (
+            <TrafficProgress
+              value={calcPercent(extra?.upload, extra?.download, extra?.total)}
+              isActive={isEnabled}
+            />
+          )}
         </div>
-      </Card>
-    </div>
+      }
+    />
   )
 }
 

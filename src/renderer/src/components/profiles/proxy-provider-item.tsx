@@ -1,14 +1,11 @@
 import { Button, Card, CardBody } from '@heroui/react'
 import { FilePenLine, FileText, RefreshCw } from 'lucide-react'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
+import dayjs from '@renderer/utils/dayjs'
 import React from 'react'
 import { calcPercent, calcTraffic } from '@renderer/utils/calc'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import TrafficProgress from '@renderer/components/base/traffic-progress'
-
-dayjs.extend(relativeTime)
 
 interface Props {
   provider: ControllerProxyProviderDetail

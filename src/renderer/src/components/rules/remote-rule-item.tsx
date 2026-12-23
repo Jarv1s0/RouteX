@@ -1,7 +1,6 @@
 import { Button, Card, CardBody, Chip } from '@heroui/react'
 import { FilePenLine, FileText, RefreshCw } from 'lucide-react'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
+import dayjs from '@renderer/utils/dayjs'
 import React from 'react'
 import { useGroups } from '@renderer/hooks/use-groups'
 import { useI18n } from '@renderer/i18n'
@@ -11,8 +10,6 @@ import { getProxyChipClassName, getProxyColor } from '@renderer/utils/proxy-colo
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 import AppSwitch from '@renderer/components/base/app-switch'
-
-dayjs.extend(relativeTime)
 
 interface RemoteRuleItemProps {
   rule?: ControllerRulesDetail

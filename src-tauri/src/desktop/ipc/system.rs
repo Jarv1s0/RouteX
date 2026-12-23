@@ -1,4 +1,4 @@
-use crate::desktop::ipc::{ipc_handle, IpcHandler};
+use crate::desktop::ipc::{arg_json, arg_str, ipc_handler, IpcHandler};
 use crate::desktop::common::{emit_ipc_event, read_webdav_config};
 use crate::desktop::config_store::{clear_traffic_stats_store, read_traffic_stats_store};
 use crate::desktop::core_process::stop_core_process;
@@ -19,442 +19,172 @@ use crate::desktop::webdav::{list_webdav_backup_names, webdav_backup, webdav_del
 use crate::desktop::*;
 
 pub(super) fn register_system_handlers(map: &mut HashMap<&'static str, IpcHandler>) {
-    map.insert("getVersion", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(app.package_info().version.to_string())) 
-    }) });
-    map.insert("checkAutoRun", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(check_auto_run_enabled(app)?)) 
-    }) });
-    map.insert("enableAutoRun", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            enable_auto_run(app)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("disableAutoRun", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            disable_auto_run()?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("checkUpdate", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(tauri::async_runtime::block_on(
+    map.insert("getVersion", ipc_handler!(|app, _, _, _| {
+        Ok(json!(app.package_info().version.to_string()))
+    }));
+    map.insert("checkAutoRun", ipc_handler!(|app, _, _, _| {
+        Ok(json!(check_auto_run_enabled(app)?))
+    }));
+    map.insert("enableAutoRun", ipc_handler!(|app, _, _, _| {
+        enable_auto_run(app)?;
+        Ok(Value::Null)
+    }));
+    map.insert("disableAutoRun", ipc_handler!(|| {
+        disable_auto_run()?;
+        Ok(Value::Null)
+    }));
+    map.insert("checkUpdate", ipc_handler!(|app, _, _, _| {
+        Ok(json!(tauri::async_runtime::block_on(
             check_update_manifest(app)
-        )?)) 
-    }) });
-    map.insert("downloadAndInstallUpdate", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let version = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| String::from("缺少更新版本号"))?;
-            tauri::async_runtime::block_on(download_and_install_update(app, state, version))?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("cancelUpdate", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            cancel_update_download(state)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("getUserAgent", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(format!(
-            "RouteX-Tauri/{}",
-            app.package_info().version
-        ))) 
-    }) });
-    map.insert("openConfigDir", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-
-            open_path_in_shell(&app_storage_root(app)?)?;
-            Ok(Value::Null)
-
-    }) });
-    map.insert("getGistUrl", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(get_gist_url_value(app)?)) 
-    }) });
-    map.insert("copyEnv", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let shell_type = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "copyEnv requires shell type".to_string())?;
-            let command = build_proxy_env_command(app, shell_type)?;
-            copy_text_to_clipboard(&command)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("getFilePath", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let extensions = serde_json::from_value::<Vec<String>>(
-                args.first().cloned().unwrap_or_else(|| json!([])),
-            )
-            .map_err(|e| e.to_string())?;
-            let extensions = normalize_dialog_extensions(&extensions);
-            let picked = pick_open_file_paths_native(&extensions)?;
-            if let Some(paths) = picked.as_ref() {
-                authorize_read_paths(state, paths)?;
-            }
-            Ok(json!(picked))
-        
-    }) });
-    map.insert("saveFile", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let content = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "saveFile requires content".to_string())?;
-            let default_name = args
-                .get(1)
-                .and_then(Value::as_str)
-                .ok_or_else(|| "saveFile requires default name".to_string())?;
-            let ext = args
-                .get(2)
-                .and_then(Value::as_str)
-                .ok_or_else(|| "saveFile requires extension".to_string())?;
-            Ok(json!(save_text_file_with_dialog(
-                content,
-                default_name,
-                ext
-            )?))
-        
-    }) });
-    map.insert("resetAppConfig", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            stop_core_process(app, state)?;
-            let root = app_storage_root(app)?;
-            if root.exists() {
-                let _ = fs::remove_dir_all(root);
-            }
-            sync_shell_surfaces(app)?;
-            emit_ipc_event(app, "appConfigUpdated", Value::Null);
-            emit_ipc_event(app, "controledMihomoConfigUpdated", Value::Null);
-            emit_ipc_event(app, "profileConfigUpdated", Value::Null);
-            emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
-            emit_ipc_event(app, "groupsUpdated", Value::Null);
-            emit_ipc_event(app, "rulesUpdated", Value::Null);
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("manualGrantCorePermition", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let cores = serde_json::from_value::<Option<Vec<String>>>(
-                args.first().cloned().unwrap_or(Value::Null),
-            )
-            .map_err(|e| e.to_string())?;
-            manual_grant_core_permission(app, cores)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("checkCorePermission", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         check_core_permission_value(app) 
-    }) });
-    map.insert("checkElevateTask", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(check_elevate_task())) 
-    }) });
-    map.insert("deleteElevateTask", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            delete_elevate_task()?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("revokeCorePermission", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let cores = serde_json::from_value::<Option<Vec<String>>>(
-                args.first().cloned().unwrap_or(Value::Null),
-            )
-            .map_err(|e| e.to_string())?;
-            revoke_core_permission(app, cores)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("serviceStatus", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         service_status_value(app) 
-    }) });
-    map.insert("testServiceConnection", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(test_service_connection_value(app))) 
-    }) });
-    map.insert("initService", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            init_service(app, args.first().cloned())?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("installService", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            install_service(app)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("uninstallService", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            uninstall_service(app)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("startService", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            start_service(app)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("restartService", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            restart_service(app)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("stopService", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            stop_service(app)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("getImageDataURL", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let url = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "getImageDataURL requires url".to_string())?;
-            fetch_image_data_url(url).map(|value| json!(value))
-        
-    }) });
-    map.insert("getIconDataURL", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let app_path = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "getIconDataURL requires path".to_string())?;
-            Ok(json!(resolve_icon_data_url(app_path)))
-        
-    }) });
-    map.insert("getIconDataURLs", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let app_paths = serde_json::from_value::<Vec<String>>(
-                args.first().cloned().unwrap_or_else(|| json!([])),
-            )
-            .map_err(|e| e.to_string())?;
-            Ok(json!(resolve_icon_data_urls(&app_paths)))
-        
-    }) });
-    map.insert("getInterfaces", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(get_interfaces_value()) 
-    }) });
-    map.insert("getTrafficStats", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(read_traffic_stats_store(app)?)) 
-    }) });
-    map.insert("clearTrafficStats", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            clear_traffic_stats_store(app)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("startNetworkHealthMonitor", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            start_network_health_monitor(app, state)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("stopNetworkHealthMonitor", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            stop_network_health_monitor(state)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("getNetworkHealthStats", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         get_network_health_stats_value(state) 
-    }) });
-    map.insert("getAppUptime", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(get_app_uptime_seconds())) 
-    }) });
-    map.insert("webdavBackup", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(webdav_backup(app)?)) 
-    }) });
-    map.insert("listWebdavBackups", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-         Ok(json!(list_webdav_backup_names(&read_webdav_config(app)?)?)) 
-    }) });
-    map.insert("webdavRestore", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let filename = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "webdavRestore requires filename".to_string())?;
-            webdav_restore(app, filename)?;
-            Ok(Value::Null)
-        
-    }) });
-    map.insert("webdavDelete", |app, window, state, args| { ipc_handle(|| {
-        let _app = app;
-        let _window = window;
-        let _state = state;
-        let _args = args;
-        
-            let filename = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "webdavDelete requires filename".to_string())?;
-            webdav_delete(app, filename)?;
-            Ok(Value::Null)
-        
-    }) });
+        )?))
+    }));
+    map.insert("downloadAndInstallUpdate", ipc_handler!(|app, _, state, args| {
+        let version = arg_str(args, 0, "缺少更新版本号")?;
+        tauri::async_runtime::block_on(download_and_install_update(app, state, version))?;
+        Ok(Value::Null)
+    }));
+    map.insert("cancelUpdate", ipc_handler!(|_, _, state, _| {
+        cancel_update_download(state)?;
+        Ok(Value::Null)
+    }));
+    map.insert("getUserAgent", ipc_handler!(|app, _, _, _| {
+        Ok(json!(format!("RouteX-Tauri/{}", app.package_info().version)))
+    }));
+    map.insert("openConfigDir", ipc_handler!(|app, _, _, _| {
+        open_path_in_shell(&app_storage_root(app)?)?;
+        Ok(Value::Null)
+    }));
+    map.insert("getGistUrl", ipc_handler!(|app, _, _, _| {
+        Ok(json!(get_gist_url_value(app)?))
+    }));
+    map.insert("copyEnv", ipc_handler!(|app, _, _, args| {
+        let shell_type = arg_str(args, 0, "copyEnv requires shell type")?;
+        let command = build_proxy_env_command(app, shell_type)?;
+        copy_text_to_clipboard(&command)?;
+        Ok(Value::Null)
+    }));
+    map.insert("getFilePath", ipc_handler!(|_, _, state, args| {
+        let extensions = arg_json::<Vec<String>>(args, 0, json!([]))?;
+        let extensions = normalize_dialog_extensions(&extensions);
+        let picked = pick_open_file_paths_native(&extensions)?;
+        if let Some(paths) = picked.as_ref() {
+            authorize_read_paths(state, paths)?;
+        }
+        Ok(json!(picked))
+    }));
+    map.insert("saveFile", ipc_handler!(|_, _, _, args| {
+        let content = arg_str(args, 0, "saveFile requires content")?;
+        let default_name = arg_str(args, 1, "saveFile requires default name")?;
+        let ext = arg_str(args, 2, "saveFile requires extension")?;
+        Ok(json!(save_text_file_with_dialog(content, default_name, ext)?))
+    }));
+    map.insert("resetAppConfig", ipc_handler!(|app, _, state, _| {
+        stop_core_process(app, state)?;
+        let root = app_storage_root(app)?;
+        if root.exists() {
+            let _ = fs::remove_dir_all(root);
+        }
+        sync_shell_surfaces(app)?;
+        emit_ipc_event(app, "appConfigUpdated", Value::Null);
+        emit_ipc_event(app, "controledMihomoConfigUpdated", Value::Null);
+        emit_ipc_event(app, "profileConfigUpdated", Value::Null);
+        emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
+        emit_ipc_event(app, "groupsUpdated", Value::Null);
+        emit_ipc_event(app, "rulesUpdated", Value::Null);
+        Ok(Value::Null)
+    }));
+    map.insert("manualGrantCorePermition", ipc_handler!(|app, _, _, args| {
+        let cores = arg_json::<Option<Vec<String>>>(args, 0, Value::Null)?;
+        manual_grant_core_permission(app, cores)?;
+        Ok(Value::Null)
+    }));
+    map.insert("checkCorePermission", ipc_handler!(|app, _, _, _| {
+        check_core_permission_value(app)
+    }));
+    map.insert("checkElevateTask", ipc_handler!(|| Ok(json!(check_elevate_task()))));
+    map.insert("deleteElevateTask", ipc_handler!(|| {
+        delete_elevate_task()?;
+        Ok(Value::Null)
+    }));
+    map.insert("revokeCorePermission", ipc_handler!(|app, _, _, args| {
+        let cores = arg_json::<Option<Vec<String>>>(args, 0, Value::Null)?;
+        revoke_core_permission(app, cores)?;
+        Ok(Value::Null)
+    }));
+    map.insert("serviceStatus", ipc_handler!(|app, _, _, _| service_status_value(app)));
+    map.insert("testServiceConnection", ipc_handler!(|app, _, _, _| {
+        Ok(json!(test_service_connection_value(app)))
+    }));
+    map.insert("initService", ipc_handler!(|app, _, _, args| {
+        init_service(app, args.first().cloned())?;
+        Ok(Value::Null)
+    }));
+    map.insert("installService", ipc_handler!(|app, _, _, _| {
+        install_service(app)?;
+        Ok(Value::Null)
+    }));
+    map.insert("uninstallService", ipc_handler!(|app, _, _, _| {
+        uninstall_service(app)?;
+        Ok(Value::Null)
+    }));
+    map.insert("startService", ipc_handler!(|app, _, _, _| {
+        start_service(app)?;
+        Ok(Value::Null)
+    }));
+    map.insert("restartService", ipc_handler!(|app, _, _, _| {
+        restart_service(app)?;
+        Ok(Value::Null)
+    }));
+    map.insert("stopService", ipc_handler!(|app, _, _, _| {
+        stop_service(app)?;
+        Ok(Value::Null)
+    }));
+    map.insert("getImageDataURL", ipc_handler!(|_, _, _, args| {
+        let url = arg_str(args, 0, "getImageDataURL requires url")?;
+        fetch_image_data_url(url).map(|value| json!(value))
+    }));
+    map.insert("getIconDataURL", ipc_handler!(|_, _, _, args| {
+        let app_path = arg_str(args, 0, "getIconDataURL requires path")?;
+        Ok(json!(resolve_icon_data_url(app_path)))
+    }));
+    map.insert("getIconDataURLs", ipc_handler!(|_, _, _, args| {
+        let app_paths = arg_json::<Vec<String>>(args, 0, json!([]))?;
+        Ok(json!(resolve_icon_data_urls(&app_paths)))
+    }));
+    map.insert("getInterfaces", ipc_handler!(|| Ok(get_interfaces_value())));
+    map.insert("getTrafficStats", ipc_handler!(|app, _, _, _| {
+        Ok(json!(read_traffic_stats_store(app)?))
+    }));
+    map.insert("clearTrafficStats", ipc_handler!(|app, _, _, _| {
+        clear_traffic_stats_store(app)?;
+        Ok(Value::Null)
+    }));
+    map.insert("startNetworkHealthMonitor", ipc_handler!(|app, _, state, _| {
+        start_network_health_monitor(app, state)?;
+        Ok(Value::Null)
+    }));
+    map.insert("stopNetworkHealthMonitor", ipc_handler!(|_, _, state, _| {
+        stop_network_health_monitor(state)?;
+        Ok(Value::Null)
+    }));
+    map.insert("getNetworkHealthStats", ipc_handler!(|_, _, state, _| {
+        get_network_health_stats_value(state)
+    }));
+    map.insert("getAppUptime", ipc_handler!(|| Ok(json!(get_app_uptime_seconds()))));
+    map.insert("webdavBackup", ipc_handler!(|app, _, _, _| {
+        Ok(json!(webdav_backup(app)?))
+    }));
+    map.insert("listWebdavBackups", ipc_handler!(|app, _, _, _| {
+        Ok(json!(list_webdav_backup_names(&read_webdav_config(app)?)?))
+    }));
+    map.insert("webdavRestore", ipc_handler!(|app, _, _, args| {
+        let filename = arg_str(args, 0, "webdavRestore requires filename")?;
+        webdav_restore(app, filename)?;
+        Ok(Value::Null)
+    }));
+    map.insert("webdavDelete", ipc_handler!(|app, _, _, args| {
+        let filename = arg_str(args, 0, "webdavDelete requires filename")?;
+        webdav_delete(app, filename)?;
+        Ok(Value::Null)
+    }));
 }

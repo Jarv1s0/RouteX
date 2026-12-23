@@ -1,0 +1,419 @@
+use super::sysproxy::trigger_sys_proxy;
+#[cfg(target_os = "windows")]
+use crate::desktop::common::apply_background_command;
+use crate::desktop::common::emit_ipc_event;
+use crate::desktop::config_store::{
+    read_app_config_store, read_controlled_config_store, set_core_mode,
+};
+use crate::desktop::core_process::{restart_core_process, stop_core_process};
+use crate::desktop::dns::recover_dns;
+use crate::desktop::foundation::{
+    default_delay_test_url, external_http_client, json_array_strings,
+};
+use crate::desktop::models::{CoreState, NetworkDetectionHandle, SsidCheckHandle};
+use crate::desktop::profiles::{current_runtime_value, with_storage_mutation};
+use crate::desktop::service_client::service_core_status_info;
+use crate::desktop::shell_tray_menu::refresh_native_tray_menu;
+use crate::desktop::*;
+
+pub(crate) fn is_core_running(
+    app: &tauri::AppHandle,
+    state: &State<'_, CoreState>,
+) -> Result<bool, String> {
+    let _restart_guard = state.restart_lock.lock().map_err(|e| e.to_string())?;
+    let service_managed = {
+        let mut runtime = state.runtime.lock().map_err(|e| e.to_string())?;
+        if let Some(child) = runtime.child.as_mut() {
+            let is_running = child.try_wait().map_err(|e| e.to_string())?.is_none();
+            if !is_running {
+                runtime.child = None;
+            }
+            return Ok(is_running);
+        }
+        runtime.service_managed
+    };
+
+    if !service_managed {
+        return Ok(false);
+    }
+
+    match service_core_status_info(app) {
+        Ok(Some(_)) => Ok(true),
+        Ok(None) => {
+            if let Ok(mut runtime) = state.runtime.lock() {
+                runtime.service_managed = false;
+            }
+            Ok(false)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+pub(crate) fn has_network_connectivity() -> bool {
+    external_http_client()
+        .and_then(|client| {
+            client
+                .get(default_delay_test_url())
+                .timeout(Duration::from_secs(2))
+                .send()
+                .map_err(|e| e.to_string())
+        })
+        .map(|response| response.status().is_success() || response.status().as_u16() == 204)
+        .unwrap_or(false)
+}
+
+pub(crate) fn has_up_network_interface(excluded_keywords: &[String]) -> bool {
+    let Ok(addrs) = get_if_addrs::get_if_addrs() else {
+        return true;
+    };
+
+    let excluded = excluded_keywords
+        .iter()
+        .map(|value| value.to_ascii_lowercase())
+        .collect::<Vec<_>>();
+
+    addrs.into_iter().any(|iface| {
+        let name_lower = iface.name.to_ascii_lowercase();
+
+        if excluded
+            .iter()
+            .any(|keyword| !keyword.is_empty() && name_lower.contains(keyword))
+        {
+            return false;
+        }
+
+        let ip = match iface.addr {
+            get_if_addrs::IfAddr::V4(v4) => std::net::IpAddr::V4(v4.ip),
+            get_if_addrs::IfAddr::V6(v6) => std::net::IpAddr::V6(v6.ip),
+        };
+
+        if ip.is_loopback() {
+            return false;
+        }
+
+        match ip {
+            std::net::IpAddr::V4(ipv4) => !ipv4.is_link_local(),
+            std::net::IpAddr::V6(ipv6) => (ipv6.segments()[0] & 0xffc0) != 0xfe80,
+        }
+    })
+}
+
+pub(crate) fn read_pause_ssids(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
+    Ok(json_array_strings(
+        read_app_config_store(app)?.get("pauseSSID"),
+    ))
+}
+
+pub(crate) fn current_ssid() -> Option<String> {
+    #[cfg(target_os = "windows")]
+    {
+        let mut command = Command::new("netsh");
+        apply_background_command(&mut command);
+        let output = command.args(["wlan", "show", "interfaces"]).output().ok()?;
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        for line in stdout.lines().map(str::trim) {
+            if line.starts_with("SSID") && !line.starts_with("BSSID") {
+                return line
+                    .split_once(':')
+                    .map(|(_, value)| value.trim().to_string())
+                    .filter(|value| !value.is_empty());
+            }
+        }
+        return None;
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let output = Command::new("sh")
+            .args(["-c", "iwgetid -r 2>/dev/null"])
+            .output()
+            .ok()?;
+        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        return if stdout.is_empty() {
+            None
+        } else {
+            Some(stdout)
+        };
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let output = Command::new(
+            "/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport",
+        )
+        .arg("-I")
+        .output()
+        .ok()?;
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        for line in stdout.lines().map(str::trim) {
+            if line.starts_with("SSID") {
+                return line
+                    .split_once(':')
+                    .map(|(_, value)| value.trim().to_string())
+                    .filter(|value| !value.is_empty());
+            }
+        }
+        return None;
+    }
+
+    #[allow(unreachable_code)]
+    None
+}
+
+pub(crate) fn apply_ssid_mode(
+    app: &tauri::AppHandle,
+    state: &State<'_, CoreState>,
+    ssid: Option<&str>,
+) -> Result<(), String> {
+    with_storage_mutation(app, state, false, || {
+        let pause_ssids = read_pause_ssids(app)?;
+        if pause_ssids.is_empty() {
+            return Ok(());
+        }
+
+        let next_mode = if ssid
+            .map(|value| pause_ssids.iter().any(|item| item == value))
+            .unwrap_or(false)
+        {
+            "direct"
+        } else {
+            "rule"
+        };
+
+        let current_mode = read_controlled_config_store(app)?
+            .get("mode")
+            .and_then(Value::as_str)
+            .unwrap_or("rule")
+            .to_string();
+        if current_mode == next_mode {
+            return Ok(());
+        }
+
+        set_core_mode(app, state, next_mode)?;
+        let _ = refresh_native_tray_menu(app);
+        Ok(())
+    })
+}
+
+pub(crate) fn stop_ssid_check(app: &tauri::AppHandle) -> Result<(), String> {
+    if let Some(handle) = app
+        .state::<CoreState>()
+        .ssid_check
+        .lock()
+        .map_err(|e| e.to_string())?
+        .take()
+    {
+        let _ = handle.shutdown.send(());
+    }
+    Ok(())
+}
+
+pub(crate) fn refresh_ssid_check(app: &tauri::AppHandle) -> Result<(), String> {
+    stop_ssid_check(app)?;
+
+    if read_pause_ssids(app)?.is_empty() {
+        return Ok(());
+    }
+
+    let (shutdown_tx, shutdown_rx) = mpsc::channel();
+    {
+        let state = app.state::<CoreState>();
+        let mut handle = state.ssid_check.lock().map_err(|e| e.to_string())?;
+        *handle = Some(SsidCheckHandle {
+            shutdown: shutdown_tx,
+        });
+    }
+
+    let app_handle = app.clone();
+    thread::spawn(move || {
+        let state = app_handle.state::<CoreState>();
+        let mut last_ssid: Option<String> = None;
+
+        loop {
+            let current = current_ssid();
+            if current != last_ssid {
+                let _ = apply_ssid_mode(&app_handle, &state, current.as_deref());
+                last_ssid = current;
+            }
+
+            if shutdown_rx.recv_timeout(Duration::from_secs(30)).is_ok() {
+                break;
+            }
+        }
+    });
+
+    Ok(())
+}
+
+pub(crate) fn stop_network_detection(state: &State<'_, CoreState>) -> Result<(), String> {
+    let handle = state
+        .network_detection
+        .lock()
+        .map_err(|e| e.to_string())?
+        .take();
+    if let Some(handle) = handle {
+        let _ = handle.shutdown.send(());
+    }
+    let mut network_down_handled = state
+        .network_down_handled
+        .lock()
+        .map_err(|e| e.to_string())?;
+    *network_down_handled = false;
+    Ok(())
+}
+
+pub(crate) fn should_stop_network_detection(
+    state: &CoreState,
+    shutdown_rx: &mpsc::Receiver<()>,
+) -> bool {
+    state.shutdown_started.load(AtomicOrdering::SeqCst)
+        || !matches!(shutdown_rx.try_recv(), Err(mpsc::TryRecvError::Empty))
+}
+
+pub(crate) fn start_network_detection(
+    app: &tauri::AppHandle,
+    state: &State<'_, CoreState>,
+) -> Result<(), String> {
+    stop_network_detection(state)?;
+
+    let app_config = read_app_config_store(app)?;
+    let only_active_device = app_config
+        .get("onlyActiveDevice")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let mut excluded = json_array_strings(app_config.get("networkDetectionBypass"));
+    let interval_secs = app_config
+        .get("networkDetectionInterval")
+        .and_then(Value::as_u64)
+        .unwrap_or(10)
+        .max(1);
+    let sysproxy_enabled = app_config
+        .get("sysProxy")
+        .and_then(Value::as_object)
+        .and_then(|value| value.get("enable"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let tun_device = read_controlled_config_store(app)?
+        .get("tun")
+        .and_then(Value::as_object)
+        .and_then(|value| value.get("device"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .or_else(|| {
+            if cfg!(target_os = "macos") {
+                None
+            } else {
+                Some("mihomo".to_string())
+            }
+        });
+    for item in [
+        tun_device,
+        Some("lo".to_string()),
+        Some("docker0".to_string()),
+        Some("utun".to_string()),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        excluded.push(item);
+    }
+
+    let (shutdown_tx, shutdown_rx) = mpsc::channel();
+    let app_handle = app.clone();
+    thread::spawn(move || loop {
+        if !matches!(
+            shutdown_rx.recv_timeout(Duration::from_secs(interval_secs)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ) {
+            break;
+        }
+
+        let state = app_handle.state::<CoreState>();
+        if should_stop_network_detection(&state, &shutdown_rx) {
+            break;
+        }
+
+        let is_online = has_up_network_interface(&excluded) && has_network_connectivity();
+        if should_stop_network_detection(&state, &shutdown_rx) {
+            break;
+        }
+
+        // 仅在读取或更新状态位时短暂持锁，避免跨慢速启停核操作阻塞退出路径
+        let was_down_handled = match state.network_down_handled.lock() {
+            Ok(value) => *value,
+            Err(_) => break,
+        };
+
+        if is_online {
+            if was_down_handled {
+                match is_core_running(&app_handle, &state) {
+                    Ok(false) => {
+                        if should_stop_network_detection(&state, &shutdown_rx) {
+                            break;
+                        }
+                        let runtime_config = current_runtime_value(&app_handle, &state).ok();
+                        if let Ok(value) =
+                            restart_core_process(&app_handle, &state, runtime_config.as_ref())
+                        {
+                            if should_stop_network_detection(&state, &shutdown_rx) {
+                                break;
+                            }
+                            emit_ipc_event(&app_handle, "core-started", value);
+                            emit_ipc_event(&app_handle, "groupsUpdated", Value::Null);
+                            emit_ipc_event(&app_handle, "rulesUpdated", Value::Null);
+                            if sysproxy_enabled {
+                                let _ = trigger_sys_proxy(
+                                    &app_handle,
+                                    &state,
+                                    true,
+                                    only_active_device,
+                                );
+                            }
+                            if let Ok(mut guard) = state.network_down_handled.lock() {
+                                if !state.shutdown_started.load(AtomicOrdering::SeqCst) {
+                                    *guard = false;
+                                }
+                            }
+                        }
+                    }
+                    Ok(true) => {
+                        if let Ok(mut guard) = state.network_down_handled.lock() {
+                            if !state.shutdown_started.load(AtomicOrdering::SeqCst) {
+                                *guard = false;
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        eprintln!("[desktop.network] 无法确认内核运行状态，将重试: {error}");
+                    }
+                }
+            }
+            continue;
+        }
+
+        if !was_down_handled {
+            if should_stop_network_detection(&state, &shutdown_rx) {
+                break;
+            }
+            if sysproxy_enabled {
+                let _ = trigger_sys_proxy(&app_handle, &state, false, only_active_device);
+            }
+            let _ = recover_dns(&app_handle);
+            let _ = stop_core_process(&app_handle, &state);
+            if should_stop_network_detection(&state, &shutdown_rx) {
+                break;
+            }
+            if let Ok(mut guard) = state.network_down_handled.lock() {
+                if !state.shutdown_started.load(AtomicOrdering::SeqCst) {
+                    *guard = true;
+                }
+            }
+        }
+    });
+
+    let mut handle = state.network_detection.lock().map_err(|e| e.to_string())?;
+    *handle = Some(NetworkDetectionHandle {
+        shutdown: shutdown_tx,
+    });
+    Ok(())
+}

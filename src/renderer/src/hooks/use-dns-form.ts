@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import type { z } from 'zod'
-import { dnsFormSchema } from '@renderer/utils/dns-form-schema'
+import {
+  isDnsEditorValuesValid,
+  type DnsEditorValues
+} from '@renderer/utils/dns-form-schema'
 
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
@@ -11,7 +11,17 @@ import { applyConfigChange } from '@renderer/utils/core-restart'
 import { notifyError } from '@renderer/utils/notify'
 import { getDefaultDnsConfig } from '../../../shared/defaults/runtime'
 
-export type DnsEditorValues = z.infer<typeof dnsFormSchema>
+export type { DnsEditorValues }
+
+function areDnsValuesEqual(left: DnsEditorValues, right: DnsEditorValues): boolean {
+  for (const key of Object.keys(left) as (keyof DnsEditorValues)[]) {
+    if (Object.is(left[key], right[key])) continue
+    if (JSON.stringify(left[key]) !== JSON.stringify(right[key])) {
+      return false
+    }
+  }
+  return true
+}
 
 function replaceRecord<T>(
   previous: Record<string, T> | undefined,
@@ -109,119 +119,110 @@ export function useDnsSettingsEditor(): DnsSettingsEditorState {
     [appConfig, controledMihomoConfig]
   )
 
-  const {
-    watch,
-    setValue,
-    reset,
-    handleSubmit,
-    formState: { isDirty, isSubmitting }
-  } = useForm<DnsEditorValues>({
-    defaultValues: initialValues,
-    resolver: zodResolver(dnsFormSchema),
-    mode: 'onSubmit'
-  })
-  const values = watch()
+  const [baseline, setBaseline] = useState<DnsEditorValues>(initialValues)
+  const [values, setValuesState] = useState<DnsEditorValues>(initialValues)
+  const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const [fakeIPRangeError, setFakeIPRangeError] = useState<string | null>(null)
   const [fakeIPRange6Error, setFakeIPRange6Error] = useState<string | null>(null)
   const [advancedDnsError, setAdvancedDnsError] = useState(false)
 
+  const changed = useMemo(() => !areDnsValuesEqual(values, baseline), [values, baseline])
+  const isValid = useMemo(() => isDnsEditorValuesValid(values), [values])
+
   useEffect(() => {
     // Background refreshes must never replace an unsaved draft.
-    if (!isDirty && !savingRef.current) {
-      reset(initialValues)
+    if (!changed && !savingRef.current) {
+      setBaseline(initialValues)
+      setValuesState(initialValues)
       setFakeIPRangeError(null)
       setFakeIPRange6Error(null)
       setAdvancedDnsError(false)
     }
-  }, [initialValues, isDirty, reset])
+  }, [initialValues, changed])
 
   const setValues = (next: DnsEditorValues): void => {
     if (savingRef.current) return
-    for (const key of Object.keys(next) as (keyof DnsEditorValues)[]) {
-      if (Object.is(next[key], values[key])) continue
-      if (JSON.stringify(next[key]) !== JSON.stringify(values[key])) {
-        setValue(key, next[key], { shouldDirty: true, shouldValidate: false })
-      }
-    }
+    setValuesState(next)
   }
-  const saveDisabled =
-    isSubmitting ||
-    !dnsFormSchema.safeParse(values).success ||
-    (values.controlDns && advancedDnsError)
-  const submit = async (values: DnsEditorValues): Promise<void> => {
-    if (!values.controlDns) {
+
+  const saveDisabled = saving || !isValid || (values.controlDns && advancedDnsError)
+
+  const submit = async (draft: DnsEditorValues): Promise<void> => {
+    if (!draft.controlDns) {
       await applyConfigChange({ app: { controlDns: false }, core: {} })
-      reset(values)
+      setBaseline(draft)
       return
     }
 
     const hostsObject =
-      values.useHosts && values.hosts && values.hosts.length > 0
-        ? Object.fromEntries(values.hosts.map(({ domain, value }) => [domain, value]))
+      draft.useHosts && draft.hosts && draft.hosts.length > 0
+        ? Object.fromEntries(draft.hosts.map(({ domain, value }) => [domain, value]))
         : undefined
 
     await applyConfigChange({
-      app: { hosts: values.hosts, controlDns: values.controlDns },
+      app: { hosts: draft.hosts, controlDns: draft.controlDns },
       core: {
         dns: {
           enable: true,
-          listen: values.listen.trim() || null,
-          ipv6: values.ipv6,
-          'ipv6-timeout': values.ipv6Timeout.trim() ? Number(values.ipv6Timeout.trim()) : null,
-          'prefer-h3': values.preferH3,
-          'fake-ip-range': values.fakeIPRange,
-          'fake-ip-range6': values.fakeIPRange6,
-          'fake-ip-filter': values.fakeIPFilter,
-          'fake-ip-filter-mode': values.fakeIPFilterMode,
-          'enhanced-mode': values.enhancedMode,
-          'use-hosts': values.useHosts,
-          'use-system-hosts': values.useSystemHosts,
-          'respect-rules': values.respectRules,
-          'default-nameserver': values.defaultNameserver,
-          nameserver: values.nameserver,
-          fallback: values.fallback,
+          listen: draft.listen.trim() || null,
+          ipv6: draft.ipv6,
+          'ipv6-timeout': draft.ipv6Timeout.trim() ? Number(draft.ipv6Timeout.trim()) : null,
+          'prefer-h3': draft.preferH3,
+          'fake-ip-range': draft.fakeIPRange,
+          'fake-ip-range6': draft.fakeIPRange6,
+          'fake-ip-filter': draft.fakeIPFilter,
+          'fake-ip-filter-mode': draft.fakeIPFilterMode,
+          'enhanced-mode': draft.enhancedMode,
+          'use-hosts': draft.useHosts,
+          'use-system-hosts': draft.useSystemHosts,
+          'respect-rules': draft.respectRules,
+          'default-nameserver': draft.defaultNameserver,
+          nameserver: draft.nameserver,
+          fallback: draft.fallback,
           'fallback-filter':
-            Object.keys(values.fallbackFilter).length > 0
+            Object.keys(draft.fallbackFilter).length > 0
               ? replaceRecord(
                   controledMihomoConfig?.dns?.['fallback-filter'],
-                  values.fallbackFilter
+                  draft.fallbackFilter
                 )
               : null,
-          'proxy-server-nameserver': values.proxyServerNameserver,
-          'direct-nameserver': values.directNameserver,
-          'direct-nameserver-follow-policy': values.directNameserverFollowPolicy,
+          'proxy-server-nameserver': draft.proxyServerNameserver,
+          'direct-nameserver': draft.directNameserver,
+          'direct-nameserver-follow-policy': draft.directNameserverFollowPolicy,
           'nameserver-policy':
-            Object.keys(values.nameserverPolicy).length > 0
+            Object.keys(draft.nameserverPolicy).length > 0
               ? replaceRecord(
                   controledMihomoConfig?.dns?.['nameserver-policy'],
-                  values.nameserverPolicy
+                  draft.nameserverPolicy
                 )
               : null,
-          'cache-algorithm': values.cacheAlgorithm || null
+          'cache-algorithm': draft.cacheAlgorithm || null
         },
         hosts: hostsObject ? replaceRecord(controledMihomoConfig?.hosts, hostsObject) : null
       }
     })
-    reset(values)
+    setBaseline(draft)
   }
 
   const save = async (): Promise<void> => {
     if (savingRef.current || saveDisabled) return
     savingRef.current = true
+    setSaving(true)
     try {
-      await handleSubmit(submit)()
+      await submit(values)
     } catch (error) {
       notifyError(error, { title: t('dns.applyFailed') })
     } finally {
       savingRef.current = false
+      setSaving(false)
     }
   }
 
   return {
     values,
-    saving: isSubmitting,
-    changed: isDirty,
+    saving,
+    changed,
     saveDisabled,
     save,
     setValues,

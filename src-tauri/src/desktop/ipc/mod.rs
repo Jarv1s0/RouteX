@@ -24,6 +24,33 @@ where
     handler().map_err(crate::desktop::error::AppError::from)
 }
 
+#[inline]
+pub(super) fn arg_str<'a>(args: &'a [Value], index: usize, err: &str) -> Result<&'a str, String> {
+    args.get(index)
+        .and_then(Value::as_str)
+        .ok_or_else(|| err.to_string())
+}
+
+#[inline]
+pub(super) fn arg_json<T: serde::de::DeserializeOwned>(
+    args: &[Value],
+    index: usize,
+    default: Value,
+) -> Result<T, String> {
+    serde_json::from_value::<T>(args.get(index).cloned().unwrap_or(default))
+        .map_err(|e| e.to_string())
+}
+
+macro_rules! ipc_handler {
+    (|| $body:expr) => {
+        |_, _, _, _| $crate::desktop::ipc::ipc_handle(|| $body)
+    };
+    (|$app:pat_param, $window:pat_param, $state:pat_param, $args:pat_param| $body:expr) => {
+        |$app, $window, $state, $args| $crate::desktop::ipc::ipc_handle(|| $body)
+    };
+}
+pub(super) use ipc_handler;
+
 #[tauri::command]
 pub(crate) async fn desktop_check_update(
     app: tauri::AppHandle,

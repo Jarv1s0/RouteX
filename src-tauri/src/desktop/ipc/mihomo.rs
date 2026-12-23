@@ -1,4 +1,4 @@
-use crate::desktop::ipc::{ipc_handle, IpcHandler};
+use crate::desktop::ipc::{arg_str, ipc_handler, IpcHandler};
 use crate::desktop::common::emit_ipc_event;
 use crate::desktop::core_process::{core_request, reload_core_config_process, restart_core_process, stop_core_process};
 use crate::desktop::diagnostics::load_mihomo_groups_value;
@@ -70,473 +70,241 @@ fn upgrade_mihomo_core(
     }
 }
 
+macro_rules! mihomo_get {
+    ($path:expr) => {
+        ipc_handler!(|_, _, state, _| {
+            core_request(state, reqwest::Method::GET, $path, None, None)
+        })
+    };
+}
+
 pub(super) fn register_mihomo_handlers(
     map: &mut HashMap<&'static str, IpcHandler>,
 ) {
-    map.insert("ensureMihomoCoreAvailable", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let core = args.first().and_then(Value::as_str).unwrap_or("mihomo");
-            let refresh = args.get(1).and_then(Value::as_bool).unwrap_or(false);
-            if refresh && core == "mihomo-alpha" {
-                let target_path = mihomo_core_target_path(app, true)?;
-                download_mihomo_alpha_core(app, &target_path)?;
-            }
-            let path = ensure_mihomo_core_available(app, core)?;
-            Ok(json!(path.to_string_lossy().to_string()))
-        })
-    });
-    map.insert("mihomoVersion", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-            core_request(state, reqwest::Method::GET, "/version", None, None)
-        })
-    });
-    map.insert("mihomoConnections", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            core_request(state, reqwest::Method::GET, "/connections", None, None)
-        })
-    });
-    map.insert("mihomoRules", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-            core_request(state, reqwest::Method::GET, "/rules", None, None)
-        })
-    });
-    map.insert("mihomoProxies", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-            core_request(state, reqwest::Method::GET, "/proxies", None, None)
-        })
-    });
-    map.insert("mihomoGroups", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            load_mihomo_groups_value(app, state)
-        })
-    });
-    map.insert("mihomoProxyProviders", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-            core_request(
-                state,
-                reqwest::Method::GET,
-                "/providers/proxies",
-                None,
-                None,
-            )
-        })
-    });
-    map.insert("mihomoRuleProviders", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            core_request(state, reqwest::Method::GET, "/providers/rules", None, None)
-        })
-    });
-    map.insert("patchMihomoConfig", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let patch = args.first().cloned().unwrap_or(Value::Null);
-            core_request(
-                state,
-                reqwest::Method::PATCH,
-                "/configs",
-                None,
-                Some(patch.clone()),
-            )
-            .map(|_| {
-                if let Ok(mut runtime) = state.runtime.lock() {
-                    if let Some(cached) = runtime.cached_runtime_config.as_mut() {
-                        merge_json(&mut cached.value, &patch);
-                    }
+    map.insert("ensureMihomoCoreAvailable", ipc_handler!(|app, _, _, args| {
+        let core = args.first().and_then(Value::as_str).unwrap_or("mihomo");
+        let refresh = args.get(1).and_then(Value::as_bool).unwrap_or(false);
+        if refresh && core == "mihomo-alpha" {
+            let target_path = mihomo_core_target_path(app, true)?;
+            download_mihomo_alpha_core(app, &target_path)?;
+        }
+        let path = ensure_mihomo_core_available(app, core)?;
+        Ok(json!(path.to_string_lossy().to_string()))
+    }));
+    map.insert("mihomoVersion", mihomo_get!("/version"));
+    map.insert("mihomoConnections", mihomo_get!("/connections"));
+    map.insert("mihomoRules", mihomo_get!("/rules"));
+    map.insert("mihomoProxies", mihomo_get!("/proxies"));
+    map.insert("mihomoGroups", ipc_handler!(|app, _, state, _| {
+        load_mihomo_groups_value(app, state)
+    }));
+    map.insert("mihomoProxyProviders", mihomo_get!("/providers/proxies"));
+    map.insert("mihomoRuleProviders", mihomo_get!("/providers/rules"));
+    map.insert("patchMihomoConfig", ipc_handler!(|app, _, state, args| {
+        let patch = args.first().cloned().unwrap_or(Value::Null);
+        core_request(
+            state,
+            reqwest::Method::PATCH,
+            "/configs",
+            None,
+            Some(patch.clone()),
+        )
+        .map(|_| {
+            if let Ok(mut runtime) = state.runtime.lock() {
+                if let Some(cached) = runtime.cached_runtime_config.as_mut() {
+                    merge_json(&mut cached.value, &patch);
                 }
-                emit_mihomo_config_updated(app);
-                Value::Null
-            })
-        })
-    });
-    map.insert("reloadCoreConfig", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let close_connections = args.first().and_then(Value::as_bool).unwrap_or(false);
-            reload_core_config_process(app, state, close_connections).inspect(|_value| {
-                emit_mihomo_config_updated(app);
-            })
-        })
-    });
-    map.insert("mihomoChangeProxy", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let group = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoChangeProxy requires group".to_string())?;
-            let proxy = args
-                .get(1)
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoChangeProxy requires proxy".to_string())?;
-            core_request(
-                state,
-                reqwest::Method::PUT,
-                &format!("/proxies/{}", urlencoding::encode(group)),
-                None,
-                Some(json!({ "name": proxy })),
-            )
-            .inspect(|_value| {
-                emit_ipc_event(app, "groupsUpdated", Value::Null);
-            })
-        })
-    });
-    map.insert("mihomoUnfixedProxy", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let group = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoUnfixedProxy requires group".to_string())?;
-            core_request(
-                state,
-                reqwest::Method::DELETE,
-                &format!("/proxies/{}", urlencoding::encode(group)),
-                None,
-                None,
-            )
-            .inspect(|_value| {
-                emit_ipc_event(app, "groupsUpdated", Value::Null);
-            })
-        })
-    });
-    map.insert("mihomoCloseConnection", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let id = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoCloseConnection requires connection id".to_string())?;
-            core_request(
-                state,
-                reqwest::Method::DELETE,
-                &format!("/connections/{}", urlencoding::encode(id)),
-                None,
-                None,
-            )
-            .map(|_| Value::Null)
-        })
-    });
-    map.insert("mihomoCloseAllConnections", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            if let Some(name) = args.first().and_then(Value::as_str) {
-                close_connections_by_group(state, name)?;
-                Ok(Value::Null)
-            } else {
-                core_request(state, reqwest::Method::DELETE, "/connections", None, None)
-                    .map(|_| Value::Null)
             }
+            emit_mihomo_config_updated(app);
+            Value::Null
         })
-    });
-    map.insert("mihomoProxyDelay", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let proxy = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoProxyDelay requires proxy".to_string())?;
-            let (url, timeout) =
-                resolve_delay_test_options(app, args.get(1).and_then(Value::as_str))?;
-            core_request(
-                state,
-                reqwest::Method::GET,
-                &format!("/proxies/{}/delay", urlencoding::encode(proxy)),
-                Some(&[("url", url), ("timeout", timeout)]),
-                None,
-            )
+    }));
+    map.insert("reloadCoreConfig", ipc_handler!(|app, _, state, args| {
+        let close_connections = args.first().and_then(Value::as_bool).unwrap_or(false);
+        reload_core_config_process(app, state, close_connections).inspect(|_value| {
+            emit_mihomo_config_updated(app);
         })
-    });
-    map.insert("mihomoGroupDelay", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let group = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoGroupDelay requires group".to_string())?;
-            let (url, timeout) =
-                resolve_delay_test_options(app, args.get(1).and_then(Value::as_str))?;
-            core_request(
-                state,
-                reqwest::Method::GET,
-                &format!("/group/{}/delay", urlencoding::encode(group)),
-                Some(&[("url", url), ("timeout", timeout)]),
-                None,
-            )
+    }));
+    map.insert("mihomoChangeProxy", ipc_handler!(|app, _, state, args| {
+        let group = arg_str(args, 0, "mihomoChangeProxy requires group")?;
+        let proxy = arg_str(args, 1, "mihomoChangeProxy requires proxy")?;
+        core_request(
+            state,
+            reqwest::Method::PUT,
+            &format!("/proxies/{}", urlencoding::encode(group)),
+            None,
+            Some(json!({ "name": proxy })),
+        )
+        .inspect(|_value| {
+            emit_ipc_event(app, "groupsUpdated", Value::Null);
         })
-    });
-    map.insert("mihomoDnsQuery", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let name = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoDnsQuery requires name".to_string())?
-                .to_string();
-            let record_type = args
-                .get(1)
-                .and_then(Value::as_str)
-                .unwrap_or("A")
-                .to_string();
-            core_request(
-                state,
-                reqwest::Method::GET,
-                "/dns/query",
-                Some(&[("name", name), ("type", record_type)]),
-                None,
-            )
+    }));
+    map.insert("mihomoUnfixedProxy", ipc_handler!(|app, _, state, args| {
+        let group = arg_str(args, 0, "mihomoUnfixedProxy requires group")?;
+        core_request(
+            state,
+            reqwest::Method::DELETE,
+            &format!("/proxies/{}", urlencoding::encode(group)),
+            None,
+            None,
+        )
+        .inspect(|_value| {
+            emit_ipc_event(app, "groupsUpdated", Value::Null);
         })
-    });
-    map.insert("mihomoToggleRuleDisabled", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-            core_request(
-                state,
-                reqwest::Method::PATCH,
-                "/rules/disable",
-                None,
-                Some(args.first().cloned().unwrap_or_else(|| json!({}))),
-            )
-            .map(|_| {
-                emit_ipc_event(app, "rulesUpdated", Value::Null);
-                Value::Null
-            })
-        })
-    });
-    map.insert("mihomoUpdateProxyProviders", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let name = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoUpdateProxyProviders requires name".to_string())?;
-            core_request(
-                state,
-                reqwest::Method::PUT,
-                &format!("/providers/proxies/{}", urlencoding::encode(name)),
-                None,
-                None,
-            )
-            .map(|_| {
-                emit_ipc_event(app, "groupsUpdated", Value::Null);
-                Value::Null
-            })
-        })
-    });
-    map.insert("mihomoUpdateRuleProviders", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let name = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoUpdateRuleProviders requires name".to_string())?;
-            core_request(
-                state,
-                reqwest::Method::PUT,
-                &format!("/providers/rules/{}", urlencoding::encode(name)),
-                None,
-                None,
-            )
-            .map(|_| {
-                emit_ipc_event(app, "rulesUpdated", Value::Null);
-                Value::Null
-            })
-        })
-    });
-    map.insert("mihomoUpgrade", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-            upgrade_mihomo_core(app, state, read_core_name(app)? == "mihomo-alpha")
-        })
-    });
-    map.insert("mihomoUpgradeGeoFile", |app, window, state, args| {
-        ipc_handle(|| {
-            let _window = window;
-
-            let key = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoUpgradeGeoFile requires file key".to_string())?;
-            let url = args
-                .get(1)
-                .and_then(Value::as_str)
-                .ok_or_else(|| "mihomoUpgradeGeoFile requires url".to_string())?;
-            download_geo_data_file(app, state, key, Some(url), true)?;
+    }));
+    map.insert("mihomoCloseConnection", ipc_handler!(|_, _, state, args| {
+        let id = arg_str(args, 0, "mihomoCloseConnection requires connection id")?;
+        core_request(
+            state,
+            reqwest::Method::DELETE,
+            &format!("/connections/{}", urlencoding::encode(id)),
+            None,
+            None,
+        )
+        .map(|_| Value::Null)
+    }));
+    map.insert("mihomoCloseAllConnections", ipc_handler!(|_, _, state, args| {
+        if let Some(name) = args.first().and_then(Value::as_str) {
+            close_connections_by_group(state, name)?;
             Ok(Value::Null)
-        })
-    });
-    map.insert("getGeoDataStatus", |app, _window, state, _args| {
-        ipc_handle(|| Ok(json!(get_geo_data_status(app, state)?)))
-    });
-    map.insert("importGeoDataFile", |app, _window, state, args| {
-        ipc_handle(|| {
-            let key = args
-                .first()
-                .and_then(Value::as_str)
-                .ok_or_else(|| "importGeoDataFile requires file key".to_string())?;
-            let source_path = args
-                .get(1)
-                .and_then(Value::as_str)
-                .ok_or_else(|| "importGeoDataFile requires source path".to_string())?;
-            import_geo_data_file(app, state, key, source_path)?;
-            Ok(Value::Null)
-        })
-    });
-    map.insert("cancelGeoDataDownload", |_app, _window, state, args| {
-        ipc_handle(|| {
-            let key = args.first().and_then(Value::as_str);
-            cancel_geo_data_download(state, key)?;
-            Ok(Value::Null)
-        })
-    });
-    map.insert("mihomoUpgradeUI", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-            core_request(state, reqwest::Method::POST, "/upgrade/ui", None, None)
+        } else {
+            core_request(state, reqwest::Method::DELETE, "/connections", None, None)
                 .map(|_| Value::Null)
+        }
+    }));
+    map.insert("mihomoProxyDelay", ipc_handler!(|app, _, state, args| {
+        let proxy = arg_str(args, 0, "mihomoProxyDelay requires proxy")?;
+        let (url, timeout) =
+            resolve_delay_test_options(app, args.get(1).and_then(Value::as_str))?;
+        core_request(
+            state,
+            reqwest::Method::GET,
+            &format!("/proxies/{}/delay", urlencoding::encode(proxy)),
+            Some(&[("url", url), ("timeout", timeout)]),
+            None,
+        )
+    }));
+    map.insert("mihomoGroupDelay", ipc_handler!(|app, _, state, args| {
+        let group = arg_str(args, 0, "mihomoGroupDelay requires group")?;
+        let (url, timeout) =
+            resolve_delay_test_options(app, args.get(1).and_then(Value::as_str))?;
+        core_request(
+            state,
+            reqwest::Method::GET,
+            &format!("/group/{}/delay", urlencoding::encode(group)),
+            Some(&[("url", url), ("timeout", timeout)]),
+            None,
+        )
+    }));
+    map.insert("mihomoDnsQuery", ipc_handler!(|_, _, state, args| {
+        let name = arg_str(args, 0, "mihomoDnsQuery requires name")?.to_string();
+        let record_type = args
+            .get(1)
+            .and_then(Value::as_str)
+            .unwrap_or("A")
+            .to_string();
+        core_request(
+            state,
+            reqwest::Method::GET,
+            "/dns/query",
+            Some(&[("name", name), ("type", record_type)]),
+            None,
+        )
+    }));
+    map.insert("mihomoToggleRuleDisabled", ipc_handler!(|app, _, state, args| {
+        core_request(
+            state,
+            reqwest::Method::PATCH,
+            "/rules/disable",
+            None,
+            Some(args.first().cloned().unwrap_or_else(|| json!({}))),
+        )
+        .map(|_| {
+            emit_ipc_event(app, "rulesUpdated", Value::Null);
+            Value::Null
         })
-    });
-    map.insert("checkMihomoLatestVersion", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let is_alpha = args.first().and_then(Value::as_bool).unwrap_or(false);
-            let url = if is_alpha {
-                "https://github.com/MetaCubeX/mihomo/releases/download/Prerelease-Alpha/version.txt"
-            } else {
-                "https://github.com/MetaCubeX/mihomo/releases/latest/download/version.txt"
-            };
-            match fetch_text_with_update_client(app, url, 10) {
-                Ok(text) => Ok(json!(text.trim())),
-                Err(_) => Ok(Value::Null),
-            }
+    }));
+    map.insert("mihomoUpdateProxyProviders", ipc_handler!(|app, _, state, args| {
+        let name = arg_str(args, 0, "mihomoUpdateProxyProviders requires name")?;
+        core_request(
+            state,
+            reqwest::Method::PUT,
+            &format!("/providers/proxies/{}", urlencoding::encode(name)),
+            None,
+            None,
+        )
+        .map(|_| {
+            emit_ipc_event(app, "groupsUpdated", Value::Null);
+            Value::Null
         })
-    });
-    map.insert("restartCore", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-            restart_core_process(app, state, args.first()).inspect(|value| {
-                emit_ipc_event(app, "core-started", value.clone());
-                emit_ipc_event(app, "groupsUpdated", Value::Null);
-                emit_ipc_event(app, "rulesUpdated", Value::Null);
-            })
+    }));
+    map.insert("mihomoUpdateRuleProviders", ipc_handler!(|app, _, state, args| {
+        let name = arg_str(args, 0, "mihomoUpdateRuleProviders requires name")?;
+        core_request(
+            state,
+            reqwest::Method::PUT,
+            &format!("/providers/rules/{}", urlencoding::encode(name)),
+            None,
+            None,
+        )
+        .map(|_| {
+            emit_ipc_event(app, "rulesUpdated", Value::Null);
+            Value::Null
         })
-    });
-    map.insert("setNativeTheme", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            let theme = args.first().and_then(Value::as_str);
-            apply_window_theme(window, theme);
-            Ok(Value::Null)
+    }));
+    map.insert("mihomoUpgrade", ipc_handler!(|app, _, state, _| {
+        upgrade_mihomo_core(app, state, read_core_name(app)? == "mihomo-alpha")
+    }));
+    map.insert("mihomoUpgradeGeoFile", ipc_handler!(|app, _, state, args| {
+        let key = arg_str(args, 0, "mihomoUpgradeGeoFile requires file key")?;
+        let url = arg_str(args, 1, "mihomoUpgradeGeoFile requires url")?;
+        download_geo_data_file(app, state, key, Some(url), true)?;
+        Ok(Value::Null)
+    }));
+    map.insert("getGeoDataStatus", ipc_handler!(|app, _, state, _| {
+        Ok(json!(get_geo_data_status(app, state)?))
+    }));
+    map.insert("importGeoDataFile", ipc_handler!(|app, _, state, args| {
+        let key = arg_str(args, 0, "importGeoDataFile requires file key")?;
+        let source_path = arg_str(args, 1, "importGeoDataFile requires source path")?;
+        import_geo_data_file(app, state, key, source_path)?;
+        Ok(Value::Null)
+    }));
+    map.insert("cancelGeoDataDownload", ipc_handler!(|_, _, state, args| {
+        let key = args.first().and_then(Value::as_str);
+        cancel_geo_data_download(state, key)?;
+        Ok(Value::Null)
+    }));
+    map.insert("mihomoUpgradeUI", ipc_handler!(|_, _, state, _| {
+        core_request(state, reqwest::Method::POST, "/upgrade/ui", None, None)
+            .map(|_| Value::Null)
+    }));
+    map.insert("checkMihomoLatestVersion", ipc_handler!(|app, _, _, args| {
+        let is_alpha = args.first().and_then(Value::as_bool).unwrap_or(false);
+        let url = if is_alpha {
+            "https://github.com/MetaCubeX/mihomo/releases/download/Prerelease-Alpha/version.txt"
+        } else {
+            "https://github.com/MetaCubeX/mihomo/releases/latest/download/version.txt"
+        };
+        match fetch_text_with_update_client(app, url, 10) {
+            Ok(text) => Ok(json!(text.trim())),
+            Err(_) => Ok(Value::Null),
+        }
+    }));
+    map.insert("restartCore", ipc_handler!(|app, _, state, args| {
+        restart_core_process(app, state, args.first()).inspect(|value| {
+            emit_ipc_event(app, "core-started", value.clone());
+            emit_ipc_event(app, "groupsUpdated", Value::Null);
+            emit_ipc_event(app, "rulesUpdated", Value::Null);
         })
-    });
-    map.insert("relaunchApp", |app, window, state, args| {
-        ipc_handle(|| {
-            let _app = app;
-            let _window = window;
-            let _state = state;
-            let _args = args;
-
-            relaunch_current_app(app, state)?;
-            Ok(Value::Null)
-        })
-    });
+    }));
+    map.insert("setNativeTheme", ipc_handler!(|_, window, _, args| {
+        let theme = args.first().and_then(Value::as_str);
+        apply_window_theme(window, theme);
+        Ok(Value::Null)
+    }));
+    map.insert("relaunchApp", ipc_handler!(|app, _, state, _| {
+        relaunch_current_app(app, state)?;
+        Ok(Value::Null)
+    }));
 }
