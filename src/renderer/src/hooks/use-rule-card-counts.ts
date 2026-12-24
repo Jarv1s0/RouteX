@@ -350,8 +350,8 @@ export function useRuleCardCounts(match: boolean) {
       }
     }
 
-    const offCoreStarted = onIpc(ON.coreStarted, () => scheduleRefresh())
-    const offRulesUpdated = onIpc(ON.rulesUpdated, () => scheduleRefresh())
+    const offCoreStarted = onIpc(ON.coreStarted, () => scheduleRefresh(true, 'core-started'))
+    const offRulesUpdated = onIpc(ON.rulesUpdated, () => scheduleRefresh(true, 'rules-updated'))
     const offProfileConfigUpdated = onIpc(ON.profileConfigUpdated, () =>
       scheduleRefresh(true, 'local-rule-config')
     )
@@ -434,7 +434,18 @@ export function useRuleCardCounts(match: boolean) {
       return
     }
 
+    const providerCountsPending = hasPendingRuleProviderCounts(providerMap, rulesData.rules)
+
     if (startupCountsReady) {
+      if (
+        !providerCountsPending &&
+        (!cachedCounts ||
+          cachedCounts.providerCount !== providerCount ||
+          cachedCounts.ruleCount !== ruleCount ||
+          cachedCounts.providerSignature !== providerSignature)
+      ) {
+        commitRuleCardCounts({ providerCount, ruleCount, providerSignature })
+      }
       return
     }
 
@@ -444,8 +455,6 @@ export function useRuleCardCounts(match: boolean) {
       startupSignatureRef.current = countsSignature
       startupStableHitsRef.current = 0
     }
-
-    const providerCountsPending = hasPendingRuleProviderCounts(providerMap, rulesData.rules)
 
     const countsStable =
       !providerCountsPending &&

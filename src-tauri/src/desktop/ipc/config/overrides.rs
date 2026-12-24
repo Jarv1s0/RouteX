@@ -28,32 +28,32 @@ pub(super) fn register_overrides_config_handlers(map: &mut HashMap<&'static str,
     map.insert("addOverrideItem", ipc_handler!(|app, _, state, args| {
         let item = arg_json::<OverrideItemInput>(args, 0, json!({}))?;
         let runtime_override_affected = add_or_replace_override_item(app, item)?;
-        emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
-        emit_ipc_event(app, "rulesUpdated", Value::Null);
         if runtime_override_affected {
             restart_core_and_emit(app, state)?;
         }
+        emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
+        emit_ipc_event(app, "rulesUpdated", Value::Null);
         Ok(Value::Null)
     }));
     map.insert("updateOverrideItem", ipc_handler!(|app, _, state, args| {
         let item = arg_json::<OverrideItemData>(args, 0, json!({}))?;
         let runtime_override_affected = update_override_item_store(app, item)?;
-        emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
-        emit_ipc_event(app, "rulesUpdated", Value::Null);
         if runtime_override_affected {
             restart_core_and_emit(app, state)?;
         }
+        emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
+        emit_ipc_event(app, "rulesUpdated", Value::Null);
         Ok(Value::Null)
     }));
     map.insert("removeOverrideItem", ipc_handler!(|app, _, state, args| {
         let id = arg_str(args, 0, "removeOverrideItem requires override id")?;
         let runtime_override_affected = remove_override_item_store(app, id)?;
         let runtime_reference_affected = remove_override_reference_store(app, id)?;
-        emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
-        emit_ipc_event(app, "rulesUpdated", Value::Null);
         if runtime_override_affected || runtime_reference_affected {
             restart_core_and_emit(app, state)?;
         }
+        emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
+        emit_ipc_event(app, "rulesUpdated", Value::Null);
         Ok(Value::Null)
     }));
     map.insert("getOverride", ipc_handler!(|app, _, _, args| {
@@ -73,6 +73,7 @@ pub(super) fn register_overrides_config_handlers(map: &mut HashMap<&'static str,
         rollback_override_text(app, id, ext)?;
         restart_core_and_emit(app, state)?;
         emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
+        emit_ipc_event(app, "rulesUpdated", Value::Null);
         Ok(Value::Null)
     }));
     map.insert("setOverride", ipc_handler!(|app, _, state, args| {
@@ -81,11 +82,11 @@ pub(super) fn register_overrides_config_handlers(map: &mut HashMap<&'static str,
         let content = arg_str(args, 2, "setOverride requires content")?;
         let runtime_override_affected = override_file_affects_runtime(app, id)?;
         write_override_text(app, id, ext, content)?;
-        emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
-        emit_ipc_event(app, "rulesUpdated", Value::Null);
         if runtime_override_affected {
             restart_core_and_emit(app, state)?;
         }
+        emit_ipc_event(app, "overrideConfigUpdated", Value::Null);
+        emit_ipc_event(app, "rulesUpdated", Value::Null);
         Ok(Value::Null)
     }));
     map.insert("getOverrideProfileStr", ipc_handler!(|app, _, _, _| {
