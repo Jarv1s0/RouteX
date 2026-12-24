@@ -21,6 +21,7 @@ interface Props {
   proxy: ControllerProxiesDetail | ControllerGroupDetail
   group: ControllerMixedGroup
   delayVersion: string
+  delaying?: boolean
   onSelect: (group: string, proxy: string) => void
   selected: boolean
   index?: number
@@ -53,6 +54,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
     proxyDisplayLayout,
     group,
     proxy,
+    delaying = false,
     selected,
     onSelect,
     onProxyDelay
@@ -76,6 +78,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
   }, [proxy])
 
   const [loading, setLoading] = useState(false)
+  const isLoading = loading || delaying
   const resolvedProxyIcon = useResolvedImageSrc(proxy.icon, { resolveRemote: true })
   const hasProxyIcon = Boolean(resolvedProxyIcon.src && !resolvedProxyIcon.failed)
 
@@ -178,12 +181,12 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                   )}
                   <Button
                     title={proxy.type}
-                    isDisabled={loading}
+                    isDisabled={isLoading}
                     onPress={onDelay}
                     variant="light"
                     className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 dark:hover:bg-white/[0.08] transition-all"
                   >
-                    {loading ? (
+                    {isLoading ? (
                       <Spinner size="sm" color="current" classNames={{ wrapper: 'w-3.5 h-3.5' }} />
                     ) : (
                       <span
@@ -290,12 +293,12 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                 <div className="flex items-center">
                   <Button
                     title={proxy.type}
-                    isDisabled={loading}
+                    isDisabled={isLoading}
                     onPress={onDelay}
                     variant="light"
                     className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 dark:hover:bg-white/[0.08] transition-all"
                   >
-                    {loading ? (
+                    {isLoading ? (
                       <Spinner size="sm" color="current" classNames={{ wrapper: 'w-3.5 h-3.5' }} />
                     ) : (
                       <span
@@ -326,6 +329,7 @@ const ProxyItem = memo(ProxyItemComponent, (prev, next) => {
 
   return (
     prev.selected === next.selected &&
+    Boolean(prev.delaying) === Boolean(next.delaying) &&
     prev.proxyDisplayLayout === next.proxyDisplayLayout &&
     prev.delayVersion === next.delayVersion &&
     prev.group.fixed === next.group.fixed &&

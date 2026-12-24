@@ -97,6 +97,7 @@ vi.mock('@renderer/hooks/use-groups', () => ({
 vi.mock('@renderer/hooks/use-proxy-delay-runner', () => ({
   useProxyDelayRunner: () => ({
     delaying: {},
+    delayingProxies: {},
     runDelayTargets: vi.fn(),
     onChangeProxy: vi.fn(),
     onProxyDelay: vi.fn(),

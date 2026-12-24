@@ -16,6 +16,7 @@ import { useI18n } from '@renderer/i18n'
 import { ProxyNodeItem, useProxyListModel } from '@renderer/hooks/use-proxy-list-model'
 import { useProxyDelayRunner } from '@renderer/hooks/use-proxy-delay-runner'
 import { useProxyAutoDelay } from '@renderer/hooks/use-proxy-auto-delay'
+import { getResolvedProxyTarget } from '@renderer/utils/proxy-delay'
 import { DEFAULT_DELAY_TEST_CONCURRENCY } from '../../../shared/defaults/app'
 
 const PUSH_DRAWER_BREAKPOINT = 620
@@ -30,6 +31,15 @@ interface DrawerSnapshot {
   searchQuery: string
 }
 
+function isProxyItemDelaying(
+  proxy: ProxyNodeItem,
+  delayingProxies: Record<string, number>
+): boolean {
+  if ((delayingProxies[proxy.name] ?? 0) > 0) return true
+  const target = 'now' in proxy ? getResolvedProxyTarget(proxy) : undefined
+  return Boolean(target && (delayingProxies[target.name] ?? 0) > 0)
+}
+
 interface ProxyRowChunkProps {
   proxies: ProxyNodeItem[]
   group: ControllerMixedGroup
@@ -37,6 +47,7 @@ interface ProxyRowChunkProps {
   inDrawer?: boolean
   chunkSize: number
   delayVersion: string
+  delayingProxies: Record<string, number>
   mutate: () => void
   onProxyDelay: (proxy: string, url?: string) => Promise<void>
   onChangeProxy: (group: string, proxy: string) => Promise<void>
@@ -51,6 +62,7 @@ const ProxyRowChunk = memo(
     inDrawer = false,
     chunkSize,
     delayVersion,
+    delayingProxies,
     mutate,
     onProxyDelay,
     onChangeProxy,
@@ -78,6 +90,7 @@ const ProxyRowChunk = memo(
               proxy={proxy}
               group={group}
               delayVersion={delayVersion}
+              delaying={isProxyItemDelaying(proxy, delayingProxies)}
               proxyDisplayLayout={proxyDisplayLayout}
               selected={proxy.name === group.now}
               index={i}
@@ -114,6 +127,13 @@ const ProxyRowChunk = memo(
       const p1ChildrenCount = 'all' in p1 && Array.isArray(p1.all) ? p1.all.length : -1
       const p2ChildrenCount = 'all' in p2 && Array.isArray(p2.all) ? p2.all.length : -1
       if (p1ChildrenCount !== p2ChildrenCount) return false
+
+      if (
+        isProxyItemDelaying(p1, prev.delayingProxies) !==
+        isProxyItemDelaying(p2, next.delayingProxies)
+      ) {
+        return false
+      }
     }
 
     return true
@@ -175,6 +195,7 @@ const Proxies: React.FC = () => {
 
   const {
     delaying,
+    delayingProxies,
     runDelayTargets,
     onChangeProxy,
     onProxyDelay,
@@ -361,6 +382,7 @@ const Proxies: React.FC = () => {
           inDrawer={!isSingleGroupMode}
           chunkSize={effectiveChunkSize}
           delayVersion={delayVersion}
+          delayingProxies={delayingProxies}
           mutate={mutate}
           onProxyDelay={onProxyDelay}
           onChangeProxy={onChangeProxy}
@@ -374,6 +396,7 @@ const Proxies: React.FC = () => {
       effectiveIsAuto,
       effectiveChunkSize,
       delayVersion,
+      delayingProxies,
       mutate,
       onProxyDelay,
       onChangeProxy,

@@ -170,15 +170,21 @@ it('tests opened groups via kernel group delay and skips refresh if cancelled', 
 
   let continueProbe = true
   let resolveDelay!: (value: Record<string, number>) => void
+  let resolveTimeoutProbe!: (value: { delay: number }) => void
   vi.mocked(mihomoGroupDelay)
     .mockResolvedValueOnce({ N1: 35, N2: 45 })
-    .mockResolvedValueOnce({ N4: 48, N5: 90 })
     .mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           resolveDelay = resolve
         })
     )
+  vi.mocked(mihomoProxyDelay).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveTimeoutProbe = resolve
+      })
+  )
   const mutate = vi.fn()
   const { result } = renderHook(() => useProxyDelayRunner({ mutate, delayTestConcurrency: 4 }))
 
@@ -186,6 +192,7 @@ it('tests opened groups via kernel group delay and skips refresh if cancelled', 
     await result.current.delayOpenedGroup(freshGroup, () => true)
   })
   expect(mihomoGroupDelay).not.toHaveBeenCalled()
+  expect(mihomoProxyDelay).not.toHaveBeenCalled()
   expect(mutate).not.toHaveBeenCalled()
 
   await act(async () => {
@@ -198,11 +205,21 @@ it('tests opened groups via kernel group delay and skips refresh if cancelled', 
   expect(result.current.delaying.Group).toBeFalsy()
 
   mutate.mockClear()
+  let timeoutPromise!: Promise<void>
   await act(async () => {
-    await result.current.delayOpenedGroup(timedOutGroup, () => true)
+    timeoutPromise = result.current.delayOpenedGroup(timedOutGroup, () => true)
   })
-  expect(mihomoGroupDelay).toHaveBeenCalledTimes(2)
-  expect(mihomoGroupDelay).toHaveBeenLastCalledWith('TimedOutGroup', undefined)
+  expect(mihomoGroupDelay).toHaveBeenCalledTimes(1)
+  expect(mihomoProxyDelay).toHaveBeenCalledExactlyOnceWith('N5', undefined)
+  expect(result.current.delaying.TimedOutGroup).toBeFalsy()
+  expect(result.current.delayingProxies.N5).toBeTruthy()
+  expect(result.current.delayingProxies.N4).toBeFalsy()
+
+  await act(async () => {
+    resolveTimeoutProbe({ delay: 90 })
+    await timeoutPromise
+  })
+  expect(result.current.delayingProxies.N5).toBeFalsy()
   expect(mutate).toHaveBeenCalledExactlyOnceWith(true)
 
   mutate.mockClear()
@@ -210,7 +227,7 @@ it('tests opened groups via kernel group delay and skips refresh if cancelled', 
   await act(async () => {
     promise = result.current.delayOpenedGroup(staleGroup, () => continueProbe)
   })
-  expect(mihomoGroupDelay).toHaveBeenCalledTimes(3)
+  expect(mihomoGroupDelay).toHaveBeenCalledTimes(2)
   expect(result.current.delaying.Group).toBeTruthy()
 
   continueProbe = false
@@ -231,4 +248,35 @@ it('refreshes groups immediately when a manual group delay request fails', async
   await act(async () => result.current.onGroupDelay(group))
   expect(mutate).toHaveBeenCalledExactlyOnceWith(true)
   expect(result.current.delaying.Group).toBeFalsy()
+})
+
+it('skips non-testable builtin policy nodes during opened-group auto delay', async () => {
+  const freshTime = new Date().toISOString()
+  const group = {
+    name: 'Google',
+    now: 'US',
+    all: [
+      { name: 'US', type: 'Vless', history: [{ delay: 120, time: freshTime }] },
+      { name: 'REJECT', type: 'Reject', history: [{ delay: 0, time: freshTime }] },
+      { name: 'REJECT-DROP', type: 'RejectDrop', history: [] },
+      { name: 'PASS', type: 'Pass', history: [] },
+      {
+        name: 'KR',
+        type: 'URLTest',
+        now: 'REJECT',
+        all: [{ name: 'REJECT', type: 'Reject', history: [{ delay: 0, time: freshTime }] }]
+      }
+    ]
+  } as unknown as ControllerMixedGroup
+  const mutate = vi.fn()
+  const { result } = renderHook(() => useProxyDelayRunner({ mutate, delayTestConcurrency: 4 }))
+
+  await act(async () => {
+    await result.current.delayOpenedGroup(group, () => true)
+  })
+  expect(mihomoGroupDelay).not.toHaveBeenCalled()
+  expect(mihomoProxyDelay).not.toHaveBeenCalled()
+  expect(mutate).not.toHaveBeenCalled()
+  expect(result.current.delaying.Google).toBeFalsy()
+  expect(result.current.delayingProxies).toEqual({})
 })

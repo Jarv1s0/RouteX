@@ -12,6 +12,16 @@ import { getResolvedProxyTarget } from '@renderer/utils/proxy-delay'
 const DEFAULT_DELAY_TEST_CONCURRENCY = 4
 const MAX_DELAY_TEST_CONCURRENCY = 8
 const AUTO_DELAY_TTL_MS = 5 * 60 * 1000
+const NON_TESTABLE_BUILTIN_NAMES = new Set(['REJECT', 'REJECT-DROP', 'PASS'])
+const NON_TESTABLE_BUILTIN_TYPES = new Set(['reject', 'rejectdrop', 'pass'])
+
+function isNonTestableBuiltinProxy(proxy: ControllerProxiesDetail): boolean {
+  const name = proxy.name?.trim().toUpperCase()
+  if (name && NON_TESTABLE_BUILTIN_NAMES.has(name)) return true
+
+  const type = proxy.type?.trim().toLowerCase()
+  return Boolean(type && NON_TESTABLE_BUILTIN_TYPES.has(type))
+}
 
 export type ResolvedDelayTarget = {
   proxyName: string
@@ -23,6 +33,7 @@ const DELAY_FLUSH_INTERVAL_MS = 180
 export type RunDelayTargetsOptions = {
   groupsForLoading?: ControllerMixedGroup[]
   loadingGroupNames?: string[]
+  loadingProxyNames?: string[]
   logScope: string
   concurrency?: number
   shouldContinue?: () => boolean
@@ -35,7 +46,7 @@ export function normalizeDelayTestConcurrency(value?: number): number {
 }
 
 export function shouldAutoDelay(proxy?: ControllerProxiesDetail): boolean {
-  if (!proxy) return false
+  if (!proxy || isNonTestableBuiltinProxy(proxy)) return false
 
   const latest = proxy.history?.[proxy.history.length - 1]
   if (!latest || latest.delay === 0) return true
@@ -65,15 +76,55 @@ async function runWithConcurrency(
   await Promise.all(Array.from({ length: workerCount }, () => worker()))
 }
 
-function hasStaleGroupDelayTarget(group: ControllerMixedGroup): boolean {
+type OpenedGroupDelayPlan =
+  | { mode: 'none' }
+  | { mode: 'group' }
+  | {
+      mode: 'timeout-only'
+      targets: ResolvedDelayTarget[]
+      loadingProxyNames: string[]
+    }
+
+function classifyOpenedGroupDelay(group: ControllerMixedGroup): OpenedGroupDelayPlan {
+  const timedOutTargets = new Map<string, ResolvedDelayTarget>()
+  const loadingProxyNames = new Set<string>()
+  let hasNonTimeoutStale = false
+
   for (const proxy of group.all || []) {
     const target = 'now' in proxy ? getResolvedProxyTarget(proxy) : proxy
-    if (target && shouldAutoDelay(target)) {
-      return true
+    if (!target || !shouldAutoDelay(target)) continue
+
+    const latest = target.history?.[target.history.length - 1]
+    const isTimedOut = Boolean(latest && latest.delay === 0)
+    if (!isTimedOut) {
+      hasNonTimeoutStale = true
+      break
+    }
+
+    loadingProxyNames.add(proxy.name)
+    loadingProxyNames.add(target.name)
+    if (!timedOutTargets.has(target.name)) {
+      const testUrl = 'testUrl' in proxy && proxy.testUrl ? proxy.testUrl : group.testUrl
+      timedOutTargets.set(target.name, {
+        proxyName: target.name,
+        testUrl
+      })
     }
   }
 
-  return false
+  if (hasNonTimeoutStale) {
+    return { mode: 'group' }
+  }
+
+  if (timedOutTargets.size > 0) {
+    return {
+      mode: 'timeout-only',
+      targets: Array.from(timedOutTargets.values()),
+      loadingProxyNames: Array.from(loadingProxyNames)
+    }
+  }
+
+  return { mode: 'none' }
 }
 
 interface UseProxyDelayRunnerProps {
@@ -88,6 +139,7 @@ export function useProxyDelayRunner({
   delayTestConcurrency
 }: UseProxyDelayRunnerProps) {
   const [delaying, setDelaying] = useState<Record<string, number>>({})
+  const [delayingProxies, setDelayingProxies] = useState<Record<string, number>>({})
 
   const setGroupsDelaying = useCallback(
     (groupNames: string[], value: boolean): void => {
@@ -96,6 +148,25 @@ export function useProxyDelayRunner({
         const next = { ...prev }
         for (const name of groupNames) {
           next[name] = Math.max(0, (prev[name] ?? 0) + (value ? 1 : -1))
+        }
+        return next
+      })
+    },
+    []
+  )
+
+  const setProxiesDelaying = useCallback(
+    (proxyNames: string[], value: boolean): void => {
+      if (proxyNames.length === 0) return
+      setDelayingProxies((prev) => {
+        const next = { ...prev }
+        for (const name of proxyNames) {
+          const count = Math.max(0, (prev[name] ?? 0) + (value ? 1 : -1))
+          if (count === 0) {
+            delete next[name]
+          } else {
+            next[name] = count
+          }
         }
         return next
       })
@@ -117,7 +188,9 @@ export function useProxyDelayRunner({
           ...(options.groupsForLoading || []).map((group) => group.name)
         ])
       )
+      const loadingProxyNames = Array.from(new Set(options.loadingProxyNames || []))
       setGroupsDelaying(loadingGroupNames, true)
+      setProxiesDelaying(loadingProxyNames, true)
 
       let pendingDelays = new Map<string, number>()
       let flushTimer: ReturnType<typeof setTimeout> | undefined
@@ -178,9 +251,10 @@ export function useProxyDelayRunner({
         }
         pendingDelays.clear()
         setGroupsDelaying(loadingGroupNames, false)
+        setProxiesDelaying(loadingProxyNames, false)
       }
     },
-    [setGroupsDelaying, delayTestConcurrency, mutate]
+    [setGroupsDelaying, setProxiesDelaying, delayTestConcurrency, mutate]
   )
 
   const onChangeProxy = useCallback(
@@ -228,7 +302,18 @@ export function useProxyDelayRunner({
     async (group: ControllerMixedGroup | undefined, shouldContinue?: () => boolean): Promise<void> => {
       if (!group) return
       if (shouldContinue && !shouldContinue()) return
-      if (!hasStaleGroupDelayTarget(group)) return
+
+      const plan = classifyOpenedGroupDelay(group)
+      if (plan.mode === 'none') return
+
+      if (plan.mode === 'timeout-only') {
+        await runDelayTargets(plan.targets, {
+          loadingProxyNames: plan.loadingProxyNames,
+          logScope: 'open-group-timeout',
+          shouldContinue
+        })
+        return
+      }
 
       setGroupsDelaying([group.name], true)
 
@@ -246,11 +331,12 @@ export function useProxyDelayRunner({
         }
       }
     },
-    [mutate, setGroupsDelaying]
+    [mutate, runDelayTargets, setGroupsDelaying]
   )
 
   return {
     delaying,
+    delayingProxies,
     runDelayTargets,
     onChangeProxy,
     onProxyDelay,
