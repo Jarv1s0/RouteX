@@ -142,42 +142,84 @@ it('scopes initial auto-delay loading indicators to stale selected groups and co
   expect(useGroupsStore.getState().groups?.[1].all[0].history.at(-1)?.delay).toBe(55)
 })
 
-it('cancels pending opened-group probes when shouldContinue returns false', async () => {
-  vi.useFakeTimers()
+it('tests opened groups via kernel group delay and skips refresh if cancelled', async () => {
   const oldTime = new Date(Date.now() - 10 * 60 * 1000).toISOString()
-  const group = {
+  const freshTime = new Date().toISOString()
+  const staleGroup = {
     name: 'Group',
     now: 'N1',
+    testUrl: 'https://example.com/generate_204',
     all: [
       { name: 'N1', history: [{ delay: 100, time: oldTime }] },
       { name: 'N2', history: [{ delay: 100, time: oldTime }] }
     ]
   } as ControllerMixedGroup
+  const freshGroup = {
+    name: 'FreshGroup',
+    now: 'N3',
+    all: [{ name: 'N3', history: [{ delay: 50, time: freshTime }] }]
+  } as ControllerMixedGroup
+  const timedOutGroup = {
+    name: 'TimedOutGroup',
+    now: 'N4',
+    all: [
+      { name: 'N4', history: [{ delay: 50, time: freshTime }] },
+      { name: 'N5', history: [{ delay: 0, time: freshTime }] }
+    ]
+  } as ControllerMixedGroup
 
   let continueProbe = true
-  let resolveFirst!: (value: { delay: number }) => void
-  vi.mocked(mihomoProxyDelay).mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        resolveFirst = resolve
-      })
-  )
+  let resolveDelay!: (value: Record<string, number>) => void
+  vi.mocked(mihomoGroupDelay)
+    .mockResolvedValueOnce({ N1: 35, N2: 45 })
+    .mockResolvedValueOnce({ N4: 48, N5: 90 })
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveDelay = resolve
+        })
+    )
   const mutate = vi.fn()
-  const { result } = renderHook(() => useProxyDelayRunner({ mutate, delayTestConcurrency: 1 }))
+  const { result } = renderHook(() => useProxyDelayRunner({ mutate, delayTestConcurrency: 4 }))
 
+  await act(async () => {
+    await result.current.delayOpenedGroup(freshGroup, () => true)
+  })
+  expect(mihomoGroupDelay).not.toHaveBeenCalled()
+  expect(mutate).not.toHaveBeenCalled()
+
+  await act(async () => {
+    await result.current.delayOpenedGroup(staleGroup, () => true)
+  })
+  expect(mihomoGroupDelay).toHaveBeenCalledTimes(1)
+  expect(mihomoGroupDelay).toHaveBeenLastCalledWith('Group', 'https://example.com/generate_204')
+  expect(mihomoProxyDelay).not.toHaveBeenCalled()
+  expect(mutate).toHaveBeenCalledExactlyOnceWith(true)
+  expect(result.current.delaying.Group).toBeFalsy()
+
+  mutate.mockClear()
+  await act(async () => {
+    await result.current.delayOpenedGroup(timedOutGroup, () => true)
+  })
+  expect(mihomoGroupDelay).toHaveBeenCalledTimes(2)
+  expect(mihomoGroupDelay).toHaveBeenLastCalledWith('TimedOutGroup', undefined)
+  expect(mutate).toHaveBeenCalledExactlyOnceWith(true)
+
+  mutate.mockClear()
   let promise!: Promise<void>
   await act(async () => {
-    promise = result.current.delayOpenedGroup(group, () => continueProbe)
+    promise = result.current.delayOpenedGroup(staleGroup, () => continueProbe)
   })
-  expect(mihomoProxyDelay).toHaveBeenCalledTimes(1)
+  expect(mihomoGroupDelay).toHaveBeenCalledTimes(3)
+  expect(result.current.delaying.Group).toBeTruthy()
 
   continueProbe = false
   await act(async () => {
-    resolveFirst({ delay: 20 })
+    resolveDelay({ N1: 20 })
     await promise
   })
-  expect(mihomoProxyDelay).toHaveBeenCalledTimes(1)
   expect(mutate).not.toHaveBeenCalled()
+  expect(result.current.delaying.Group).toBeFalsy()
 })
 
 it('refreshes groups immediately when a manual group delay request fails', async () => {

@@ -34,11 +34,11 @@ export function normalizeDelayTestConcurrency(value?: number): number {
   return Math.min(MAX_DELAY_TEST_CONCURRENCY, Math.max(1, parsed))
 }
 
-export function shouldAutoDelay(proxy?: ControllerProxiesDetail, retryTimeout = false): boolean {
+export function shouldAutoDelay(proxy?: ControllerProxiesDetail): boolean {
   if (!proxy) return false
 
   const latest = proxy.history?.[proxy.history.length - 1]
-  if (!latest || (retryTimeout && latest.delay === 0)) return true
+  if (!latest || latest.delay === 0) return true
 
   const time = Date.parse(latest.time)
   if (!Number.isFinite(time)) return true
@@ -65,20 +65,15 @@ async function runWithConcurrency(
   await Promise.all(Array.from({ length: workerCount }, () => worker()))
 }
 
-export function getDirectGroupDelayTargets(group: ControllerMixedGroup): ResolvedDelayTarget[] {
-  const targets = new Map<string, ResolvedDelayTarget>()
-
+function hasStaleGroupDelayTarget(group: ControllerMixedGroup): boolean {
   for (const proxy of group.all || []) {
     const target = 'now' in proxy ? getResolvedProxyTarget(proxy) : proxy
-    if (target && shouldAutoDelay(target) && !targets.has(target.name)) {
-      targets.set(target.name, {
-        proxyName: target.name,
-        testUrl: group.testUrl
-      })
+    if (target && shouldAutoDelay(target)) {
+      return true
     }
   }
 
-  return Array.from(targets.values())
+  return false
 }
 
 interface UseProxyDelayRunnerProps {
@@ -232,14 +227,26 @@ export function useProxyDelayRunner({
   const delayOpenedGroup = useCallback(
     async (group: ControllerMixedGroup | undefined, shouldContinue?: () => boolean): Promise<void> => {
       if (!group) return
-      const delayTargets = getDirectGroupDelayTargets(group)
-      await runDelayTargets(delayTargets, {
-        groupsForLoading: [group],
-        logScope: 'open-group',
-        shouldContinue
-      })
+      if (shouldContinue && !shouldContinue()) return
+      if (!hasStaleGroupDelayTarget(group)) return
+
+      setGroupsDelaying([group.name], true)
+
+      try {
+        await mihomoGroupDelay(group.name, group.testUrl)
+      } catch (error) {
+        warnLog('[proxy-delay:open-group] failed', group.name, error)
+      } finally {
+        try {
+          if (!shouldContinue || shouldContinue()) {
+            await mutate(true)
+          }
+        } finally {
+          setGroupsDelaying([group.name], false)
+        }
+      }
     },
-    [runDelayTargets]
+    [mutate, setGroupsDelaying]
   )
 
   return {

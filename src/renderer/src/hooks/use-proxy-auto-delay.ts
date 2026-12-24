@@ -20,7 +20,7 @@ function getCurrentSelectedDelayTargets(groups: ControllerMixedGroup[]): {
 
   groups.forEach((group) => {
     const proxy = getResolvedProxyTarget(group)
-    if (!proxy || !shouldAutoDelay(proxy, true)) return
+    if (!proxy || !shouldAutoDelay(proxy)) return
     loadingGroupNames.push(group.name)
     if (!targets.has(proxy.name)) {
       targets.set(proxy.name, {
