@@ -90,7 +90,7 @@ jobs:
             platform: windows
           - os: ubuntu-latest
             platform: linux
-          - os: macos-15
+          - os: macos-26-intel
             platform: macos
 
     permissions:
