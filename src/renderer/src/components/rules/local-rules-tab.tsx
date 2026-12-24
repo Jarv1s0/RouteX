@@ -190,11 +190,14 @@ const LocalRulesTab: React.FC<LocalRulesTabProps> = ({
           <div className="flex flex-col">
             {filteredQuickRules.map((rule, index) => {
               const targetMissing = missingRuleTargetIds.has(rule.id)
-              const finalNode = resolveFinalProxyNode(groups, rule.target) ?? undefined
+              const effectiveTarget =
+                targetMissing && runtimeRuleTargets.has('Proxy') ? 'Proxy' : rule.target
+              const finalNode = resolveFinalProxyNode(groups, effectiveTarget) ?? undefined
               return (
                 <LocalRuleItem
                   key={rule.id}
                   rule={rule}
+                  effectiveTarget={effectiveTarget}
                   index={index}
                   targetMissing={targetMissing}
                   finalNode={finalNode}

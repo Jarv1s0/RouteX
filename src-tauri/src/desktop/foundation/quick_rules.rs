@@ -287,6 +287,17 @@ pub(crate) fn quick_rule_target_names(profile: &Value) -> HashSet<String> {
     names
 }
 
+pub(crate) fn resolve_quick_rule_target(profile: &Value, target: &str) -> String {
+    let valid_targets = quick_rule_target_names(profile);
+    if valid_targets.contains(target) {
+        return target.to_string();
+    }
+    if valid_targets.contains("Proxy") {
+        return "Proxy".to_string();
+    }
+    target.to_string()
+}
+
 pub(crate) fn quick_rule_strings(
     app: &tauri::AppHandle,
     runtime_profile: &Value,
@@ -299,8 +310,14 @@ pub(crate) fn quick_rule_strings(
     Ok(quick_rules
         .rules
         .iter()
-        .filter(|rule| valid_targets.contains(&rule.target))
-        .map(quick_rule_string)
+        .filter(|rule| {
+            valid_targets.contains(&rule.target) || valid_targets.contains("Proxy")
+        })
+        .map(|rule| {
+            let mut resolved = rule.clone();
+            resolved.target = resolve_quick_rule_target(runtime_profile, &rule.target);
+            quick_rule_string(&resolved)
+        })
         .collect())
 }
 
@@ -318,7 +335,9 @@ pub(crate) fn quick_rules_disabled_state(
     for (runtime_index, rule) in quick_rules
         .rules
         .iter()
-        .filter(|rule| valid_targets.contains(&rule.target))
+        .filter(|rule| {
+            valid_targets.contains(&rule.target) || valid_targets.contains("Proxy")
+        })
         .enumerate()
     {
         if !rule.enabled {

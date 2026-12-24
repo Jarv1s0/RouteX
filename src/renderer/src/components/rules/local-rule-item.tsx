@@ -9,6 +9,7 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 interface LocalRuleItemProps {
   rule: QuickRule
+  effectiveTarget?: string
   index: number
   targetMissing: boolean
   finalNode?: string
@@ -18,8 +19,9 @@ interface LocalRuleItemProps {
 }
 
 const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
-  ({ rule, index, targetMissing, finalNode, onToggle, onEdit, onDelete }) => {
+  ({ rule, effectiveTarget, index, targetMissing, finalNode, onToggle, onEdit, onDelete }) => {
     const { t } = useI18n()
+    const displayTarget = effectiveTarget ?? rule.target
 
     return (
       <div className="w-full pb-2">
@@ -81,15 +83,23 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                   >
                     <Chip
                       size="sm"
-                      variant={targetMissing ? 'bordered' : 'flat'}
-                      color={targetMissing ? 'warning' : getProxyColor(rule.target)}
+                      variant={targetMissing && displayTarget !== 'Proxy' ? 'bordered' : 'flat'}
+                      color={
+                        targetMissing && displayTarget !== 'Proxy'
+                          ? 'warning'
+                          : getProxyColor(displayTarget)
+                      }
                       classNames={{ content: 'text-xs' }}
-                      className={`max-w-[7rem] ${targetMissing ? '' : getProxyChipClassName(rule.target)}`}
+                      className={`max-w-[7rem] ${
+                        targetMissing && displayTarget !== 'Proxy'
+                          ? ''
+                          : getProxyChipClassName(displayTarget)
+                      }`}
                     >
-                      <FlaggedName name={rule.target} className="max-w-full text-xs" />
+                      <FlaggedName name={displayTarget} className="max-w-full text-xs" />
                     </Chip>
                   </Tooltip>
-                  {targetMissing && (
+                  {targetMissing && displayTarget !== 'Proxy' && (
                     <Chip
                       size="sm"
                       variant="flat"
@@ -100,7 +110,7 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                       {t('rules.missingTargetBadge')}
                     </Chip>
                   )}
-                  {finalNode && finalNode !== rule.target && (
+                  {finalNode && finalNode !== displayTarget && (
                     <>
                       <span className="text-xs text-foreground/50 flex-shrink-0">→</span>
                       <Chip
