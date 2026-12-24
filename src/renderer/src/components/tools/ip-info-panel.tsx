@@ -24,18 +24,33 @@ const SHOW_IP_STORAGE_KEY = 'routex:tools:showIp'
 const IpInfoMetaItem: React.FC<{
   label: string
   value: string
-  mono?: boolean
-}> = ({ label, value, mono = false }) => (
+  title?: string
+  tabularNums?: boolean
+}> = ({ label, value, title, tabularNums = false }) => (
   <div className="min-w-0">
-    <div className="text-[11px] font-medium text-foreground/50">{label}</div>
+    <div className="text-[11px] font-medium text-foreground/45">{label}</div>
     <div
-      className={`${mono ? 'font-mono text-[12.5px]' : 'text-[13px]'} mt-0.5 truncate font-medium text-foreground select-text`}
-      title={value}
+      className={`${tabularNums ? 'tabular-nums' : ''} mt-0.5 truncate text-[13px] font-medium text-foreground select-text`}
+      title={title || value}
     >
       {value}
     </div>
   </div>
 )
+
+function formatIpLocation(info: IpInfoState, fallback: string): string {
+  const seen = new Set<string>()
+  const parts: string[] = []
+  for (const raw of [info.country, info.region, info.city]) {
+    const trimmed = raw.trim()
+    if (!trimmed) continue
+    const key = trimmed.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    parts.push(trimmed)
+  }
+  return parts.join(' · ') || fallback
+}
 
 interface IpInfoState {
   ip: string
@@ -186,7 +201,8 @@ ASN: ${ipInfo.as}`
     void loadIpInfoRef.current({ query: externalQuery.query, force: true })
   }, [externalQuery])
 
-  const ipLocationText = ipInfo
+  const ipLocationText = ipInfo ? formatIpLocation(ipInfo, t('common.unknown')) : t('common.unknown')
+  const ipFullLocationTitle = ipInfo
     ? [ipInfo.country, ipInfo.region, ipInfo.city].filter(Boolean).join(' · ') ||
       t('common.unknown')
     : t('common.unknown')
@@ -295,50 +311,43 @@ ASN: ${ipInfo.as}`
         </div>
 
         {ipLoading && !ipInfo ? (
-          <Skeleton className="h-16 rounded-xl" />
+          <Skeleton className="h-14 rounded-lg" />
         ) : ipError ? (
           <div className="text-danger text-sm px-0.5">{ipError}</div>
         ) : ipInfo ? (
-          <div className="grid gap-x-6 gap-y-3 pt-0.5 md:grid-cols-[minmax(190px,0.52fr)_minmax(0,1.48fr)] md:items-center">
-            <div className="flex items-center justify-between gap-2 min-w-0 pr-1">
-              <div className="min-w-0">
-                <div className="text-[11px] font-medium text-foreground/50">
-                  {ipInfo.query ? t('tools.ipInfo') : t('tools.publicIp')}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void copyIpOnly()}
-                  className="mt-0.5 max-w-full truncate text-left text-[22px] font-semibold leading-tight tracking-tight text-foreground tabular-nums hover:text-primary transition-colors"
-                  title={isIpVisible ? ipInfo.ip : t('tools.ipHidden')}
-                >
-                  {isIpVisible ? ipInfo.ip : '•••.•••.•••.•••'}
-                </button>
-              </div>
-
-              <Button
-                size="sm"
-                isIconOnly
-                variant="light"
-                color={ipOnlyCopied ? 'success' : 'default'}
-                className="h-6 w-6 min-w-6 shrink-0 text-foreground/50 hover:text-foreground"
-                onPress={() => void copyIpOnly()}
+          <div className="grid gap-x-6 gap-y-3 md:grid-cols-[minmax(180px,220px)_minmax(0,1fr)] md:items-center">
+            <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => void copyIpOnly()}
+                className="group inline-flex max-w-full items-center gap-1.5 rounded-lg py-1 text-left transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 aria-label={ipOnlyCopied ? t('common.copied') : t('tools.copyIp')}
-                title={ipOnlyCopied ? t('common.copied') : t('tools.copyIp')}
-                isDisabled={!ipInfo}
+                title={
+                  isIpVisible
+                    ? `${ipInfo.ip} (${ipOnlyCopied ? t('common.copied') : t('tools.copyIp')})`
+                    : t('tools.ipHidden')
+                }
               >
+                <span className="truncate text-[21px] font-semibold leading-tight tracking-tight text-foreground tabular-nums transition-colors group-hover:text-primary">
+                  {isIpVisible ? ipInfo.ip : '•••.•••.•••.•••'}
+                </span>
                 {ipOnlyCopied ? (
-                  <CircleCheck className="h-3.5 w-3.5" />
+                  <CircleCheck className="h-3.5 w-3.5 shrink-0 text-success" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="h-3.5 w-3.5 shrink-0 text-foreground/40 opacity-0 transition-opacity group-hover:opacity-100" />
                 )}
-              </Button>
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
-              <IpInfoMetaItem label={t('tools.location')} value={ipLocationText} />
+            <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+              <IpInfoMetaItem
+                label={t('tools.location')}
+                value={ipLocationText}
+                title={ipFullLocationTitle}
+              />
               <IpInfoMetaItem label={t('tools.timezone')} value={ipTimezoneText} />
               <IpInfoMetaItem label="ISP" value={ipIspText} />
-              <IpInfoMetaItem label="ASN" value={ipAsnText} mono />
+              <IpInfoMetaItem label="ASN" value={ipAsnText} tabularNums />
             </div>
           </div>
         ) : null}

@@ -47,9 +47,9 @@ const defaultTargets = [
     icon: 'https://cdn.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/GitHub.png'
   },
   {
-    name: 'YouTube',
-    url: 'https://www.youtube.com',
-    icon: 'https://cdn.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/YouTube.png'
+    name: 'Apple',
+    url: 'https://www.apple.com/library/test/success.html',
+    icon: 'https://cdn.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Apple.png'
   },
   {
     name: 'Cloudflare',
@@ -57,9 +57,9 @@ const defaultTargets = [
     icon: 'https://cdn.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Cloudflare.png'
   },
   {
-    name: 'Twitter',
-    url: 'https://twitter.com',
-    icon: 'https://cdn.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Twitter.png'
+    name: 'X',
+    url: 'https://x.com',
+    icon: 'https://cdn.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/X.png'
   },
   { name: 'Baidu', url: 'https://www.baidu.com', icon: 'https://www.baidu.com/favicon.ico' }
 ]
@@ -156,16 +156,10 @@ function buildInitialTargets(): CombinedTestTarget[] {
   ]
 }
 
-function getLatencyColorClass(latency: number): string {
-  if (latency < 200) return 'text-success'
-  if (latency <= 800) return 'text-warning'
-  return 'text-danger'
-}
-
-function getLatencyDotClass(latency: number): string {
-  if (latency < 200) return 'bg-success'
-  if (latency <= 800) return 'bg-warning'
-  return 'bg-danger'
+function getLatencyBadgeClass(latency: number): string {
+  if (latency < 200) return 'bg-success/10 text-success'
+  if (latency <= 800) return 'bg-warning/10 text-warning'
+  return 'bg-danger/10 text-danger'
 }
 
 export const ConnectivityTestPanel: React.FC = () => {
@@ -310,10 +304,10 @@ export const ConnectivityTestPanel: React.FC = () => {
           }
         }}
         title={target.error || target.url || target.name}
-        className={`group relative flex items-center justify-between gap-2 rounded-xl border border-default-200/55 bg-default-100/45 px-2.5 py-2 transition-colors select-none dark:border-white/[0.06] dark:bg-white/[0.03] ${
+        className={`group relative flex items-center justify-between gap-2 rounded-lg border border-transparent bg-default-100/55 px-2.5 py-2 transition-colors select-none dark:bg-white/[0.04] ${
           busy
             ? 'cursor-wait opacity-75'
-            : 'cursor-pointer hover:border-default-300/80 hover:bg-default-100/80 dark:hover:border-white/[0.12] dark:hover:bg-white/[0.06] active:scale-[0.99]'
+            : 'cursor-pointer hover:border-default-300/75 hover:bg-default-100/95 dark:hover:border-white/[0.12] dark:hover:bg-white/[0.07] active:scale-[0.99]'
         }`}
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -331,49 +325,40 @@ export const ConnectivityTestPanel: React.FC = () => {
           <span className="truncate text-[13px] font-medium text-foreground">{target.name}</span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           {target.status === 'testing' ? (
-            <span className="text-[11px] font-medium text-primary animate-pulse">
+            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary animate-pulse">
               {t('tools.testing')}
             </span>
           ) : target.status === 'queued' ? (
-            <span className="text-[11px] text-foreground/50">{t('tools.queued')}</span>
+            <span className="px-1 text-[11px] text-foreground/45">{t('tools.queued')}</span>
           ) : target.status === 'success' || target.status === 'unlocked' ? (
             <span
-              className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap tabular-nums ${
+              className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums ${
                 target.type === 'connectivity'
-                  ? `font-mono ${getLatencyColorClass(target.latency)}`
-                  : 'text-success'
+                  ? getLatencyBadgeClass(target.latency)
+                  : 'bg-success/10 text-success'
               }`}
             >
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  target.type === 'connectivity'
-                    ? getLatencyDotClass(target.latency)
-                    : 'bg-success'
-                }`}
-              />
-              <span>
-                {target.type === 'connectivity'
-                  ? `${target.latency} ms`
-                  : target.region || t('tools.unlocked')}
-              </span>
+              {target.type === 'connectivity'
+                ? `${target.latency} ms`
+                : target.region || t('tools.unlocked')}
             </span>
           ) : target.status === 'locked' ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-danger whitespace-nowrap">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-danger" />
-              <span>{t('tools.locked')}</span>
+            <span className="inline-flex items-center rounded-md bg-danger/10 px-1.5 py-0.5 text-[11px] font-medium text-danger whitespace-nowrap">
+              {t('tools.locked')}
             </span>
           ) : target.status === 'error' ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-warning whitespace-nowrap">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />
-              <span>{t('tools.testFailed')}</span>
+            <span className="inline-flex items-center rounded-md bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning whitespace-nowrap">
+              {t('tools.testFailed')}
             </span>
           ) : (
             <span
               aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full bg-default-300/85 transition-colors group-hover:bg-primary/65 dark:bg-white/20"
-            />
+              className="px-1 text-xs text-foreground/25 transition-colors group-hover:text-primary/65"
+            >
+              —
+            </span>
           )}
 
           {target.custom && (
@@ -407,8 +392,8 @@ export const ConnectivityTestPanel: React.FC = () => {
           <div className="flex items-center gap-1.5">
             <Button
               size="sm"
-              variant="light"
-              className="h-7 px-2.5 text-xs text-foreground/70 hover:text-foreground"
+              variant="flat"
+              className="h-7 rounded-lg border border-default-200/70 bg-default-100/60 px-2.5 text-xs font-medium text-foreground/75 hover:bg-default-200/65 hover:text-foreground dark:border-white/[0.08] dark:bg-white/[0.05] dark:hover:bg-white/[0.09]"
               onPress={() => setShowAddForm((prev) => !prev)}
               startContent={<Plus className="h-3.5 w-3.5" />}
             >
@@ -418,7 +403,7 @@ export const ConnectivityTestPanel: React.FC = () => {
               size="sm"
               color="primary"
               variant="flat"
-              className="h-7 px-2.5 text-xs font-medium"
+              className="h-7 rounded-lg px-2.5 text-xs font-medium"
               isLoading={allTesting}
               isDisabled={allTesting}
               onPress={() => void testAll()}
@@ -430,7 +415,7 @@ export const ConnectivityTestPanel: React.FC = () => {
         </div>
 
         {showAddForm && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-default-200/55 bg-default-100/45 p-2 dark:border-white/[0.06] dark:bg-white/[0.03] animate-fade-in">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-default-200/55 bg-default-100/45 p-2 dark:border-white/[0.06] dark:bg-white/[0.03] animate-fade-in">
             <Input
               size="sm"
               placeholder={t('tools.customTargetName')}
@@ -463,7 +448,7 @@ export const ConnectivityTestPanel: React.FC = () => {
               {connectivityOkCount}/{connectivityTargets.length}
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
             {connectivityTargets.map(renderTargetCard)}
           </div>
         </div>
@@ -477,7 +462,7 @@ export const ConnectivityTestPanel: React.FC = () => {
               {streamingOkCount}/{streamingTargets.length}
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
             {streamingTargets.map(renderTargetCard)}
           </div>
         </div>

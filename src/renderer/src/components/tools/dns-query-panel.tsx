@@ -110,7 +110,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
   return (
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} h-full`}>
       <CardBody className="p-3 flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Globe className="h-4 w-4 shrink-0 text-foreground/55" />
             <span className="text-sm font-semibold text-foreground shrink-0">
@@ -122,9 +122,13 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
             <Tabs
               size="sm"
               classNames={{
-                ...CARD_STYLES.GLASS_TABS,
-                tabList: CARD_STYLES.GLASS_TABS.tabList + ' gap-0.5',
-                tab: 'h-6 px-2 text-xs'
+                base: 'shrink-0',
+                tabList:
+                  'gap-0.5 rounded-lg bg-default-100/75 p-0.5 border-none shadow-none dark:bg-white/[0.05]',
+                cursor: 'rounded-md bg-background shadow-xs dark:bg-white/[0.12]',
+                tab: 'h-6 px-2 text-xs',
+                tabContent:
+                  'font-medium text-foreground/65 group-data-[selected=true]:text-foreground transition-colors'
               }}
               selectedKey={dnsType}
               onSelectionChange={handleTypeChange}
@@ -152,7 +156,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
 
         <Input
           size="sm"
-          placeholder={t('tools.domainPlaceholder')}
+          placeholder={t('tools.dnsDomainPlaceholder')}
           value={dnsQuery}
           onValueChange={setDnsQuery}
           onKeyDown={(e) => e.key === 'Enter' && handleDnsQuery()}
@@ -181,7 +185,7 @@ export const DnsQueryPanel: React.FC<DnsQueryPanelProps> = ({ onTestRule, onInsp
             {dnsResult.map((item, i) => (
               <div
                 key={`${item.value}-${i}`}
-                className="flex items-center justify-between gap-2 rounded-xl border border-default-200/55 bg-default-100/45 px-2.5 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]"
+                className="flex items-center justify-between gap-2 rounded-lg border border-default-200/55 bg-default-100/45 px-2.5 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]"
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   <Chip size="sm" variant="flat" color="primary" className="h-5 text-[11px] shrink-0">

@@ -15,13 +15,10 @@ import {
 } from '@renderer/api/theme'
 import {
   closeFloatingWindow,
-  closeTrayIcon,
   setDockVisible,
-  showFloatingWindow,
-  showTrayIcon
+  showFloatingWindow
 } from '@renderer/api/window'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { platform } from '@renderer/utils/init'
 import { useTheme } from 'next-themes'
 import { DEFAULT_CUSTOM_THEME } from '../../../../shared/defaults/app'
@@ -57,12 +54,8 @@ const AppearanceConfig: React.FC = () => {
   const {
     useDockIcon = true,
     proxyInTray = true,
-    disableTray = false,
     showFloatingWindow: showFloating = false,
-    spinFloatingIcon = false,
-    collapseSidebar = false,
     reduceTransparency = false,
-
     customTheme = DEFAULT_CUSTOM_THEME,
     appTheme = 'system'
   } = appConfig || {}
@@ -116,42 +109,6 @@ const AppearanceConfig: React.FC = () => {
             }}
           />
         </SettingItem>
-        {localShowFloating && (
-          <>
-            <SettingItem title={t('settings.appearance.spinFloatingIcon')} divider>
-              <AppSwitch
-                size="sm"
-                isSelected={spinFloatingIcon}
-                onValueChange={async (v) => {
-                  try {
-                    await patchAppConfig({ spinFloatingIcon: v })
-                    sendIpc(SEND.updateFloatingWindow)
-                  } catch (error) {
-                    notifyError(error)
-                  }
-                }}
-              />
-            </SettingItem>
-            <SettingItem title={t('settings.appearance.disableTray')} divider>
-              <AppSwitch
-                size="sm"
-                isSelected={disableTray}
-                onValueChange={async (v) => {
-                  try {
-                    await patchAppConfig({ disableTray: v })
-                    if (v) {
-                      closeTrayIcon()
-                    } else {
-                      showTrayIcon()
-                    }
-                  } catch (error) {
-                    notifyError(error)
-                  }
-                }}
-              />
-            </SettingItem>
-          </>
-        )}
         {platform !== 'linux' && (
           <>
             <SettingItem title={t('settings.appearance.proxyInTray')} divider>
@@ -186,19 +143,6 @@ const AppearanceConfig: React.FC = () => {
           </SettingItem>
         )}
 
-        <SettingItem title={t('settings.appearance.collapseSidebar')} divider>
-          <AppSwitch
-            size="sm"
-            isSelected={collapseSidebar}
-            onValueChange={async (v) => {
-              try {
-                await patchAppConfig({ collapseSidebar: v })
-              } catch (error) {
-                notifyError(error)
-              }
-            }}
-          />
-        </SettingItem>
         <SettingItem title={t('settings.appearance.reduceTransparency')} divider>
           <AppSwitch
             size="sm"

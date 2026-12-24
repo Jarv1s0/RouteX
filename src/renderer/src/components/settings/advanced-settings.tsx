@@ -1,15 +1,18 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
 import { Button, Chip, Tooltip } from '@heroui/react'
 
-import { quitApp, quitWithoutCore, resetAppConfig, openExternalUrl } from '@renderer/api/app'
-import { version } from '@renderer/utils/init'
+import { relaunchApp, resetAppConfig, openExternalUrl } from '@renderer/api/app'
+import { useAppConfig } from '@renderer/hooks/use-app-config'
+import { platform, version } from '@renderer/utils/init'
+import { notifyError } from '@renderer/utils/notify'
 import {
   ROUTEX_BUILD_COMMIT,
   ROUTEX_BUILD_NUMBER,
   ROUTEX_BUILD_VARIANT
 } from '../../../../shared/build'
+import AppSwitch from '@renderer/components/base/app-switch'
 import ConfirmModal from '../base/base-confirm'
 import HelpTooltip from '../base/help-tooltip'
 import { useI18n } from '@renderer/i18n'
@@ -32,10 +35,18 @@ const GitHubIcon: React.FC<{ className?: string }> = ({ className }) => (
 
 const AdvancedSettings: React.FC = () => {
   const { t } = useI18n()
+  const { appConfig, patchAppConfig } = useAppConfig()
+  const disableGPU = appConfig?.disableGPU ?? false
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [showRestartConfirm, setShowRestartConfirm] = useState(false)
+  const [pendingDisableGPU, setPendingDisableGPU] = useState(disableGPU)
   const isAutobuild = ROUTEX_BUILD_VARIANT === 'autobuild'
   const displayVersion = isAutobuild ? version.replace(/-autobuild\.\d+$/, '') : version
   const buildDetails = ROUTEX_BUILD_COMMIT ? `Commit: ${ROUTEX_BUILD_COMMIT}` : 'Autobuild'
+
+  useEffect(() => {
+    setPendingDisableGPU(disableGPU)
+  }, [disableGPU])
 
   return (
     <div className="flex flex-col gap-2">
@@ -50,10 +61,51 @@ const AdvancedSettings: React.FC = () => {
           onConfirm={resetAppConfig}
         />
       )}
+      {showRestartConfirm && (
+        <ConfirmModal
+          title={t('settings.system.restartTitle')}
+          description={
+            <div>
+              <p>{t('settings.system.restartDescription')}</p>
+            </div>
+          }
+          confirmText={t('settings.system.restart')}
+          cancelText={t('common.cancel')}
+          onChange={(open) => {
+            if (!open) {
+              setPendingDisableGPU(disableGPU)
+            }
+            setShowRestartConfirm(open)
+          }}
+          onConfirm={async () => {
+            try {
+              await patchAppConfig({ disableGPU: pendingDisableGPU })
+              await relaunchApp()
+            } catch (error) {
+              notifyError(error)
+            }
+          }}
+        />
+      )}
       <AppearanceConfig />
 
       <SettingCard title={t('settings.advanced.more')}>
-        {/* WebDAV moved to GeneralConfig */}
+        {platform === 'win32' && (
+          <SettingItem
+            title={t('settings.system.disableGpu')}
+            actions={<HelpTooltip content={t('settings.system.disableGpuHelp')} />}
+            divider
+          >
+            <AppSwitch
+              size="sm"
+              isSelected={pendingDisableGPU}
+              onValueChange={(v) => {
+                setPendingDisableGPU(v)
+                setShowRestartConfirm(true)
+              }}
+            />
+          </SettingItem>
+        )}
 
         <SettingItem
           title={t('settings.advanced.resetApp')}
@@ -70,20 +122,6 @@ const AdvancedSettings: React.FC = () => {
           </Button>
         </SettingItem>
 
-        <SettingItem
-          title={t('settings.advanced.quitWithoutCore')}
-          actions={<HelpTooltip content={t('settings.advanced.quitWithoutCoreHelp')} />}
-          divider
-        >
-          <Button size="sm" color="danger" className="bg-danger/80" onPress={quitWithoutCore}>
-            {t('common.quit')}
-          </Button>
-        </SettingItem>
-        <SettingItem title={t('settings.advanced.quitApp')} divider>
-          <Button size="sm" color="danger" className="bg-danger/80" onPress={quitApp}>
-            {t('settings.advanced.quitApp')}
-          </Button>
-        </SettingItem>
         <SettingItem
           title={t('settings.advanced.appVersion')}
           actions={

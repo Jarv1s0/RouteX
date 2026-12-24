@@ -90,17 +90,16 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
   return (
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} h-full`}>
       <CardBody className="p-3 flex flex-col gap-2.5">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex min-h-7 items-center gap-2 min-w-0">
           <Shield className="h-4 w-4 shrink-0 text-foreground/55" />
           <span className="text-sm font-semibold text-foreground shrink-0">
             {t('tools.ruleTest')}
           </span>
-          <span className="text-foreground/45 text-xs truncate">{t('tools.ruleTestHelp')}</span>
         </div>
 
         <Input
           size="sm"
-          placeholder={t('tools.domainPlaceholder')}
+          placeholder={t('tools.ruleDomainPlaceholder')}
           value={ruleQuery}
           onValueChange={setRuleQuery}
           onKeyDown={(e) => e.key === 'Enter' && void runRuleTest(ruleQuery)}
@@ -129,7 +128,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
                 key={domain}
                 type="button"
                 onClick={() => void runRuleTest(domain)}
-                className="inline-flex items-center h-5 px-2.5 rounded-full bg-default-100/80 text-[11px] text-foreground/70 cursor-pointer hover:bg-default-200/70 hover:text-foreground dark:bg-white/[0.06] dark:hover:bg-white/[0.12] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="inline-flex items-center h-5 px-2 rounded-md bg-default-100/75 text-[11px] text-foreground/70 cursor-pointer hover:bg-default-200/70 hover:text-foreground dark:bg-white/[0.06] dark:hover:bg-white/[0.12] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {domain}
               </button>
@@ -140,7 +139,7 @@ export const RuleTestPanel: React.FC<RuleTestPanelProps> = ({ externalQuery }) =
         {ruleError && <div className="text-danger text-sm select-text">{ruleError}</div>}
 
         {ruleResult && (
-          <div className="rounded-xl border border-default-200/55 bg-default-100/45 p-2.5 dark:border-white/[0.06] dark:bg-white/[0.03] space-y-2 animate-fade-in-up">
+          <div className="rounded-lg border border-default-200/55 bg-default-100/45 p-2.5 dark:border-white/[0.06] dark:bg-white/[0.03] space-y-2 animate-fade-in-up">
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
                 <span className="text-foreground/55 text-[11px] font-medium">

@@ -5,22 +5,15 @@ import SettingItem from '../base/base-setting-item'
 import {
   Button,
   Tooltip,
-  Tabs,
-  Tab,
   Input,
   Select,
-  SelectItem,
-  ModalBody
+  SelectItem
 } from '@heroui/react'
-import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
-import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
-import { MODAL_SECTION_TABS_CLASSNAMES } from '@renderer/components/base/modal-setting-section'
 import useSWR from 'swr'
 import {
   checkAutoRun,
   disableAutoRun,
   enableAutoRun,
-  relaunchApp,
   checkUpdate,
   cancelUpdate,
   copyEnv,
@@ -28,7 +21,6 @@ import {
 } from '@renderer/api/app'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { RefreshCw } from 'lucide-react'
-import ConfirmModal from '../base/base-confirm'
 import HelpTooltip from '../base/help-tooltip'
 import { areStringArraysEqual } from '@renderer/utils/array'
 import { platform } from '@renderer/utils/init'
@@ -65,11 +57,8 @@ const GeneralConfig: React.FC = () => {
   const { appConfig, patchAppConfig } = useAppConfig()
   const {
     silentStart = false,
-    disableGPU = false,
     pauseSSID,
     autoLightweight = false,
-    autoLightweightMode = 'core',
-    hotReloadCoreOnSave = true,
     updateChannel = 'stable'
   } = appConfig || {}
 
@@ -77,34 +66,10 @@ const GeneralConfig: React.FC = () => {
   const [pauseSSIDInput, setPauseSSIDInput] = useState(pauseSSIDArray)
 
   const [isWebdavModalOpen, setIsWebdavModalOpen] = useState(false)
-  const [isLightweightModalOpen, setIsLightweightModalOpen] = useState(false)
-  const [lightweightDelayInput, setLightweightDelayInput] = useState(() =>
-    (appConfig?.autoLightweightDelay ?? '').toString()
-  )
 
   useEffect(() => {
     setPauseSSIDInput(pauseSSIDArray)
   }, [pauseSSIDArray])
-
-  useEffect(() => {
-    setLightweightDelayInput((appConfig?.autoLightweightDelay ?? '').toString())
-  }, [appConfig?.autoLightweightDelay])
-
-  const commitLightweightDelay = async (rawValue: string): Promise<void> => {
-    const parsed = parseInt(rawValue.trim(), 10)
-    const normalized = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
-    setLightweightDelayInput(normalized.toString())
-    if (normalized !== appConfig?.autoLightweightDelay) {
-      try {
-        await patchAppConfig({ autoLightweightDelay: normalized })
-      } catch (error) {
-        notifyError(error)
-      }
-    }
-  }
-
-  const [showRestartConfirm, setShowRestartConfirm] = useState(false)
-  const [pendingDisableGPU, setPendingDisableGPU] = useState(disableGPU)
 
   const [newVersion, setNewVersion] = useState('')
   const [releaseNotes, setReleaseNotes] = useState('')
@@ -137,8 +102,10 @@ const GeneralConfig: React.FC = () => {
   }
 
   const handleAutoLightweightChange = (v: boolean): void => {
-    void patchAppConfig({ autoLightweight: v }).catch((error) => notifyError(error))
-    setIsLightweightModalOpen(v)
+    const patch: Partial<AppConfig> = v
+      ? { autoLightweight: true, autoLightweightMode: 'tray', autoLightweightDelay: 60 }
+      : { autoLightweight: false }
+    void patchAppConfig(patch).catch((error) => notifyError(error))
   }
 
   const handleUpdateChannelChange = async (
@@ -198,100 +165,6 @@ const GeneralConfig: React.FC = () => {
           />
         </React.Suspense>
       )}
-      {showRestartConfirm && (
-        <ConfirmModal
-          title={t('settings.system.restartTitle')}
-          description={
-            <div>
-              <p>{t('settings.system.restartDescription')}</p>
-            </div>
-          }
-          confirmText={t('settings.system.restart')}
-          cancelText={t('common.cancel')}
-          onChange={(open) => {
-            if (!open) {
-              setPendingDisableGPU(disableGPU)
-            }
-            setShowRestartConfirm(open)
-          }}
-          onConfirm={async () => {
-            try {
-              await patchAppConfig({ disableGPU: pendingDisableGPU })
-              await relaunchApp()
-            } catch (error) {
-              notifyError(error)
-            }
-          }}
-        />
-      )}
-      <BaseModal
-        isOpen={isLightweightModalOpen}
-        onClose={() => {
-          void commitLightweightDelay(lightweightDelayInput)
-          setIsLightweightModalOpen(false)
-        }}
-        size="2xl"
-        maxWidthPx={460}
-      >
-        {(onClose) => (
-          <>
-            <BaseModalHeader
-              variant="compact"
-              title={
-                <span className="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
-                  {t('settings.clash.autoLightweight')}
-                </span>
-              }
-              onClose={onClose}
-            />
-            <ModalBody className="py-2 px-4">
-                <div className="flex flex-col gap-2">
-                  <div className={`flex flex-col gap-2 ${CARD_STYLES.MODAL_OPTION_CARD} p-2 sm:flex-row sm:items-center sm:justify-between`}>
-                    <span className="text-sm font-medium text-foreground/90">
-                      {t('settings.clash.lightweightBehavior')}
-                    </span>
-                    <Tabs
-                      size="sm"
-                      classNames={MODAL_SECTION_TABS_CLASSNAMES}
-                      selectedKey={autoLightweightMode}
-                      onSelectionChange={(v) => {
-                        const mode = v as 'core' | 'tray'
-                        const patch: Partial<AppConfig> = { autoLightweightMode: mode }
-                        if (mode === 'core' && !(Number(appConfig?.autoLightweightDelay) > 0)) {
-                          patch.autoLightweightDelay = 1
-                        }
-                        void patchAppConfig(patch).catch((error) => notifyError(error))
-                      }}
-                    >
-                      <Tab key="core" title={t('settings.clash.keepCore')} />
-                      <Tab key="tray" title={t('settings.clash.closeRenderer')} />
-                    </Tabs>
-                  </div>
-                  <div className={`flex flex-col gap-2 ${CARD_STYLES.MODAL_OPTION_CARD} p-2 sm:flex-row sm:items-center sm:justify-between`}>
-                    <span className="text-sm font-medium text-foreground/90">
-                      {t('settings.clash.lightweightDelay')}
-                    </span>
-                    <Input
-                      size="sm"
-                      aria-label={t('settings.clash.lightweightDelay')}
-                      className="w-full sm:w-[120px]"
-                      classNames={CARD_STYLES.SETTING_INPUT}
-                      type="number"
-                      min={0}
-                      endContent={t('settings.clash.seconds')}
-                      value={lightweightDelayInput}
-                      onValueChange={setLightweightDelayInput}
-                      onBlur={() => {
-                        void commitLightweightDelay(lightweightDelayInput)
-                      }}
-                    />
-                  </div>
-                </div>
-              </ModalBody>
-            <SecondaryModalFooter confirmText={t('common.done')} onConfirm={onClose} />
-          </>
-        )}
-      </BaseModal>
       <SettingCard title={t('settings.system.title')}>
         <SettingItem title={t('settings.system.autoLaunch')} divider>
           <AppSwitch
@@ -326,35 +199,12 @@ const GeneralConfig: React.FC = () => {
           actions={<HelpTooltip content={t('settings.clash.autoLightweightHelp')} />}
           divider
         >
-          <div className="flex items-center gap-2">
-            {autoLightweight && (
-              <Button size="sm" variant="flat" onPress={() => setIsLightweightModalOpen(true)}>
-                {t('settings.clash.configureLightweight')}
-              </Button>
-            )}
-            <AppSwitch
-              size="sm"
-              isSelected={autoLightweight}
-              onValueChange={handleAutoLightweightChange}
-            />
-          </div>
+          <AppSwitch
+            size="sm"
+            isSelected={autoLightweight}
+            onValueChange={handleAutoLightweightChange}
+          />
         </SettingItem>
-        {platform === 'win32' && (
-          <SettingItem
-            title={t('settings.system.disableGpu')}
-            actions={<HelpTooltip content={t('settings.system.disableGpuHelp')} />}
-            divider
-          >
-            <AppSwitch
-              size="sm"
-              isSelected={pendingDisableGPU}
-              onValueChange={(v) => {
-                setPendingDisableGPU(v)
-                setShowRestartConfirm(true)
-              }}
-            />
-          </SettingItem>
-        )}
         <SettingItem title={t('settings.system.language')} divider>
           <Select
             classNames={CARD_STYLES.GLASS_SELECT}
@@ -444,19 +294,6 @@ const GeneralConfig: React.FC = () => {
           </Button>
         </SettingItem>
 
-        <SettingItem
-          title={t('settings.clash.hotReloadOnSave')}
-          actions={<HelpTooltip content={t('settings.clash.hotReloadOnSaveHelp')} />}
-          divider
-        >
-          <AppSwitch
-            size="sm"
-            isSelected={hotReloadCoreOnSave}
-            onValueChange={(v) => {
-              patchAppConfig({ hotReloadCoreOnSave: v }).catch((error) => notifyError(error))
-            }}
-          />
-        </SettingItem>
         <SettingItem title={t('settings.clash.pauseBySsid')} divider>
           <div className="flex items-center gap-2">
             {!areStringArraysEqual(pauseSSIDInput, pauseSSIDArray) && (
