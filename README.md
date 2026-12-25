@@ -1,11 +1,11 @@
-# RouteX
-
 <p align="center">
-  <img src="resources/icon.png" width="128" height="128" alt="RouteX Logo">
+  <img src="resources/icon.png" width="112" height="112" alt="RouteX Logo">
 </p>
 
+<h1 align="center">RouteX</h1>
+
 <p align="center">
-  <strong>基于 <a href="https://github.com/MetaCubeX/mihomo">Mihomo</a> 的跨平台代理桌面客户端</strong>
+  基于 <a href="https://github.com/MetaCubeX/mihomo">Mihomo</a> 的跨平台桌面代理客户端，使用 Tauri 2 与 Rust 构建。
 </p>
 
 <p align="center">
@@ -16,161 +16,125 @@
   <img src="https://img.shields.io/github/license/Jarv1s0/RouteX?style=flat-square" alt="License">
 </p>
 
-RouteX 是一个 Tauri 2 桌面客户端，用于管理 Mihomo 运行时、代理策略、系统代理、TUN、订阅配置、规则、连接、日志和网络诊断工具。
+<p align="center">
+  <a href="#核心特性">核心特性</a> ·
+  <a href="#下载安装">下载安装</a> ·
+  <a href="#本地开发">本地开发</a> ·
+  <a href="changelog.md">更新日志</a>
+</p>
 
-## 主要能力
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/preview-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/preview-light.png">
+    <img alt="RouteX 主界面预览" src="docs/screenshots/preview-light.png" width="880">
+  </picture>
+</p>
 
-- 代理控制：查看 Mihomo 状态，切换出站模式，管理系统代理和 TUN。
-- 策略组管理：查看代理组和节点，执行节点切换、筛选、测速和链路查看。
-- 配置管理：维护本地配置、订阅配置、覆写配置和 Proxy Provider。
-- 规则管理：查看规则与规则 Provider，支持规则匹配测试和配置编辑入口。
-- 连接观测：查看实时连接、历史连接、连接详情、网络拓扑和运行日志。
-- 统计分析：记录实时流量、日流量、账期统计、规则命中和流量排行。
-- 网络工具：提供 DNS 查询、连通性测试、流媒体解锁检测和 IP 信息查询。
+<details>
+  <summary>查看更多页面截图（统计中心 / 网络拓扑 / 网络工具）</summary>
+  <br>
+  <p align="center">
+    <img src="docs/screenshots/stats.png" width="880" alt="统计中心">
+    <br><br>
+    <img src="docs/screenshots/topology.png" width="880" alt="网络拓扑">
+    <br><br>
+    <img src="docs/screenshots/tools.png" width="880" alt="网络工具">
+  </p>
+</details>
 
-流量统计由 Rust 宿主统一采样，根据 Mihomo 累计计数计算实际字节增量；界面速率与累计流量分别处理。统计通常每 5 秒合并写盘，正常停止内核时补采样并保存；异常退出可能丢失尚未保存的统计。已有历史统计不会自动重算。
+---
 
-WebDAV 备份不包含 WebDAV 密码、GitHub Token 和本机服务认证密钥，恢复后需要重新填写相应凭据。
+## 核心特性
 
-启用多个订阅后，可在订阅列表上方的“订阅聚合”区域点击“查看报告”，在“接入设置”中选择主订阅的接入策略组，再保存并应用。附加订阅的节点和 Provider 会加入指定组，原有过滤条件继续生效；留空保持现有配置。设置按主订阅分别保存，点击“查看报告”可查看来源、重命名和失效拨号节点的丢弃原因。附加订阅的策略组、规则和 DNS 不参与合并，Provider 内动态加载的节点不计入报告节点数。
+### 差异化设计
 
-## 下载
+- **轻量桌面架构**：基于 Tauri 2 与 Rust 宿主构建；支持自动轻量模式（关闭窗口 60 秒后自动释放渲染进程），兼顾常驻低占用与响应速度。
+- **多订阅聚合与可观测报告**：支持将多个附加订阅的节点与 Provider 合并至主订阅指定策略组，并提供来源追踪、重命名与失效节点丢弃报告。
+- **按需资源管理**：GeoData 支持按需下载、备用源、断点续传、离线导入与跨配置缓存共享，减少安装包体积与重复下载。
+- **一体化网络诊断**：内置交互式连接拓扑、IP 信息查询、连通性与流媒体解锁检测、DNS 查询及规则匹配测试。
 
-从 [Releases](https://github.com/Jarv1s0/RouteX/releases) 下载安装包。
+### 完整功能
 
-- Windows：通常使用 `.exe` 或 `.msi`。
-- macOS：通常使用 `.dmg`。
-- Linux：通常使用 `.deb`、`.rpm` 或 `.AppImage`。
+- **代理与策略**：切换出站模式，管理系统代理与 TUN；支持策略组按需测速、节点筛选、排序及链路查看。
+- **订阅与配置**：管理本地配置、远程订阅、覆写（YAML / JS）与 Proxy Provider；支持文件拖放导入与响应头流量/到期解析。
+- **内核与规则**：可视化配置 Mihomo 内核、DNS 与嗅探；管理规则与 Rule Provider，缺失本地规则目标组时自动回退至 `Proxy`。
+- **观测与统计**：实时与历史连接追踪、流量趋势与账期统计、出口分布与规则排行、多维日志筛选。
+- **桌面体验**：系统托盘快捷控制、网速悬浮窗、WebDAV / Gist 备份同步，以及浅色/深色与减弱透明主题。
 
-实际文件名和格式以当前 Release 产物为准。
+## 下载安装
+
+前往 [GitHub Releases](https://github.com/Jarv1s0/RouteX/releases) 下载对应平台的安装包（实际产物以当期 Release 为准）：
+
+| 平台 | 常见安装包格式 |
+| --- | --- |
+| Windows | `.exe` / `.msi` |
+| macOS | `.dmg` |
+| Linux | `.deb` / `.rpm` / `.AppImage` |
+
+> **安装提示**：开源构建安装包未包含商业代码签名。Windows 若触发 SmartScreen 提示，可点击「更多信息 → 仍要运行」；macOS 若提示应用已损坏或无法验证开发者，可先执行 `xattr -cr /Applications/RouteX.app` 后再打开。
+
+<details>
+  <summary>使用说明与行为边界（多订阅聚合 / 流量统计 / 备份同步）</summary>
+
+- **多订阅聚合**：启用多个订阅后，可在订阅页顶部的「订阅聚合 → 接入设置」中指定主订阅的接入策略组；附加订阅的节点与 Provider 会合并至目标组，原有过滤条件继续生效，其策略组、规则和 DNS 不参与合并。具体来源、重命名与失效节点丢弃情况可在「查看报告」中查看。
+- **流量统计**：由 Rust 宿主按 Mihomo 累计计数计算字节增量，通常每 5 秒合并落盘，正常退出内核时补采样保存；异常退出可能丢失未落盘的增量数据，历史统计不会自动重算。
+- **备份同步**：WebDAV 备份默认不包含 WebDAV 密码、GitHub Token 与本机服务认证密钥，恢复后需重新填写对应凭据。
+
+</details>
 
 ## 本地开发
 
 ### 环境要求
 
 - Node.js
-- Rust stable toolchain
+- Rust stable 工具链
 - `pnpm@10.15.0`
-- 当前平台所需的 Tauri 2 系统依赖
+- 当前平台所需的 [Tauri 2 系统依赖](https://v2.tauri.app/start/prerequisites/)
 
-### 安装依赖
+### 常用命令
 
-```powershell
-npm install -g pnpm@10.15.0
+```bash
+# 安装依赖
 pnpm install
-```
 
-### 启动桌面端
+# 首次启动或更新内置文件前，准备内核与静态资源
+pnpm run prepare:resources
 
-```powershell
+# 启动桌面端开发环境（Tauri 宿主 + Vite 前端）
 pnpm dev
-```
 
-`pnpm dev` 会启动 Tauri 宿主，并通过 `scripts/ensure-tauri-dev-server.mjs` 准备前端开发服务。
-
-### 只启动前端调试服务
-
-```powershell
+# 仅启动前端调试服务（不启动 Tauri 宿主）
 pnpm dev:tauri-web
-```
 
-该命令只运行 Vite，适合单独调试 `src/tauri-web` 前端入口，不会启动 Tauri 桌面宿主。
-
-## 验证与构建
-
-### 常用检查
-
-```powershell
-pnpm lint:ci
-pnpm typecheck
+# 运行全量检查（Lint、TypeScript、Clippy、IPC 契约、死代码、前后端测试与前端构建）
 pnpm verify
-```
 
-`pnpm verify` 会执行 TypeScript 检查、Rust 测试、死代码检查和 Tauri 前端构建。
-
-### 构建安装包
-
-```powershell
+# 构建当前平台安装包（产物输出至 src-tauri/target/release/bundle）
 pnpm build
 ```
 
-平台别名：
-
-```powershell
-pnpm build:win
-pnpm build:mac
-pnpm build:linux
-```
-
-当前平台别名都会调用同一套 `pnpm build` 流程。构建产物位于 `src-tauri/target/release/bundle`，具体格式由 Tauri bundler 和当前平台决定。
-
-## 项目结构
+<details>
+  <summary>目录结构与技术栈</summary>
 
 ```text
 src/
-  renderer/       React 渲染层源码
-  shared/         前后端共享类型、默认配置和通用逻辑
-  tauri-web/      Tauri WebView 入口页面
-
+  renderer/       React 渲染层页面与组件
+  shared/         前后端共享类型、默认配置与通用工具
+  tauri-web/      Tauri WebView 入口
 src-tauri/
-  src/            Tauri Rust 宿主逻辑
-  tauri.conf.json Tauri 应用、窗口、打包和插件配置
-
-scripts/          构建、资源准备和工程检查脚本
-resources/        应用图标、安装器图片和静态资源
-extra/            打包进应用的 sidecar 与附加文件
-patches/          pnpm patch 补丁
+  src/            Rust 宿主逻辑（内核管理、网络控制、GeoData、统计等）
+  tauri.conf.json Tauri 应用、窗口与打包配置
+scripts/          资源准备、工程校验与发布辅助脚本
+resources/        应用图标与静态资源
+extra/            打包内置的 sidecar 与附加文件
 ```
 
-## 主要页面
+**技术栈**：Tauri 2 · Rust · React 19 · TypeScript · Vite 8 · HeroUI · Tailwind CSS v4 · Zustand · ECharts
 
-当前渲染层包含以下主要页面：
+</details>
 
-- `/proxies`：代理组与节点。
-- `/connections`：连接列表与连接详情。
-- `/profiles`：配置、订阅和覆写管理。
-- `/mihomo`：Mihomo 核心相关设置（含 DNS、Sniffer 标签页）。
-- `/rules`：规则与规则 Provider。
-- `/sysproxy`：系统代理。
-- `/tun`：TUN。
-- `/stats`：统计中心。
-- `/tools`：网络工具。
-- `/logs`：日志。
-- `/map`：网络拓扑。
-- `/settings`：应用设置。
+## 致谢与许可证
 
-## 技术栈
-
-- Tauri 2
-- React 19
-- TypeScript
-- Vite 8
-- HeroUI
-- Tailwind CSS v4
-- Zustand
-- ECharts
-
-## 更新记录
-
-版本更新说明见 [changelog.md](changelog.md)。
-
-历史更新日志从 `v4.0.0` 起保留在同一个文件中，每个版本使用 `## v版本号` 标题。发布流程按 `package.json` 的版本精确提取对应章节，自动构建使用同一基础版本；缺少目标版本、目标版本重复或正文为空时会报错。
-
-可在本地生成指定版本的发布说明：
-
-```bash
-node scripts/extract-latest-changelog.mjs changelog.md release-notes.md 4.5.0
-```
-
-省略最后的版本参数时，默认读取 `package.json` 的版本；生成的发布说明仅包含该版本正文。
-
-## 致谢
-
-- [Mihomo](https://github.com/MetaCubeX/mihomo)
-- [Tauri](https://tauri.app/)
-- [React](https://react.dev/)
-- [HeroUI](https://www.heroui.com/)
-
-## 许可证
-
-本项目基于 GPL-3.0 许可证发布。详见 [LICENSE](LICENSE)。
+- 感谢开源项目 [Mihomo](https://github.com/MetaCubeX/mihomo)、[Tauri](https://tauri.app/)、[React](https://react.dev/) 与 [HeroUI](https://www.heroui.com/)。
+- 本项目基于 [GPL-3.0](LICENSE) 许可证开源。
