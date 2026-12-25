@@ -817,8 +817,6 @@ export const enUS: Record<TranslationKey, string> = {
   'proxyChains.edit': 'Edit proxy chain',
   'proxyChains.create': 'Create proxy chain',
   'proxyChains.editHelp': 'Configure dialer node, target node, and policy groups.',
-  'proxyChains.manageHelp': 'Manage proxy chain configuration{count}',
-  'proxyChains.countSuffix': ' · {count} total',
   'proxyChains.name': 'Chain name',
   'proxyChains.namePlaceholder': 'Example: HK -> JP chain',
   'proxyChains.dialer': 'Dialer node / group',

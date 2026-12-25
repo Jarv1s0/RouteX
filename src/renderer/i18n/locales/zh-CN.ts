@@ -794,8 +794,6 @@ export const zhCN = {
   'proxyChains.edit': '编辑代理链',
   'proxyChains.create': '新建代理链',
   'proxyChains.editHelp': '配置前置节点、落地节点与策略组',
-  'proxyChains.manageHelp': '管理代理链配置{count}',
-  'proxyChains.countSuffix': ' · 共 {count} 条',
   'proxyChains.name': '链名称',
   'proxyChains.namePlaceholder': '如: HK -> JP 链路',
   'proxyChains.dialer': '前置节点 / 组',
