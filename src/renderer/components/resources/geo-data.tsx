@@ -416,7 +416,7 @@ const GeoData: React.FC = () => {
                 />
               )}
 
-              {hasDivider && <Divider className="my-2 bg-default-200/50" />}
+              {hasDivider && <Divider className="my-2 bg-default-200/50 dark:bg-white/[0.06]" />}
             </div>
           )
         })}

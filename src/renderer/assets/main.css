@@ -2,7 +2,7 @@
 @import './fonts.css';
 @import './theme-tokens.css';
 @plugin './hero.mjs';
-@source '../../../node_modules/@heroui/theme/dist/components/{accordion,autocomplete,avatar,button,card,checkbox,chip,code,divider,dropdown,input,modal,progress,scroll-shadow,select,skeleton,snippet,spinner,tabs,toggle,tooltip}.js';
+@source '../../../node_modules/@heroui/theme/dist/components/{accordion,autocomplete,avatar,button,card,checkbox,chip,code,divider,dropdown,input,modal,progress,scroll-shadow,select,skeleton,spinner,tabs,toggle,tooltip}.js';
 @source '../App.tsx';
 @source '../components/**/*.{ts,tsx}';
 @source '../pages/**/*.{ts,tsx}';

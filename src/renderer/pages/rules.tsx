@@ -98,8 +98,8 @@ const RulesPage: React.FC = () => {
         // 不刷新规则列表，因为 mihomo 不会在 rules API 中返回 disabled 状态
       } catch (error) {
         // 回滚状态
-        console.error('Failed to toggle rule:', error)
         toggleRuleDisabled(index) // 反向切换回滚
+        notifyError(error)
       }
     },
     [disabledRules, toggleRuleDisabled]

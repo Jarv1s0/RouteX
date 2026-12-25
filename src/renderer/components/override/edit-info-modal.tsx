@@ -58,6 +58,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
             size="sm"
             aria-label={t('override.name')}
             className={inputClassName}
+            classNames={CARD_STYLES.FORM_INPUT}
             value={values.name}
             onValueChange={(v) => {
               setValues({ ...values, name: v })
@@ -70,6 +71,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
               size="sm"
               aria-label={t('override.url')}
               className={inputClassName}
+              classNames={CARD_STYLES.FORM_INPUT}
               value={values.url || ''}
               onValueChange={(v) => {
                 setValues({ ...values, url: v })
@@ -82,11 +84,14 @@ const EditInfoModal: React.FC<Props> = (props) => {
             size="sm"
             aria-label={t('override.fileType')}
             className={inputClassName}
-            classNames={CARD_STYLES.GLASS_SELECT}
+            classNames={CARD_STYLES.FORM_SELECT}
+            disallowEmptySelection
             selectedKeys={[values.ext]}
             onSelectionChange={(keys) => {
-              const key = Array.from(keys)[0] as 'js' | 'yaml'
-              setValues({ ...values, ext: key })
+              const key = Array.from(keys)[0] as 'js' | 'yaml' | undefined
+              if (key) {
+                setValues({ ...values, ext: key })
+              }
             }}
           >
             <SelectItem key="yaml">YAML</SelectItem>

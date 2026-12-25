@@ -253,7 +253,7 @@ const EditableList: React.FC<EditableListProps> = ({
           )
         })}
       </div>
-      {divider && <Divider className="mt-2 mb-2 bg-default-200/50" />}
+      {divider && <Divider className="mt-2 mb-2 bg-default-200/50 dark:bg-white/[0.06]" />}
     </>
   )
 }
