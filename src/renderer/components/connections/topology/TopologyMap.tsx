@@ -244,24 +244,27 @@ function TopologyMapInner() {
             onClear={() => setQuery('')}
             variant="flat"
             size="sm"
-            startContent={<Search className="shrink-0 text-foreground/60" aria-hidden />}
-            className="min-w-[160px] flex-1"
-            classNames={CARD_STYLES.GLASS_INPUT}
+            startContent={<Search className="h-3.5 w-3.5 shrink-0 text-foreground/60" aria-hidden />}
+            className="min-w-[200px] flex-1"
+            classNames={{
+              ...CARD_STYLES.GLASS_INPUT,
+              input: 'text-xs text-foreground'
+            }}
           />
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <span className="inline-flex items-center gap-2.5 px-1 text-xs text-foreground/75 tabular-nums">
+            <span className="inline-flex items-center gap-2.5 px-0.5 text-xs text-foreground/75 tabular-nums">
               <span
-                className="inline-flex w-[92px] shrink-0 items-center gap-1 whitespace-nowrap"
+                className="inline-flex min-w-[72px] shrink-0 items-center gap-1 whitespace-nowrap"
                 title={t('connections.column.downloadSpeed')}
               >
-                <ArrowDown className="shrink-0 text-[var(--rt-traffic-down)]" aria-hidden />
+                <ArrowDown className="h-3.5 w-3.5 shrink-0 text-[var(--rt-traffic-down)]" aria-hidden />
                 {calcTraffic(graph.downloadSpeed)}/s
               </span>
               <span
-                className="inline-flex w-[92px] shrink-0 items-center gap-1 whitespace-nowrap"
+                className="inline-flex min-w-[72px] shrink-0 items-center gap-1 whitespace-nowrap"
                 title={t('connections.column.uploadSpeed')}
               >
-                <ArrowUp className="shrink-0 text-[var(--rt-traffic-up)]" aria-hidden />
+                <ArrowUp className="h-3.5 w-3.5 shrink-0 text-[var(--rt-traffic-up)]" aria-hidden />
                 {calcTraffic(graph.uploadSpeed)}/s
               </span>
             </span>
