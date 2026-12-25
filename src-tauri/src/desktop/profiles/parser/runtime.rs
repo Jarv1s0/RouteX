@@ -11,8 +11,9 @@ use crate::desktop::foundation::{
 };
 use crate::desktop::models::{CachedRuntimeConfig, CoreState, ProfileConfigData};
 use crate::desktop::profiles::{
-    active_profile_ids, apply_overrides_to_profile, attach_merged_profile_nodes,
-    get_profile_item_from_config, primary_profile_id, ProfileMergeMember, ProfileMergeReport,
+    active_profile_ids, apply_overrides_to_profile, apply_profile_only_overrides,
+    attach_merged_profile_nodes, get_profile_item_from_config, primary_profile_id,
+    ProfileMergeMember, ProfileMergeReport,
 };
 use crate::desktop::resources::configured_external_controller_address;
 use crate::desktop::runtime_config::sanitize_runtime_profile_value;
@@ -59,6 +60,7 @@ fn assemble_profile_runtime_details(
         .unwrap_or(true);
 
     let mut profile_value = if active_ids.len() > 1 {
+        let primary_id = current.as_deref().unwrap_or_default();
         let mut loaded_profiles = Vec::new();
         for profile_id in &active_ids {
             let item = get_profile_item_from_config(profile_config, Some(profile_id));
@@ -67,22 +69,24 @@ fn assemble_profile_runtime_details(
                 Err(_) if item.is_none() => continue,
                 Err(error) => return Err(error),
             };
-            let raw_profile = parse_profile_yaml_value(&text)?;
-            let mut overridden_profile = raw_profile.clone();
-            apply_overrides_to_profile(
-                app,
-                Some(profile_id),
-                &mut overridden_profile,
-                write_override_logs,
-            )?;
+            let mut profile_doc = parse_profile_yaml_value(&text)?;
+            // Secondary profiles only run their own profile-bound overrides before merging;
+            // primary + global overrides run once on the merged node pool below.
+            if profile_id != primary_id {
+                apply_profile_only_overrides(
+                    app,
+                    Some(profile_id),
+                    &mut profile_doc,
+                    write_override_logs,
+                )?;
+            }
             let display_name = item
                 .map(|value| value.name)
                 .filter(|name| !name.trim().is_empty())
                 .unwrap_or_else(|| profile_id.clone());
-            loaded_profiles.push((profile_id.clone(), display_name, overridden_profile));
+            loaded_profiles.push((profile_id.clone(), display_name, profile_doc));
         }
 
-        let primary_id = current.as_deref().unwrap_or_default();
         let primary_profile = loaded_profiles
             .iter()
             .find(|(profile_id, _, _)| profile_id == primary_id)
@@ -121,6 +125,12 @@ fn assemble_profile_runtime_details(
                 &profile_name,
             ));
         }
+        apply_overrides_to_profile(
+            app,
+            current.as_deref(),
+            &mut merged_profile,
+            write_override_logs,
+        )?;
         merged_profile
     } else if let Some(profile_id) = current.as_deref() {
         let mut profile = parse_profile_yaml_value(&read_or_override_profile_text(

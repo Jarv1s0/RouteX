@@ -175,8 +175,8 @@ importers:
         specifier: ^1.89.0
         version: 1.89.0(@types/react@19.3.0)(react@19.3.1)
       meta-json-schema:
-        specifier: 1.19.33
-        version: 1.19.33
+        specifier: 1.19.34
+        version: 1.19.34
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3982,8 +3982,8 @@ packages:
     resolution: {integrity: sha512-S3UwM3yj5mtUSEfP41UZmt/0SCoVYUcU1rkXv+BQ5Ig8ndL4sPoJNBUJERafdPb5jjHJGuMgytgKvKIf58XNBw==}
     engines: {node: '>= 0.10.0'}
 
-  meta-json-schema@1.19.33:
-    resolution: {integrity: sha512-xNjwPSo4MB8LRh0nraZ3bcbuXdzaGk4ME8piYPBW/JuwBWAd2vLF4puiaIadr2KgSYtwlHmog/en4RtGqzE+hQ==}
+  meta-json-schema@1.19.34:
+    resolution: {integrity: sha512-qHxS3TXS2b+Ac4V75uFyuAj7e3vhO1S8AoTyUzU8riC7lOhR7vSoD5lx+FwVKZX157nKr+C4lnnkWTqHyFh+6g==}
     engines: {node: '>=22.12.0', pnpm: '>=10'}
 
   micromark-core-commonmark@2.0.4:
@@ -9713,7 +9713,7 @@ snapshots:
 
   memorystream@0.3.1: {}
 
-  meta-json-schema@1.19.33: {}
+  meta-json-schema@1.19.34: {}
 
   micromark-core-commonmark@2.0.4:
     dependencies:

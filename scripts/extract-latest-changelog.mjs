@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-const [, , sourceArg = 'changelog.md', outputArg, versionArg] = process.argv
+const [, , sourceArg = 'docs/changelog.md', outputArg, versionArg] = process.argv
 const version = (
   versionArg ??
   JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version

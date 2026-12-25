@@ -846,19 +846,24 @@ export const enUS: Record<TranslationKey, string> = {
   'profiles.status.primary': 'Primary',
   'profiles.merge.title': 'Profile aggregation',
   'profiles.merge.summary': '{members} profiles · {nodes} nodes',
-  'profiles.merge.settings': 'Attachment settings',
+  'profiles.merge.summaryPrimary': 'Primary {primary} · {extra} secondary',
   'profiles.merge.sources': 'Profile sources',
   'profiles.merge.nodeCount': '{count} nodes',
   'profiles.merge.providerCount': '{count} providers',
   'profiles.merge.renamedCount': '{count} renamed',
-  'profiles.merge.warningCount': '{count} items need attention · see report',
+  'profiles.merge.discardedCount': '{count} discarded',
+  'profiles.merge.warningCount': '{count} warnings',
+  'profiles.merge.pendingTargets': 'Managed by profile / overrides',
+  'profiles.merge.appliedTargets': '{count} target groups active',
+  'profiles.merge.selectAll': 'Select all',
+  'profiles.merge.clearAll': 'Clear',
+  'profiles.merge.noAvailableTargets': 'No selectable groups in the primary profile',
   'profiles.merge.help':
     'The primary profile supplies groups and routing rules. Select groups to receive nodes and providers from secondary profiles; leave empty to keep the current configuration. Targets are saved separately for each primary profile.',
   'profiles.merge.targets': 'Target groups',
   'profiles.merge.targetsHelpLabel': 'About target groups',
   'profiles.merge.targetsHelp':
     'Select groups in the primary profile to receive nodes and providers from secondary profiles. This is usually unnecessary if the groups already collect the required nodes or providers automatically. Leave empty to preserve the existing configuration. Settings are saved separately for each primary profile.',
-  'profiles.merge.noTargets': 'No target groups selected',
   'profiles.merge.apply': 'Save and apply',
   'profiles.merge.filtersHelp':
     'Existing filters and automatic inclusion still apply. Attachment counts show newly added candidates. Provider nodes are loaded and updated by the core.',
@@ -872,7 +877,6 @@ export const enUS: Record<TranslationKey, string> = {
     'Possible circular dependencies; not added explicitly: {names}. Existing automatic inclusion may still include these nodes.',
   'profiles.merge.providerDialerMissing':
     'Discarded provider {name}: dialer target {dialer} was not retained in the merged configuration',
-  'profiles.merge.nodes': 'Contributed nodes',
   'profiles.merge.discarded':
     'Discarded {name}: dialer target {dialer} is missing from the merged configuration',
   'profiles.status.enabled': 'Merged',
@@ -991,7 +995,6 @@ export const enUS: Record<TranslationKey, string> = {
   'tools.unlocked': 'Unlocked',
   'tools.locked': 'Locked',
   'tools.testFailed': 'Test failed',
-  'tools.clickToTest': 'Click to test',
   'tools.addCustomTarget': 'Add custom target',
   'tools.customTargetName': 'Name (e.g. Cloudflare)',
   'tools.customTargetUrl': 'Target URL (e.g. https://1.1.1.1)',

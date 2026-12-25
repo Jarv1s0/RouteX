@@ -21,7 +21,7 @@ use crate::desktop::runtime_dir::{RUNTIME_CHECK_DIR_NAME, link_or_copy_runtime_d
 use crate::desktop::models::{CoreState, GeoDownloadTaskState, OverrideConfigData, ProfileConfigData, ProfileItemData, ProfileItemInput, QuickRule, QuickRuleProfileConfig, QuickRulesConfigData, TrafficStatsStore};
 use crate::desktop::monitors::{TrafficSampler, collect_process_memory_snapshot, traffic_delta, traffic_rate};
 use crate::desktop::network_control::{apply_sysproxy_signature, should_stop_network_detection};
-use crate::desktop::profiles::{ProfileMergeMember, ProfileMergeReport, ProfileStorageSnapshot, active_profile_ids, attach_merged_profile_nodes, build_profile_item, default_remote_profile_name, effective_override_items, is_profile_auto_update_enabled, is_profile_mutation_channel, merge_profile_nodes, override_config_runtime_changed, parse_profile_yaml_value, profile_matches_update_attempt, profile_update_delay_ms, read_bounded_response_text, remove_profile_from_config, rewrite_provider_path, run_override_script, value_name};
+use crate::desktop::profiles::{ProfileMergeMember, ProfileMergeReport, ProfileStorageSnapshot, active_profile_ids, attach_merged_profile_nodes, build_profile_item, default_remote_profile_name, effective_override_items, effective_profile_only_override_items, is_profile_auto_update_enabled, is_profile_mutation_channel, merge_profile_nodes, override_config_runtime_changed, parse_profile_yaml_value, profile_matches_update_attempt, profile_update_delay_ms, read_bounded_response_text, remove_profile_from_config, rewrite_provider_path, run_override_script, value_name};
 use crate::desktop::traffic_monitor::is_valid_windows_pe_file;
 use crate::desktop::resources::{fallback_mihomo_asset, format_proxy_env_command, mihomo_asset_matches, write_mihomo_zip_entry};
 use crate::desktop::service::client::service_command_args;
@@ -509,6 +509,73 @@ fn effective_overrides_follow_list_order_including_global_items() {
             .collect::<Vec<_>>(),
         vec!["G"]
     );
+    let mut profile_without_global = profile.clone();
+    profile_without_global.override_ids = Some(vec!["A".into(), "B".into()]);
+    assert_eq!(
+        effective_profile_only_override_items(&config, Some(&profile_without_global))
+            .iter()
+            .map(|item| item.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["B", "A"]
+    );
+    assert!(effective_profile_only_override_items(&config, None).is_empty());
+}
+
+#[test]
+fn js_override_after_merge_sees_secondary_nodes_and_attach_skips_removed_nodes() {
+    let mut primary = json!({
+        "proxies": [{ "name": "HK-01", "type": "ss" }],
+        "proxy-groups": [{ "name": "Proxy", "type": "select", "proxies": ["HK-01"] }]
+    });
+    let secondary = json!({
+        "proxies": [
+            { "name": "Self-01", "type": "ss" },
+            { "name": "Drop-Me", "type": "ss" }
+        ]
+    });
+
+    let mut report = ProfileMergeReport::default();
+    report.members.push(ProfileMergeMember {
+        id: "A".into(),
+        name: "Primary".into(),
+        primary: true,
+        nodes: vec!["HK-01".into()],
+        ..Default::default()
+    });
+    report.members.push(merge_profile_nodes(
+        &mut primary,
+        &secondary,
+        "B",
+        "Secondary",
+    ));
+
+    let script = r#"
+        function main(config) {
+            config.proxies = (config.proxies || []).filter((p) => p.name !== "Drop-Me");
+            const names = config.proxies.map((p) => p.name);
+            config["proxy-groups"] = [{ name: "Proxy", type: "select", proxies: names }];
+            return config;
+        }
+    "#;
+    let mut overridden = run_override_script(script, &primary).unwrap();
+    let proxies_in_group = overridden["proxy-groups"][0]["proxies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect::<Vec<_>>();
+    assert_eq!(proxies_in_group, vec!["HK-01", "Self-01"]);
+
+    attach_merged_profile_nodes(&mut overridden, &[String::from("Proxy")], &mut report);
+    let proxies_after_attach = overridden["proxy-groups"][0]["proxies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect::<Vec<_>>();
+    assert_eq!(proxies_after_attach, vec!["HK-01", "Self-01"]);
+    assert_eq!(report.targets.len(), 1);
+    assert_eq!(report.targets[0].added_nodes, 0);
 }
 
 #[test]

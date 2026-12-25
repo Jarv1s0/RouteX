@@ -20,7 +20,7 @@
   <a href="#核心特性">核心特性</a> ·
   <a href="#下载安装">下载安装</a> ·
   <a href="#本地开发">本地开发</a> ·
-  <a href="changelog.md">更新日志</a>
+  <a href="docs/changelog.md">更新日志</a>
 </p>
 
 <p align="center">

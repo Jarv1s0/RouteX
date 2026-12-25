@@ -332,7 +332,7 @@ jobs:
 
       - name: Generate Release Notes
         shell: bash
-        run: node scripts/extract-latest-changelog.mjs changelog.md release_notes.md "$(node -p "require('./package.json').version")"
+        run: node scripts/extract-latest-changelog.mjs docs/changelog.md release_notes.md "$(node -p "require('./package.json').version")"
 
       - name: Validate Autobuild Updater Manifest
         env:

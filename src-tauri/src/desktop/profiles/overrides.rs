@@ -2,12 +2,13 @@ use crate::desktop::config_store::{read_override_config, read_profile_config};
 use crate::desktop::foundation::{merge_config_value, override_file_path, read_override_text};
 use crate::desktop::fs_utils::ensure_parent;
 use crate::desktop::models::{OverrideConfigData, OverrideItemData, ProfileConfigData, ProfileItemData};
-use crate::desktop::profiles::{JS_OVERRIDE_LOOP_ITERATION_LIMIT, JS_OVERRIDE_RECURSION_LIMIT, active_profile_ids, get_profile_item_from_config, parse_profile_yaml_value};
+use crate::desktop::profiles::{JS_OVERRIDE_LOOP_ITERATION_LIMIT, JS_OVERRIDE_RECURSION_LIMIT, active_profile_ids, get_profile_item_from_config, parse_profile_yaml_value, primary_profile_id};
 use super::super::*;
 
-pub(crate) fn effective_override_items<'a>(
+fn effective_override_items_with_global<'a>(
     config: &'a OverrideConfigData,
     profile: Option<&ProfileItemData>,
+    include_global: bool,
 ) -> Vec<&'a OverrideItemData> {
     let selected = profile.and_then(|item| item.override_ids.as_ref());
     let mut seen = HashSet::new();
@@ -15,10 +16,25 @@ pub(crate) fn effective_override_items<'a>(
         .items
         .iter()
         .filter(|item| {
-            (item.global.unwrap_or(false) || selected.is_some_and(|ids| ids.contains(&item.id)))
+            ((include_global && item.global.unwrap_or(false))
+                || selected.is_some_and(|ids| ids.contains(&item.id)))
                 && seen.insert(item.id.as_str())
         })
         .collect()
+}
+
+pub(crate) fn effective_override_items<'a>(
+    config: &'a OverrideConfigData,
+    profile: Option<&ProfileItemData>,
+) -> Vec<&'a OverrideItemData> {
+    effective_override_items_with_global(config, profile, true)
+}
+
+pub(crate) fn effective_profile_only_override_items<'a>(
+    config: &'a OverrideConfigData,
+    profile: Option<&ProfileItemData>,
+) -> Vec<&'a OverrideItemData> {
+    effective_override_items_with_global(config, profile, false)
 }
 
 pub(crate) fn override_config_runtime_changed(
@@ -26,17 +42,27 @@ pub(crate) fn override_config_runtime_changed(
     previous: &OverrideConfigData,
     next: &OverrideConfigData,
 ) -> bool {
-    let mut profile_ids = active_profile_ids(profiles)
-        .into_iter()
-        .map(Some)
-        .collect::<Vec<_>>();
+    let active_ids = active_profile_ids(profiles);
+    let primary_id = primary_profile_id(profiles, &active_ids);
+    let mut profile_ids = active_ids.into_iter().map(Some).collect::<Vec<_>>();
     if profile_ids.is_empty() {
         profile_ids.push(None);
     }
     profile_ids.iter().any(|id| {
         let profile = get_profile_item_from_config(profiles, id.as_deref());
-        serde_json::to_value(effective_override_items(previous, profile.as_ref())).ok()
-            != serde_json::to_value(effective_override_items(next, profile.as_ref())).ok()
+        let include_global = id.is_none() || id.as_deref() == primary_id.as_deref();
+        serde_json::to_value(effective_override_items_with_global(
+            previous,
+            profile.as_ref(),
+            include_global,
+        ))
+        .ok()
+            != serde_json::to_value(effective_override_items_with_global(
+                next,
+                profile.as_ref(),
+                include_global,
+            ))
+            .ok()
     })
 }
 
@@ -133,16 +159,13 @@ pub(crate) fn apply_js_override(
     }
 }
 
-pub(crate) fn apply_overrides_to_profile(
+fn apply_override_items(
     app: &tauri::AppHandle,
-    profile_id: Option<&str>,
+    items: &[&OverrideItemData],
     profile: &mut Value,
     write_logs: bool,
 ) -> Result<(), String> {
-    let override_config = read_override_config(app)?;
-    let current_profile = get_profile_item_from_config(&read_profile_config(app)?, profile_id);
-
-    for item in effective_override_items(&override_config, current_profile.as_ref()) {
+    for item in items {
         let text = read_override_text(app, &item.id, &item.ext)?;
         if text.trim().is_empty() {
             continue;
@@ -159,4 +182,28 @@ pub(crate) fn apply_overrides_to_profile(
     }
 
     Ok(())
+}
+
+pub(crate) fn apply_overrides_to_profile(
+    app: &tauri::AppHandle,
+    profile_id: Option<&str>,
+    profile: &mut Value,
+    write_logs: bool,
+) -> Result<(), String> {
+    let override_config = read_override_config(app)?;
+    let current_profile = get_profile_item_from_config(&read_profile_config(app)?, profile_id);
+    let items = effective_override_items(&override_config, current_profile.as_ref());
+    apply_override_items(app, &items, profile, write_logs)
+}
+
+pub(crate) fn apply_profile_only_overrides(
+    app: &tauri::AppHandle,
+    profile_id: Option<&str>,
+    profile: &mut Value,
+    write_logs: bool,
+) -> Result<(), String> {
+    let override_config = read_override_config(app)?;
+    let current_profile = get_profile_item_from_config(&read_profile_config(app)?, profile_id);
+    let items = effective_profile_only_override_items(&override_config, current_profile.as_ref());
+    apply_override_items(app, &items, profile, write_logs)
 }

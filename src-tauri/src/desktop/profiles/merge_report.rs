@@ -150,17 +150,22 @@ pub(crate) fn attach_merged_profile_nodes(
             graph.entry(name).or_default().insert(dialer.to_string());
         }
     }
+    let all_node_set = all_nodes.iter().map(String::as_str).collect::<HashSet<_>>();
     let nodes = report
         .members
         .iter()
         .filter(|member| !member.primary)
-        .flat_map(|member| member.nodes.iter().cloned())
+        .flat_map(|member| member.nodes.iter())
+        .filter(|name| all_node_set.contains(name.as_str()))
+        .cloned()
         .collect::<Vec<_>>();
     let provider_names = report
         .members
         .iter()
         .filter(|member| !member.primary)
-        .flat_map(|member| member.providers.iter().cloned())
+        .flat_map(|member| member.providers.iter())
+        .filter(|name| providers.contains_key(name.as_str()))
+        .cloned()
         .collect::<Vec<_>>();
     for name in dedupe_ids(target_names.iter().cloned()) {
         let Some(group) = groups

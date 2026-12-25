@@ -32,29 +32,6 @@ struct TrafficTotalsSnapshot {
     download_total: Option<Value>,
 }
 
-#[cfg(test)]
-mod traffic_totals_tests {
-    use super::{json_u64, TrafficTotalsSnapshot};
-
-    #[test]
-    fn compact_snapshot_preserves_traffic_total_defaults() {
-        for (json, expected_upload, expected_download) in [
-            (r#"{}"#, 0, 0),
-            (r#"{"uploadTotal":null,"downloadTotal":null}"#, 0, 0),
-            (r#"{"uploadTotal":-1,"downloadTotal":-9}"#, 0, 0),
-            (r#"{"uploadTotal":1.5,"downloadTotal":"4"}"#, 0, 0),
-            (r#"{"uploadTotal":12,"downloadTotal":34}"#, 12, 34),
-        ] {
-            let snapshot: TrafficTotalsSnapshot = serde_json::from_str(json).unwrap();
-            assert_eq!(json_u64(snapshot.upload_total.as_ref()), expected_upload);
-            assert_eq!(
-                json_u64(snapshot.download_total.as_ref()),
-                expected_download
-            );
-        }
-    }
-}
-
 pub(crate) fn close_connections_by_group(
     state: &State<'_, CoreState>,
     name: &str,
@@ -540,4 +517,27 @@ pub(crate) fn open_external_url(url: &str) -> Result<(), String> {
     }
 
     open::that_detached(parsed.as_str()).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod traffic_totals_tests {
+    use super::{json_u64, TrafficTotalsSnapshot};
+
+    #[test]
+    fn compact_snapshot_preserves_traffic_total_defaults() {
+        for (json, expected_upload, expected_download) in [
+            (r#"{}"#, 0, 0),
+            (r#"{"uploadTotal":null,"downloadTotal":null}"#, 0, 0),
+            (r#"{"uploadTotal":-1,"downloadTotal":-9}"#, 0, 0),
+            (r#"{"uploadTotal":1.5,"downloadTotal":"4"}"#, 0, 0),
+            (r#"{"uploadTotal":12,"downloadTotal":34}"#, 12, 34),
+        ] {
+            let snapshot: TrafficTotalsSnapshot = serde_json::from_str(json).unwrap();
+            assert_eq!(json_u64(snapshot.upload_total.as_ref()), expected_upload);
+            assert_eq!(
+                json_u64(snapshot.download_total.as_ref()),
+                expected_download
+            );
+        }
+    }
 }

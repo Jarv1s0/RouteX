@@ -125,7 +125,7 @@ jobs:
 
       - name: Generate Release Notes
         shell: bash
-        run: node scripts/extract-latest-changelog.mjs changelog.md release-notes.md "$VERSION"
+        run: node scripts/extract-latest-changelog.mjs docs/changelog.md release-notes.md "$VERSION"
 
       - name: Set SHORT_COMMIT
         shell: bash
@@ -273,7 +273,7 @@ jobs:
       - name: Generate Release Notes
         shell: bash
         run: |
-          node scripts/extract-latest-changelog.mjs changelog.md release_notes.md "$VERSION"
+          node scripts/extract-latest-changelog.mjs docs/changelog.md release_notes.md "$VERSION"
 
       - name: Update Release
         env:
