@@ -3,7 +3,8 @@ use crate::desktop::common::emit_ipc_event;
 use crate::desktop::config_store::{read_profile_config, write_profile_config};
 use crate::desktop::foundation::{dedupe_ids, read_profile_text, write_profile_text};
 use crate::desktop::models::{ProfileConfigData, ProfileItemData, ProfileItemInput};
-use crate::desktop::profiles::{add_or_replace_profile_item, change_current_profile_store, current_profile_item, current_profile_runtime_details, profile_affects_runtime, remove_profile_item_store, restart_core_and_emit, set_active_profiles_store, update_profile_item_store};
+use crate::desktop::geodata::preflight_geo_data_for_profile_submission;
+use crate::desktop::profiles::{change_current_profile_store, commit_prepared_profile_submission, current_profile_item, current_profile_runtime_details, prepare_profile_submission, profile_affects_runtime, remove_profile_item_store, restart_core_and_emit, set_active_profiles_store, update_profile_item_store, with_profile_mutation};
 use crate::desktop::*;
 
 pub(super) fn register_profiles_config_handlers(map: &mut HashMap<&'static str, IpcHandler>) {
@@ -61,13 +62,17 @@ pub(super) fn register_profiles_config_handlers(map: &mut HashMap<&'static str, 
     }));
     map.insert("addProfileItem", ipc_handler!(|app, _, state, args| {
         let item = arg_json::<ProfileItemInput>(args, 0, json!({}))?;
-        let runtime_profile_affected = add_or_replace_profile_item(app, item)?;
-        emit_ipc_event(app, "profileConfigUpdated", Value::Null);
-        emit_ipc_event(app, "rulesUpdated", Value::Null);
-        if runtime_profile_affected {
-            restart_core_and_emit(app, state)?;
-        }
-        Ok(Value::Null)
+        let submission = prepare_profile_submission(app, item)?;
+        preflight_geo_data_for_profile_submission(app, state, &submission)?;
+        with_profile_mutation(app, state, || {
+            let runtime_profile_affected = commit_prepared_profile_submission(app, submission)?;
+            emit_ipc_event(app, "profileConfigUpdated", Value::Null);
+            emit_ipc_event(app, "rulesUpdated", Value::Null);
+            if runtime_profile_affected {
+                restart_core_and_emit(app, state)?;
+            }
+            Ok(Value::Null)
+        })
     }));
     map.insert("updateProfileItem", ipc_handler!(|app, _, state, args| {
         let item = arg_json::<ProfileItemData>(args, 0, json!({}))?;

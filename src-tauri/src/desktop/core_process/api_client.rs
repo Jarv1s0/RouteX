@@ -78,6 +78,40 @@ pub(crate) fn core_request(
     result
 }
 
+pub(crate) fn close_connections_by_group(
+    state: &State<'_, CoreState>,
+    name: &str,
+) -> Result<(), String> {
+    let connections = core_request(state, reqwest::Method::GET, "/connections", None, None)?;
+    let items = connections
+        .get("connections")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+
+    for item in items {
+        let matches_group = item
+            .get("chains")
+            .and_then(Value::as_array)
+            .is_some_and(|chains| chains.iter().any(|chain| chain.as_str() == Some(name)));
+        if !matches_group {
+            continue;
+        }
+
+        if let Some(id) = item.get("id").and_then(Value::as_str) {
+            let _ = core_request(
+                state,
+                reqwest::Method::DELETE,
+                &format!("/connections/{}", urlencoding::encode(id)),
+                None,
+                None,
+            );
+        }
+    }
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

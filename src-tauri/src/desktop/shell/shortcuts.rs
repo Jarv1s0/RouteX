@@ -1,7 +1,6 @@
 use crate::desktop::config_store::read_app_config_store;
 use crate::desktop::constants::SHORTCUT_ACTION_KEYS;
 use crate::desktop::dialogs::relaunch_current_app;
-use crate::desktop::foundation::global_shortcut_plugin_enabled;
 use crate::desktop::models::CoreState;
 use crate::desktop::shell::tray_actions::{handle_tray_change_mode, handle_tray_toggle_floating, handle_tray_toggle_sys_proxy, handle_tray_toggle_tun};
 use crate::desktop::shell::window::{exit_app_without_core, trigger_main_window};
@@ -64,10 +63,6 @@ pub(crate) fn read_shortcut_binding(config: &Value, action: &str) -> String {
 }
 
 pub(crate) fn init_global_shortcuts(app: &tauri::AppHandle) -> Result<(), String> {
-    if !global_shortcut_plugin_enabled() {
-        return Ok(());
-    }
-
     let config = read_app_config_store(app)?;
 
     app.global_shortcut()
@@ -92,10 +87,6 @@ pub(crate) fn register_global_shortcut(
     new_shortcut: &str,
     action: &str,
 ) -> Result<bool, String> {
-    if !global_shortcut_plugin_enabled() {
-        return Ok(true);
-    }
-
     let shortcut_manager = app.global_shortcut();
 
     if !old_shortcut.trim().is_empty() {

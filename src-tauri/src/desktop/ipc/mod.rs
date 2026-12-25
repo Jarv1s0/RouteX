@@ -1,9 +1,8 @@
-use crate::desktop::common::emit_ipc_event;
-use crate::desktop::geodata::{preflight_geo_data_for_active_profiles, preflight_geo_data_for_controlled_patch, preflight_geo_data_for_profile_change, preflight_geo_data_for_profile_submission, preflight_geo_data_for_profile_text, preflight_geo_data_for_quick_rule_type, preflight_geo_data_for_restart};
+use crate::desktop::geodata::{preflight_geo_data_for_active_profiles, preflight_geo_data_for_controlled_patch, preflight_geo_data_for_profile_change, preflight_geo_data_for_profile_text, preflight_geo_data_for_quick_rule_type, preflight_geo_data_for_restart};
 use crate::desktop::icons::resolve_icon_data_urls;
-use crate::desktop::models::{CoreState, ProfileItemInput};
+use crate::desktop::models::CoreState;
 use crate::desktop::network_control::is_core_running;
-use crate::desktop::profiles::{commit_prepared_profile_submission, is_profile_mutation_channel, prepare_profile_submission, restart_core_and_emit, with_profile_mutation, with_storage_mutation};
+use crate::desktop::profiles::{is_profile_mutation_channel, with_profile_mutation, with_storage_mutation};
 use crate::desktop::updater::check_update_manifest;
 use super::*;
 
@@ -17,11 +16,11 @@ mod system;
 pub(crate) use crate::desktop::geodata::validate_geo_data_bytes;
 
 #[inline]
-pub(super) fn ipc_handle<F>(handler: F) -> crate::desktop::error::AppResult<Value>
+pub(super) fn ipc_handle<F>(handler: F) -> Result<Value, String>
 where
     F: FnOnce() -> Result<Value, String>,
 {
-    handler().map_err(crate::desktop::error::AppError::from)
+    handler()
 }
 
 #[inline]
@@ -52,19 +51,14 @@ macro_rules! ipc_handler {
 pub(super) use ipc_handler;
 
 #[tauri::command]
-pub(crate) async fn desktop_check_update(
-    app: tauri::AppHandle,
-) -> crate::desktop::error::AppResult<Value> {
+pub(crate) async fn desktop_check_update(app: tauri::AppHandle) -> Result<Value, String> {
     let started_at = Instant::now();
-    let result = check_update_manifest(&app)
-        .await
-        .map(|value| json!(value))
-        .map_err(crate::desktop::error::AppError::from);
+    let result = check_update_manifest(&app).await.map(|value| json!(value));
 
     let elapsed_ms = started_at.elapsed().as_millis();
     match &result {
         Ok(_) => eprintln!("[desktop.invoke] checkUpdate {}ms", elapsed_ms),
-        Err(error) if !should_suppress_update_check_error_log(&error.to_string()) => eprintln!(
+        Err(error) if !should_suppress_update_check_error_log(error) => eprintln!(
             "[desktop.invoke] checkUpdate failed in {}ms: {}",
             elapsed_ms, error
         ),
@@ -87,13 +81,13 @@ pub(crate) fn should_suppress_desktop_invoke_error_log(channel: &str, error: &st
 #[tauri::command]
 pub(crate) async fn desktop_get_icon_data_urls(
     app_paths: Vec<String>,
-) -> crate::desktop::error::AppResult<Value> {
+) -> Result<Value, String> {
     let started_at = Instant::now();
     let paths = app_paths;
     let result =
         tauri::async_runtime::spawn_blocking(move || Ok(json!(resolve_icon_data_urls(&paths))))
             .await
-            .map_err(|e| crate::desktop::error::AppError::Generic(e.to_string()))?;
+            .map_err(|e| e.to_string())?;
 
     let elapsed_ms = started_at.elapsed().as_millis();
     if elapsed_ms >= 80 {
@@ -114,7 +108,7 @@ pub(crate) type IpcHandler = fn(
     &tauri::WebviewWindow,
     &State<'_, CoreState>,
     &[Value],
-) -> crate::desktop::error::AppResult<Value>;
+) -> Result<Value, String>;
 
 static IPC_HANDLERS: OnceLock<HashMap<&'static str, IpcHandler>> = OnceLock::new();
 static LOG_CHANNELS: OnceLock<HashSet<&'static str>> = OnceLock::new();
@@ -227,7 +221,7 @@ pub(crate) fn desktop_invoke_sync(
     state: State<'_, CoreState>,
     channel: String,
     args: Vec<Value>,
-) -> crate::desktop::error::AppResult<Value> {
+) -> Result<Value, String> {
     let started_at = Instant::now();
     let map = IPC_HANDLERS.get_or_init(init_ipc_handlers);
     let result = match map.get(channel.as_str()) {
@@ -236,30 +230,12 @@ pub(crate) fn desktop_invoke_sync(
             let _guard = state
                 .profile_mutation_lock
                 .lock()
-                .map_err(|e| crate::desktop::error::AppError::from(e.to_string()))?;
+                .map_err(|e| e.to_string())?;
             handler(app, window, &state, &args)
         }
-        Some(_handler) if channel == "addProfileItem" => {
+        Some(handler) if channel == "addProfileItem" => {
             // Fetch remote YAML and download any required missing Geo files outside the lock.
-            (|| -> Result<Value, String> {
-                let item = serde_json::from_value::<ProfileItemInput>(
-                    args.first().cloned().unwrap_or_else(|| json!({})),
-                )
-                .map_err(|e| e.to_string())?;
-                let submission = prepare_profile_submission(app, item)?;
-                preflight_geo_data_for_profile_submission(app, &state, &submission)?;
-                with_profile_mutation(app, &state, || {
-                    let runtime_profile_affected =
-                        commit_prepared_profile_submission(app, submission)?;
-                    emit_ipc_event(app, "profileConfigUpdated", Value::Null);
-                    emit_ipc_event(app, "rulesUpdated", Value::Null);
-                    if runtime_profile_affected {
-                        restart_core_and_emit(app, &state)?;
-                    }
-                    Ok(Value::Null)
-                })
-            })()
-            .map_err(crate::desktop::error::AppError::from)
+            handler(app, window, &state, &args)
         }
         Some(handler)
             if matches!(
@@ -267,29 +243,20 @@ pub(crate) fn desktop_invoke_sync(
                 "patchAppConfig" | "patchControledMihomoConfig" | "applyConfig" | "closeFloatingWindow"
             ) =>
         {
-            preflight_geo_data_for_ipc_channel(app, &state, &channel, &args)
-                .map_err(crate::desktop::error::AppError::from)?;
+            preflight_geo_data_for_ipc_channel(app, &state, &channel, &args)?;
             with_storage_mutation(app, &state, false, || {
-                handler(app, window, &state, &args).map_err(|e| e.to_string())
+                handler(app, window, &state, &args)
             })
-            .map_err(crate::desktop::error::AppError::from)
         }
         Some(handler) if is_profile_mutation_channel(&channel) => {
-            preflight_geo_data_for_ipc_channel(app, &state, &channel, &args)
-                .map_err(crate::desktop::error::AppError::from)?;
-            with_profile_mutation(app, &state, || {
-                handler(app, window, &state, &args).map_err(|e| e.to_string())
-            })
-            .map_err(crate::desktop::error::AppError::from)
+            preflight_geo_data_for_ipc_channel(app, &state, &channel, &args)?;
+            with_profile_mutation(app, &state, || handler(app, window, &state, &args))
         }
         Some(handler) => {
-            preflight_geo_data_for_ipc_channel(app, &state, &channel, &args)
-                .map_err(crate::desktop::error::AppError::from)?;
+            preflight_geo_data_for_ipc_channel(app, &state, &channel, &args)?;
             handler(app, window, &state, &args)
         }
-        None => Err(crate::desktop::error::AppError::Generic(format!(
-            "Unsupported Tauri desktop channel: {channel}"
-        ))),
+        None => Err(format!("Unsupported Tauri desktop channel: {channel}")),
     };
 
     let elapsed_ms = started_at.elapsed().as_millis();
@@ -300,9 +267,7 @@ pub(crate) fn desktop_invoke_sync(
     {
         match &result {
             Ok(_) => eprintln!("[desktop.invoke] {} {}ms", channel, elapsed_ms),
-            Err(error)
-                if !should_suppress_desktop_invoke_error_log(&channel, &error.to_string()) =>
-            {
+            Err(error) if !should_suppress_desktop_invoke_error_log(&channel, error) => {
                 eprintln!(
                     "[desktop.invoke] {} failed in {}ms: {}",
                     channel, elapsed_ms, error
@@ -321,7 +286,7 @@ pub(crate) async fn desktop_invoke(
     window: tauri::WebviewWindow,
     channel: String,
     args: Vec<Value>,
-) -> crate::desktop::error::AppResult<Value> {
+) -> Result<Value, String> {
     let app_for_task = app.clone();
     let window_for_task = window.clone();
     let channel_for_task = channel.clone();
@@ -337,5 +302,5 @@ pub(crate) async fn desktop_invoke(
         )
     })
     .await
-    .map_err(|e| crate::desktop::error::AppError::Generic(e.to_string()))?
+    .map_err(|e| e.to_string())?
 }

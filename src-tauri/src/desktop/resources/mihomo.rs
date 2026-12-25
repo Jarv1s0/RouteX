@@ -1,7 +1,9 @@
 use super::paths::{resolve_core_binary, runtime_core_binary_path};
-use crate::desktop::foundation::direct_http_client;
+use crate::desktop::common::apply_background_command;
+use crate::desktop::diagnostics::resolve_runtime_file_path;
+use crate::desktop::foundation::{create_id, direct_http_client};
 use crate::desktop::fs_utils::ensure_parent;
-use crate::desktop::models::{GitHubReleaseAsset, GitHubReleaseResponse};
+use crate::desktop::models::{CoreState, GitHubReleaseAsset, GitHubReleaseResponse};
 use crate::desktop::updater::update_client;
 use crate::desktop::*;
 
@@ -415,6 +417,66 @@ pub(crate) fn ensure_mihomo_core_available(
     let target_path = mihomo_core_target_path(app, true)?;
     download_mihomo_alpha_core(app, &target_path)?;
     resolve_core_binary(app, core)
+}
+
+pub(crate) fn convert_mrs_ruleset(
+    app: &tauri::AppHandle,
+    state: &State<'_, CoreState>,
+    raw_path: &str,
+    behavior: &str,
+) -> Result<String, String> {
+    let behavior = match behavior
+        .trim()
+        .to_ascii_lowercase()
+        .replace(['-', '_'], "")
+        .as_str()
+    {
+        "domain" => "domain",
+        "ipcidr" => "ipcidr",
+        "classical" => "classical",
+        other => return Err(format!("不支持的 MRS 规则类型: {other}")),
+    };
+    let source = resolve_runtime_file_path(app, state, raw_path)?;
+    if !source.exists() {
+        return Err(format!("规则文件不存在: {}", source.display()));
+    }
+
+    let binary = resolve_core_binary(app, "mihomo")?;
+    let output = std::env::temp_dir().join(format!("routex-mrs-{}.txt", create_id()));
+
+    let mut command = Command::new(binary);
+    apply_background_command(&mut command);
+    let output_result = command
+        .arg("convert-ruleset")
+        .arg(behavior)
+        .arg("mrs")
+        .arg(&source)
+        .arg(&output)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| e.to_string())?;
+
+    if !output_result.status.success() {
+        let stderr = String::from_utf8_lossy(&output_result.stderr)
+            .trim()
+            .to_string();
+        let stdout = String::from_utf8_lossy(&output_result.stdout)
+            .trim()
+            .to_string();
+        let detail = if !stderr.is_empty() {
+            stderr
+        } else if !stdout.is_empty() {
+            stdout
+        } else {
+            output_result.status.to_string()
+        };
+        let _ = fs::remove_file(output);
+        return Err(format!("convert-ruleset 执行失败: {detail}"));
+    }
+
+    let text = fs::read_to_string(&output).map_err(|e| e.to_string())?;
+    let _ = fs::remove_file(output);
+    Ok(text)
 }
 
 #[cfg(test)]

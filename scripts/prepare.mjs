@@ -2,7 +2,6 @@ import fs from 'fs'
 import AdmZip from 'adm-zip'
 import path from 'path'
 import zlib from 'zlib'
-import { extract } from 'tar'
 import { execFileSync, execSync } from 'child_process'
 
 const cwd = process.cwd()
@@ -43,13 +42,6 @@ if (pinnedMihomoVersion && !/^v\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(pinne
   throw new Error(`invalid ROUTEX_MIHOMO_VERSION: ${pinnedMihomoVersion}`)
 }
 
-const OPTIONAL_EXTRA_PATHS = [
-  path.join(cwd, 'extra', 'sidecar', platform === 'win32' ? 'mihomo-alpha.exe' : 'mihomo-alpha'),
-  path.join(cwd, 'extra', 'files', 'enableLoopback.exe'),
-  path.join(cwd, 'extra', 'files', '7za.exe'),
-  path.join(cwd, 'extra', 'files', 'sub-store.bundle.js'),
-  path.join(cwd, 'extra', 'files', 'sub-store-frontend')
-]
 let arch = process.arch
 const archArg = process.argv.slice(2).find((arg) => arg && arg !== '--')
 if (archArg) {
@@ -89,21 +81,6 @@ function tryRemoveExisting(targetPath, label) {
 if (process.env.SKIP_PREPARE === '1') {
   console.log('Skipping prepare script...')
   process.exit(0)
-}
-
-function cleanupOptionalExtraResources() {
-  if (reuseExistingResources) {
-    console.log(
-      '[INFO]: optional extra resources cleanup skipped by ROUTEX_REUSE_EXISTING_RESOURCES'
-    )
-    return
-  }
-
-  for (const targetPath of OPTIONAL_EXTRA_PATHS) {
-    const label = path.relative(cwd, targetPath) || targetPath
-    tryRemoveExisting(targetPath, label)
-  }
-  console.log('[INFO]: optional extra resources cleaned')
 }
 
 const MIHOMO_VERSION_URL =
@@ -160,49 +137,33 @@ function getAssetPrefixCandidates(platform, arch) {
   }
 }
 
-function matchAssetName(assetName, version, isAlpha, ext, prefixes) {
+function matchAssetName(assetName, version, ext, prefixes) {
   const suffix = `-${version}${ext}`
   if (!assetName.endsWith(suffix)) return false
 
   return prefixes.some((prefix) => {
     if (!assetName.startsWith(prefix)) return false
     const middle = assetName.slice(prefix.length, assetName.length - suffix.length)
-    if (isAlpha) {
-      return (
-        middle === '' ||
-        middle === '-alpha' ||
-        /^-alpha-go\d+$/.test(middle) ||
-        /^-alpha-[\w.-]+$/.test(middle)
-      )
-    }
     return middle === '' || /^-go\d+$/.test(middle)
   })
 }
 
-function scoreAssetName(assetName, version, isAlpha, ext) {
+function scoreAssetName(assetName, version, ext) {
   const suffix = `-${version}${ext}`
   const middle = assetName.slice(0, assetName.length - suffix.length)
-  if (isAlpha) {
-    if (middle.endsWith('-alpha')) return 0
-    if (/-alpha-go\d+$/.test(middle)) return 1
-    return 2
-  }
   if (!middle.includes('-go')) return 0
   if (/-go\d+$/.test(middle)) return 1
   return 2
 }
 
-function pickBestReleaseAsset(assets, version, isAlpha, ext, prefixes) {
+function pickBestReleaseAsset(assets, version, ext, prefixes) {
   const matched = assets
-    .filter((asset) => matchAssetName(asset.name, version, isAlpha, ext, prefixes))
+    .filter((asset) => matchAssetName(asset.name, version, ext, prefixes))
     .sort((a, b) => {
       const prefixIndexA = prefixes.findIndex((prefix) => a.name.startsWith(prefix))
       const prefixIndexB = prefixes.findIndex((prefix) => b.name.startsWith(prefix))
       if (prefixIndexA !== prefixIndexB) return prefixIndexA - prefixIndexB
-      return (
-        scoreAssetName(a.name, version, isAlpha, ext) -
-        scoreAssetName(b.name, version, isAlpha, ext)
-      )
+      return scoreAssetName(a.name, version, ext) - scoreAssetName(b.name, version, ext)
     })
 
   if (matched.length === 0) {
@@ -240,30 +201,28 @@ async function fetchGitHubReleaseAssets(url, label) {
   return json.assets || []
 }
 
-function buildFallbackReleaseAsset(version, isAlpha, prefixes) {
+function buildFallbackReleaseAsset(version, prefixes) {
   const prefix = prefixes[0]
   const ext = platform === 'win32' ? '.zip' : '.gz'
   const fileName = `${prefix}-${version}${ext}`
-  const tag = isAlpha ? 'Prerelease-Alpha' : version
 
   return {
     name: fileName,
-    browser_download_url: `https://github.com/MetaCubeX/mihomo/releases/download/${tag}/${fileName}`
+    browser_download_url: `https://github.com/MetaCubeX/mihomo/releases/download/${version}/${fileName}`
   }
 }
 
-async function resolveReleaseAsset(version, isAlpha) {
+async function resolveReleaseAsset(version) {
   const ext = platform === 'win32' ? '.zip' : '.gz'
   const prefixes = getAssetPrefixCandidates(platform, arch)
-  const tag = isAlpha ? 'Prerelease-Alpha' : version
   try {
-    const assets = await fetchReleaseAssets(tag)
-    return pickBestReleaseAsset(assets, version, isAlpha, ext, prefixes)
+    const assets = await fetchReleaseAssets(version)
+    return pickBestReleaseAsset(assets, version, ext, prefixes)
   } catch (error) {
     console.warn(
       `[WARN]: failed to resolve mihomo asset from release API, falling back to legacy naming: ${error.message}`
     )
-    return buildFallbackReleaseAsset(version, isAlpha, prefixes)
+    return buildFallbackReleaseAsset(version, prefixes)
   }
 }
 
@@ -287,7 +246,6 @@ async function getLatestVersion(url, label) {
  * check available
  */
 getAssetPrefixCandidates(platform, arch)
-cleanupOptionalExtraResources()
 
 // Pre-create directories to ensure they exist for the build system
 const sidecarDir = path.join(cwd, 'extra', 'sidecar')
@@ -308,7 +266,7 @@ if (
 /**
  * core info
  */
-async function createMihomoBinaryInfo(name, versionUrl, isAlpha) {
+async function createMihomoBinaryInfo(name, versionUrl) {
   const isWin = platform === 'win32'
   const targetFile = `${name}${isWin ? '.exe' : ''}`
   const sidecarPath = path.join(cwd, 'extra', 'sidecar', targetFile)
@@ -319,14 +277,11 @@ async function createMihomoBinaryInfo(name, versionUrl, isAlpha) {
   }
 
   try {
-    const version =
-      !isAlpha && pinnedMihomoVersion
-        ? pinnedMihomoVersion
-        : await getLatestVersion(versionUrl, isAlpha ? 'alpha' : 'release')
-    if (!isAlpha && pinnedMihomoVersion) {
+    const version = pinnedMihomoVersion || (await getLatestVersion(versionUrl, 'release'))
+    if (pinnedMihomoVersion) {
       console.log(`[INFO]: Using pinned mihomo release version: ${version}`)
     }
-    const asset = await resolveReleaseAsset(version, isAlpha)
+    const asset = await resolveReleaseAsset(version)
 
     return {
       name,
@@ -374,25 +329,6 @@ async function resolveSidecar(binInfo) {
       const extractedExe = path.join(tempDir, exeEntry.entryName)
       fs.renameSync(extractedExe, sidecarPath)
       console.log(`[INFO]: "${name}" unzip finished`)
-    } else if (zipFile.endsWith('.tgz')) {
-      // tgz
-      fs.mkdirSync(tempDir, { recursive: true })
-      await extract({
-        cwd: tempDir,
-        file: tempZip
-      })
-      const files = fs.readdirSync(tempDir)
-      debugLog(`[DEBUG]: "${name}" files in tempDir:`, files)
-      const extractedFile = files.find((file) => file.startsWith('虚空终端-'))
-      if (extractedFile) {
-        const extractedFilePath = path.join(tempDir, extractedFile)
-        fs.renameSync(extractedFilePath, sidecarPath)
-        console.log(`[INFO]: "${name}" file renamed to "${sidecarPath}"`)
-        execSync(`chmod 755 ${sidecarPath}`)
-        console.log(`[INFO]: "${name}" chmod binary finished`)
-      } else {
-        throw new Error(`Expected file not found in ${tempDir}`)
-      }
     } else {
       // gz
       const readStream = fs.createReadStream(tempZip)
@@ -580,16 +516,6 @@ const resolveGeoData = async () => {
     })
   }
 }
-const removeStaleWindowsFiles = () => {
-  const staleFiles = ['routex-launcher.exe']
-  for (const file of staleFiles) {
-    const targetPath = path.join(cwd, 'extra', 'files', file)
-    if (fs.existsSync(targetPath)) {
-      fs.rmSync(targetPath, { force: true })
-      console.log(`[INFO]: removed stale Windows resource ${file}`)
-    }
-  }
-}
 const resolveFont = async () => {
   const targetPath = path.join(cwd, 'src', 'renderer', 'assets', 'twemoji.woff2')
 
@@ -620,8 +546,7 @@ const resolveFont = async () => {
 const tasks = [
   {
     name: 'mihomo',
-    func: async () =>
-      resolveSidecar(await createMihomoBinaryInfo('mihomo', MIHOMO_VERSION_URL, false)),
+    func: async () => resolveSidecar(await createMihomoBinaryInfo('mihomo', MIHOMO_VERSION_URL)),
     retry: DEFAULT_TASK_RETRY
   },
   {
@@ -640,12 +565,6 @@ const tasks = [
     retry: DEFAULT_TASK_RETRY
   },
   {
-    name: 'stale-windows-files',
-    func: removeStaleWindowsFiles,
-    retry: 1,
-    winOnly: true
-  },
-  {
     name: 'runner',
     func: resolveRunner,
     retry: DEFAULT_TASK_RETRY,
@@ -658,8 +577,6 @@ async function runTask() {
     const task = tasks.shift()
     if (!task) return
     if (task.winOnly && platform !== 'win32') continue
-    if (task.linuxOnly && platform !== 'linux') continue
-    if (task.unixOnly && platform === 'win32') continue
 
     for (let i = 0; i < task.retry; i++) {
       try {

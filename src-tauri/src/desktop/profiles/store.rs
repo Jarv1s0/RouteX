@@ -365,15 +365,6 @@ pub(crate) fn commit_prepared_profile_submission(
     Ok(runtime_profile_affected)
 }
 
-#[allow(dead_code)]
-pub(crate) fn add_or_replace_profile_item(
-    app: &tauri::AppHandle,
-    item: ProfileItemInput,
-) -> Result<bool, String> {
-    let submission = prepare_profile_submission(app, item)?;
-    commit_prepared_profile_submission(app, submission)
-}
-
 pub(crate) fn update_profile_item_store(
     app: &tauri::AppHandle,
     item: ProfileItemData,

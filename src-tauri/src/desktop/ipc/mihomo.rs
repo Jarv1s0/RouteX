@@ -3,11 +3,11 @@ use crate::desktop::common::emit_ipc_event;
 use crate::desktop::core_process::{core_request, reload_core_config_process, restart_core_process, stop_core_process};
 use crate::desktop::diagnostics::load_mihomo_groups_value;
 use crate::desktop::dialogs::relaunch_current_app;
-use crate::desktop::foundation::{apply_window_theme, merge_json};
+use crate::desktop::foundation::merge_json;
 use crate::desktop::fs_utils::replace_file_with_rollback;
 use crate::desktop::geodata::{cancel_geo_data_download, download_geo_data_file, get_geo_data_status, import_geo_data_file};
 use crate::desktop::models::CoreState;
-use crate::desktop::monitors::close_connections_by_group;
+use crate::desktop::core_process::close_connections_by_group;
 use crate::desktop::profiles::restart_core_and_emit;
 use crate::desktop::resources::{download_mihomo_alpha_core, ensure_mihomo_core_available, fetch_mihomo_core_archive, fetch_text_with_update_client, latest_mihomo_version, mihomo_core_target_path, write_mihomo_core_archive};
 use crate::desktop::runtime_config::{read_core_name, resolve_delay_test_options};
@@ -298,11 +298,7 @@ pub(super) fn register_mihomo_handlers(
             emit_ipc_event(app, "rulesUpdated", Value::Null);
         })
     }));
-    map.insert("setNativeTheme", ipc_handler!(|_, window, _, args| {
-        let theme = args.first().and_then(Value::as_str);
-        apply_window_theme(window, theme);
-        Ok(Value::Null)
-    }));
+    map.insert("setNativeTheme", ipc_handler!(|| Ok(Value::Null)));
     map.insert("relaunchApp", ipc_handler!(|app, _, state, _| {
         relaunch_current_app(app, state)?;
         Ok(Value::Null)

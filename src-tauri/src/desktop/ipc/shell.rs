@@ -2,7 +2,7 @@ use crate::desktop::ipc::{arg_str, ipc_handler, IpcHandler};
 use crate::desktop::common::emit_ipc_event;
 use crate::desktop::config_store::patch_app_config_store;
 use crate::desktop::constants::{FLOATING_WINDOW_LABEL, TRAY_ICON_ID};
-use crate::desktop::monitors::open_external_url;
+use crate::desktop::shell::open_external_url;
 use crate::desktop::network_control::{start_network_detection, stop_network_detection, trigger_sys_proxy};
 #[cfg(target_os = "windows")]
 use crate::desktop::resources::resolve_core_binary;

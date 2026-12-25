@@ -19,7 +19,7 @@ use crate::desktop::geo_detection::{detect_missing_geo_keys_from_error, detect_r
 use crate::desktop::geodata::{build_geo_download_candidates, compute_file_sha256_and_len, download_url_to_validated_part_with_clients, is_shared_geodata_valid, parse_content_range_header, record_manifest_entry, validate_geo_data_file};
 use crate::desktop::runtime_dir::{RUNTIME_CHECK_DIR_NAME, link_or_copy_runtime_data_file_with, migrate_legacy_geodata_to_shared, migrate_legacy_runtime_check_dir, prepare_runtime_check_dir, prepare_runtime_check_dir_with_shared, runtime_check_dir_for_work_dir, sync_runtime_data_dir_with_shared};
 use crate::desktop::models::{CoreState, GeoDownloadTaskState, OverrideConfigData, ProfileConfigData, ProfileItemData, ProfileItemInput, QuickRule, QuickRuleProfileConfig, QuickRulesConfigData, TrafficStatsStore};
-use crate::desktop::monitors::{TrafficSampler, collect_process_memory_snapshot, traffic_delta, traffic_rate};
+use crate::desktop::monitors::{TrafficSampler, traffic_delta, traffic_rate};
 use crate::desktop::network_control::{apply_sysproxy_signature, should_stop_network_detection};
 use crate::desktop::profiles::{ProfileMergeMember, ProfileMergeReport, ProfileStorageSnapshot, active_profile_ids, attach_merged_profile_nodes, build_profile_item, default_remote_profile_name, effective_override_items, effective_profile_only_override_items, is_profile_auto_update_enabled, is_profile_mutation_channel, merge_profile_nodes, override_config_runtime_changed, parse_profile_yaml_value, profile_matches_update_attempt, profile_update_delay_ms, read_bounded_response_text, remove_profile_from_config, rewrite_provider_path, run_override_script, value_name};
 use crate::desktop::traffic_monitor::is_valid_windows_pe_file;
@@ -2545,13 +2545,6 @@ fn proxy_env_command_quotes_special_bypass_characters() {
     .is_err());
 
     assert!(format_proxy_env_command("fish", "http://127.0.0.1:7890", "localhost").is_err());
-}
-
-#[test]
-fn process_memory_snapshot_collects_current_pid_without_panicking() {
-    let snapshot = collect_process_memory_snapshot();
-    assert_eq!(snapshot["pid"].as_u64(), Some(u64::from(std::process::id())));
-    assert!(snapshot["residentSetKb"].as_u64().is_some());
 }
 
 #[test]

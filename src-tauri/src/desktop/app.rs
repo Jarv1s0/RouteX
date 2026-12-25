@@ -1,7 +1,6 @@
 use crate::desktop::common::apply_webview_browser_args_to_config;
 use crate::desktop::config_store::initialize_traffic_stats_store;
 use crate::desktop::constants::{APP_STARTED_AT, ROUTEX_STARTUP_ARG};
-use crate::desktop::foundation::global_shortcut_plugin_enabled;
 use crate::desktop::models::CoreState;
 use crate::desktop::network_control::{install_process_signal_handlers, shutdown_runtime_once};
 use crate::desktop::profiles::start_profile_updater;
@@ -29,11 +28,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build());
-    let builder = if global_shortcut_plugin_enabled() {
-        builder.plugin(tauri_plugin_global_shortcut::Builder::new().build())
-    } else {
-        builder
-    };
+    let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
     builder
         .manage(CoreState::default())
         .setup(|app| {

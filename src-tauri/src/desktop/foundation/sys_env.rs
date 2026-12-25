@@ -16,10 +16,6 @@ pub(crate) fn tauri_build_variant() -> &'static str {
     }
 }
 
-pub(crate) fn global_shortcut_plugin_enabled() -> bool {
-    true
-}
-
 #[cfg(target_os = "windows")]
 pub(crate) fn primary_tauri_app_data_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let default_root = default_app_data_root(app)?;
@@ -49,19 +45,6 @@ pub(crate) fn routex_autorun_task_name() -> &'static str {
         "dev" => "routex-dev",
         _ => ROUTEX_AUTORUN_TASK_NAME,
     }
-}
-
-#[cfg(test)]
-pub(crate) fn platform_name() -> &'static str {
-    match std::env::consts::OS {
-        "windows" => "win32",
-        "macos" => "darwin",
-        other => other,
-    }
-}
-
-pub(crate) fn apply_window_theme(_window: &tauri::WebviewWindow, theme: Option<&str>) {
-    let _ = theme;
 }
 
 pub(crate) fn current_timestamp_ms() -> u64 {

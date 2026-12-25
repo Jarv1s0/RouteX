@@ -6,7 +6,7 @@ use crate::desktop::dialogs::relaunch_current_app;
 use crate::desktop::fs_utils::app_data_root;
 use crate::desktop::geodata::{preflight_geo_data_for_active_profiles, preflight_geo_data_for_profile_change};
 use crate::desktop::models::CoreState;
-use crate::desktop::monitors::open_path_in_shell;
+use crate::desktop::shell::open_path_in_shell;
 use crate::desktop::network_control::trigger_sys_proxy;
 use crate::desktop::profiles::{active_profile_ids, change_current_profile_store, primary_profile_id, restart_core_and_emit, set_active_profiles_store, with_profile_mutation, with_storage_mutation};
 use crate::desktop::resources::{build_proxy_env_command, copy_text_to_clipboard, resolve_core_binary};

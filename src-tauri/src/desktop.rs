@@ -75,7 +75,6 @@ pub(crate) mod data_migration;
 pub(crate) mod diagnostics;
 pub(crate) mod dialogs;
 pub(crate) mod dns;
-pub(crate) mod error;
 pub(crate) mod foundation;
 pub(crate) mod fs_utils;
 pub(crate) mod geo_detection;

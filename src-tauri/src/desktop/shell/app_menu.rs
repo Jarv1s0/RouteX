@@ -7,7 +7,7 @@ use crate::desktop::fs_utils::app_data_root;
 #[cfg(target_os = "macos")]
 use crate::desktop::models::CoreState;
 #[cfg(target_os = "macos")]
-use crate::desktop::monitors::{open_external_url, open_path_in_shell};
+use crate::desktop::shell::{open_external_url, open_path_in_shell};
 #[cfg(target_os = "macos")]
 use crate::desktop::resources::resolve_core_binary;
 #[cfg(target_os = "macos")]

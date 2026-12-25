@@ -1,12 +1,9 @@
-use crate::desktop::common::{apply_background_command, emit_ipc_event};
+use crate::desktop::common::emit_ipc_event;
 use crate::desktop::config_store::{flush_traffic_stats, read_connection_interval_ms};
 use crate::desktop::constants::{APP_STARTED_AT, NETWORK_HEALTH_MAX_HISTORY, NETWORK_HEALTH_TEST_INTERVAL, NETWORK_HEALTH_TIMEOUT, TRAFFIC_STATS_FILE};
-use crate::desktop::core_process::core_request;
-use crate::desktop::diagnostics::resolve_runtime_file_path;
-use crate::desktop::foundation::{create_id, current_timestamp_ms, default_delay_test_url, external_http_client, mihomo_http_client};
+use crate::desktop::foundation::{current_timestamp_ms, default_delay_test_url, external_http_client, mihomo_http_client};
 use crate::desktop::fs_utils::storage_file;
 use crate::desktop::models::{CoreEventsMonitorHandle, CoreState, NetworkHealthMonitorHandle, NetworkHealthState};
-use crate::desktop::resources::resolve_core_binary;
 use super::*;
 
 pub(crate) fn current_controller_url(
@@ -30,40 +27,6 @@ struct TrafficTotalsSnapshot {
     upload_total: Option<Value>,
     #[serde(default)]
     download_total: Option<Value>,
-}
-
-pub(crate) fn close_connections_by_group(
-    state: &State<'_, CoreState>,
-    name: &str,
-) -> Result<(), String> {
-    let connections = core_request(state, reqwest::Method::GET, "/connections", None, None)?;
-    let items = connections
-        .get("connections")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-
-    for item in items {
-        let matches_group = item
-            .get("chains")
-            .and_then(Value::as_array)
-            .is_some_and(|chains| chains.iter().any(|chain| chain.as_str() == Some(name)));
-        if !matches_group {
-            continue;
-        }
-
-        if let Some(id) = item.get("id").and_then(Value::as_str) {
-            let _ = core_request(
-                state,
-                reqwest::Method::DELETE,
-                &format!("/connections/{}", urlencoding::encode(id)),
-                None,
-                None,
-            );
-        }
-    }
-
-    Ok(())
 }
 
 pub(crate) fn test_network_latency() -> i64 {
@@ -402,121 +365,6 @@ pub(crate) fn get_network_health_stats_value(
 
 pub(crate) fn get_app_uptime_seconds() -> u64 {
     APP_STARTED_AT.get_or_init(Instant::now).elapsed().as_secs()
-}
-
-#[cfg(test)]
-pub(crate) fn collect_process_memory_snapshot() -> Value {
-    let pid = std::process::id();
-    let mut snapshot = json!({
-        "pid": pid,
-        "platform": crate::desktop::foundation::platform_name(),
-        "timestamp": current_timestamp_ms(),
-        "uptimeSeconds": get_app_uptime_seconds(),
-        "executable": std::env::current_exe()
-            .ok()
-            .map(|path| path.to_string_lossy().to_string()),
-    });
-
-    let mut sys = sysinfo::System::new();
-    let sys_pid = sysinfo::Pid::from_u32(pid);
-    sys.refresh_processes_specifics(
-        sysinfo::ProcessesToUpdate::Some(&[sys_pid]),
-        true,
-        sysinfo::ProcessRefreshKind::nothing().with_memory(),
-    );
-    if let Some(process) = sys.process(sys_pid) {
-        if let Some(object) = snapshot.as_object_mut() {
-            object.insert("residentSetKb".to_string(), json!(process.memory() / 1024));
-            object.insert(
-                "virtualMemoryKb".to_string(),
-                json!(process.virtual_memory() / 1024),
-            );
-
-            #[cfg(target_os = "windows")]
-            {
-                object.insert("workingSet".to_string(), json!(process.memory()));
-                object.insert("virtualMemory".to_string(), json!(process.virtual_memory()));
-            }
-        }
-    }
-
-    snapshot
-}
-
-pub(crate) fn convert_mrs_ruleset(
-    app: &tauri::AppHandle,
-    state: &State<'_, CoreState>,
-    raw_path: &str,
-    behavior: &str,
-) -> Result<String, String> {
-    let behavior = match behavior
-        .trim()
-        .to_ascii_lowercase()
-        .replace(['-', '_'], "")
-        .as_str()
-    {
-        "domain" => "domain",
-        "ipcidr" => "ipcidr",
-        "classical" => "classical",
-        other => return Err(format!("不支持的 MRS 规则类型: {other}")),
-    };
-    let source = resolve_runtime_file_path(app, state, raw_path)?;
-    if !source.exists() {
-        return Err(format!("规则文件不存在: {}", source.display()));
-    }
-
-    let binary = resolve_core_binary(app, "mihomo")?;
-    let output = std::env::temp_dir().join(format!("routex-mrs-{}.txt", create_id()));
-
-    let mut command = Command::new(binary);
-    apply_background_command(&mut command);
-    let output_result = command
-        .arg("convert-ruleset")
-        .arg(behavior)
-        .arg("mrs")
-        .arg(&source)
-        .arg(&output)
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|e| e.to_string())?;
-
-    if !output_result.status.success() {
-        let stderr = String::from_utf8_lossy(&output_result.stderr)
-            .trim()
-            .to_string();
-        let stdout = String::from_utf8_lossy(&output_result.stdout)
-            .trim()
-            .to_string();
-        let detail = if !stderr.is_empty() {
-            stderr
-        } else if !stdout.is_empty() {
-            stdout
-        } else {
-            output_result.status.to_string()
-        };
-        let _ = fs::remove_file(output);
-        return Err(format!("convert-ruleset 执行失败: {detail}"));
-    }
-
-    let text = fs::read_to_string(&output).map_err(|e| e.to_string())?;
-    let _ = fs::remove_file(output);
-    Ok(text)
-}
-
-pub(crate) fn open_path_in_shell(path: &Path) -> Result<(), String> {
-    open::that_detached(path).map_err(|e| e.to_string())
-}
-
-pub(crate) fn open_external_url(url: &str) -> Result<(), String> {
-    let parsed = reqwest::Url::parse(url).map_err(|e| format!("无效的外部链接: {e}"))?;
-    match parsed.scheme() {
-        "http" | "https" | "mailto" => {}
-        scheme => {
-            return Err(format!("不支持的外部链接协议: {scheme}"));
-        }
-    }
-
-    open::that_detached(parsed.as_str()).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

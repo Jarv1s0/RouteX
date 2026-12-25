@@ -5,18 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@babel/core': ^7.29.7
   '@humanfs/node': 0.16.8
-  baseline-browser-mapping: '>=2.11.0'
-  browserslist: '>=4.28.7'
-  follow-redirects: ^1.16.0
-  qs: '>=6.14.2'
-  tar: ^8.0.0
   flatted: ^3.4.2
-  yauzl: ^3.2.1
-  '@tootallnate/once': '>=3.0.1'
-  fast-xml-parser: ^5.5.7
-  '@isaacs/brace-expansion': ^5.0.1
   brace-expansion: ^5.0.12
   shell-quote: ^1.11.0
   source-map-js: ^1.2.2
@@ -24,8 +14,6 @@ overrides:
   rollup: '>=4.59.0'
   cross-spawn: ^7.1.0
   minimatch: ^11.0.10
-  path-to-regexp: '>=8.4.0'
-  '@xmldom/xmldom': 0.8.12
   postcss: 8.5.23
   semver@>=6.0.0 <6.3.2: 6.3.2
   semver@>=7.0.0 <7.8.6: 7.8.6
@@ -216,9 +204,6 @@ importers:
       tailwindcss:
         specifier: ^4.3.3
         version: 4.3.3
-      tar:
-        specifier: ^8.0.0
-        version: 8.0.5
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -4573,10 +4558,6 @@ packages:
   tapable@2.3.3:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
     engines: {node: '>=6'}
-
-  tar@8.0.5:
-    resolution: {integrity: sha512-iYroSHv/iVs5Bfy7uXCZVTye64oecqEETP3jvxksDcJlf8E3hreHYyhT+Qu7b+JgniditLaQbk4ZujNAnPEX9w==}
-    engines: {node: '>=22'}
 
   time-span@5.1.0:
     resolution: {integrity: sha512-75voc/9G4rDIJleOo4jPvN4/YC4GRZrY8yy1uU4lwrB3XEQbWve8zXoO5No4eFrGcTAMYyoY67p8jRQdtA1HbA==}
@@ -10513,8 +10494,6 @@ snapshots:
   tailwindcss@4.3.3: {}
 
   tapable@2.3.3: {}
-
-  tar@8.0.5: {}
 
   time-span@5.1.0:
     dependencies:

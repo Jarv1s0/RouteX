@@ -7,7 +7,8 @@ use crate::desktop::dialogs::{normalize_dialog_extensions, pick_open_file_paths_
 use crate::desktop::fs_utils::app_storage_root;
 use crate::desktop::gist::get_gist_url_value;
 use crate::desktop::icons::{fetch_image_data_url, resolve_icon_data_url, resolve_icon_data_urls};
-use crate::desktop::monitors::{get_app_uptime_seconds, get_network_health_stats_value, open_path_in_shell, start_network_health_monitor, stop_network_health_monitor};
+use crate::desktop::monitors::{get_app_uptime_seconds, get_network_health_stats_value, start_network_health_monitor, stop_network_health_monitor};
+use crate::desktop::shell::open_path_in_shell;
 use crate::desktop::resources::{build_proxy_env_command, copy_text_to_clipboard};
 use crate::desktop::service::lifecycle::{init_service, install_service, restart_service, service_status_value, start_service, stop_service, test_service_connection_value, uninstall_service};
 use crate::desktop::service::permissions::{check_core_permission_value, manual_grant_core_permission, revoke_core_permission};
