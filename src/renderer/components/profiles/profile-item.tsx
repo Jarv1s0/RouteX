@@ -49,7 +49,7 @@ const ProfileItem: React.FC<Props> = (props) => {
   const total = extra?.total ?? 0
   const expireShortText = extra
     ? extra.expire
-      ? dayjs.unix(extra.expire).format('YY-MM-DD')
+      ? dayjs.unix(extra.expire).format('YY/MM/DD')
       : t('profiles.longTermValid')
     : null
   const expireFullText = extra

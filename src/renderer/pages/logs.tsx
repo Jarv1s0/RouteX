@@ -7,10 +7,15 @@ import ToolbarFilterInput, {
 } from '@renderer/components/base/toolbar-filter-input'
 import LogItem from '@renderer/components/logs/log-item'
 import LogDetailModal from '@renderer/components/logs/log-detail-modal'
+import { AiDiagnosticModal } from '@renderer/components/logs/ai-diagnostic-modal'
 import EmptyState from '@renderer/components/base/empty-state'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownTrigger,
   Input,
   Popover,
   PopoverContent,
@@ -23,6 +28,7 @@ import {
   AlignJustify,
   ArrowDown,
   Download,
+  FileCode2,
   Pause,
   Play,
   ScrollText,
@@ -137,6 +143,7 @@ const Logs: React.FC = () => {
   const [isAtBottom, setIsAtBottom] = useState(true)
   const [unreadCount, setUnreadCount] = useState(0)
   const [selectedLog, setSelectedLog] = useState<(ControllerLog & { time?: string }) | null>(null)
+  const [showAiDiagnostic, setShowAiDiagnostic] = useState(false)
 
   const { appConfig, patchAppConfig } = useAppConfig()
   const { maxLogDays = 7 } = appConfig || {}
@@ -401,6 +408,7 @@ const Logs: React.FC = () => {
       }
     >
       {selectedLog && <LogDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />}
+      {showAiDiagnostic && <AiDiagnosticModal onClose={() => setShowAiDiagnostic(false)} />}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div className="shrink-0 z-40 bg-transparent w-full overflow-x-auto px-2 py-2">
           <div className={`w-full flex items-center gap-2 ${CARD_STYLES.GLASS_TOOLBAR}`}>
@@ -525,18 +533,41 @@ const Logs: React.FC = () => {
                 <Trash2 className="text-lg" />
               </Button>
 
-              <Button
-                size="sm"
-                isIconOnly
-                aria-label={t('page.logs.export')}
-                title={t('page.logs.export')}
-                className={`min-w-8 w-8 h-8 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON} text-foreground/70 hover:text-primary hover:bg-primary/10 transition-colors`}
-                variant="light"
-                isDisabled={filteredLogs.length === 0}
-                onPress={handleExportLogs}
-              >
-                <Download className="text-lg" />
-              </Button>
+              <Dropdown placement="bottom-end" classNames={CARD_STYLES.GLASS_DROPDOWN}>
+                <DropdownTrigger>
+                  <Button
+                    size="sm"
+                    isIconOnly
+                    aria-label={t('page.logs.export')}
+                    title={t('page.logs.export')}
+                    className={`min-w-8 w-8 h-8 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON} text-foreground/70 hover:text-primary hover:bg-primary/10 transition-colors`}
+                    variant="light"
+                  >
+                    <Download className="text-lg" />
+                  </Button>
+                </DropdownTrigger>
+                <DropdownMenu
+                  aria-label={t('page.logs.export')}
+                  disabledKeys={filteredLogs.length === 0 ? ['export-logs'] : []}
+                  onAction={(key) => {
+                    if (key === 'export-logs') {
+                      void handleExportLogs()
+                    } else if (key === 'ai-diagnostic') {
+                      setShowAiDiagnostic(true)
+                    }
+                  }}
+                >
+                  <DropdownItem key="export-logs" startContent={<Download className="h-4 w-4" />}>
+                    {t('page.logs.exportRaw')}
+                  </DropdownItem>
+                  <DropdownItem
+                    key="ai-diagnostic"
+                    startContent={<FileCode2 className="h-4 w-4" />}
+                  >
+                    {t('page.logs.exportAiDiagnostic')}
+                  </DropdownItem>
+                </DropdownMenu>
+              </Dropdown>
             </div>
           </div>
         </div>

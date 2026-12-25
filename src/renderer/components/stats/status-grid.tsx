@@ -196,12 +196,10 @@ const StatusGrid: React.FC = () => {
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} w-full`}>
       <CardBody className="px-3 py-2.5">
         <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-5 md:gap-0 md:divide-x divide-default-200/55 dark:divide-white/[0.06]">
-          {stats.map((stat, index) => (
+          {stats.map((stat) => (
             <div
               key={stat.label}
-              className={`flex items-center justify-between gap-2 min-w-0 last:col-span-2 md:last:col-span-1 ${
-                index > 0 ? 'md:pl-3' : ''
-              } ${index < stats.length - 1 ? 'md:pr-3' : ''}`}
+              className="flex items-center justify-start md:justify-center gap-2 min-w-0 md:px-2 last:col-span-2 md:last:col-span-1"
             >
               <div className="flex items-center gap-1.5 min-w-0">
                 <stat.icon className="h-3.5 w-3.5 shrink-0 text-foreground/45" />

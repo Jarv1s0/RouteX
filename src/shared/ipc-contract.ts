@@ -5,11 +5,11 @@ import type { NetworkIpcInvokeContract } from './ipc/contract-network'
 import type { SystemIpcInvokeContract } from './ipc/contract-system'
 
 export type {
+  AiDiagnosticBundleResult,
+  AiDiagnosticRedactionStats,
   ConfigPatch,
   ConfigChange,
   TrafficStats,
-  IpInfoQuery,
-  IpInfoResult,
   NetworkHealthStats,
   ThemeEntry,
   ServiceStatusValue

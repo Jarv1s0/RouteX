@@ -250,7 +250,7 @@ pub(crate) struct OverrideItemInput {
     pub(crate) fingerprint: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub(crate) struct QuickRulesConfigData {
     pub(crate) version: u8,
     #[serde(rename = "migratedProfileQuickRulesToGlobal", default)]
@@ -307,12 +307,6 @@ pub(crate) struct WebdavConfig {
     pub(crate) username: String,
     pub(crate) password: String,
     pub(crate) dir: String,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-pub(crate) struct IpInfoQueryInput {
-    pub(crate) query: String,
-    pub(crate) lang: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

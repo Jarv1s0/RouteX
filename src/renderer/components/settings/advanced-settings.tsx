@@ -18,6 +18,7 @@ import HelpTooltip from '../base/help-tooltip'
 import { useI18n } from '@renderer/i18n'
 
 import AppearanceConfig from './appearance-config'
+import ShortcutConfigModal from './shortcut-config-modal'
 
 const GitHubIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg
@@ -39,6 +40,7 @@ const AdvancedSettings: React.FC = () => {
   const disableGPU = appConfig?.disableGPU ?? false
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [showRestartConfirm, setShowRestartConfirm] = useState(false)
+  const [isShortcutModalOpen, setIsShortcutModalOpen] = useState(false)
   const [pendingDisableGPU, setPendingDisableGPU] = useState(disableGPU)
   const isAutobuild = ROUTEX_BUILD_VARIANT === 'autobuild'
   const displayVersion = isAutobuild ? version.replace(/-autobuild\.\d+$/, '') : version
@@ -87,9 +89,20 @@ const AdvancedSettings: React.FC = () => {
           }}
         />
       )}
+      <ShortcutConfigModal isOpen={isShortcutModalOpen} onOpenChange={setIsShortcutModalOpen} />
       <AppearanceConfig />
 
       <SettingCard title={t('settings.advanced.more')}>
+        <SettingItem title={t('settings.appearance.shortcutSettings')} divider>
+          <Button
+            size="sm"
+            variant="flat"
+            className="h-7 min-w-0 px-3 text-xs"
+            onPress={() => setIsShortcutModalOpen(true)}
+          >
+            {t('settings.appearance.configure')}
+          </Button>
+        </SettingItem>
         {platform === 'win32' && (
           <SettingItem
             title={t('settings.system.disableGpu')}
@@ -115,10 +128,11 @@ const AdvancedSettings: React.FC = () => {
           <Button
             size="sm"
             color="danger"
-            className="bg-danger/80"
+            variant="flat"
+            className="h-7 min-w-0 px-3 text-xs"
             onPress={() => setConfirmOpen(true)}
           >
-            {t('settings.advanced.resetApp')}
+            {t('common.reset')}
           </Button>
         </SettingItem>
 

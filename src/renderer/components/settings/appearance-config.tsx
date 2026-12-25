@@ -22,27 +22,11 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
 import { useTheme } from 'next-themes'
 import { DEFAULT_CUSTOM_THEME } from '@shared/defaults/app'
-import ShortcutConfigModal from './shortcut-config-modal'
 import CSSEditorModal from './css-editor-modal'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 import AppSwitch from '@renderer/components/base/app-switch'
-const ShortcutConfigContent: React.FC = () => {
-  const { t } = useI18n()
-  const [isShortcutModalOpen, setIsShortcutModalOpen] = useState(false)
-
-  return (
-    <>
-      <SettingItem title={t('settings.appearance.shortcutSettings')} divider>
-        <Button size="sm" variant="flat" onPress={() => setIsShortcutModalOpen(true)}>
-          {t('settings.appearance.configure')}
-        </Button>
-      </SettingItem>
-      <ShortcutConfigModal isOpen={isShortcutModalOpen} onOpenChange={setIsShortcutModalOpen} />
-    </>
-  )
-}
 
 const AppearanceConfig: React.FC = () => {
   const { t } = useI18n()
@@ -156,7 +140,6 @@ const AppearanceConfig: React.FC = () => {
             }}
           />
         </SettingItem>
-        <ShortcutConfigContent />
         <SettingItem title={t('settings.appearance.background')} divider>
           <Tabs
             size="sm"

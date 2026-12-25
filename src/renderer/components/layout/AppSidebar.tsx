@@ -1,7 +1,7 @@
 import React from 'react'
 import { useLocation } from 'react-router-dom'
 import { Button } from '@heroui/react'
-import { ChartColumn, FileText, Map as MapIcon, Settings, Wrench } from 'lucide-react'
+import { ChartColumn, FileText, Map as MapIcon, Settings } from 'lucide-react'
 import ProfileCard from '@renderer/components/sider/profile-card'
 import ProxyCard from '@renderer/components/sider/proxy-card'
 import RuleCard from '@renderer/components/sider/rule-card'
@@ -41,12 +41,6 @@ const SIDEBAR_NAV_ITEMS: SidebarNavItemConfig[] = [
     labelKey: 'sidebar.logs',
     path: '/logs',
     icon: FileText,
-    showInNarrowList: true
-  },
-  {
-    labelKey: 'sidebar.tools',
-    path: '/tools',
-    icon: Wrench,
     showInNarrowList: true
   },
   {

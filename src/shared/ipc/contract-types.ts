@@ -18,30 +18,6 @@ export interface TrafficStats {
   sessionDownload: number
 }
 
-export interface IpInfoQuery {
-  query: string
-  lang?: string
-}
-
-export interface IpInfoResult {
-  status: string
-  message?: string
-  query?: string
-  resolvedIp?: string
-  country?: string
-  countryCode?: string
-  region?: string
-  regionName?: string
-  city?: string
-  zip?: string
-  lat?: number
-  lon?: number
-  timezone?: string
-  isp?: string
-  org?: string
-  as?: string
-}
-
 export interface NetworkHealthStats {
   currentLatency: number
   currentDnsLatency: number
@@ -79,4 +55,17 @@ export interface GeoDataDownloadStatusEvent {
   source: string
   attempt: number
   error?: string
+}
+
+export interface AiDiagnosticRedactionStats {
+  redactedProxies: number
+  redactedUrls: number
+  redactedSecrets: number
+  redactedPaths: number
+  bytes: number
+}
+
+export interface AiDiagnosticBundleResult {
+  markdown: string
+  stats: AiDiagnosticRedactionStats
 }

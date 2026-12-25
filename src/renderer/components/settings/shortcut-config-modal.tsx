@@ -1,15 +1,18 @@
 import { notifyError } from '@renderer/utils/notify'
-import React, { useState, useEffect, KeyboardEvent } from 'react'
-import { ModalBody, Button, Input } from '@heroui/react'
+import React, { useState, useEffect, useRef, KeyboardEvent } from 'react'
+import { ModalBody, Button } from '@heroui/react'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
+import {
+  MODAL_SETTING_BODY_CLASSNAME,
+  ModalSettingSection
+} from '@renderer/components/base/modal-setting-section'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { platform } from '@renderer/utils/init'
 import { registerShortcut } from '@renderer/api/app'
-import { Check, Keyboard, RotateCcw } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
-import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 interface Props {
   isOpen: boolean
@@ -49,111 +52,158 @@ const keyMap: Record<string, string> = {
   Suspend: 'Suspend'
 }
 
-const ShortcutInput: React.FC<{
+const ShortcutRecorder: React.FC<{
   value: string
   action: string
   label: string
   patchAppConfig: (value: Partial<AppConfig>) => Promise<void>
-}> = (props) => {
+}> = ({ value, action, label, patchAppConfig }) => {
   const { t } = useI18n()
-  const { value, action, label, patchAppConfig } = props
   const [inputValue, setInputValue] = useState(value)
-  const [isFocused, setIsFocused] = useState(false)
+  const [isRecording, setIsRecording] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const slotRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setInputValue(value)
   }, [value])
 
-  const parseShortcut = (event: KeyboardEvent, setKey: (v: string) => void): void => {
+  const commitShortcut = async (nextValue: string): Promise<void> => {
+    setSaving(true)
+    try {
+      if (await registerShortcut(value, nextValue, action)) {
+        await patchAppConfig({ [action]: nextValue })
+        sendIpc(SEND.updateTrayMenu)
+        setInputValue(nextValue)
+        slotRef.current?.blur()
+      }
+    } catch (error) {
+      notifyError(error)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.code === 'Escape') {
+      event.preventDefault()
+      setInputValue(value)
+      slotRef.current?.blur()
+      return
+    }
+
     event.preventDefault()
     let code = event.code
     const key = event.key
     if (code === 'Backspace') {
-      setKey('')
-    } else {
-      const modifiers = [
-        event.ctrlKey ? 'Ctrl' : '',
-        event.shiftKey ? 'Shift' : '',
-        event.metaKey ? (platform === 'darwin' ? 'Command' : 'Super') : '',
-        event.altKey ? 'Alt' : ''
-      ].filter(Boolean)
-
-      if (code.startsWith('Key')) code = code.substring(3)
-      else if (code.startsWith('Digit')) code = code.substring(5)
-      else if (code.startsWith('Arrow')) code = code.substring(5)
-      else if (key.startsWith('Arrow')) code = key.substring(5)
-      else if (code.startsWith('Intl')) code = code.substring(4)
-      else if (code.startsWith('Numpad')) code = key.length === 1 ? 'Num' + code.substring(6) : key
-      else if (keyMap[code] !== undefined) code = keyMap[code]
-      else if (!/F\d+/.test(code)) code = ''
-
-      setKey([...modifiers, code].filter(Boolean).join('+'))
+      setInputValue('')
+      return
     }
+
+    const modifiers = [
+      event.ctrlKey ? 'Ctrl' : '',
+      event.shiftKey ? 'Shift' : '',
+      event.metaKey ? (platform === 'darwin' ? 'Command' : 'Super') : '',
+      event.altKey ? 'Alt' : ''
+    ].filter(Boolean)
+
+    if (code.startsWith('Key')) code = code.substring(3)
+    else if (code.startsWith('Digit')) code = code.substring(5)
+    else if (code.startsWith('Arrow')) code = code.substring(5)
+    else if (key.startsWith('Arrow')) code = key.substring(5)
+    else if (code.startsWith('Intl')) code = code.substring(4)
+    else if (code.startsWith('Numpad')) code = key.length === 1 ? 'Num' + code.substring(6) : key
+    else if (keyMap[code] !== undefined) code = keyMap[code]
+    else if (!/F\d+/.test(code)) code = ''
+
+    setInputValue([...modifiers, code].filter(Boolean).join('+'))
   }
 
-  const handleSave = async () => {
-    try {
-      if (await registerShortcut(value, inputValue, action)) {
-        await patchAppConfig({ [action]: inputValue })
-        sendIpc(SEND.updateTrayMenu)
-      }
-    } catch (error) {
-      notifyError(error)
-    }
-  }
+  const isDirty = inputValue !== value
+  const keys = inputValue ? inputValue.split('+').filter(Boolean) : []
 
   return (
-    <div className="relative w-full group">
-      <Input
+    <div className="flex items-center gap-1.5">
+      <div
+        ref={slotRef}
+        role="button"
+        tabIndex={0}
         aria-label={label}
-        placeholder={t('settings.shortcut.unset')}
-        onKeyDown={(e) => parseShortcut(e, setInputValue)}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        size="sm"
-        value={inputValue}
-        endContent={
-          <div className="flex items-center gap-1">
-            {inputValue !== value && (
-              <Button
-                isIconOnly
-                size="sm"
-                variant="flat"
-                color="success"
-                aria-label={t('common.save')}
-                title={t('common.save')}
-                className="h-6 w-6 min-w-6"
-                onPress={handleSave}
-              >
-                <Check className="w-3.5 h-3.5" />
-              </Button>
-            )}
-            {inputValue && (
-              <Button
-                isIconOnly
-                size="sm"
-                variant="light"
-                aria-label={t('common.reset')}
-                title={t('common.reset')}
-                className="h-6 w-6 min-w-6 text-foreground/60 hover:text-danger"
-                onPress={() => setInputValue('')}
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </Button>
-            )}
-          </div>
-        }
-        classNames={{
-          input: 'font-mono font-bold text-primary tracking-wide text-right pr-2 bg-transparent',
-          inputWrapper: CARD_STYLES.SETTING_INPUT.inputWrapper,
-          innerWrapper: 'bg-transparent'
-        }}
-        startContent={
-          <Keyboard
-            className={`text-xl transition-colors ${isFocused ? 'text-primary' : 'text-foreground/50'}`}
-          />
-        }
-      />
+        onKeyDown={handleKeyDown}
+        onFocus={() => setIsRecording(true)}
+        onBlur={() => setIsRecording(false)}
+        className={`flex h-7 min-w-[84px] cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 text-xs outline-none transition-all select-none ${
+          isRecording
+            ? 'border-primary/70 bg-primary/[0.06] ring-2 ring-primary/15'
+            : isDirty
+              ? 'border-primary/45 bg-primary/[0.04]'
+              : 'border-default-200/80 bg-default-100/70 hover:border-default-300/90 hover:bg-default-100 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.07]'
+        }`}
+      >
+        {keys.length > 0 ? (
+          <span className="flex items-center gap-1">
+            {keys.map((k, idx) => (
+              <React.Fragment key={`${k}-${idx}`}>
+                {idx > 0 && <span className="text-[10px] text-foreground/35">+</span>}
+                <kbd
+                  className={`inline-flex h-[19px] min-w-[20px] items-center justify-center rounded border px-1.5 font-mono text-[11px] font-semibold leading-none ${
+                    isDirty || isRecording
+                      ? 'border-primary/35 bg-primary/12 text-primary'
+                      : 'border-default-300/75 bg-white text-foreground/85 shadow-[0_1px_0_rgba(0,0,0,0.06)] dark:border-white/[0.12] dark:bg-white/[0.08] dark:text-foreground/90 dark:shadow-none'
+                  }`}
+                >
+                  {k}
+                </kbd>
+              </React.Fragment>
+            ))}
+          </span>
+        ) : (
+          <span
+            className={`text-xs ${
+              isRecording ? 'font-medium text-primary' : 'text-foreground/45'
+            }`}
+          >
+            {isRecording ? t('settings.shortcut.recording') : t('settings.shortcut.unset')}
+          </span>
+        )}
+      </div>
+
+      {isDirty && (
+        <Button
+          isIconOnly
+          size="sm"
+          variant="flat"
+          color="primary"
+          isLoading={saving}
+          aria-label={t('common.save')}
+          title={t('common.save')}
+          className="h-7 w-7 min-w-7 rounded-lg"
+          onPress={() => void commitShortcut(inputValue)}
+        >
+          <Check className="h-3.5 w-3.5" />
+        </Button>
+      )}
+
+      {(value || inputValue) && (
+        <Button
+          isIconOnly
+          size="sm"
+          variant="light"
+          isDisabled={saving}
+          aria-label={t('settings.shortcut.clear')}
+          title={t('settings.shortcut.clear')}
+          className="h-7 w-7 min-w-7 rounded-lg text-foreground/45 hover:text-danger"
+          onPress={() => {
+            if (isDirty && !value) {
+              setInputValue('')
+            } else {
+              void commitShortcut('')
+            }
+          }}
+        >
+          <X className="h-3.5 w-3.5" />
+        </Button>
+      )}
     </div>
   )
 }
@@ -173,52 +223,71 @@ const ShortcutConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
     restartAppShortcut = ''
   } = appConfig || {}
 
-  const items = [
+  const groups = [
     {
-      title: t('settings.shortcut.toggleWindow'),
-      action: 'showWindowShortcut',
-      value: showWindowShortcut
+      title: t('settings.shortcut.group.windowAndProxy'),
+      items: [
+        {
+          title: t('settings.shortcut.toggleWindow'),
+          action: 'showWindowShortcut',
+          value: showWindowShortcut
+        },
+        {
+          title: t('settings.shortcut.toggleFloating'),
+          action: 'showFloatingWindowShortcut',
+          value: showFloatingWindowShortcut
+        },
+        {
+          title: t('settings.shortcut.toggleSysProxy'),
+          action: 'triggerSysProxyShortcut',
+          value: triggerSysProxyShortcut
+        },
+        {
+          title: t('settings.shortcut.toggleTun'),
+          action: 'triggerTunShortcut',
+          value: triggerTunShortcut
+        }
+      ]
     },
     {
-      title: t('settings.shortcut.toggleFloating'),
-      action: 'showFloatingWindowShortcut',
-      value: showFloatingWindowShortcut
+      title: t('settings.shortcut.group.outboundMode'),
+      items: [
+        {
+          title: t('settings.shortcut.ruleMode'),
+          action: 'ruleModeShortcut',
+          value: ruleModeShortcut
+        },
+        {
+          title: t('settings.shortcut.globalMode'),
+          action: 'globalModeShortcut',
+          value: globalModeShortcut
+        },
+        {
+          title: t('settings.shortcut.directMode'),
+          action: 'directModeShortcut',
+          value: directModeShortcut
+        }
+      ]
     },
     {
-      title: t('settings.shortcut.toggleSysProxy'),
-      action: 'triggerSysProxyShortcut',
-      value: triggerSysProxyShortcut
-    },
-    {
-      title: t('settings.shortcut.toggleTun'),
-      action: 'triggerTunShortcut',
-      value: triggerTunShortcut
-    },
-    { title: t('settings.shortcut.ruleMode'), action: 'ruleModeShortcut', value: ruleModeShortcut },
-    {
-      title: t('settings.shortcut.globalMode'),
-      action: 'globalModeShortcut',
-      value: globalModeShortcut
-    },
-    {
-      title: t('settings.shortcut.directMode'),
-      action: 'directModeShortcut',
-      value: directModeShortcut
-    },
-    {
-      title: t('settings.shortcut.quitWithoutCore'),
-      action: 'quitWithoutCoreShortcut',
-      value: quitWithoutCoreShortcut
-    },
-    {
-      title: t('settings.shortcut.restartApp'),
-      action: 'restartAppShortcut',
-      value: restartAppShortcut
+      title: t('settings.shortcut.group.app'),
+      items: [
+        {
+          title: t('settings.shortcut.quitWithoutCore'),
+          action: 'quitWithoutCoreShortcut',
+          value: quitWithoutCoreShortcut
+        },
+        {
+          title: t('settings.shortcut.restartApp'),
+          action: 'restartAppShortcut',
+          value: restartAppShortcut
+        }
+      ]
     }
   ]
 
   return (
-    <BaseModal isOpen={isOpen} size="4xl" maxWidthPx={900} onClose={() => onOpenChange(false)}>
+    <BaseModal isOpen={isOpen} size="lg" maxWidthPx={560} onClose={() => onOpenChange(false)}>
       {(onClose) => (
         <>
           <BaseModalHeader
@@ -226,27 +295,29 @@ const ShortcutConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
             subtitle={t('settings.shortcut.description')}
             onClose={onClose}
           />
-          <ModalBody className="py-2 px-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {items.map((item) => (
-                <div
-                  key={item.action}
-                  className={`group flex items-center justify-between gap-3 px-3 py-2.5 ${CARD_STYLES.MODAL_OPTION_CARD}`}
-                >
-                  <span className="min-w-0 flex-1 text-sm font-medium text-foreground/90 group-hover:text-foreground transition-colors">
-                    {item.title}
-                  </span>
-                  <div className="w-44 sm:w-52 shrink-0">
-                    <ShortcutInput
-                      value={item.value}
-                      action={item.action}
-                      label={item.title}
-                      patchAppConfig={patchAppConfig}
-                    />
+          <ModalBody className={MODAL_SETTING_BODY_CLASSNAME}>
+            {groups.map((group) => (
+              <ModalSettingSection key={group.title} title={group.title}>
+                {group.items.map((item) => (
+                  <div
+                    key={item.action}
+                    className="flex items-center justify-between gap-3 px-3.5 py-2"
+                  >
+                    <span className="min-w-0 truncate text-sm font-medium text-foreground/90">
+                      {item.title}
+                    </span>
+                    <div className="shrink-0">
+                      <ShortcutRecorder
+                        value={item.value}
+                        action={item.action}
+                        label={item.title}
+                        patchAppConfig={patchAppConfig}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </ModalSettingSection>
+            ))}
           </ModalBody>
           <SecondaryModalFooter confirmText={t('common.done')} onConfirm={onClose} />
         </>

@@ -37,6 +37,9 @@ vi.mock('@renderer/components/logs/log-item', () => ({
   default: ({ payload }: ControllerLog) => <div data-testid="log">{payload}</div>
 }))
 vi.mock('@renderer/components/logs/log-detail-modal', () => ({ default: () => null }))
+vi.mock('@renderer/components/logs/ai-diagnostic-modal', () => ({
+  AiDiagnosticModal: () => <div data-testid="ai-diagnostic-modal" />
+}))
 vi.mock('react-virtuoso', () => ({
   Virtuoso: ({
     data,
@@ -99,11 +102,20 @@ it('combines severity with search and exports only the visible logs', () => {
   fireEvent.change(screen.getByPlaceholderText('common.search'), { target: { value: 'MESSAGE' } })
   expect(screen.queryAllByTestId('log').map((row) => row.textContent)).toEqual(['error message'])
   fireEvent.click(screen.getByTitle('page.logs.export'))
+  fireEvent.click(screen.getByText('page.logs.exportRaw'))
   expect(mocks.save).toHaveBeenCalledWith(
     '[2026/11/19 11:26:04] [ERROR] error message',
     expect.any(String),
     'txt'
   )
+})
+
+it('opens the AI diagnostic modal from the export dropdown even when logs are empty', () => {
+  mocks.logs = []
+  render(page())
+  fireEvent.click(screen.getByTitle('page.logs.export'))
+  fireEvent.click(screen.getByText('page.logs.exportAiDiagnostic'))
+  expect(screen.getByTestId('ai-diagnostic-modal')).toBeTruthy()
 })
 
 it('filters logs by module and view-level popover filters, chip removal, exclusion syntax, and regex toggle', () => {

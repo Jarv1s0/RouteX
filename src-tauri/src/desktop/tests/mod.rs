@@ -2,7 +2,7 @@ use crate::desktop::config_store::{TrafficStatsBuffer, app_config_changes_runtim
 use crate::desktop::constants::{APP_CONFIG_FILE, CHAINS_CONFIG_FILE, CONTROLLED_CONFIG_FILE, DEFAULT_THEME_FILE_NAME, OVERRIDE_CONFIG_FILE, OVERRIDE_DIR_NAME, PROFILE_CONFIG_FILE, PROFILE_DIR_NAME, QUICK_RULES_CONFIG_FILE};
 use crate::desktop::core_process::{runtime_profile_check_cache_key, validate_runtime_candidate};
 use crate::desktop::data_migration::{cleanup_legacy_runtime_tasks, migrate_app_data_layout};
-use crate::desktop::diagnostics::{build_mihomo_groups_value, build_mihomo_groups_value_with_providers, is_authorized_read_path};
+use crate::desktop::diagnostics::{AiDiagnosticEnvSnapshot, AiDiagnosticInputs, AiDiagnosticOverrideLog, build_mihomo_groups_value, build_mihomo_groups_value_with_providers, is_authorized_read_path, render_ai_diagnostic_bundle};
 use crate::desktop::dialogs::{ensure_save_path_extension, normalize_dialog_extensions, normalize_save_file_name};
 use crate::desktop::foundation::{
     DEFAULT_THEME_CSS, current_profile_runtime_config_revision, current_timestamp_ms,
@@ -42,6 +42,7 @@ use crate::desktop::icons::bgra_to_rgba_with_alpha_fallback;
 use crate::desktop::service::startup::{admin_relaunch_args, shell_execute_parameters};
 use super::*;
 
+mod ai_bundle;
 mod profiles;
 mod profile_merge;
 mod overrides;

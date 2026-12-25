@@ -17,7 +17,6 @@ const routeLoaders = {
   '/profiles': () => import('@renderer/pages/profiles'),
   '/settings': () => import('@renderer/pages/settings'),
   '/stats': () => import('@renderer/pages/stats'),
-  '/tools': () => import('@renderer/pages/tools'),
   '/map': () => import('@renderer/pages/map')
 } satisfies Record<string, () => Promise<LazyRouteModule>>
 
@@ -211,10 +210,6 @@ const routes = [
   {
     path: '/stats',
     element: lazyElement('/stats')
-  },
-  {
-    path: '/tools',
-    element: lazyElement('/tools')
   },
   {
     path: '/map',
