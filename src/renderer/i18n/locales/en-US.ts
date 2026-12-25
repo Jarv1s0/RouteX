@@ -827,6 +827,9 @@ export const enUS: Record<TranslationKey, string> = {
   'proxyChains.targetGroupsPlaceholder': 'Select policy groups to join',
   'proxyChains.emptyTitle': 'No proxy chain configuration',
   'proxyChains.emptyDescription': 'Use the button below to create the first proxy chain.',
+  'proxyChains.confirmDeleteTitle': 'Delete proxy chain?',
+  'proxyChains.confirmDeleteDescription':
+    'Delete proxy chain "{name}"? This action cannot be undone.',
   'proxyChains.preview': 'Preview chain',
   'proxyChains.type.urlTest': 'Auto test',
   'proxyChains.type.selector': 'Manual select',

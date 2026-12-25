@@ -11,12 +11,14 @@ import {
 } from '@renderer/api/chains'
 import { useGroups } from '@renderer/hooks/use-groups'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import ConfirmModal from '@renderer/components/base/base-confirm'
 import EmptyState from '@renderer/components/base/empty-state'
 import ModalFormField from '@renderer/components/base/modal-form-field'
 import SecondaryModalFooter, {
   SECONDARY_MODAL_ACTION_CLASSNAMES
 } from '@renderer/components/base/secondary-modal-footer'
 import { restartCoreInBackground } from '@renderer/utils/core-restart'
+import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
 import { CHAIN_BASE_TARGETS } from '@renderer/utils/rule-targets'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -32,6 +34,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
   const [chains, setChains] = useState<ChainItem[]>([])
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<ChainItem | null>(null)
   const [previewChainId, setPreviewChainId] = useState<string | null>(null)
   const [showPreview, setShowPreview] = useState(false)
   const [editingChain, setEditingChain] = useState<ChainItem | null>(null)
@@ -49,7 +52,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
       const list = await getAllChains()
       setChains(list)
     } catch (e) {
-      console.error('Failed to load chains:', e)
+      notifyError(e)
     }
   }, [])
 
@@ -126,7 +129,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
       setIsEditing(false)
       restartCoreInBackground(t('proxyChains.applyFailed'))
     } catch (e) {
-      console.error('Failed to save chain:', e)
+      notifyError(e)
     } finally {
       setSaving(false)
     }
@@ -141,7 +144,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
         await loadChains()
         restartCoreInBackground(t('proxyChains.applyFailed'))
       } catch (e) {
-        console.error('Failed to delete chain:', e)
+        notifyError(e)
       } finally {
         setBusyId(null)
       }
@@ -158,7 +161,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
         await loadChains()
         restartCoreInBackground(t('proxyChains.applyFailed'))
       } catch (e) {
-        console.error('Failed to toggle chain:', e)
+        notifyError(e)
       } finally {
         setBusyId(null)
       }
@@ -419,7 +422,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
                           title={t('common.delete')}
                           isLoading={isRowBusy}
                           className="h-7 w-7 min-w-7 text-foreground/45 hover:text-danger hover:bg-danger/10"
-                          onPress={() => void handleDelete(chain.id)}
+                          onPress={() => setDeleteTarget(chain)}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </Button>
@@ -478,6 +481,18 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
             setShowPreview(false)
             setPreviewChainId(null)
           }}
+        />
+      )}
+      {deleteTarget && (
+        <ConfirmModal
+          title={t('proxyChains.confirmDeleteTitle')}
+          description={t('proxyChains.confirmDeleteDescription', { name: deleteTarget.name })}
+          confirmText={t('common.delete')}
+          confirmColor="danger"
+          onChange={(open) => {
+            if (!open) setDeleteTarget(null)
+          }}
+          onConfirm={() => handleDelete(deleteTarget.id)}
         />
       )}
     </>

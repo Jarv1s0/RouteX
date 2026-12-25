@@ -1,13 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import {
-  ModalBody,
-  Button,
-  Card,
-  CardBody,
-  CardHeader,
-  Chip,
-  Divider
-} from '@heroui/react'
+import { ModalBody, Button, Card, CardBody, CardHeader, Chip } from '@heroui/react'
 import {
   checkCorePermission,
   checkElevateTask,
@@ -116,9 +108,8 @@ const PermissionModal: React.FC<Props> = (props) => {
     <BaseModal
       onClose={() => onChange(false)}
       size="5xl"
-      maxWidthPx={450}
+      maxWidthPx={480}
       classNames={{ base: 'max-w-none w-full' }}
-      contentClassName="w-[450px]"
     >
       <BaseModalHeader
         title={isWindows ? t('mihomo.permission.taskTitle') : t('mihomo.permission.coreTitle')}
@@ -159,9 +150,7 @@ const PermissionModal: React.FC<Props> = (props) => {
                   </CardBody>
                 </Card>
 
-                <Divider />
-
-                <div className="text-xs text-foreground/75 space-y-2">
+                <div className="text-xs text-foreground/75 space-y-2 px-1">
                   <div className="flex items-start gap-2">
                     <span className="mt-0.5">•</span>
                     <span>{t('mihomo.permission.taskHint1')}</span>

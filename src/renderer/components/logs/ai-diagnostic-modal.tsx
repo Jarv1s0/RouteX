@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Button, ModalBody, ModalFooter, Spinner } from '@heroui/react'
+import { Button, ModalBody, Spinner } from '@heroui/react'
 import { Check, Copy, RefreshCw, ShieldCheck } from 'lucide-react'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import SecondaryModalFooter, {
+  SECONDARY_MODAL_ACTION_CLASSNAMES
+} from '@renderer/components/base/secondary-modal-footer'
 import { exportAiDiagnosticBundle, type AiDiagnosticBundleResult } from '@renderer/api/diagnostics'
 import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
@@ -51,7 +54,7 @@ export const AiDiagnosticModal: React.FC<AiDiagnosticModalProps> = ({ onClose })
         onClose={onClose}
       />
 
-      <ModalBody className="py-3 gap-2.5">
+      <ModalBody className="px-6 py-3 gap-2.5">
         {loading ? (
           <div className="flex flex-col items-center justify-center gap-2 py-12 text-sm text-foreground/60">
             <Spinner size="sm" color="primary" />
@@ -79,40 +82,37 @@ export const AiDiagnosticModal: React.FC<AiDiagnosticModalProps> = ({ onClose })
         ) : null}
       </ModalBody>
 
-      <ModalFooter className="pt-2 pb-3 px-4 flex items-center justify-between">
-        <Button
-          size="sm"
-          variant="flat"
-          isDisabled={loading}
-          startContent={<RefreshCw className="h-3.5 w-3.5" />}
-          onPress={() => void loadBundle()}
-        >
-          {t('page.logs.aiDiagnostic.refresh')}
-        </Button>
-
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="light" onPress={onClose}>
-            {t('common.close')}
-          </Button>
+      <SecondaryModalFooter
+        leftContent={
           <Button
             size="sm"
-            color="primary"
-            isDisabled={loading || !bundle?.markdown}
-            startContent={
-              copiedKey === 'bundle' ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )
-            }
-            onPress={() => void handleCopy()}
+            variant="flat"
+            radius="lg"
+            isDisabled={loading}
+            className={SECONDARY_MODAL_ACTION_CLASSNAMES.cancel}
+            startContent={<RefreshCw className="h-3.5 w-3.5" />}
+            onPress={() => void loadBundle()}
           >
-            {copiedKey === 'bundle'
-              ? t('page.logs.aiDiagnostic.copied')
-              : t('page.logs.aiDiagnostic.copy')}
+            {t('page.logs.aiDiagnostic.refresh')}
           </Button>
-        </div>
-      </ModalFooter>
+        }
+        cancelText={t('common.close')}
+        onCancel={onClose}
+        confirmText={
+          copiedKey === 'bundle'
+            ? t('page.logs.aiDiagnostic.copied')
+            : t('page.logs.aiDiagnostic.copy')
+        }
+        confirmDisabled={loading || !bundle?.markdown}
+        confirmStartContent={
+          copiedKey === 'bundle' ? (
+            <Check className="h-3.5 w-3.5" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" />
+          )
+        }
+        onConfirm={() => void handleCopy()}
+      />
     </BaseModal>
   )
 }

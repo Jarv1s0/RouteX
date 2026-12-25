@@ -804,6 +804,8 @@ export const zhCN = {
   'proxyChains.targetGroupsPlaceholder': '选择要加入的策略组',
   'proxyChains.emptyTitle': '暂无代理链配置',
   'proxyChains.emptyDescription': '点击下方按钮创建第一条代理链',
+  'proxyChains.confirmDeleteTitle': '确认删除代理链？',
+  'proxyChains.confirmDeleteDescription': '确定要删除代理链“{name}”吗？此操作不可撤销。',
   'proxyChains.preview': '预览链路',
   'proxyChains.type.urlTest': '自动测速',
   'proxyChains.type.selector': '手动指定',

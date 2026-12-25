@@ -74,7 +74,7 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
   return (
     <BaseModal
       size="2xl"
-      maxWidthPx={1024}
+      maxWidthPx={760}
       contentClassName="flex max-h-[calc(100vh-4rem)] flex-col overflow-hidden"
       onClose={onClose}
     >
