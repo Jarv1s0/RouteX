@@ -220,10 +220,26 @@ function checkPackageDependencies() {
     .sort()
 }
 
+function checkUnusedI18nKeys() {
+  const zhPath = path.join(rendererRoot, 'i18n', 'locales', 'zh-CN.ts')
+  if (!fs.existsSync(zhPath)) return []
+  const zhSource = fs.readFileSync(zhPath, 'utf8')
+  const keys = [...zhSource.matchAll(/'([^']+)'\s*:/g)].map((match) => match[1])
+  const sourceFiles = walkFiles(rendererRoot).filter(
+    (filePath) =>
+      !isTestFile(filePath) &&
+      !normalizePath(filePath).includes('/src/renderer/i18n/locales/') &&
+      /\.(ts|tsx)$/.test(filePath)
+  )
+  const corpus = sourceFiles.map((filePath) => fs.readFileSync(filePath, 'utf8')).join('\n')
+  return keys.filter((key) => !corpus.includes(key)).sort()
+}
+
 const failures = []
 const unreachableRendererFiles = checkRendererReachability()
 const unusedInvokeChannels = checkInvokeChannels()
 const unusedDependencies = checkPackageDependencies()
+const unusedI18nKeys = checkUnusedI18nKeys()
 
 if (unreachableRendererFiles.length > 0) {
   failures.push(['Unreachable renderer files', unreachableRendererFiles])
@@ -233,6 +249,9 @@ if (unusedInvokeChannels.length > 0) {
 }
 if (unusedDependencies.length > 0) {
   failures.push(['Unused package dependencies', unusedDependencies])
+}
+if (unusedI18nKeys.length > 0) {
+  failures.push(['Unused i18n keys', unusedI18nKeys])
 }
 
 if (failures.length > 0) {
