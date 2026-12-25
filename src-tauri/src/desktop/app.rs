@@ -5,12 +5,12 @@ use crate::desktop::foundation::global_shortcut_plugin_enabled;
 use crate::desktop::models::CoreState;
 use crate::desktop::network_control::{install_process_signal_handlers, shutdown_runtime_once};
 use crate::desktop::profiles::start_profile_updater;
-use crate::desktop::service_startup::{ensure_elevated_startup, prepare_windows_elevated_startup_before_tauri, wait_for_admin_relaunch_parent_exit};
-use crate::desktop::shell_shortcuts::init_global_shortcuts;
-use crate::desktop::shell_window::{install_main_window_handlers, show_main_window};
+use crate::desktop::service::startup::{ensure_elevated_startup, prepare_windows_elevated_startup_before_tauri, wait_for_admin_relaunch_parent_exit};
+use crate::desktop::shell::shortcuts::init_global_shortcuts;
+use crate::desktop::shell::window::{install_main_window_handlers, show_main_window};
 use crate::desktop::startup::{read_startup_alignment_config, run_startup_alignment};
 #[cfg(target_os = "macos")]
-use crate::desktop::shell_app_menu::{build_application_menu, handle_application_menu_event};
+use crate::desktop::shell::app_menu::{build_application_menu, handle_application_menu_event};
 use super::*;
 
 pub fn run() {

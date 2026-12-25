@@ -24,12 +24,12 @@ use crate::desktop::network_control::{apply_sysproxy_signature, should_stop_netw
 use crate::desktop::profiles::{ProfileMergeMember, ProfileMergeReport, ProfileStorageSnapshot, active_profile_ids, attach_merged_profile_nodes, build_profile_item, default_remote_profile_name, effective_override_items, is_profile_auto_update_enabled, is_profile_mutation_channel, merge_profile_nodes, override_config_runtime_changed, parse_profile_yaml_value, profile_matches_update_attempt, profile_update_delay_ms, read_bounded_response_text, remove_profile_from_config, rewrite_provider_path, run_override_script, value_name};
 use crate::desktop::traffic_monitor::is_valid_windows_pe_file;
 use crate::desktop::resources::{fallback_mihomo_asset, format_proxy_env_command, mihomo_asset_matches, write_mihomo_zip_entry};
-use crate::desktop::service_client::service_command_args;
-use crate::desktop::service_lifecycle::{classify_service_status_text, generate_service_auth_key, parse_service_auth_key};
-use crate::desktop::service_permissions::validate_core_permission_targets;
-use crate::desktop::service_startup::{WindowsUnelevatedStartupAction, choose_windows_unelevated_startup_action};
-use crate::desktop::service_tasks::{build_routex_autorun_task_xml_for_paths, build_routex_run_task_xml_for_paths, task_xml_matches_current_exec};
-use crate::desktop::shell_icons::embedded_app_icon_bytes;
+use crate::desktop::service::client::service_command_args;
+use crate::desktop::service::lifecycle::{classify_service_status_text, generate_service_auth_key, parse_service_auth_key};
+use crate::desktop::service::permissions::validate_core_permission_targets;
+use crate::desktop::service::startup::{WindowsUnelevatedStartupAction, choose_windows_unelevated_startup_action};
+use crate::desktop::service::tasks::{build_routex_autorun_task_xml_for_paths, build_routex_run_task_xml_for_paths, task_xml_matches_current_exec};
+use crate::desktop::shell::icons::embedded_app_icon_bytes;
 use crate::desktop::updater::{default_update_manifest_url, normalize_update_channel};
 use crate::desktop::webdav::{restore_webdav_backup_reader_to_root, restore_webdav_backup_to_root, sanitize_webdav_backup_entry};
 #[cfg(target_os = "windows")]
@@ -39,7 +39,7 @@ use crate::desktop::data_migration::migrate_windows_app_data_root;
 #[cfg(target_os = "windows")]
 use crate::desktop::icons::bgra_to_rgba_with_alpha_fallback;
 #[cfg(target_os = "windows")]
-use crate::desktop::service_startup::{admin_relaunch_args, shell_execute_parameters};
+use crate::desktop::service::startup::{admin_relaunch_args, shell_execute_parameters};
 use super::*;
 
 #[test]

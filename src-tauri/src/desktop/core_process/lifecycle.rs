@@ -13,7 +13,7 @@ use crate::desktop::resources::{allocate_controller_address, configured_external
 use crate::desktop::runtime_config::{current_runtime_profile_id, read_auto_set_dns_mode, read_control_flags, read_core_name, read_diff_work_dir, read_safe_paths, sanitize_runtime_profile_value};
 use crate::desktop::runtime_dir::{ensure_runtime_dirs, prepare_runtime_check_dir_with_shared, prepare_runtime_data_dir, runtime_check_dir_for_work_dir, sync_runtime_data_dir_strict};
 use crate::desktop::runtime_logs::prepare_runtime_log_file;
-use crate::desktop::service_client::{build_service_core_restart_payload, read_core_permission_mode, service_core_control, service_core_status_info, service_http_request_json};
+use crate::desktop::service::client::{build_service_core_restart_payload, read_core_permission_mode, service_core_control, service_core_status_info, service_http_request_json};
 use crate::desktop::*;
 
 pub(crate) fn runtime_profile_check_cache_key(

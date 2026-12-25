@@ -3,7 +3,7 @@ use crate::desktop::constants::ProxyClientMode;
 use crate::desktop::foundation::{external_http_client, proxy_http_client};
 use crate::desktop::models::{CoreState, GistInfo};
 use crate::desktop::profiles::current_runtime_value;
-use crate::desktop::service_config::read_mixed_port;
+use crate::desktop::service::config::read_mixed_port;
 use super::*;
 
 pub(crate) fn github_client(app: &tauri::AppHandle) -> Result<Client, String> {

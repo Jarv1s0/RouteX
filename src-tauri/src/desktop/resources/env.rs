@@ -1,6 +1,6 @@
 use crate::desktop::config_store::read_app_config_store;
 use crate::desktop::foundation::json_array_strings;
-use crate::desktop::service_config::read_mixed_port;
+use crate::desktop::service::config::read_mixed_port;
 use crate::desktop::*;
 
 fn quote_posix_single(value: &str) -> String {

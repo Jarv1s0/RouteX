@@ -4,7 +4,7 @@ use crate::desktop::core_process::{core_request, reload_core_config_process, res
 use crate::desktop::foundation::{current_timestamp_ms, default_app_config_json, invalidate_profile_runtime_config_cache, invalidate_profile_runtime_config_cache_after, merge_json, min_connection_interval_ms, normalize_profile_config};
 use crate::desktop::fs_utils::{CONFIG_DIRECTORY_SWAP_LOCK, read_json_file, storage_file, write_json_file};
 use crate::desktop::models::{ChainsConfigData, CoreState, OverrideConfigData, ProfileConfigData, TrafficDailyStats, TrafficHourlyStats, TrafficStatsStore};
-use crate::desktop::shell_surfaces::sync_shell_surfaces;
+use crate::desktop::shell::surfaces::sync_shell_surfaces;
 use super::*;
 
 pub(crate) fn read_value_store(
@@ -390,7 +390,7 @@ pub(crate) fn apply_configuration_change(
         .as_object()
         .is_some_and(|map| map.contains_key("tun") || map.contains_key("mode"))
     {
-        crate::desktop::shell_tray_menu::refresh_native_tray_shell(app)?;
+        crate::desktop::shell::tray_menu::refresh_native_tray_shell(app)?;
     }
     emit_ipc_event(app, "appConfigUpdated", Value::Null);
     emit_ipc_event(app, "controledMihomoConfigUpdated", Value::Null);

@@ -2,8 +2,8 @@ use super::pac::{start_pac_server, stop_pac_server};
 use crate::desktop::config_store::read_controlled_config_store;
 use crate::desktop::foundation::{default_sysproxy_bypass, json_array_strings};
 use crate::desktop::models::CoreState;
-use crate::desktop::service_client::{run_service_command, service_command_args};
-use crate::desktop::service_config::{
+use crate::desktop::service::client::{run_service_command, service_command_args};
+use crate::desktop::service::config::{
     build_sysproxy_signature, read_mixed_port, read_sysproxy_value,
 };
 use crate::desktop::*;

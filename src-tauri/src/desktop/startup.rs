@@ -4,8 +4,8 @@ use crate::desktop::geodata::preflight_geo_data_for_restart;
 use crate::desktop::models::CoreState;
 use crate::desktop::network_control::{refresh_ssid_check, start_network_detection, trigger_sys_proxy};
 use crate::desktop::profiles::restart_core_and_emit;
-use crate::desktop::shell_surfaces::sync_shell_surfaces;
-use crate::desktop::shell_window::hide_main_window;
+use crate::desktop::shell::surfaces::sync_shell_surfaces;
+use crate::desktop::shell::window::hide_main_window;
 use super::*;
 
 pub(crate) struct StartupAlignmentConfig {

@@ -591,7 +591,7 @@ const removeStaleWindowsFiles = () => {
   }
 }
 const resolveFont = async () => {
-  const targetPath = path.join(cwd, 'src', 'renderer', 'src', 'assets', 'twemoji.woff2')
+  const targetPath = path.join(cwd, 'src', 'renderer', 'assets', 'twemoji.woff2')
 
   if (fs.existsSync(targetPath)) {
     if (reuseExistingResources) {

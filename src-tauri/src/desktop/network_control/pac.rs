@@ -1,6 +1,6 @@
 use crate::desktop::foundation::default_pac_script;
 use crate::desktop::models::{CoreState, PacServerHandle};
-use crate::desktop::service_config::{read_mixed_port, read_sysproxy_value};
+use crate::desktop::service::config::{read_mixed_port, read_sysproxy_value};
 use crate::desktop::*;
 
 fn pac_wake_addr(local_addr: std::net::SocketAddr) -> std::net::SocketAddr {

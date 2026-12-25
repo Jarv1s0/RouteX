@@ -125,6 +125,9 @@ src/
 src-tauri/
   src/            Rust 宿主逻辑（内核管理、网络控制、GeoData、统计等）
   tauri.conf.json Tauri 应用、窗口与打包配置
+build/            各平台安装包钩子与签名配置
+config/           TypeScript、Vite 与 Vitest 配置文件
+docs/             项目文档与界面截图
 scripts/          资源准备、工程校验与发布辅助脚本
 resources/        应用图标与静态资源
 extra/            打包内置的 sidecar 与附加文件

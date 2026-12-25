@@ -3,7 +3,7 @@ use crate::desktop::constants::ProxyClientMode;
 use crate::desktop::foundation::{external_http_client, proxy_http_client};
 use crate::desktop::models::CoreState;
 use crate::desktop::network_control::is_core_running;
-use crate::desktop::service_config::read_mixed_port;
+use crate::desktop::service::config::read_mixed_port;
 use super::super::*;
 
 pub(crate) const DEFAULT_SUBSCRIPTION_USER_AGENT: &str = "clash.meta/alpha-e89af72";

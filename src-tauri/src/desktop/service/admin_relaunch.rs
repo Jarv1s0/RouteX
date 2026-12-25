@@ -2,7 +2,7 @@ use super::*;
 #[cfg(target_os = "windows")]
 use crate::desktop::constants::ROUTEX_ADMIN_RELAUNCH_PARENT_ARG;
 #[cfg(target_os = "windows")]
-use crate::desktop::service_startup::to_wide_null;
+use crate::desktop::service::startup::to_wide_null;
 use crate::desktop::*;
 
 #[cfg(target_os = "windows")]

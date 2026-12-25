@@ -2,9 +2,6 @@ node_modules
 resources/files
 resources/sidecar
 extra/*
-!extra/files/
-extra/files/*
-!extra/files/routex-service.exe
 dist
 dist-tauri
 out

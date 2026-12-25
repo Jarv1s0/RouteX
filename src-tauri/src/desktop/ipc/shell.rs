@@ -6,16 +6,16 @@ use crate::desktop::monitors::open_external_url;
 use crate::desktop::network_control::{start_network_detection, stop_network_detection, trigger_sys_proxy};
 #[cfg(target_os = "windows")]
 use crate::desktop::resources::resolve_core_binary;
-use crate::desktop::shell_icons::update_tray_icon_for_state;
-use crate::desktop::shell_shortcuts::register_global_shortcut;
-use crate::desktop::shell_surfaces::{ensure_floating_window, ensure_tray_icon, show_traymenu_window, sync_shell_surfaces};
-use crate::desktop::shell_tray_menu::{hide_traymenu_window, refresh_native_tray_menu};
-use crate::desktop::shell_window::{exit_app, exit_app_without_core, hide_main_window, request_quit_confirmation, resolve_quit_confirmation, show_main_window, trigger_main_window};
+use crate::desktop::shell::icons::update_tray_icon_for_state;
+use crate::desktop::shell::shortcuts::register_global_shortcut;
+use crate::desktop::shell::surfaces::{ensure_floating_window, ensure_tray_icon, show_traymenu_window, sync_shell_surfaces};
+use crate::desktop::shell::tray_menu::{hide_traymenu_window, refresh_native_tray_menu};
+use crate::desktop::shell::window::{exit_app, exit_app_without_core, hide_main_window, request_quit_confirmation, resolve_quit_confirmation, show_main_window, trigger_main_window};
 use crate::desktop::startup::should_show_main_window_after_renderer_ready;
 #[cfg(target_os = "windows")]
 use crate::desktop::common::powershell_command;
 #[cfg(target_os = "windows")]
-use crate::desktop::service_tasks::decode_windows_process_output;
+use crate::desktop::service::tasks::decode_windows_process_output;
 use crate::desktop::*;
 
 pub(super) fn register_shell_handlers(map: &mut HashMap<&'static str, IpcHandler>) {

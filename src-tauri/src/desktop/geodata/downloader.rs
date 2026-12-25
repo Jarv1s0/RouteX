@@ -19,7 +19,7 @@ use crate::desktop::network_control::is_core_running;
 use crate::desktop::profiles::restart_core_and_emit;
 use crate::desktop::runtime_config::{current_runtime_profile_id, read_diff_work_dir};
 use crate::desktop::runtime_dir::{ensure_runtime_dirs, sync_runtime_data_dir_strict};
-use crate::desktop::service_config::read_mixed_port;
+use crate::desktop::service::config::read_mixed_port;
 use crate::desktop::updater::update_client;
 use crate::desktop::*;
 

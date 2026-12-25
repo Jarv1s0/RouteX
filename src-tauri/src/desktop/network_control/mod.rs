@@ -18,8 +18,8 @@ use crate::desktop::dns::recover_dns;
 use crate::desktop::models::CoreState;
 use crate::desktop::monitors::{stop_core_events_monitor, stop_network_health_monitor};
 use crate::desktop::profiles::stop_profile_updater;
-use crate::desktop::service_config::read_only_active_device;
-use crate::desktop::shell_window::stop_lightweight_mode;
+use crate::desktop::service::config::read_only_active_device;
+use crate::desktop::shell::window::stop_lightweight_mode;
 use crate::desktop::*;
 
 fn stop_background_monitors(app: &tauri::AppHandle, state: &State<'_, CoreState>) {

@@ -1,0 +1,35 @@
+{
+  "include": [
+    "../src/renderer/utils/env.d.ts",
+    "../src/renderer/**/*",
+    "../src/renderer/**/*.tsx",
+    "../src/tauri-web/**/*",
+    "../src/shared/**/*.ts",
+    "../src/shared/types/*.d.ts"
+  ],
+  "compilerOptions": {
+    "composite": true,
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noImplicitAny": true,
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@renderer/*": [
+        "../src/renderer/*"
+      ],
+      "@shared/*": [
+        "../src/shared/*"
+      ]
+    }
+  }
+}

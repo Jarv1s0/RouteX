@@ -1,0 +1,21 @@
+import {
+  IPC_ON_CHANNELS,
+  IPC_SEND_CHANNELS,
+  type IpcOnChannel,
+  type IpcSendChannel
+} from '@shared/ipc'
+import { desktop, type DesktopListener } from '@renderer/api/desktop'
+
+export const ON = IPC_ON_CHANNELS
+export const SEND = IPC_SEND_CHANNELS
+
+export function onIpc<Args extends unknown[]>(
+  channel: IpcOnChannel,
+  listener: DesktopListener<Args>
+): () => void {
+  return desktop.on(channel, listener)
+}
+
+export function sendIpc(channel: IpcSendChannel, ...args: unknown[]): void {
+  desktop.send(channel, ...args)
+}

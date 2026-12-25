@@ -5,7 +5,7 @@ use crate::desktop::constants::{APP_CONFIG_FILE, CREATE_NO_WINDOW};
 #[cfg(target_os = "windows")]
 use crate::desktop::fs_utils::{app_config_root_path, read_json_file};
 #[cfg(target_os = "windows")]
-use crate::desktop::service_startup::app_data_root_before_tauri;
+use crate::desktop::service::startup::app_data_root_before_tauri;
 use super::*;
 
 pub(crate) fn read_string_field(value: &Value, key: &str) -> String {

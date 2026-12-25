@@ -7,8 +7,8 @@
     "format": "prettier --write .",
     "lint": "eslint . --ext .js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix",
     "lint:ci": "eslint . --ext .js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts",
-    "typecheck:node": "node ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.node.json --composite false",
-    "typecheck:web": "node ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.web.json --composite false",
+    "typecheck:node": "node ./node_modules/typescript/bin/tsc --noEmit -p config/tsconfig.node.json --composite false",
+    "typecheck:web": "node ./node_modules/typescript/bin/tsc --noEmit -p config/tsconfig.web.json --composite false",
     "typecheck:rust": "cargo check --manifest-path src-tauri/Cargo.toml",
     "typecheck": "run-p typecheck:*",
     "clippy": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
@@ -18,15 +18,15 @@
     "audit:node": "node scripts/check-node-audit.mjs",
     "audit:rust": "node scripts/check-rust-audit.mjs",
     "prepare:resources": "node scripts/prepare.mjs",
-    "start": "vite preview --configLoader runner --config vite.tauri.config.ts",
+    "start": "vite preview --configLoader runner --config config/vite.tauri.config.ts",
     "dev": "tauri dev --no-watch",
-    "dev:tauri-web": "vite --configLoader runner --config vite.tauri.config.ts",
-    "build:tauri-web": "vite build --configLoader runner --config vite.tauri.config.ts",
+    "dev:tauri-web": "vite --configLoader runner --config config/vite.tauri.config.ts",
+    "build:tauri-web": "vite build --configLoader runner --config config/vite.tauri.config.ts",
     "tauri": "tauri",
     "tauri:dev": "tauri dev --no-watch",
     "tauri:build": "tauri build",
     "build": "pnpm run prepare:resources && pnpm run check:release-env && pnpm run typecheck && tauri build",
-    "test:web": "vitest run --configLoader runner",
+    "test:web": "vitest run --configLoader runner --config config/vitest.config.ts",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "verify": "pnpm run lint:ci && pnpm run typecheck && pnpm run clippy && pnpm run check:ipc-contract && pnpm run check:dead-code && pnpm run test:web && pnpm run audit:node && pnpm run audit:rust && pnpm run test:rust && pnpm run build:tauri-web",
     "analyze": "cross-env ANALYZE=true pnpm run build:tauri-web",
@@ -135,6 +135,12 @@
       "semver@>=7.0.0 <7.8.6": "7.8.6",
       "esbuild": "0.28.1"
     }
+  },
+  "prettier": {
+    "singleQuote": true,
+    "semi": false,
+    "printWidth": 100,
+    "trailingComma": "none"
   },
   "packageManager": "pnpm@10.15.0"
 }

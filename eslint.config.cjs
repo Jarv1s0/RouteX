@@ -218,11 +218,11 @@ module.exports = [
   },
 
   {
-    files: ['src/renderer/src/**/*.{ts,tsx}'],
+    files: ['src/renderer/**/*.{ts,tsx}'],
     ignores: [
-      'src/renderer/src/api/desktop.ts',
-      'src/renderer/src/utils/ipc-core.ts',
-      'src/renderer/src/utils/ipc-channels.ts'
+      'src/renderer/api/desktop.ts',
+      'src/renderer/utils/ipc-core.ts',
+      'src/renderer/utils/ipc-channels.ts'
     ],
     rules: {
       'no-restricted-imports': [
@@ -237,13 +237,13 @@ module.exports = [
   },
 
   {
-    files: ['src/renderer/src/**/*.{ts,tsx}'],
+    files: ['src/renderer/**/*.{ts,tsx}'],
     ignores: [
-      'src/renderer/src/api/**/*.{ts,tsx}',
-      'src/renderer/src/utils/ipc-core.ts',
-      'src/renderer/src/utils/ipc-channels.ts',
-      'src/renderer/src/utils/install-global-alert.ts',
-      'src/renderer/src/**/*.test.{ts,tsx}'
+      'src/renderer/api/**/*.{ts,tsx}',
+      'src/renderer/utils/ipc-core.ts',
+      'src/renderer/utils/ipc-channels.ts',
+      'src/renderer/utils/install-global-alert.ts',
+      'src/renderer/**/*.test.{ts,tsx}'
     ],
     rules: {
       'no-restricted-imports': [
@@ -262,10 +262,10 @@ module.exports = [
   },
 
   {
-    files: ['src/renderer/src/api/**/*.{ts,tsx}'],
+    files: ['src/renderer/api/**/*.{ts,tsx}'],
     ignores: [
-      'src/renderer/src/api/desktop.ts',
-      'src/renderer/src/api/**/*.test.{ts,tsx}'
+      'src/renderer/api/desktop.ts',
+      'src/renderer/api/**/*.test.{ts,tsx}'
     ],
     rules: {
       'no-restricted-syntax': [

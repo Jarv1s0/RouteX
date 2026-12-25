@@ -12,8 +12,8 @@ use crate::desktop::foundation::{
 };
 use crate::desktop::models::{CoreState, NetworkDetectionHandle, SsidCheckHandle};
 use crate::desktop::profiles::{current_runtime_value, with_storage_mutation};
-use crate::desktop::service_client::service_core_status_info;
-use crate::desktop::shell_tray_menu::refresh_native_tray_menu;
+use crate::desktop::service::client::service_core_status_info;
+use crate::desktop::shell::tray_menu::refresh_native_tray_menu;
 use crate::desktop::*;
 
 pub(crate) fn is_core_running(

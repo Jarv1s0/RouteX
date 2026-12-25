@@ -25,7 +25,7 @@ const tsIpcFiles = [
 ]
 
 const sendChannelsFile = 'src/shared/ipc/send-channels.ts'
-const desktopBridgeFile = 'src/renderer/src/api/desktop.ts'
+const desktopBridgeFile = 'src/renderer/api/desktop.ts'
 
 const contractIpcFiles = [
   'src/shared/ipc/contract-config.ts',
@@ -34,7 +34,7 @@ const contractIpcFiles = [
   'src/shared/ipc/contract-system.ts'
 ]
 
-const rendererSrcRoot = 'src/renderer/src'
+const rendererSrcRoot = 'src/renderer'
 
 function readRepoFile(relativePath) {
   return fs.readFileSync(path.join(repoRoot, relativePath), 'utf8')
@@ -118,15 +118,15 @@ function collectRendererFiles(dirRelative) {
 
 function collectRendererIpcBoundaryViolations() {
   const rawIpcCoreAllowed = new Set([
-    'src/renderer/src/utils/ipc-core.ts',
-    'src/renderer/src/utils/install-global-alert.ts'
+    'src/renderer/utils/ipc-core.ts',
+    'src/renderer/utils/install-global-alert.ts'
   ])
   const boundaryViolations = []
   const untypedApiViolations = []
 
   for (const rel of collectRendererFiles(rendererSrcRoot)) {
     const source = readRepoFile(rel)
-    const isApiFile = rel.startsWith('src/renderer/src/api/')
+    const isApiFile = rel.startsWith('src/renderer/api/')
     if (isApiFile) {
       if (/\b(?:invokeSafe|invokeRaw)\b/.test(source)) {
         untypedApiViolations.push(rel)

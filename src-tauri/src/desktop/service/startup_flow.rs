@@ -1,6 +1,6 @@
 use super::*;
-use crate::desktop::service_client::read_core_permission_mode;
-use crate::desktop::service_tasks::{ensure_routex_run_binary_for_task, write_elevate_task_params};
+use crate::desktop::service::client::read_core_permission_mode;
+use crate::desktop::service::tasks::{ensure_routex_run_binary_for_task, write_elevate_task_params};
 #[cfg(target_os = "windows")]
 use crate::desktop::constants::{APP_CONFIG_FILE, LEGACY_APP_RUNTIME_TASKS_DIR_NAME, ROUTEX_RUN_ARGS_FILE, ROUTEX_RUN_BINARY};
 #[cfg(target_os = "windows")]
@@ -12,9 +12,9 @@ use crate::desktop::fs_utils::{app_bin_root_path, app_config_root_path, app_runt
 #[cfg(target_os = "windows")]
 use crate::desktop::resources::{current_exe_dir, dev_root, push_resource_candidate};
 #[cfg(target_os = "windows")]
-use crate::desktop::service_startup::{relaunch_current_app_as_admin, show_windows_startup_admin_relaunch_failed_dialog, show_windows_startup_relaunch_failed_dialog, show_windows_startup_task_registration_failed_dialog, to_wide_null};
+use crate::desktop::service::startup::{relaunch_current_app_as_admin, show_windows_startup_admin_relaunch_failed_dialog, show_windows_startup_relaunch_failed_dialog, show_windows_startup_task_registration_failed_dialog, to_wide_null};
 #[cfg(target_os = "windows")]
-use crate::desktop::service_tasks::{check_elevate_task_matches_current_app, check_windows_process_elevated, create_elevate_task, file_sha256, looks_like_windows_permission_error, schtasks_command, schtasks_output, task_xml_matches_current_exec};
+use crate::desktop::service::tasks::{check_elevate_task_matches_current_app, check_windows_process_elevated, create_elevate_task, file_sha256, looks_like_windows_permission_error, schtasks_command, schtasks_output, task_xml_matches_current_exec};
 use crate::desktop::*;
 
 #[cfg(target_os = "windows")]

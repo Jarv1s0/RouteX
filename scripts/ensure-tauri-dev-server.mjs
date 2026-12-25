@@ -102,7 +102,7 @@ async function main() {
   const viteCli = resolve(dirname(require.resolve('vite/package.json')), 'bin/vite.js')
   const child = spawn(
     process.execPath,
-    [viteCli, '--configLoader', 'runner', '--config', 'vite.tauri.config.ts'],
+    [viteCli, '--configLoader', 'runner', '--config', 'config/vite.tauri.config.ts'],
     { stdio: 'inherit' }
   )
 

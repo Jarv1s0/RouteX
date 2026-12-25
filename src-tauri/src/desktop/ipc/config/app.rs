@@ -6,9 +6,9 @@ use crate::desktop::foundation::{fetch_theme_archive, override_file_path, profil
 use crate::desktop::monitors::{convert_mrs_ruleset, current_controller_url, open_path_in_shell};
 use crate::desktop::network_control::refresh_ssid_check;
 use crate::desktop::profiles::current_runtime_value_for_renderer;
-use crate::desktop::shell_tray_menu::refresh_native_tray_shell;
-use crate::desktop::shell_surfaces::sync_shell_surfaces;
-use crate::desktop::shell_window::refresh_lightweight_mode;
+use crate::desktop::shell::tray_menu::refresh_native_tray_shell;
+use crate::desktop::shell::surfaces::sync_shell_surfaces;
+use crate::desktop::shell::window::refresh_lightweight_mode;
 use crate::desktop::*;
 
 pub(super) fn register_app_config_handlers(map: &mut HashMap<&'static str, IpcHandler>) {

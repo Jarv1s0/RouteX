@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 const __filename = fileURLToPath(import.meta.url)
 const repoRoot = path.resolve(path.dirname(__filename), '..')
-const rendererRoot = path.join(repoRoot, 'src', 'renderer', 'src')
+const rendererRoot = path.join(repoRoot, 'src', 'renderer')
 const sharedIpcRoot = path.join(repoRoot, 'src', 'shared', 'ipc')
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css'])
@@ -200,7 +200,7 @@ function checkPackageDependencies() {
   ])
   const sourceFiles = [
     path.join(repoRoot, 'eslint.config.cjs'),
-    path.join(repoRoot, 'vite.tauri.config.ts'),
+    path.join(repoRoot, 'config', 'vite.tauri.config.ts'),
     ...walkFiles(path.join(repoRoot, 'scripts')),
     ...walkFiles(path.join(repoRoot, 'src'))
   ].filter((filePath) => fs.existsSync(filePath))

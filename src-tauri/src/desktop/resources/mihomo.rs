@@ -186,7 +186,7 @@ fn send_with_update_client<T>(
         read_response(response)
     };
 
-    let has_proxy = crate::desktop::service_config::read_mixed_port(app).unwrap_or(0) != 0;
+    let has_proxy = crate::desktop::service::config::read_mixed_port(app).unwrap_or(0) != 0;
     if !has_proxy {
         return send(direct_http_client()?.clone());
     }

@@ -1,0 +1,286 @@
+import { notifyError } from '@renderer/utils/notify'
+import { applyConfigChange } from '@renderer/utils/core-restart'
+import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
+import { useAppConfig } from '@renderer/hooks/use-app-config'
+import SettingCard from '../base/base-setting-card'
+import SettingItem from '../base/base-setting-item'
+import InterfaceSelect from '../base/interface-select'
+import { startNetworkDetection, stopNetworkDetection } from '@renderer/api/mihomo'
+import { Button, Input, Tab, Tabs } from '@heroui/react'
+import HelpTooltip from '../base/help-tooltip'
+import { SubListPanel, SubPanel } from '@renderer/components/base/sub-panel'
+import { areStringArraysEqual } from '@renderer/utils/array'
+import { useState } from 'react'
+import EditableList from '../base/base-list-editor'
+import { useI18n } from '@renderer/i18n'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { platform } from '@renderer/utils/init'
+import {
+  DEFAULT_KEEP_ALIVE_IDLE,
+  DEFAULT_KEEP_ALIVE_INTERVAL,
+  getDefaultTunDevice
+} from '@shared/defaults/runtime'
+
+import AppSwitch from '@renderer/components/base/app-switch'
+const AdvancedSetting: React.FC = () => {
+  const { t } = useI18n()
+  const { controledMihomoConfig } = useControledMihomoConfig()
+  const { appConfig, patchAppConfig } = useAppConfig()
+  const {
+    'unified-delay': unifiedDelay,
+    'tcp-concurrent': tcpConcurrent,
+    'disable-keep-alive': disableKeepAlive = false,
+    'find-process-mode': findProcessMode = 'always',
+    'interface-name': interfaceName = '',
+
+    'keep-alive-idle': idle = DEFAULT_KEEP_ALIVE_IDLE,
+    'keep-alive-interval': interval = DEFAULT_KEEP_ALIVE_INTERVAL,
+    profile = {},
+    tun = {}
+  } = controledMihomoConfig || {}
+  const { 'store-selected': storeSelected, 'store-fake-ip': storeFakeIp } = profile
+  const { device = getDefaultTunDevice(platform) } = tun
+
+  const {
+    networkDetection = false,
+    networkDetectionBypass = ['VMware', 'vEthernet'],
+    networkDetectionInterval = 10
+  } = appConfig || {}
+
+  const [idleInput, setIdleInput] = useState(idle)
+  const [intervalInput, setIntervalInput] = useState(interval)
+  const [bypass, setBypass] = useState(networkDetectionBypass)
+  const [detectionInterval, setDetectionInterval] = useState(networkDetectionInterval)
+
+  const onChangeNeedRestart = async (patch: Partial<MihomoConfig>): Promise<void> => {
+    try {
+      await applyConfigChange({ core: patch, restart: true })
+    } catch (error) {
+      notifyError(error)
+    }
+  }
+
+  return (
+    <SettingCard title={t('mihomo.advancedSettings')} collapsible>
+      <SettingItem title={t('mihomo.findProcess')} divider>
+        <Tabs
+          size="sm"
+          classNames={CARD_STYLES.COMPACT_TABS}
+          selectedKey={findProcessMode}
+          onSelectionChange={(key) => {
+            onChangeNeedRestart({ 'find-process-mode': key as FindProcessMode })
+          }}
+        >
+          <Tab key="strict" title={t('common.auto')}></Tab>
+          <Tab key="off" title={t('common.disable')}></Tab>
+          <Tab key="always" title={t('common.enable')}></Tab>
+        </Tabs>
+      </SettingItem>
+      <SettingItem title={t('mihomo.storeSelected')} divider>
+        <AppSwitch
+          size="sm"
+          isSelected={storeSelected}
+          onValueChange={(v) => {
+            onChangeNeedRestart({ profile: { 'store-selected': v } })
+          }}
+        />
+      </SettingItem>
+      <SettingItem title={t('mihomo.storeFakeIp')} divider>
+        <AppSwitch
+          size="sm"
+          isSelected={storeFakeIp}
+          onValueChange={(v) => {
+            onChangeNeedRestart({ profile: { 'store-fake-ip': v } })
+          }}
+        />
+      </SettingItem>
+      <SettingItem
+        title={t('mihomo.unifiedDelay')}
+        actions={<HelpTooltip content={t('mihomo.unifiedDelayHelp')} />}
+        divider
+      >
+        <AppSwitch
+          size="sm"
+          isSelected={unifiedDelay}
+          onValueChange={(v) => {
+            onChangeNeedRestart({ 'unified-delay': v })
+          }}
+        />
+      </SettingItem>
+      <SettingItem
+        title={t('mihomo.tcpConcurrent')}
+        actions={<HelpTooltip content={t('mihomo.tcpConcurrentHelp')} />}
+        divider
+      >
+        <AppSwitch
+          size="sm"
+          isSelected={tcpConcurrent}
+          onValueChange={(v) => {
+            onChangeNeedRestart({ 'tcp-concurrent': v })
+          }}
+        />
+      </SettingItem>
+      <SettingItem title={t('mihomo.keepAlive')} divider>
+        <AppSwitch
+          size="sm"
+          isSelected={!disableKeepAlive}
+          onValueChange={(v) => {
+            onChangeNeedRestart({ 'disable-keep-alive': !v })
+          }}
+        />
+      </SettingItem>
+      {!disableKeepAlive && (
+        <SubPanel contentClassName="ml-4 text-sm">
+          <SettingItem title={t('mihomo.keepAliveInterval')}>
+              <div className="flex items-center">
+                {intervalInput !== interval && (
+                  <Button
+                    size="sm"
+                    color="primary"
+                    radius="full"
+                    className="mr-2"
+                    onPress={async () => {
+                      await onChangeNeedRestart({ 'keep-alive-interval': intervalInput })
+                    }}
+                  >
+                    {t('common.confirm')}
+                  </Button>
+                )}
+                <Input
+                  size="sm"
+                  type="number"
+                  className="w-[100px]"
+                  classNames={CARD_STYLES.SETTING_INPUT}
+                  value={intervalInput.toString()}
+                  min={0}
+                  onValueChange={(v) => {
+                    setIntervalInput(parseInt(v) || 0)
+                  }}
+                />
+              </div>
+            </SettingItem>
+            <SettingItem title={t('mihomo.keepAliveIdle')}>
+              <div className="flex items-center">
+                {idleInput !== idle && (
+                  <Button
+                    size="sm"
+                    color="primary"
+                    radius="full"
+                    className="mr-2"
+                    onPress={async () => {
+                      await onChangeNeedRestart({ 'keep-alive-idle': idleInput })
+                    }}
+                  >
+                    {t('common.confirm')}
+                  </Button>
+                )}
+                <Input
+                  size="sm"
+                  type="number"
+                  className="w-[100px]"
+                  classNames={CARD_STYLES.SETTING_INPUT}
+                  value={idleInput.toString()}
+                  min={0}
+                  onValueChange={(v) => {
+                    setIdleInput(parseInt(v) || 0)
+                  }}
+                />
+              </div>
+            </SettingItem>
+          </SubPanel>
+      )}
+      <SettingItem
+        title={t('mihomo.stopCoreWhenOffline')}
+        actions={<HelpTooltip content={t('mihomo.stopCoreWhenOfflineHelp')} />}
+        divider
+      >
+        <AppSwitch
+          size="sm"
+          isSelected={networkDetection}
+          onValueChange={(v) => {
+            patchAppConfig({ networkDetection: v }).catch((error) => notifyError(error))
+            if (v) {
+              startNetworkDetection()
+            } else {
+              stopNetworkDetection()
+            }
+          }}
+        />
+      </SettingItem>
+      {networkDetection && (
+        <SubPanel contentClassName="ml-4 text-sm">
+          <SettingItem title={t('mihomo.networkDetectionInterval')}>
+              <div className="flex items-center">
+                {detectionInterval !== networkDetectionInterval && (
+                  <Button
+                    size="sm"
+                    color="primary"
+                    radius="full"
+                    className="mr-2"
+                    onPress={async () => {
+                      try {
+                        await patchAppConfig({ networkDetectionInterval: detectionInterval })
+                        await startNetworkDetection()
+                      } catch (error) {
+                        notifyError(error)
+                      }
+                    }}
+                  >
+                    {t('common.confirm')}
+                  </Button>
+                )}
+                <Input
+                  size="sm"
+                  type="number"
+                  className="w-[100px]"
+                  classNames={CARD_STYLES.SETTING_INPUT}
+                  endContent={t('common.seconds')}
+                  value={detectionInterval.toString()}
+                  min={1}
+                  onValueChange={(v) => {
+                    setDetectionInterval(parseInt(v))
+                  }}
+                />
+              </div>
+            </SettingItem>
+            <SettingItem title={t('mihomo.networkDetectionBypass')}>
+              {!areStringArraysEqual(bypass, networkDetectionBypass) && (
+                <Button
+                  size="sm"
+                  color="primary"
+                  radius="full"
+                  onPress={async () => {
+                    try {
+                      await patchAppConfig({ networkDetectionBypass: bypass })
+                      await startNetworkDetection()
+                    } catch (error) {
+                      notifyError(error)
+                    }
+                  }}
+                >
+                  {t('common.confirm')}
+                </Button>
+              )}
+            </SettingItem>
+            <SubListPanel indent>
+              <EditableList
+                items={bypass}
+                onChange={(list) => setBypass(list as string[])}
+                inputClassNames={CARD_STYLES.SETTING_INPUT}
+              />
+            </SubListPanel>
+        </SubPanel>
+      )}
+
+      <SettingItem title={t('mihomo.outboundInterface')}>
+        <InterfaceSelect
+          value={interfaceName}
+          exclude={[device, 'lo'].filter((item): item is string => Boolean(item))}
+          onChange={(iface) => onChangeNeedRestart({ 'interface-name': iface })}
+        />
+      </SettingItem>
+    </SettingCard>
+  )
+}
+
+export default AdvancedSetting
