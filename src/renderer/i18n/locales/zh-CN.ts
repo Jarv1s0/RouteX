@@ -1,3 +1,5 @@
+export type TranslationDictionary = Record<keyof typeof zhCN, string>
+
 export const zhCN = {
   'common.cancel': '取消',
   'common.confirm': '确认',

@@ -8,21 +8,20 @@ import React, {
 } from 'react'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
-import 'dayjs/locale/en'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { enUS } from './locales/en-US'
-import { zhCN } from './locales/zh-CN'
+import { zhCN, type TranslationDictionary } from './locales/zh-CN'
 
 export type Locale = 'zh-CN' | 'en-US'
 export type LanguagePreference = 'system' | Locale
-export type TranslationKey = keyof typeof zhCN
+export type TranslationKey = keyof TranslationDictionary
 
 const DEFAULT_LOCALE: Locale = 'zh-CN'
 
-const messages: Record<Locale, Record<TranslationKey, string>> = {
-  'zh-CN': zhCN,
-  'en-US': enUS
+const messages: Partial<Record<Locale, TranslationDictionary>> = {
+  'zh-CN': zhCN
 }
+const pendingLocaleLoads: Partial<Record<Locale, Promise<TranslationDictionary>>> = {}
+let dayjsEnglishLoaded = false
 
 interface I18nContextValue {
   locale: Locale
@@ -35,7 +34,7 @@ const I18nContext = createContext<I18nContextValue | null>(null)
 let activeLocale: Locale = DEFAULT_LOCALE
 
 function resolveSystemLocale(): Locale {
-  if (navigator.language.toLowerCase().startsWith('en')) {
+  if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('en')) {
     return 'en-US'
   }
 
@@ -52,6 +51,29 @@ function normalizeLanguage(language: unknown): LanguagePreference | undefined {
     : undefined
 }
 
+async function ensureLocaleLoaded(locale: Locale): Promise<TranslationDictionary> {
+  const cached = messages[locale]
+  if (cached) {
+    return cached
+  }
+
+  if (locale === 'en-US') {
+    if (!dayjsEnglishLoaded) {
+      dayjsEnglishLoaded = true
+      await import('dayjs/locale/en')
+    }
+    if (!pendingLocaleLoads['en-US']) {
+      pendingLocaleLoads['en-US'] = import('./locales/en-US').then((mod) => {
+        messages['en-US'] = mod.enUS
+        return mod.enUS
+      })
+    }
+    return pendingLocaleLoads['en-US']
+  }
+
+  return zhCN
+}
+
 function formatMessage(message: string, values?: Record<string, string | number>): string {
   if (!values) {
     return message
@@ -64,18 +86,22 @@ function formatMessage(message: string, values?: Record<string, string | number>
 }
 
 export function translate(key: TranslationKey, values?: Record<string, string | number>): string {
-  return formatMessage(messages[activeLocale][key] || messages[DEFAULT_LOCALE][key] || key, values)
+  const dictionary = messages[activeLocale] || messages[DEFAULT_LOCALE] || zhCN
+  return formatMessage(dictionary[key] || zhCN[key] || key, values)
 }
 
 export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { appConfig, patchAppConfig } = useAppConfig()
   const [localLanguage, setLocalLanguage] = useState<LanguagePreference>('system')
+  const [loadedRevision, setLoadedRevision] = useState(0)
   const configuredLanguage = normalizeLanguage(appConfig?.language)
   const language = configuredLanguage || localLanguage
   const locale = resolveLocale(language)
   const dayjsLocale = locale === 'zh-CN' ? 'zh-cn' : 'en'
   activeLocale = locale
-  dayjs.locale(dayjsLocale)
+  if (messages[locale]) {
+    dayjs.locale(dayjsLocale)
+  }
 
   useEffect(() => {
     if (configuredLanguage) {
@@ -85,20 +111,42 @@ export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   useEffect(() => {
     document.documentElement.lang = locale
-    dayjs.locale(dayjsLocale)
+    if (messages[locale]) {
+      dayjs.locale(dayjsLocale)
+      return
+    }
+
+    let cancelled = false
+    void ensureLocaleLoaded(locale)
+      .then(() => {
+        if (cancelled) return
+        dayjs.locale(dayjsLocale)
+        setLoadedRevision((rev) => rev + 1)
+      })
+      .catch(() => {
+        // Fallback to zh-CN dictionary already loaded.
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [dayjsLocale, locale])
 
   const value = useMemo<I18nContextValue>(() => {
+    void loadedRevision
     return {
       locale,
       language,
       setLanguage: async (nextLanguage) => {
+        const nextLocale = resolveLocale(nextLanguage)
+        await ensureLocaleLoaded(nextLocale)
         await patchAppConfig({ language: nextLanguage })
         setLocalLanguage(nextLanguage)
+        setLoadedRevision((rev) => rev + 1)
       },
       t: (key, values) => translate(key, values)
     }
-  }, [language, locale, patchAppConfig])
+  }, [language, loadedRevision, locale, patchAppConfig])
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }

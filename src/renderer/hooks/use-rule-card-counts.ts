@@ -14,78 +14,30 @@ import { useI18n } from '@renderer/i18n'
 import { notifyError } from '@renderer/utils/notify'
 import { useRulesStore } from '@renderer/store/use-rules-store'
 import { GLOBAL_QUICK_RULES_PROFILE_ID, getQuickRules } from '@renderer/api/quick-rules'
-import { BUILT_IN_RULE_TARGETS } from '@renderer/utils/rule-targets'
 import {
-  countRuleProviderRules,
-  hasPendingRuleProviderCounts
-} from '@renderer/utils/rule-card-counts'
+  type CachedRuleCardCounts,
+  hasSameRuleCardCounts,
+  isValidRuleCardCounts,
+  readCachedRuleCardCounts,
+  writeCachedRuleCardCounts
+} from './rule-card-counts-cache'
+import {
+  computeRuleCardMetrics,
+  createInitialStartupPollState,
+  evaluateStartupPollStep,
+  RULE_CARD_STARTUP_POLL_INTERVAL_MS,
+  type StartupPollState
+} from './rule-card-counts-model'
 
 const RULE_CARD_REFRESH_DEBOUNCE_MS = 150
-const RULE_CARD_STARTUP_POLL_INTERVAL_MS = 800
-const RULE_CARD_STARTUP_POLL_MAX_ATTEMPTS = 75
-const RULE_CARD_COUNT_CACHE_KEY = 'routex:rule-card-counts'
 const RULE_CARD_IDLE_REFRESH_DELAY_MS = 2000
 const QUICK_RULES_SWR_KEY = ['quickRules', GLOBAL_QUICK_RULES_PROFILE_ID] as const
 
-const runtimeEntryName = (entry: unknown): string | undefined => {
-  if (!entry || typeof entry !== 'object') return undefined
-  const name = (entry as { name?: unknown }).name
-  return typeof name === 'string' && name.trim() ? name : undefined
-}
-
-const quickRuleString = (rule: QuickRule): string => {
-  let text = `${rule.type},${rule.value},${rule.target}`
-  if (rule.noResolve) {
-    text += ',no-resolve'
-  }
-  return text
-}
-
-interface CachedRuleCardCounts {
-  providerCount: number
-  ruleCount: number
-  providerSignature?: string
-}
+export type { CachedRuleCardCounts } from './rule-card-counts-cache'
 
 export interface RuleCardDisplayCounts {
   providerText: string
   ruleText: string
-}
-
-function readCachedRuleCardCounts(): CachedRuleCardCounts | null {
-  try {
-    const raw = window.localStorage.getItem(RULE_CARD_COUNT_CACHE_KEY)
-    if (!raw) {
-      return null
-    }
-
-    const parsed = JSON.parse(raw) as Partial<CachedRuleCardCounts>
-    if (
-      typeof parsed.providerCount !== 'number' ||
-      !Number.isFinite(parsed.providerCount) ||
-      typeof parsed.ruleCount !== 'number' ||
-      !Number.isFinite(parsed.ruleCount)
-    ) {
-      return null
-    }
-
-    return {
-      providerCount: parsed.providerCount,
-      ruleCount: parsed.ruleCount,
-      providerSignature:
-        typeof parsed.providerSignature === 'string' ? parsed.providerSignature : undefined
-    }
-  } catch {
-    return null
-  }
-}
-
-function writeCachedRuleCardCounts(counts: CachedRuleCardCounts): void {
-  try {
-    window.localStorage.setItem(RULE_CARD_COUNT_CACHE_KEY, JSON.stringify(counts))
-  } catch {
-    // ignore storage write errors
-  }
 }
 
 function clearTimerRef(timerRef: MutableRefObject<number | null>): void {
@@ -115,18 +67,14 @@ export function useRuleCardCounts(match: boolean) {
   const retryTimerRef = useRef<number | null>(null)
   const refreshTimerRef = useRef<number | null>(null)
   const startupPollTimerRef = useRef<number | null>(null)
-  const startupPollAttemptsRef = useRef(0)
-  const startupStableHitsRef = useRef(0)
-  const startupSignatureRef = useRef('')
+  const startupPollStateRef = useRef<StartupPollState>(createInitialStartupPollState())
   const pendingCountCommitReasonRef = useRef<string | null>(
     cachedCounts?.providerSignature ? null : 'initial'
   )
 
   const resetStartupCountsState = useCallback((): void => {
     setStartupCountsReady(false)
-    startupSignatureRef.current = ''
-    startupStableHitsRef.current = 0
-    startupPollAttemptsRef.current = 0
+    startupPollStateRef.current = createInitialStartupPollState()
     clearTimerRef(startupPollTimerRef)
   }, [])
 
@@ -146,12 +94,6 @@ export function useRuleCardCounts(match: boolean) {
     shouldRetryOnError: false,
     refreshInterval: match ? 30000 : 0
   })
-  const disabledRuleIndices = useMemo(() => {
-    return Object.entries(disabledRules)
-      .filter(([, disabled]) => disabled)
-      .map(([index]) => Number.parseInt(index, 10))
-      .filter(Number.isInteger)
-  }, [disabledRules])
   const { data: quickRulesData, mutate: mutateQuickRules } = useSWR(
     ruleCardFetchReady ? QUICK_RULES_SWR_KEY : null,
     () => getQuickRules(GLOBAL_QUICK_RULES_PROFILE_ID),
@@ -162,81 +104,19 @@ export function useRuleCardCounts(match: boolean) {
 
   const providerMap = providersData?.providers
 
-  const providerCount = useMemo(() => {
-    return providerMap ? Object.keys(providerMap).length : 0
-  }, [providerMap])
+  const metrics = useMemo(
+    () =>
+      computeRuleCardMetrics({
+        providerMap,
+        rules: rulesData?.rules,
+        disabledRules,
+        runtimeConfig,
+        quickRulesData
+      }),
+    [disabledRules, providerMap, quickRulesData, rulesData?.rules, runtimeConfig]
+  )
 
-  const providerSignature = useMemo(() => {
-    if (!providerMap) return ''
-
-    return Object.values(providerMap)
-      .map((provider) => `${provider.name}:${provider.ruleCount}:${provider.updatedAt ?? ''}`)
-      .sort()
-      .join('|')
-  }, [providerMap])
-
-  const updatableProviderNames = useMemo(() => {
-    if (!providerMap) return []
-    return Object.entries(providerMap)
-      .filter(([, provider]) => provider.vehicleType === 'HTTP')
-      .map(([name]) => name)
-  }, [providerMap])
-
-  const runtimeRuleTargets = useMemo(() => {
-    const targets = new Set(BUILT_IN_RULE_TARGETS)
-    runtimeConfig?.proxies?.forEach((entry) => {
-      const name = runtimeEntryName(entry)
-      if (name) targets.add(name)
-    })
-    runtimeConfig?.['proxy-groups']?.forEach((entry) => {
-      const name = runtimeEntryName(entry)
-      if (name) targets.add(name)
-    })
-    return targets
-  }, [runtimeConfig])
-
-  const ruleCount = useMemo(() => {
-    const providerRuleCount = countRuleProviderRules(
-      providerMap,
-      rulesData?.rules,
-      disabledRuleIndices
-    )
-
-    const runtimeRules = Array.isArray(runtimeConfig?.rules) ? runtimeConfig.rules : []
-    let manualRuleCount = runtimeRules.length
-    if (quickRulesData) {
-      const knownQuickRuleTexts = new Set(quickRulesData.rules.map(quickRuleString))
-      let injectedQuickRuleCount = 0
-      for (const ruleText of runtimeRules) {
-        if (!knownQuickRuleTexts.has(ruleText)) {
-          break
-        }
-        injectedQuickRuleCount += 1
-      }
-
-      const expectedQuickRuleCount =
-        quickRulesData.enabled === false
-          ? 0
-          : quickRulesData.rules.filter(
-              (rule) => rule.enabled && runtimeRuleTargets.has(rule.target)
-            ).length
-      manualRuleCount =
-        Math.max(0, runtimeRules.length - injectedQuickRuleCount) + expectedQuickRuleCount
-    }
-
-    return providerRuleCount + manualRuleCount
-  }, [
-    disabledRuleIndices,
-    providerMap,
-    quickRulesData,
-    rulesData,
-    runtimeConfig,
-    runtimeRuleTargets
-  ])
-
-  const countsSignature = useMemo(() => {
-    return `${providerCount}:${ruleCount}:${providerSignature}`
-  }, [providerCount, providerSignature, ruleCount])
+  const { updatableProviderNames } = metrics
 
   const displayCounts = useMemo<RuleCardDisplayCounts>(() => {
     if (cachedCounts) {
@@ -275,21 +155,12 @@ export function useRuleCardCounts(match: boolean) {
   }, [match, mutateRules, ruleCardFetchReady, rulesData])
 
   const commitRuleCardCounts = useCallback((counts: CachedRuleCardCounts): void => {
-    if (
-      !Number.isFinite(counts.providerCount) ||
-      !Number.isFinite(counts.ruleCount) ||
-      counts.providerCount < 0 ||
-      counts.ruleCount < 0
-    ) {
+    if (!isValidRuleCardCounts(counts)) {
       return
     }
 
     setCachedCounts((previous) => {
-      if (
-        previous?.providerCount === counts.providerCount &&
-        previous.ruleCount === counts.ruleCount &&
-        previous.providerSignature === counts.providerSignature
-      ) {
+      if (hasSameRuleCardCounts(previous, counts)) {
         return previous
       }
 
@@ -429,64 +300,49 @@ export function useRuleCardCounts(match: boolean) {
   ])
 
   useEffect(() => {
-    if (!providerMap || !runtimeConfig || !rulesData || !quickRulesData) {
-      resetStartupCountsState()
+    const hasAllSources = Boolean(providerMap && runtimeConfig && rulesData && quickRulesData)
+    const decision = evaluateStartupPollStep({
+      hasAllSources,
+      providerMap,
+      rules: rulesData?.rules,
+      startupCountsReady,
+      cachedCounts,
+      pendingCommitReason: pendingCountCommitReasonRef.current,
+      metrics,
+      state: startupPollStateRef.current
+    })
+
+    startupPollStateRef.current = decision.nextState
+
+    if (!hasAllSources) {
+      setStartupCountsReady(false)
+      clearTimerRef(startupPollTimerRef)
       return
     }
 
-    const providerCountsPending = hasPendingRuleProviderCounts(providerMap, rulesData.rules)
-
-    if (startupCountsReady) {
-      if (
-        !providerCountsPending &&
-        (!cachedCounts ||
-          cachedCounts.providerCount !== providerCount ||
-          cachedCounts.ruleCount !== ruleCount ||
-          cachedCounts.providerSignature !== providerSignature)
-      ) {
-        commitRuleCardCounts({ providerCount, ruleCount, providerSignature })
-      }
+    if (decision.commitCounts) {
+      commitRuleCardCounts(decision.commitCounts)
+    }
+    if (decision.clearPendingReason) {
+      pendingCountCommitReasonRef.current = null
+    }
+    if (decision.markReady) {
+      setStartupCountsReady(true)
+      clearTimerRef(startupPollTimerRef)
       return
     }
 
-    if (startupSignatureRef.current === countsSignature) {
-      startupStableHitsRef.current += 1
-    } else {
-      startupSignatureRef.current = countsSignature
-      startupStableHitsRef.current = 0
-    }
-
-    const countsStable =
-      !providerCountsPending &&
-      (startupStableHitsRef.current >= 1 ||
-        startupPollAttemptsRef.current >= RULE_CARD_STARTUP_POLL_MAX_ATTEMPTS)
-
-    if (countsStable) {
-      const providerSignatureChanged =
-        !!cachedCounts?.providerSignature && cachedCounts.providerSignature !== providerSignature
-      const needsInitialCommit = !cachedCounts || !cachedCounts.providerSignature
-      const shouldCommit =
-        needsInitialCommit || !!pendingCountCommitReasonRef.current || providerSignatureChanged
-
-      if (shouldCommit) {
-        commitRuleCardCounts({ providerCount, ruleCount, providerSignature })
-        pendingCountCommitReasonRef.current = null
-        setStartupCountsReady(true)
-        clearTimerRef(startupPollTimerRef)
-        return
-      }
-
-      if (startupPollAttemptsRef.current >= RULE_CARD_STARTUP_POLL_MAX_ATTEMPTS) {
-        setStartupCountsReady(true)
-        clearTimerRef(startupPollTimerRef)
-        return
-      }
+    if (!decision.schedulePoll) {
+      return
     }
 
     clearTimerRef(startupPollTimerRef)
     startupPollTimerRef.current = window.setTimeout(() => {
       startupPollTimerRef.current = null
-      startupPollAttemptsRef.current += 1
+      startupPollStateRef.current = {
+        ...startupPollStateRef.current,
+        attempts: startupPollStateRef.current.attempts + 1
+      }
       void Promise.all([mutateProviders(), mutateRuntimeConfig(), mutateRules()])
     }, RULE_CARD_STARTUP_POLL_INTERVAL_MS)
 
@@ -494,19 +350,15 @@ export function useRuleCardCounts(match: boolean) {
       clearTimerRef(startupPollTimerRef)
     }
   }, [
-    countsSignature,
     cachedCounts,
     commitRuleCardCounts,
+    metrics,
     mutateProviders,
     mutateRules,
     mutateRuntimeConfig,
     providerMap,
-    providerCount,
-    providerSignature,
     quickRulesData,
-    resetStartupCountsState,
-    ruleCount,
-    rulesData,
+    rulesData?.rules,
     runtimeConfig,
     startupCountsReady
   ])
