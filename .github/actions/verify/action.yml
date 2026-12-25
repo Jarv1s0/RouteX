@@ -72,3 +72,7 @@ runs:
     - name: Rust Tests
       shell: bash
       run: pnpm test:rust
+
+    - name: Build Tauri Web
+      shell: bash
+      run: pnpm build:tauri-web

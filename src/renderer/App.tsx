@@ -6,7 +6,6 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { useTrafficStore } from '@renderer/store/use-traffic-store'
-import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { checkUpdate, mainWindowReady, UPDATE_CHECK_RESULT_EVENT } from '@renderer/api/app'
 import { useI18n } from '@renderer/i18n'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
@@ -33,7 +32,6 @@ const App: React.FC = () => {
     updateChannel = 'stable',
     collapseSidebar = false
   } = appConfig || {}
-  useControledMihomoConfig()
 
   const narrowWidth = platform === 'darwin' ? 70 : 60
   const initialSiderWidth = collapseSidebar

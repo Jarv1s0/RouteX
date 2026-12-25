@@ -318,6 +318,25 @@ export class MihomoSocketManager {
         this.stopTauriMihomoEventBridge()
       })
     }
+
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          this.connectionSocketRequest += 1
+          this.closeTauriSocket('connections')
+          this.closeTauriSocket('memory')
+          return
+        }
+
+        const controllerUrl = this.tauriBridgeActiveControllerUrl
+        if (!controllerUrl) {
+          return
+        }
+
+        this.startTauriMemorySocket(controllerUrl, this.tauriBridgeStartVersion)
+        this.startTauriConnectionsSocket(controllerUrl, this.tauriBridgeStartVersion)
+      })
+    }
   }
 
   private scheduleTauriBridgeReconnect(reason = this.tauriBridgeReconnectReason || 'retry'): void {
@@ -365,7 +384,10 @@ export class MihomoSocketManager {
     forceConfigRefresh = false
   ): void {
     const request = ++this.connectionSocketRequest
-    if (this.tauriConnectionsBridgeRefCount <= 0) {
+    if (
+      this.tauriConnectionsBridgeRefCount <= 0 ||
+      (typeof document !== 'undefined' && document.hidden)
+    ) {
       this.closeTauriSocket('connections')
       return
     }
@@ -373,6 +395,7 @@ export class MihomoSocketManager {
     void this.readTauriConnectionIntervalMs(forceConfigRefresh).then((connectionInterval) => {
       if (
         this.tauriConnectionsBridgeRefCount <= 0 ||
+        (typeof document !== 'undefined' && document.hidden) ||
         request !== this.connectionSocketRequest ||
         this.isStaleTauriBridgeStart(version) ||
         this.tauriBridgeActiveControllerUrl !== controllerUrl
@@ -400,7 +423,10 @@ export class MihomoSocketManager {
   }
 
   private startTauriMemorySocket(controllerUrl: string, version: number): void {
-    if (this.tauriMemoryBridgeRefCount <= 0) {
+    if (
+      this.tauriMemoryBridgeRefCount <= 0 ||
+      (typeof document !== 'undefined' && document.hidden)
+    ) {
       this.closeTauriSocket('memory')
       return
     }

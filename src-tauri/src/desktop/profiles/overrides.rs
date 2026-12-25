@@ -94,11 +94,9 @@ pub(crate) fn write_override_exec_log(
 }
 
 pub(crate) fn run_override_script(script: &str, profile: &Value) -> Result<Value, String> {
-    let profile_json = serde_json::to_string(profile).map_err(|e| e.to_string())?;
     let wrapped_script = format!(
         r#"
 (function() {{
-  const __ROUTEX_CONFIG__ = {profile_json};
   {script}
   if (typeof main !== "function") {{
     throw new Error("必须定义 main 函数。例如: `function main(config) {{ return config; }}`");
@@ -107,7 +105,7 @@ pub(crate) fn run_override_script(script: &str, profile: &Value) -> Result<Value
   if (__ROUTEX_RESULT__ === null || typeof __ROUTEX_RESULT__ !== "object" || Array.isArray(__ROUTEX_RESULT__)) {{
     throw new Error("JS 覆写 main(config) 必须返回对象");
   }}
-  return JSON.stringify(__ROUTEX_RESULT__);
+  return __ROUTEX_RESULT__;
 }})()
 "#
     );
@@ -119,15 +117,23 @@ pub(crate) fn run_override_script(script: &str, profile: &Value) -> Result<Value
     context
         .runtime_limits_mut()
         .set_recursion_limit(JS_OVERRIDE_RECURSION_LIMIT);
+    let config_value = boa_engine::JsValue::from_json(profile, &mut context)
+        .map_err(|e| format!("JS 覆写配置注入失败: {e}"))?;
+    context
+        .register_global_property(
+            boa_engine::js_string!("__ROUTEX_CONFIG__"),
+            config_value,
+            boa_engine::property::Attribute::all(),
+        )
+        .map_err(|e| format!("JS 覆写全局配置注册失败: {e}"))?;
+
     let result = context
         .eval(JsSource::from_bytes(&wrapped_script))
         .map_err(|e| format!("JS 覆写执行失败: {e}"))?;
-    let result_text = result
-        .to_string(&mut context)
+    let value = result
+        .to_json(&mut context)
         .map_err(|e| format!("JS 覆写返回值转换失败: {e}"))?
-        .to_std_string_escaped();
-    let value = serde_json::from_str::<Value>(&result_text)
-        .map_err(|e| format!("JS 覆写返回值不是有效 JSON: {e}"))?;
+        .ok_or_else(|| "JS 覆写 main(config) 必须返回对象".to_string())?;
     if !value.is_object() {
         return Err("JS 覆写 main(config) 必须返回对象".to_string());
     }

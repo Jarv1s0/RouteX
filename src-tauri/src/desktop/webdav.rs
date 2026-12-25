@@ -282,6 +282,8 @@ pub(crate) fn restore_webdav_backup_reader_to_root<R: std::io::Read + std::io::S
         return Err(format!("替换配置失败: {error}"));
     }
     drop(swap_guard);
+    crate::desktop::config_store::invalidate_config_store_cache();
+    crate::desktop::foundation::invalidate_profile_runtime_config_cache();
     if had_original {
         if let Err(error) = fs::remove_dir_all(&backup) {
             eprintln!(

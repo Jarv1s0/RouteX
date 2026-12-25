@@ -7,13 +7,57 @@ use crate::desktop::models::{ChainsConfigData, CoreState, OverrideConfigData, Pr
 use crate::desktop::shell::surfaces::sync_shell_surfaces;
 use super::*;
 
+#[derive(Default)]
+struct ConfigStoreCache {
+    values: HashMap<PathBuf, Value>,
+    profiles: Option<(PathBuf, ProfileConfigData)>,
+    overrides: Option<(PathBuf, OverrideConfigData)>,
+    chains: Option<(PathBuf, ChainsConfigData)>,
+}
+
+static CONFIG_STORE_CACHE: OnceLock<std::sync::RwLock<ConfigStoreCache>> = OnceLock::new();
+
+fn config_store_cache() -> &'static std::sync::RwLock<ConfigStoreCache> {
+    CONFIG_STORE_CACHE.get_or_init(|| std::sync::RwLock::new(ConfigStoreCache::default()))
+}
+
+pub(crate) fn invalidate_config_store_cache() {
+    if let Ok(mut cache) = config_store_cache().write() {
+        cache.values.clear();
+        cache.profiles = None;
+        cache.overrides = None;
+        cache.chains = None;
+    }
+}
+
+fn read_cached_value_at(path: &Path, default: Value) -> Result<Value, String> {
+    if let Ok(cache) = config_store_cache().read() {
+        if let Some(value) = cache.values.get(path) {
+            return Ok(value.clone());
+        }
+    }
+    let value = read_json_file(path)?.unwrap_or(default);
+    if let Ok(mut cache) = config_store_cache().write() {
+        cache.values.insert(path.to_path_buf(), value.clone());
+    }
+    Ok(value)
+}
+
+fn write_cached_value_at(path: &Path, value: &Value) -> Result<(), String> {
+    write_json_file(path, value)?;
+    if let Ok(mut cache) = config_store_cache().write() {
+        cache.values.insert(path.to_path_buf(), value.clone());
+    }
+    Ok(())
+}
+
 pub(crate) fn read_value_store(
     app: &tauri::AppHandle,
     file_name: &str,
     default: Value,
 ) -> Result<Value, String> {
     let path = storage_file(app, file_name)?;
-    Ok(read_json_file(&path)?.unwrap_or(default))
+    read_cached_value_at(&path, default)
 }
 
 pub(crate) fn write_value_store(
@@ -22,7 +66,7 @@ pub(crate) fn write_value_store(
     value: &Value,
 ) -> Result<(), String> {
     let path = storage_file(app, file_name)?;
-    write_json_file(&path, value)
+    write_cached_value_at(&path, value)
 }
 
 pub(crate) fn read_traffic_stats_store(
@@ -316,9 +360,18 @@ pub(crate) fn patch_controlled_config_store(
 
 pub(crate) fn read_profile_config(app: &tauri::AppHandle) -> Result<ProfileConfigData, String> {
     let path = storage_file(app, PROFILE_CONFIG_FILE)?;
-    Ok(normalize_profile_config(
-        read_json_file(&path)?.unwrap_or_default(),
-    ))
+    if let Ok(cache) = config_store_cache().read() {
+        if let Some((cached_path, data)) = cache.profiles.as_ref() {
+            if cached_path == &path {
+                return Ok(data.clone());
+            }
+        }
+    }
+    let data = normalize_profile_config(read_json_file(&path)?.unwrap_or_default());
+    if let Ok(mut cache) = config_store_cache().write() {
+        cache.profiles = Some((path, data.clone()));
+    }
+    Ok(data)
 }
 
 pub(crate) fn write_profile_config(
@@ -327,12 +380,27 @@ pub(crate) fn write_profile_config(
 ) -> Result<(), String> {
     let path = storage_file(app, PROFILE_CONFIG_FILE)?;
     let normalized = normalize_profile_config(config.clone());
-    invalidate_profile_runtime_config_cache_after(write_json_file(&path, &normalized))
+    invalidate_profile_runtime_config_cache_after(write_json_file(&path, &normalized))?;
+    if let Ok(mut cache) = config_store_cache().write() {
+        cache.profiles = Some((path, normalized));
+    }
+    Ok(())
 }
 
 pub(crate) fn read_override_config(app: &tauri::AppHandle) -> Result<OverrideConfigData, String> {
     let path = storage_file(app, OVERRIDE_CONFIG_FILE)?;
-    Ok(read_json_file(&path)?.unwrap_or_default())
+    if let Ok(cache) = config_store_cache().read() {
+        if let Some((cached_path, data)) = cache.overrides.as_ref() {
+            if cached_path == &path {
+                return Ok(data.clone());
+            }
+        }
+    }
+    let data: OverrideConfigData = read_json_file(&path)?.unwrap_or_default();
+    if let Ok(mut cache) = config_store_cache().write() {
+        cache.overrides = Some((path, data.clone()));
+    }
+    Ok(data)
 }
 
 pub(crate) fn write_override_config(
@@ -340,12 +408,27 @@ pub(crate) fn write_override_config(
     config: &OverrideConfigData,
 ) -> Result<(), String> {
     let path = storage_file(app, OVERRIDE_CONFIG_FILE)?;
-    invalidate_profile_runtime_config_cache_after(write_json_file(&path, config))
+    invalidate_profile_runtime_config_cache_after(write_json_file(&path, config))?;
+    if let Ok(mut cache) = config_store_cache().write() {
+        cache.overrides = Some((path, config.clone()));
+    }
+    Ok(())
 }
 
 pub(crate) fn read_chains_config(app: &tauri::AppHandle) -> Result<ChainsConfigData, String> {
     let path = storage_file(app, CHAINS_CONFIG_FILE)?;
-    Ok(read_json_file(&path)?.unwrap_or_default())
+    if let Ok(cache) = config_store_cache().read() {
+        if let Some((cached_path, data)) = cache.chains.as_ref() {
+            if cached_path == &path {
+                return Ok(data.clone());
+            }
+        }
+    }
+    let data: ChainsConfigData = read_json_file(&path)?.unwrap_or_default();
+    if let Ok(mut cache) = config_store_cache().write() {
+        cache.chains = Some((path, data.clone()));
+    }
+    Ok(data)
 }
 
 pub(crate) fn write_chains_config(
@@ -353,7 +436,11 @@ pub(crate) fn write_chains_config(
     config: &ChainsConfigData,
 ) -> Result<(), String> {
     let path = storage_file(app, CHAINS_CONFIG_FILE)?;
-    invalidate_profile_runtime_config_cache_after(write_json_file(&path, config))
+    invalidate_profile_runtime_config_cache_after(write_json_file(&path, config))?;
+    if let Ok(mut cache) = config_store_cache().write() {
+        cache.chains = Some((path, config.clone()));
+    }
+    Ok(())
 }
 
 // Callers share with_storage_mutation so file changes and runtime application roll back together.
@@ -421,4 +508,38 @@ pub(crate) fn set_core_mode(
     emit_ipc_event(app, "groupsUpdated", Value::Null);
     emit_ipc_event(app, "rulesUpdated", Value::Null);
     Ok(())
+}
+
+#[cfg(test)]
+mod config_cache_tests {
+    use super::{invalidate_config_store_cache, read_cached_value_at, write_cached_value_at};
+    use serde_json::json;
+
+    #[test]
+    fn value_store_cache_hits_updates_and_invalidates() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("app-config.json");
+        invalidate_config_store_cache();
+
+        // Write-through populates both disk and cache.
+        write_cached_value_at(&path, &json!({ "language": "zh-CN" })).unwrap();
+        assert_eq!(
+            read_cached_value_at(&path, json!({})).unwrap(),
+            json!({ "language": "zh-CN" })
+        );
+
+        // Overwriting disk directly still serves cached value until invalidated.
+        std::fs::write(&path, r#"{"language":"en-US"}"#).unwrap();
+        assert_eq!(
+            read_cached_value_at(&path, json!({})).unwrap(),
+            json!({ "language": "zh-CN" })
+        );
+
+        // After invalidation, disk content is reloaded.
+        invalidate_config_store_cache();
+        assert_eq!(
+            read_cached_value_at(&path, json!({})).unwrap(),
+            json!({ "language": "en-US" })
+        );
+    }
 }

@@ -1,4 +1,5 @@
 use crate::desktop::common::emit_ipc_event;
+use crate::desktop::config_store::invalidate_config_store_cache;
 use crate::desktop::constants::{APP_CONFIG_FILE, CHAINS_CONFIG_FILE, CONTROLLED_CONFIG_FILE, OVERRIDE_CONFIG_FILE, OVERRIDE_DIR_NAME, PROFILE_CONFIG_FILE, PROFILE_DIR_NAME, QUICK_RULES_CONFIG_FILE};
 use crate::desktop::core_process::stop_core_process;
 use crate::desktop::foundation::invalidate_profile_runtime_config_cache;
@@ -97,6 +98,7 @@ impl ProfileStorageSnapshot {
                 errors.push(format!("{}: {error}", path.display()));
             }
         }
+        invalidate_config_store_cache();
         invalidate_profile_runtime_config_cache();
         if errors.is_empty() {
             Ok(())

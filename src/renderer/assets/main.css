@@ -1,5 +1,6 @@
 @import 'tailwindcss' source(none);
 @import './fonts.css';
+@import './theme-tokens.css';
 @plugin './hero.mjs';
 @source '../../../node_modules/@heroui/theme/dist/components/{accordion,autocomplete,avatar,button,card,checkbox,chip,code,divider,dropdown,input,modal,progress,scroll-shadow,select,skeleton,snippet,spinner,tabs,toggle,tooltip}.js';
 @source '../App.tsx';
@@ -29,19 +30,8 @@ html {
   height: 100%;
 }
 
-/* 浅色模式下提高 HeroUI 前景辅色对比度，避免占位符和描述文字发灰 */
-:root,
-.light,
-html:not(.dark) {
-  --heroui-foreground-400: 240 5% 44%;
-  --heroui-foreground-500: 240 5% 34%;
-  --heroui-foreground-600: 240 6% 24%;
-}
-
 :root {
   --stats-download-gradient: linear-gradient(90deg, #9333ea 0%, #c084fc 100%);
-  --rt-traffic-up: #0891b2;
-  --rt-traffic-down: #9333ea;
   --rt-surface-canvas: hsl(var(--heroui-background));
   --rt-surface-sidebar: hsl(240 8% 95% / 0.85);
   --rt-surface-header: hsl(var(--heroui-background) / 0.78);
@@ -319,21 +309,9 @@ textarea:focus-visible {
 /* 深色模式优化：Precision Graphite（精密炭黑系） */
 .dark,
 html.dark {
-  /* 提高文字对比度 */
-  --heroui-foreground: 210 20% 98%;
-  /* 提升深色模式辅色对比度（HeroUI 默认 400 为 46% 偏暗灰，500 为 65%） */
-  --heroui-foreground-400: 220 8% 66%;
-  --heroui-foreground-500: 220 10% 76%;
-  --heroui-foreground-600: 215 12% 85%;
-  /* L0-L3 炭黑表面海拔阶梯（统一 222° 低饱和石墨色相） */
-  --heroui-background: 222 14% 7%;
-  --heroui-content1: 222 11% 12%;
-  --heroui-content2: 222 10% 15.5%;
+  /* L2-L3 扩展炭黑表面海拔阶梯与细粒度语义色阶 */
   --heroui-content3: 222 9% 19%;
   --heroui-content4: 222 8% 23%;
-  --heroui-default-50: 222 12% 9.5%;
-  --heroui-default-100: 222 10% 14.5%;
-  --heroui-default-200: 222 9% 20%;
   --heroui-default-300: 222 8% 28%;
   --heroui-divider: 222 10% 18%;
   --heroui-focus: 214 82% 54%;
@@ -395,8 +373,6 @@ html.dark {
   --app-danger-border: rgba(214, 154, 148, 0.36);
   --app-danger-ring: rgba(214, 154, 148, 0.42);
   /* Precision Graphite 表面与数据令牌 */
-  --rt-traffic-up: #38c6d9;
-  --rt-traffic-down: #a799e2;
   --stats-download-gradient: linear-gradient(90deg, #7467be 0%, #a799e2 100%);
   --rt-surface-canvas: hsl(222 14% 7%);
   --rt-surface-sidebar: hsl(222 12% 9.5% / 0.92);

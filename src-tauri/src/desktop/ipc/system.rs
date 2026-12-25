@@ -85,6 +85,8 @@ pub(super) fn register_system_handlers(map: &mut HashMap<&'static str, IpcHandle
         if root.exists() {
             let _ = fs::remove_dir_all(root);
         }
+        crate::desktop::config_store::invalidate_config_store_cache();
+        crate::desktop::foundation::invalidate_profile_runtime_config_cache();
         sync_shell_surfaces(app)?;
         emit_ipc_event(app, "appConfigUpdated", Value::Null);
         emit_ipc_event(app, "controledMihomoConfigUpdated", Value::Null);

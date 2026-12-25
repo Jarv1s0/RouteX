@@ -16,7 +16,9 @@ pub(crate) fn ensure_dir(path: PathBuf) -> Result<PathBuf, String> {
     let _guard = CONFIG_DIRECTORY_SWAP_LOCK
         .read()
         .map_err(|e| e.to_string())?;
-    fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    if !path.is_dir() {
+        fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    }
     Ok(path)
 }
 

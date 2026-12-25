@@ -251,6 +251,169 @@ fn clear_part_files(part_path: &Path, meta_path: &Path) {
     let _ = fs::remove_file(meta_path);
 }
 
+fn is_download_cancelled(cancel_flag: &AtomicBool, shutdown_flag: &AtomicBool) -> bool {
+    cancel_flag.load(AtomicOrdering::SeqCst) || shutdown_flag.load(AtomicOrdering::SeqCst)
+}
+
+fn read_header_string(
+    headers: &reqwest::header::HeaderMap,
+    name: reqwest::header::HeaderName,
+) -> Option<String> {
+    headers
+        .get(name)
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .map(ToString::to_string)
+}
+
+fn build_geo_download_request(
+    client: &Client,
+    url: &str,
+    resume_offset: u64,
+    current_meta: Option<&GeoDownloadPartMeta>,
+) -> reqwest::blocking::RequestBuilder {
+    let mut request = client
+        .get(url)
+        .timeout(Duration::from_secs(GEO_DOWNLOAD_REQUEST_TIMEOUT_SECS))
+        .header(reqwest::header::USER_AGENT, "RouteX-Tauri/1.0");
+    if resume_offset > 0 {
+        request = request.header(reqwest::header::RANGE, format!("bytes={resume_offset}-"));
+        if let Some(validator) =
+            current_meta.and_then(|meta| meta.etag.as_deref().or(meta.last_modified.as_deref()))
+        {
+            request = request.header(reqwest::header::IF_RANGE, validator);
+        }
+    }
+    request
+}
+
+enum OpenPartOutcome {
+    Ready(fs::File, u64, Option<u64>),
+    Retry(String),
+}
+
+fn open_download_part_file(
+    url: &str,
+    part_path: &Path,
+    meta_path: &Path,
+    resume_offset: u64,
+    current_meta: Option<&GeoDownloadPartMeta>,
+    response: &reqwest::blocking::Response,
+) -> Result<OpenPartOutcome, String> {
+    let status = response.status();
+    let resp_etag = read_header_string(response.headers(), reqwest::header::ETAG);
+    let resp_last_modified =
+        read_header_string(response.headers(), reqwest::header::LAST_MODIFIED);
+
+    if status == reqwest::StatusCode::PARTIAL_CONTENT && resume_offset > 0 {
+        let parsed_range = response
+            .headers()
+            .get(reqwest::header::CONTENT_RANGE)
+            .and_then(|v| v.to_str().ok())
+            .and_then(parse_content_range_header);
+        let etag_changed = current_meta
+            .and_then(|m| m.etag.as_deref())
+            .zip(resp_etag.as_deref())
+            .is_some_and(|(old, new)| old != new);
+        let Some((start, total)) = parsed_range.filter(|(s, _)| *s == resume_offset) else {
+            clear_part_files(part_path, meta_path);
+            return Ok(OpenPartOutcome::Retry(
+                "服务端返回的 Content-Range 无效，重新下载".to_string(),
+            ));
+        };
+        if etag_changed {
+            clear_part_files(part_path, meta_path);
+            return Ok(OpenPartOutcome::Retry(
+                "远端 Geo 数据库已更新，重新从头下载".to_string(),
+            ));
+        }
+        let file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(part_path)
+            .map_err(|e| e.to_string())?;
+        let total_bytes = total.or_else(|| current_meta.and_then(|m| m.total_bytes));
+        let next_meta = GeoDownloadPartMeta {
+            url: url.to_string(),
+            etag: resp_etag.or_else(|| current_meta.and_then(|m| m.etag.clone())),
+            last_modified: resp_last_modified
+                .or_else(|| current_meta.and_then(|m| m.last_modified.clone())),
+            total_bytes,
+        };
+        write_json_file(meta_path, &next_meta)?;
+        Ok(OpenPartOutcome::Ready(file, start, total_bytes))
+    } else {
+        clear_part_files(part_path, meta_path);
+        let total_bytes = response.content_length();
+        let next_meta = GeoDownloadPartMeta {
+            url: url.to_string(),
+            etag: resp_etag,
+            last_modified: resp_last_modified,
+            total_bytes,
+        };
+        write_json_file(meta_path, &next_meta)?;
+        let file = OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .open(part_path)
+            .map_err(|e| e.to_string())?;
+        Ok(OpenPartOutcome::Ready(file, 0, total_bytes))
+    }
+}
+
+enum StreamDownloadOutcome {
+    Completed(u64),
+    Cancelled,
+    Retry(u64, String),
+}
+
+#[allow(clippy::too_many_arguments)]
+fn stream_response_to_part_file(
+    response: &mut reqwest::blocking::Response,
+    file: &mut fs::File,
+    mut downloaded: u64,
+    total_bytes: Option<u64>,
+    attempt: usize,
+    cancel_flag: &AtomicBool,
+    shutdown_flag: &AtomicBool,
+    on_progress: &mut impl FnMut(&str, u64, Option<u64>, usize),
+) -> StreamDownloadOutcome {
+    on_progress("downloading", downloaded, total_bytes, attempt);
+    let mut last_emit = Instant::now();
+    let mut buf = vec![0u8; GEO_DOWNLOAD_CHUNK_SIZE];
+
+    loop {
+        if is_download_cancelled(cancel_flag, shutdown_flag) {
+            let _ = file.flush();
+            return StreamDownloadOutcome::Cancelled;
+        }
+
+        match response.read(&mut buf) {
+            Ok(0) => {
+                let _ = file.flush();
+                return StreamDownloadOutcome::Completed(downloaded);
+            }
+            Ok(n) => {
+                if let Err(error) = file.write_all(&buf[..n]) {
+                    let _ = file.flush();
+                    return StreamDownloadOutcome::Retry(downloaded, error.to_string());
+                }
+                downloaded += n as u64;
+                if last_emit.elapsed().as_millis() >= GEO_DOWNLOAD_PROGRESS_EMIT_INTERVAL_MS {
+                    on_progress("downloading", downloaded, total_bytes, attempt);
+                    last_emit = Instant::now();
+                }
+            }
+            Err(error) => {
+                let _ = file.flush();
+                return StreamDownloadOutcome::Retry(downloaded, error.to_string());
+            }
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn download_url_to_validated_part_with_clients(
     key: &str,
@@ -277,7 +440,7 @@ pub(crate) fn download_url_to_validated_part_with_clients(
 
     let mut last_error = String::new();
     for attempt in 1..=GEO_DOWNLOAD_MAX_ATTEMPTS_PER_SOURCE {
-        if cancel_flag.load(AtomicOrdering::SeqCst) || shutdown_flag.load(AtomicOrdering::SeqCst) {
+        if is_download_cancelled(cancel_flag, shutdown_flag) {
             return Err("Geo 数据库下载已取消".to_string());
         }
 
@@ -289,9 +452,7 @@ pub(crate) fn download_url_to_validated_part_with_clients(
         }
 
         for client in clients {
-            if cancel_flag.load(AtomicOrdering::SeqCst)
-                || shutdown_flag.load(AtomicOrdering::SeqCst)
-            {
+            if is_download_cancelled(cancel_flag, shutdown_flag) {
                 return Err("Geo 数据库下载已取消".to_string());
             }
 
@@ -308,21 +469,14 @@ pub(crate) fn download_url_to_validated_part_with_clients(
                 0
             };
 
-            let mut request = client
-                .get(url)
-                .timeout(Duration::from_secs(GEO_DOWNLOAD_REQUEST_TIMEOUT_SECS))
-                .header(reqwest::header::USER_AGENT, "RouteX-Tauri/1.0");
-            if resume_offset > 0 {
-                request = request.header(reqwest::header::RANGE, format!("bytes={resume_offset}-"));
-                if let Some(validator) = current_meta
-                    .as_ref()
-                    .and_then(|meta| meta.etag.as_deref().or(meta.last_modified.as_deref()))
-                {
-                    request = request.header(reqwest::header::IF_RANGE, validator);
-                }
-            }
-
-            let mut response = match request.send() {
+            let mut response = match build_geo_download_request(
+                client,
+                url,
+                resume_offset,
+                current_meta.as_ref(),
+            )
+            .send()
+            {
                 Ok(response) => response,
                 Err(error) => {
                     last_error = error.to_string();
@@ -341,124 +495,43 @@ pub(crate) fn download_url_to_validated_part_with_clients(
                 continue;
             }
 
-            let resp_etag = response
-                .headers()
-                .get(reqwest::header::ETAG)
-                .and_then(|v| v.to_str().ok())
-                .map(str::trim)
-                .filter(|v| !v.is_empty())
-                .map(ToString::to_string);
-            let resp_last_modified = response
-                .headers()
-                .get(reqwest::header::LAST_MODIFIED)
-                .and_then(|v| v.to_str().ok())
-                .map(str::trim)
-                .filter(|v| !v.is_empty())
-                .map(ToString::to_string);
-
-            let (mut file, mut downloaded, total_bytes) =
-                if status == reqwest::StatusCode::PARTIAL_CONTENT && resume_offset > 0 {
-                    let parsed_range = response
-                        .headers()
-                        .get(reqwest::header::CONTENT_RANGE)
-                        .and_then(|v| v.to_str().ok())
-                        .and_then(parse_content_range_header);
-                    let etag_changed = current_meta
-                        .as_ref()
-                        .and_then(|m| m.etag.as_deref())
-                        .zip(resp_etag.as_deref())
-                        .is_some_and(|(old, new)| old != new);
-                    let Some((start, total)) = parsed_range.filter(|(s, _)| *s == resume_offset)
-                    else {
-                        clear_part_files(part_path, meta_path);
-                        last_error = "服务端返回的 Content-Range 无效，重新下载".to_string();
-                        continue;
-                    };
-                    if etag_changed {
-                        clear_part_files(part_path, meta_path);
-                        last_error = "远端 Geo 数据库已更新，重新从头下载".to_string();
-                        continue;
-                    }
-                    let file = OpenOptions::new()
-                        .create(true)
-                        .append(true)
-                        .open(part_path)
-                        .map_err(|e| e.to_string())?;
-                    let expected_total =
-                        total.or_else(|| current_meta.as_ref().and_then(|m| m.total_bytes));
-                    (file, start, expected_total)
-                } else {
-                    clear_part_files(part_path, meta_path);
-                    let total = response.content_length();
-                    let next_meta = GeoDownloadPartMeta {
-                        url: url.to_string(),
-                        etag: resp_etag.clone(),
-                        last_modified: resp_last_modified.clone(),
-                        total_bytes: total,
-                    };
-                    write_json_file(meta_path, &next_meta)?;
-                    let file = OpenOptions::new()
-                        .create(true)
-                        .write(true)
-                        .truncate(true)
-                        .open(part_path)
-                        .map_err(|e| e.to_string())?;
-                    (file, 0u64, total)
-                };
-
-            if status == reqwest::StatusCode::PARTIAL_CONTENT && resume_offset > 0 {
-                let next_meta = GeoDownloadPartMeta {
-                    url: url.to_string(),
-                    etag: resp_etag.or_else(|| current_meta.as_ref().and_then(|m| m.etag.clone())),
-                    last_modified: resp_last_modified
-                        .or_else(|| current_meta.as_ref().and_then(|m| m.last_modified.clone())),
-                    total_bytes,
-                };
-                write_json_file(meta_path, &next_meta)?;
-            }
-
-            on_progress("downloading", downloaded, total_bytes, attempt);
-            let mut last_emit = Instant::now();
-            let mut buf = vec![0u8; GEO_DOWNLOAD_CHUNK_SIZE];
-            let mut stream_error: Option<String> = None;
-
-            loop {
-                if cancel_flag.load(AtomicOrdering::SeqCst)
-                    || shutdown_flag.load(AtomicOrdering::SeqCst)
-                {
-                    let _ = file.flush();
-                    return Err("Geo 数据库下载已取消".to_string());
+            let (mut file, initial_downloaded, total_bytes) = match open_download_part_file(
+                url,
+                part_path,
+                meta_path,
+                resume_offset,
+                current_meta.as_ref(),
+                &response,
+            )? {
+                OpenPartOutcome::Ready(file, downloaded, total_bytes) => {
+                    (file, downloaded, total_bytes)
                 }
-
-                match response.read(&mut buf) {
-                    Ok(0) => break,
-                    Ok(n) => {
-                        if let Err(error) = file.write_all(&buf[..n]) {
-                            stream_error = Some(error.to_string());
-                            break;
-                        }
-                        downloaded += n as u64;
-                        if last_emit.elapsed().as_millis() >= GEO_DOWNLOAD_PROGRESS_EMIT_INTERVAL_MS
-                        {
-                            on_progress("downloading", downloaded, total_bytes, attempt);
-                            last_emit = Instant::now();
-                        }
-                    }
-                    Err(error) => {
-                        stream_error = Some(error.to_string());
-                        break;
-                    }
+                OpenPartOutcome::Retry(error) => {
+                    last_error = error;
+                    continue;
                 }
-            }
+            };
 
-            let _ = file.flush();
+            let downloaded = match stream_response_to_part_file(
+                &mut response,
+                &mut file,
+                initial_downloaded,
+                total_bytes,
+                attempt,
+                cancel_flag,
+                shutdown_flag,
+                &mut on_progress,
+            ) {
+                StreamDownloadOutcome::Completed(bytes) => bytes,
+                StreamDownloadOutcome::Cancelled => return Err("Geo 数据库下载已取消".to_string()),
+                StreamDownloadOutcome::Retry(bytes, error) => {
+                    drop(file);
+                    on_progress("downloading", bytes, total_bytes, attempt);
+                    last_error = error;
+                    continue;
+                }
+            };
             drop(file);
-
-            if let Some(error) = stream_error {
-                on_progress("downloading", downloaded, total_bytes, attempt);
-                last_error = error;
-                continue;
-            }
 
             if let Some(expected_total) = total_bytes {
                 if downloaded < expected_total {

@@ -111,12 +111,23 @@ describe('UI contrast guard', () => {
     expect(violations).toEqual([])
   })
 
-  it('keeps default.css and main.css aligned on foreground fallback variables', () => {
+  it('keeps default.css and theme-tokens.css aligned on foreground fallback variables', () => {
     const mainCss = fs.readFileSync(path.join(RENDERER_SRC_DIR, 'assets/main.css'), 'utf8')
+    const traymenuCss = fs.readFileSync(
+      path.join(RENDERER_SRC_DIR, 'assets/traymenu.css'),
+      'utf8'
+    )
+    const themeTokensCss = fs.readFileSync(
+      path.join(RENDERER_SRC_DIR, 'assets/theme-tokens.css'),
+      'utf8'
+    )
     const defaultCss = fs.readFileSync(
       path.join(REPO_ROOT, 'src-tauri/src/desktop/foundation/default.css'),
       'utf8'
     )
+
+    expect(mainCss).toContain("@import './theme-tokens.css';")
+    expect(traymenuCss).toContain("@import './theme-tokens.css';")
 
     for (const token of [
       '--heroui-foreground-400: 240 5% 44%;',
@@ -126,7 +137,7 @@ describe('UI contrast guard', () => {
       '--heroui-foreground-500: 220 10% 76%;',
       '--heroui-foreground-600: 215 12% 85%;'
     ]) {
-      expect(mainCss).toContain(token)
+      expect(themeTokensCss).toContain(token)
       expect(defaultCss).toContain(token)
     }
   })

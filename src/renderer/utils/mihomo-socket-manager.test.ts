@@ -301,3 +301,46 @@ it('backs off reconnect delays exponentially and resets after a socket opens', a
 
   release()
 })
+
+it('pauses connections and memory sockets while hidden and resumes on visibility', async () => {
+  const docTarget = Object.assign(new EventTarget(), { hidden: false })
+  vi.stubGlobal('document', docTarget)
+
+  const visibilityManager = new MihomoSocketManager({
+    readAppConfig: async () => ({ connectionInterval: 500 }),
+    getControllerUrl: async () => null,
+    getRuntimeConfig: async () => ({}) as MihomoConfig,
+    readTauriControledMihomoConfig: () => ({ 'log-level': 'info' }),
+    invalidateRuntimeConfigCache: vi.fn()
+  })
+  visibilityManager.writeTauriControllerUrl('http://127.0.0.1:9095')
+  visibilityManager.installTauriBridgeLifecycle()
+  visibilityManager.startTauriMihomoEventBridge()
+
+  const releaseMemory = visibilityManager.retainTauriMemoryBridge()
+  const releaseLogs = visibilityManager.retainTauriLogsBridge()
+  const releaseConnections = visibilityManager.retainTauriConnectionsBridge()
+  await vi.waitFor(() => expect(Socket.instances).toHaveLength(3))
+
+  const [memory, logs, connections] = Socket.instances
+  docTarget.hidden = true
+  docTarget.dispatchEvent(new Event('visibilitychange'))
+
+  expect(memory.close).toHaveBeenCalledOnce()
+  expect(connections.close).toHaveBeenCalledOnce()
+  expect(logs.close).not.toHaveBeenCalled()
+
+  // Resuming visibility restores connections and memory sockets without recreating logs.
+  docTarget.hidden = false
+  docTarget.dispatchEvent(new Event('visibilitychange'))
+  await vi.waitFor(() => expect(Socket.instances).toHaveLength(5))
+  expect(Socket.instances.slice(3).map((socket) => socket.url)).toEqual([
+    'ws://127.0.0.1:9095/memory',
+    'ws://127.0.0.1:9095/connections?interval=500'
+  ])
+
+  releaseMemory()
+  releaseLogs()
+  releaseConnections()
+  visibilityManager.stopTauriMihomoEventBridge()
+})

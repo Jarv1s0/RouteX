@@ -1,7 +1,9 @@
 import { isMap, isSeq, isScalar, parseDocument } from 'yaml'
-import { mihomoSchema as rawSchema, type MihomoSchema } from '@shared/mihomo-schema'
+import { mihomoSchema as rawSchema } from 'virtual:mihomo-editor-schema'
+import type { MihomoSchema } from '@shared/mihomo-schema'
 
-export { MIHOMO_SCHEMA_VERSION, type MihomoSchema } from '@shared/mihomo-schema'
+export { MIHOMO_SCHEMA_VERSION } from 'virtual:mihomo-editor-schema'
+export type { MihomoSchema } from '@shared/mihomo-schema'
 
 export type YamlPath = (string | number)[]
 const rootSchema = rawSchema

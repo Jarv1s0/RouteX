@@ -104,6 +104,34 @@ pub(crate) fn read_pause_ssids(app: &tauri::AppHandle) -> Result<Vec<String>, St
     ))
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn parse_macos_ipconfig_ssid(stdout: &str) -> Option<String> {
+    for line in stdout.lines().map(str::trim) {
+        if let Some((key, value)) = line.split_once(':') {
+            if key.trim() == "SSID" {
+                let ssid = value.trim();
+                if !ssid.is_empty() && ssid != "<redacted>" {
+                    return Some(ssid.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn parse_macos_networksetup_ssid(stdout: &str) -> Option<String> {
+    for line in stdout.lines().map(str::trim) {
+        if let Some(ssid) = line.strip_prefix("Current Wi-Fi Network:") {
+            let ssid = ssid.trim();
+            if !ssid.is_empty() {
+                return Some(ssid.to_string());
+            }
+        }
+    }
+    None
+}
+
 pub(crate) fn current_ssid() -> Option<String> {
     #[cfg(target_os = "windows")]
     {
@@ -138,6 +166,23 @@ pub(crate) fn current_ssid() -> Option<String> {
 
     #[cfg(target_os = "macos")]
     {
+        // macOS 14.4+ removed the legacy airport CLI; prefer ipconfig/networksetup first.
+        if let Ok(output) = Command::new("ipconfig").args(["getsummary", "en0"]).output() {
+            if let Some(ssid) = parse_macos_ipconfig_ssid(&String::from_utf8_lossy(&output.stdout))
+            {
+                return Some(ssid);
+            }
+        }
+        if let Ok(output) = Command::new("networksetup")
+            .args(["-getairportnetwork", "en0"])
+            .output()
+        {
+            if let Some(ssid) =
+                parse_macos_networksetup_ssid(&String::from_utf8_lossy(&output.stdout))
+            {
+                return Some(ssid);
+            }
+        }
         let output = Command::new(
             "/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport",
         )
@@ -416,4 +461,28 @@ pub(crate) fn start_network_detection(
         shutdown: shutdown_tx,
     });
     Ok(())
+}
+
+#[cfg(test)]
+mod ssid_parser_tests {
+    use super::{parse_macos_ipconfig_ssid, parse_macos_networksetup_ssid};
+
+    #[test]
+    fn parses_macos_ipconfig_summary_ssid() {
+        let sample = "  BSSID : aa:bb:cc:dd:ee:ff\n  SSID : Office-5G\n  RSSI : -55\n";
+        assert_eq!(parse_macos_ipconfig_ssid(sample), Some("Office-5G".into()));
+        assert_eq!(parse_macos_ipconfig_ssid("  SSID : <redacted>\n"), None);
+    }
+
+    #[test]
+    fn parses_macos_networksetup_ssid() {
+        assert_eq!(
+            parse_macos_networksetup_ssid("Current Wi-Fi Network: HomeNet\n"),
+            Some("HomeNet".into())
+        );
+        assert_eq!(
+            parse_macos_networksetup_ssid("You are not associated with an AirPort network.\n"),
+            None
+        );
+    }
 }
