@@ -1,6 +1,6 @@
-import { ModalBody, Select, SelectItem } from '@heroui/react'
+import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, ModalBody } from '@heroui/react'
 import React, { useState, useMemo, useRef, useLayoutEffect, useCallback } from 'react'
-import { Globe, Link, Plug, Server, User } from 'lucide-react'
+import { ArrowRight, ChevronDown, Globe, Link, Plug, Server, User } from 'lucide-react'
 import { useGroups } from '@renderer/hooks/use-groups'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import EmptyState from '@renderer/components/base/empty-state'
@@ -9,39 +9,36 @@ import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 interface Props {
   chains: ChainItem[]
+  initialChainId?: string
   onClose: () => void
 }
 
 const STYLE_VARIANTS = {
   user: {
-    cardBg: 'bg-blue-500/10 dark:bg-blue-500/15',
-    iconBg: 'bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/30',
-    iconText: 'text-blue-600 dark:text-blue-400',
-    badge: 'bg-blue-500/10 text-foreground border-blue-500/20',
-    indicator: 'bg-blue-500'
+    iconBox: 'bg-blue-500/12 text-blue-600 dark:text-blue-400 border-blue-500/20',
+    roleText: 'text-blue-600/80 dark:text-blue-400/85',
+    pill: 'bg-blue-500/8 text-blue-700 dark:text-blue-300 border-blue-500/15',
+    lineGlow: 'rgba(59, 130, 246, 0.55)'
   },
   dialer: {
-    cardBg: 'bg-violet-500/10 dark:bg-violet-500/15',
-    iconBg: 'bg-violet-500/20 text-violet-600 dark:text-violet-400 border-violet-500/30',
-    iconText: 'text-violet-600 dark:text-violet-400',
-    badge: 'bg-violet-500/10 text-foreground border-violet-500/20',
-    indicator: 'bg-violet-500'
+    iconBox: 'bg-violet-500/12 text-violet-600 dark:text-violet-400 border-violet-500/20',
+    roleText: 'text-violet-600/80 dark:text-violet-400/85',
+    pill: 'bg-violet-500/8 text-violet-700 dark:text-violet-300 border-violet-500/15',
+    lineGlow: 'rgba(139, 92, 246, 0.55)'
   },
   target: {
-    cardBg: 'bg-orange-500/10 dark:bg-orange-500/15',
-    iconBg: 'bg-orange-500/20 text-orange-600 dark:text-orange-400 border-orange-500/30',
-    iconText: 'text-orange-600 dark:text-orange-400',
-    badge: 'bg-orange-500/10 text-foreground border-orange-500/20',
-    indicator: 'bg-orange-500'
+    iconBox: 'bg-orange-500/12 text-orange-600 dark:text-orange-400 border-orange-500/20',
+    roleText: 'text-orange-600/80 dark:text-orange-400/85',
+    pill: 'bg-orange-500/8 text-orange-700 dark:text-orange-300 border-orange-500/15',
+    lineGlow: 'rgba(249, 115, 22, 0.55)'
   },
   internet: {
-    cardBg: 'bg-emerald-500/10 dark:bg-emerald-500/15',
-    iconBg: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
-    iconText: 'text-emerald-600 dark:text-emerald-400',
-    badge: 'bg-emerald-500/10 text-foreground border-emerald-500/20',
-    indicator: 'bg-emerald-500'
+    iconBox: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+    roleText: 'text-emerald-600/80 dark:text-emerald-400/85',
+    pill: 'bg-emerald-500/8 text-emerald-700 dark:text-emerald-300 border-emerald-500/15',
+    lineGlow: 'rgba(16, 185, 129, 0.55)'
   }
-}
+} as const
 
 type VariantKey = keyof typeof STYLE_VARIANTS
 
@@ -50,6 +47,7 @@ interface NodeCardProps {
   title: string
   name?: string
   variant: VariantKey
+  isEndpoint?: boolean
   index?: number
   targetGroups?: string[]
   groupTypeLabels: Partial<Record<string, string>>
@@ -68,6 +66,7 @@ const NodeCard = React.memo(function NodeCard({
   title,
   name,
   variant,
+  isEndpoint = false,
   index = 0,
   targetGroups,
   groupTypeLabels,
@@ -76,71 +75,75 @@ const NodeCard = React.memo(function NodeCard({
   groupInfo
 }: NodeCardProps) {
   const styles = STYLE_VARIANTS[variant]
+  const displayName = groupInfo?.activeNode || name || title
+  const typeLabel =
+    groupInfo?.isGroup && groupInfo.groupType
+      ? groupTypeLabels[groupInfo.groupType] || groupInfo.groupType
+      : null
 
-  const getTypeLabel = () => {
-    if (!groupInfo?.isGroup) return null
-    const { groupType } = groupInfo
-    return groupType ? groupTypeLabels[groupType] || groupType : null
+  const metaParts: string[] = []
+  if (typeLabel) metaParts.push(typeLabel)
+  if (groupInfo?.isGroup && groupInfo.nodeCount !== undefined) {
+    metaParts.push(nodeCountLabel(groupInfo.nodeCount))
   }
+
+  const hasFooter = Boolean((targetGroups && targetGroups.length > 0) || metaParts.length > 0)
 
   return (
     <div
-      style={{ animationDelay: `${index * 100}ms` }}
-      className={`animate-fade-in-up relative flex flex-col items-center p-6 w-[200px] h-[240px] rounded-3xl backdrop-blur-3xl backdrop-saturate-[1.5] border border-white/20 dark:border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.4),0_8px_32px_0_rgba(0,0,0,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_10px_28px_rgba(0,0,0,0.45)] hover:shadow-2xl transition-all duration-300 overflow-hidden hover:-translate-y-1 group ${styles.cardBg}`}
+      style={{ animationDelay: `${index * 70}ms` }}
+      className={`animate-fade-in-up relative flex flex-col rounded-2xl border backdrop-blur-md transition-all duration-200 select-none ${
+        isEndpoint
+          ? 'w-[132px] min-h-[132px] px-3.5 py-4 items-center text-center'
+          : 'w-[208px] min-h-[132px] p-3.5 items-start text-left'
+      } ${
+        hasFooter ? 'justify-between' : 'justify-center'
+      } bg-white/85 border-black/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_10px_rgba(15,23,42,0.04)] hover:border-black/[0.13] hover:shadow-[0_6px_20px_rgba(15,23,42,0.07)] dark:bg-[#191D25]/92 dark:border-white/[0.075] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_4px_16px_rgba(0,0,0,0.32)] dark:hover:border-white/[0.14]`}
     >
-      <div
-        className={`flex items-center justify-center w-14 h-14 rounded-2xl mb-4 border shadow-inner transition-transform duration-300 group-hover:-translate-y-0.5 ${styles.iconBg}`}
-      >
-        <Icon
-          className={`text-3xl drop-shadow-sm transition-transform duration-300 group-hover:scale-110 ${styles.iconText}`}
-        />
-      </div>
-
-      <div className="flex flex-col items-center w-full grow">
-        <span className="text-xs font-semibold text-foreground/70 tracking-wide mb-1 uppercase">
-          {title}
-        </span>
-        <span
-          className="font-bold text-base text-foreground text-center break-words line-clamp-2 leading-snug drop-shadow-sm"
-          title={groupInfo?.activeNode || name}
+      <div className={`flex items-center gap-2.5 w-full ${isEndpoint ? 'flex-col gap-2' : ''}`}>
+        <div
+          className={`flex shrink-0 items-center justify-center rounded-xl border ${
+            isEndpoint ? 'w-9 h-9' : 'w-8 h-8'
+          } ${styles.iconBox}`}
         >
-          {groupInfo?.activeNode || name || title}
-        </span>
-
-        {getTypeLabel() && (
-          <span className="text-[10px] font-semibold text-foreground/75 mt-2 bg-default-200/50 dark:bg-white/5 backdrop-blur-md px-2 py-0.5 rounded-md border border-default-200/50 dark:border-white/5">
-            {getTypeLabel()}
-          </span>
-        )}
+          <Icon className="w-[17px] h-[17px]" strokeWidth={1.9} />
+        </div>
+        <div className={`min-w-0 flex-1 ${isEndpoint ? 'text-center' : ''}`}>
+          <div className={`text-[11px] font-semibold tracking-wide ${styles.roleText}`}>
+            {title}
+          </div>
+          <div
+            className={`mt-0.5 font-semibold text-foreground leading-snug ${
+              isEndpoint
+                ? 'text-[13px] truncate max-w-[104px]'
+                : 'text-[13px] line-clamp-2 break-words [overflow-wrap:anywhere]'
+            }`}
+            title={displayName}
+          >
+            {displayName}
+          </div>
+        </div>
       </div>
 
-      <div className="absolute w-full bottom-0 left-0 px-4 pb-4">
-        {targetGroups && targetGroups.length > 0 ? (
-          <div className="w-full flex justify-center">
+      {hasFooter && (
+        <div className={`mt-2.5 w-full ${isEndpoint ? 'flex justify-center' : ''}`}>
+          {targetGroups && targetGroups.length > 0 ? (
             <div
-              className={`px-3 py-1.5 rounded-xl text-center border shadow-inner max-w-full ${styles.badge}`}
+              className={`inline-flex max-w-full items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] ${styles.pill}`}
+              title={`${appliedGroupsLabel}: ${targetGroups.join(', ')}`}
             >
-              <div className="opacity-80 mb-0.5 text-[9px] font-bold uppercase tracking-widest leading-none">
-                {appliedGroupsLabel}
-              </div>
-              <div
-                className="text-xs font-bold truncate drop-shadow-sm"
-                title={targetGroups.join(', ')}
-              >
-                {targetGroups.join(', ')}
-              </div>
+              <span className="opacity-70 shrink-0">{appliedGroupsLabel}</span>
+              <span className="font-medium truncate">{targetGroups.join(', ')}</span>
             </div>
-          </div>
-        ) : groupInfo?.isGroup && groupInfo.nodeCount !== undefined ? (
-          <div className="w-full flex justify-center">
+          ) : (
             <div
-              className={`px-4 py-1.5 rounded-full text-[11px] font-black tracking-wide border shadow-inner ${styles.badge}`}
+              className={`inline-flex max-w-full items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${styles.pill}`}
             >
-              {nodeCountLabel(groupInfo.nodeCount)}
+              <span className="truncate">{metaParts.join(' · ')}</span>
             </div>
-          </div>
-        ) : null}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   )
 })
@@ -148,25 +151,34 @@ const NodeCard = React.memo(function NodeCard({
 NodeCard.displayName = 'NodeCard'
 
 const ConnectionLine = React.memo(function ConnectionLine({
+  variant,
   delay,
   index = 0
 }: {
+  variant: VariantKey
   delay: number
   index?: number
 }) {
+  const glowColor = STYLE_VARIANTS[variant].lineGlow
+
   return (
     <div
-      style={{ animationDelay: `${index * 150 + 200}ms` }}
-      className="animate-scale-x-up relative w-16 md:w-24 h-[3px] mx-2 bg-default-200 dark:bg-white/10 overflow-hidden rounded-full shrink-0"
+      style={{ animationDelay: `${index * 90 + 120}ms` }}
+      className="animate-scale-x-up flex items-center gap-1 px-1.5 shrink-0 select-none"
+      aria-hidden="true"
     >
-      <div
-        className="animate-loop-translate-x absolute top-0 bottom-0 w-1/2 rounded-full"
-        style={{
-          background:
-            'linear-gradient(90deg, transparent, rgba(161, 161, 170, 0.4), rgba(161, 161, 170, 0.9), transparent)',
-          animationDelay: `${delay}s`
-        }}
-      />
+      <div className="relative w-8 h-[2px] rounded-full bg-black/[0.09] dark:bg-white/[0.12] overflow-hidden">
+        <div
+          className="animate-loop-translate-x absolute inset-y-0 w-1/2 rounded-full"
+          style={{
+            background: `linear-gradient(90deg, transparent, ${glowColor}, transparent)`,
+            animationDelay: `${delay}s`
+          }}
+        />
+      </div>
+      <div className="flex h-[18px] w-[18px] items-center justify-center rounded-full border border-black/[0.08] bg-white/80 text-foreground/45 dark:border-white/[0.09] dark:bg-[#1E232D] dark:text-foreground/55">
+        <ArrowRight className="w-2.5 h-2.5" strokeWidth={2.2} />
+      </div>
     </div>
   )
 })
@@ -184,7 +196,7 @@ const ScaleWrapper = React.memo(function ScaleWrapper({ children }: { children: 
       if (containerRef.current && contentRef.current) {
         const containerWidth = containerRef.current.clientWidth
         const contentWidth = contentRef.current.scrollWidth
-        const newScale = containerWidth < contentWidth ? (containerWidth - 20) / contentWidth : 1
+        const newScale = containerWidth < contentWidth ? (containerWidth - 16) / contentWidth : 1
         const clampedScale = Math.max(0.5, Math.min(1, newScale))
         if (Math.abs(clampedScale - scaleRef.current) > 0.01) {
           scaleRef.current = clampedScale
@@ -203,12 +215,12 @@ const ScaleWrapper = React.memo(function ScaleWrapper({ children }: { children: 
   return (
     <div
       ref={containerRef}
-      className="w-full h-full flex items-center justify-center overflow-visible"
+      className="w-full flex items-center justify-center overflow-visible py-2"
     >
       <div
         ref={contentRef}
         style={{ transform: `scale(${scale})` }}
-        className="origin-center transition-transform duration-300 ease-out py-8"
+        className="origin-center transition-transform duration-200 ease-out"
       >
         {children}
       </div>
@@ -218,15 +230,18 @@ const ScaleWrapper = React.memo(function ScaleWrapper({ children }: { children: 
 
 ScaleWrapper.displayName = 'ScaleWrapper'
 
-const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
+const ChainPreviewModal: React.FC<Props> = ({ chains, initialChainId, onClose }) => {
   const { t } = useI18n()
   const { groups } = useGroups()
-  const [selectedChainId, setSelectedChainId] = useState<string>(
-    chains.length > 0 ? chains[0].id : ''
-  )
+  const [selectedChainId, setSelectedChainId] = useState<string>(() => {
+    if (initialChainId && chains.some((c) => c.id === initialChainId)) {
+      return initialChainId
+    }
+    return chains.length > 0 ? chains[0].id : ''
+  })
 
   const selectedChain = useMemo(
-    () => chains.find((c) => c.id === selectedChainId),
+    () => chains.find((c) => c.id === selectedChainId) ?? chains[0],
     [chains, selectedChainId]
   )
 
@@ -277,16 +292,6 @@ const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
     [t]
   )
 
-  const legendItems = useMemo(
-    () => [
-      { variant: 'user', label: t('proxyChains.user'), color: 'bg-blue-500' },
-      { variant: 'dialer', label: t('proxyChains.dialerNode'), color: 'bg-violet-500' },
-      { variant: 'target', label: t('proxyChains.targetNode'), color: 'bg-orange-500' },
-      { variant: 'internet', label: t('proxyChains.internet'), color: 'bg-emerald-500' }
-    ],
-    [t]
-  )
-
   const nodeCardLabels = {
     appliedGroupsLabel: t('proxyChains.appliedGroups'),
     nodeCountLabel: (count: number) => t('proxyChains.nodeCount', { count }),
@@ -294,117 +299,131 @@ const ChainPreviewModal: React.FC<Props> = ({ chains, onClose }) => {
   }
 
   return (
-    <BaseModal size="5xl" scrollBehavior="normal" onClose={onClose}>
+    <BaseModal size="5xl" maxWidthPx={920} scrollBehavior="normal" onClose={onClose}>
       <BaseModalHeader
         onClose={onClose}
         title={
           <div className="flex items-center gap-2">
-            <Link className="text-xl text-primary" />
+            <Link className="w-[18px] h-[18px] text-primary" />
             <span className="font-bold">{t('proxyChains.preview')}</span>
-            <span className="text-xs font-medium text-foreground/70 bg-default-100 px-2 py-0.5 rounded-md ml-2">
+            <span className="text-xs font-medium text-foreground/65 bg-default-100 dark:bg-white/[0.06] px-2 py-0.5 rounded-full">
               {t('proxyChains.totalNodes', { count: chains.length })}
             </span>
           </div>
         }
+        actions={
+          selectedChain ? (
+            <div className="flex items-center gap-2 mr-1 select-none">
+              <span className="text-xs font-medium text-foreground/55 whitespace-nowrap">
+                {t('proxyChains.selectChain')}
+              </span>
+              <Dropdown
+                classNames={{
+                  ...CARD_STYLES.GLASS_DROPDOWN,
+                  content: `${CARD_STYLES.GLASS_DROPDOWN.content} !min-w-[120px] p-1`
+                }}
+                placement="bottom-end"
+              >
+                <DropdownTrigger>
+                  <button
+                    type="button"
+                    aria-label={t('proxyChains.selectChain')}
+                    className={`${CARD_STYLES.TOPBAR_CAPSULE} !h-7 gap-1.5 pl-2.5 pr-2 max-w-[200px] cursor-pointer select-none active:scale-[0.98] motion-reduce:transform-none`}
+                  >
+                    <span className="text-xs font-medium text-foreground truncate">
+                      {selectedChain.name}
+                    </span>
+                    <ChevronDown
+                      className="w-3.5 h-3.5 shrink-0 text-foreground/45"
+                      strokeWidth={2}
+                    />
+                  </button>
+                </DropdownTrigger>
+                <DropdownMenu
+                  aria-label={t('proxyChains.selectChain')}
+                  className="min-w-0 p-0"
+                  itemClasses={{
+                    base: 'rounded-xl px-2.5 py-1.5 text-xs'
+                  }}
+                  selectionMode="single"
+                  disallowEmptySelection
+                  selectedKeys={new Set([selectedChain.id])}
+                  onAction={(key) => {
+                    setSelectedChainId(String(key))
+                  }}
+                >
+                  {chains.map((chain) => (
+                    <DropdownItem key={chain.id} textValue={chain.name}>
+                      {chain.name}
+                    </DropdownItem>
+                  ))}
+                </DropdownMenu>
+              </Dropdown>
+            </div>
+          ) : undefined
+        }
       />
-      <ModalBody className="py-6 min-h-[450px] flex flex-col pt-4">
+      <ModalBody className="px-6 pt-1 pb-6 min-h-[220px] flex flex-col">
         {chains.length === 0 ? (
-          <div className="flex-1 flex items-center justify-center">
+          <div className="flex-1 flex items-center justify-center py-8">
             <EmptyState icon={<Plug />} title={t('proxyChains.emptyTitle')} />
           </div>
         ) : (
-            <>
-              <div className="flex items-center gap-3 mb-4 select-none px-1">
-                <span className="text-sm font-semibold text-foreground/85 whitespace-nowrap">
-                  {t('proxyChains.selectChain')}
-                </span>
-                <Select
-                  size="sm"
-                  className="w-[280px]"
-                  selectedKeys={selectedChainId ? new Set([selectedChainId]) : new Set()}
-                  onSelectionChange={(keys) => {
-                    const id = Array.from(keys)[0] as string
-                    setSelectedChainId(id)
-                  }}
-                  classNames={CARD_STYLES.GLASS_SELECT}
-                >
-                  {chains.map((chain) => (
-                    <SelectItem key={chain.id} textValue={chain.name}>
-                      {chain.name}
-                    </SelectItem>
-                  ))}
-                </Select>
-              </div>
+          selectedChain && (
+            <div className="flex-1 rounded-2xl px-4 py-7 flex items-center justify-center overflow-x-auto bg-default-100/45 dark:bg-[#12151C]/90 border border-black/[0.06] dark:border-white/[0.065]">
+              <ScaleWrapper>
+                <div className="flex items-stretch justify-center min-w-max">
+                  <NodeCard
+                    icon={User}
+                    title={t('proxyChains.user')}
+                    name={t('proxyChains.localMachine')}
+                    variant="user"
+                    isEndpoint
+                    index={0}
+                    {...nodeCardLabels}
+                  />
 
-              {selectedChain && (
-                <div className="flex-1 rounded-3xl p-8 flex items-center justify-center relative overflow-hidden bg-default-50/50 dark:bg-[#13161C]/90 border border-default-200/60 dark:border-white/[0.06] shadow-inner">
-                  <div className="w-full h-full relative z-10">
-                    <ScaleWrapper>
-                      <div className="flex items-center justify-center min-w-max pb-4 px-4">
-                        <NodeCard
-                          icon={User}
-                          title={t('proxyChains.user')}
-                          name={t('proxyChains.localMachine')}
-                          variant="user"
-                          index={0}
-                          {...nodeCardLabels}
-                        />
+                  <ConnectionLine variant="dialer" delay={0} index={0} />
 
-                        <ConnectionLine delay={0} index={0} />
+                  <NodeCard
+                    icon={Server}
+                    title={t('proxyChains.dialerNode')}
+                    name={selectedChain.dialerProxy}
+                    variant="dialer"
+                    index={1}
+                    groupInfo={getGroupInfo(selectedChain.dialerProxy)}
+                    {...nodeCardLabels}
+                  />
 
-                        <NodeCard
-                          icon={Server}
-                          title={t('proxyChains.dialerNode')}
-                          name={selectedChain.dialerProxy}
-                          variant="dialer"
-                          index={1}
-                          groupInfo={getGroupInfo(selectedChain.dialerProxy)}
-                          {...nodeCardLabels}
-                        />
+                  <ConnectionLine variant="target" delay={0.35} index={1} />
 
-                        <ConnectionLine delay={0.4} index={1} />
+                  <NodeCard
+                    icon={Server}
+                    title={t('proxyChains.targetNode')}
+                    name={selectedChain.targetProxy}
+                    variant="target"
+                    index={2}
+                    groupInfo={getGroupInfo(selectedChain.targetProxy)}
+                    {...nodeCardLabels}
+                  />
 
-                        <NodeCard
-                          icon={Server}
-                          title={t('proxyChains.targetNode')}
-                          name={selectedChain.targetProxy}
-                          variant="target"
-                          index={2}
-                          groupInfo={getGroupInfo(selectedChain.targetProxy)}
-                          {...nodeCardLabels}
-                        />
+                  <ConnectionLine variant="internet" delay={0.7} index={2} />
 
-                        <ConnectionLine delay={0.8} index={2} />
-
-                        <NodeCard
-                          icon={Globe}
-                          title={t('proxyChains.internet')}
-                          name={t('proxyChains.destinationSite')}
-                          variant="internet"
-                          index={3}
-                          targetGroups={selectedChain.targetGroups}
-                          {...nodeCardLabels}
-                        />
-                      </div>
-                    </ScaleWrapper>
-                  </div>
-
-                  <div className="absolute bottom-6 left-0 right-0 flex justify-center z-20">
-                    <div className="flex gap-6 px-6 py-2.5 rounded-2xl bg-background/80 dark:bg-[#1A1E26]/90 backdrop-blur-md border border-default-200 dark:border-white/[0.08] shadow-sm">
-                      {legendItems.map((item, i) => (
-                        <div key={i} className="flex items-center gap-2">
-                          <span className={`w-2.5 h-2.5 rounded-full ${item.color}`} />
-                          <span className="text-xs font-semibold text-foreground/85">
-                            {item.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  <NodeCard
+                    icon={Globe}
+                    title={t('proxyChains.internet')}
+                    name={t('proxyChains.destinationSite')}
+                    variant="internet"
+                    isEndpoint
+                    index={3}
+                    targetGroups={selectedChain.targetGroups}
+                    {...nodeCardLabels}
+                  />
                 </div>
-              )}
-            </>
-          )}
+              </ScaleWrapper>
+            </div>
+          )
+        )}
       </ModalBody>
     </BaseModal>
   )

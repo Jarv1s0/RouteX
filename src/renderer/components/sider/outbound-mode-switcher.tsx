@@ -84,15 +84,17 @@ const OutboundModeSwitcher: React.FC = () => {
           className={clsx(
             CARD_STYLES.TOPBAR_CAPSULE,
             'gap-1.5 pl-2.5 pr-2 cursor-pointer select-none active:scale-[0.98] motion-reduce:transform-none',
-            activeMode.colorClass,
             switching && 'opacity-60 cursor-wait'
           )}
         >
-          <ActiveIcon className="text-[13.5px] shrink-0 text-current" strokeWidth={2} />
-          <span className="text-[12px] leading-none whitespace-nowrap font-medium text-current">
+          <ActiveIcon
+            className={clsx('text-[13.5px] shrink-0', activeMode.colorClass)}
+            strokeWidth={2}
+          />
+          <span className="text-[12px] leading-none whitespace-nowrap font-medium text-foreground/90">
             {t(activeMode.labelKey as TranslationKey)}
           </span>
-          <ChevronDown className="text-[12px] shrink-0 text-current opacity-65" strokeWidth={2} />
+          <ChevronDown className="text-[12px] shrink-0 text-foreground/45" strokeWidth={2} />
         </button>
       </DropdownTrigger>
       <DropdownMenu

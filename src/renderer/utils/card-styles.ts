@@ -20,7 +20,8 @@ const GLASS_SURFACE_PRIMARY =
   'bg-primary/[0.08] hover:bg-primary/[0.11] data-[hover=true]:bg-primary/[0.11] dark:bg-primary/[0.13] dark:hover:bg-primary/[0.17] dark:data-[hover=true]:bg-primary/[0.17] border-transparent! dark:border-primary/30! shadow-none! dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_14px_rgba(0,0,0,0.28)]! backdrop-blur-none!'
 const SIDEBAR_SELECTION =
   'border border-transparent bg-primary/[0.09] dark:bg-primary/[0.14] hover:bg-primary/[0.13] dark:hover:bg-primary/[0.19] data-[hover=true]:bg-primary/[0.13] dark:data-[hover=true]:bg-primary/[0.19] dark:border-primary/28! shadow-none! dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]! backdrop-blur-none! transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out active:scale-[0.98] data-[pressed=true]:scale-[0.98] motion-reduce:transition-none'
-const TOPBAR_CAPSULE_BASE = `${GLASS_CONTROL_BASE} relative inline-flex h-8 shrink-0 items-center rounded-full antialiased !bg-white/55 !border-white/75 dark:!bg-white/[0.045] dark:!border-white/[0.08]`
+const TOPBAR_CAPSULE_BASE =
+  'rt-glass-control relative inline-flex h-8 shrink-0 items-center rounded-full border backdrop-blur-md antialiased bg-white/78 border-black/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_1px_2px_rgba(15,23,42,0.04)] dark:bg-white/[0.05] dark:border-white/[0.09] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_1px_2px_rgba(0,0,0,0.28)]'
 
 export const CARD_STYLES = {
   // Base styles shared by all cards (transitions, borders, overflow)
@@ -46,7 +47,7 @@ export const CARD_STYLES = {
   GLASS_CONTROL: GLASS_CONTROL_BASE,
 
   TOPBAR_CAPSULE_GROUP: TOPBAR_CAPSULE_BASE,
-  TOPBAR_CAPSULE: `${TOPBAR_CAPSULE_BASE} hover:!bg-white/75 dark:hover:!bg-white/[0.085] dark:hover:!border-white/[0.12] transition-[background-color,border-color,color,transform] duration-150`,
+  TOPBAR_CAPSULE: `${TOPBAR_CAPSULE_BASE} hover:bg-white/95 hover:border-black/[0.12] dark:hover:bg-white/[0.085] dark:hover:border-white/[0.14] transition-[background-color,border-color,color,box-shadow,transform] duration-150`,
 
   // Scope pill-shaped inputs to shared toolbars.
   GLASS_TOOLBAR: 'glass-toolbar',

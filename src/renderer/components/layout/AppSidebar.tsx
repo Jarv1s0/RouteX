@@ -82,7 +82,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ width, narrowWidth, latest }) =
         style={{ width: 'var(--sider-width)' }}
         className="side relative z-[80] h-full shrink-0 pointer-events-auto flex flex-col bg-default-100/50 dark:bg-[#15181E]/92 backdrop-blur-xl border-r border-default-200/50 dark:border-white/[0.06] shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_0_0_rgba(255,255,255,0.03)] transition-[width] duration-300"
       >
-        <div className="app-drag flex justify-center items-center z-40 bg-transparent h-[49px] shrink-0">
+        <div className="app-drag flex justify-center items-center z-40 bg-transparent h-[calc(3rem+1px)] shrink-0">
           {platform !== 'darwin' && <MihomoIcon className="h-[32px] leading-[32px] text-lg" />}
         </div>
         <div className="app-nodrag flex-1 overflow-y-auto px-1">

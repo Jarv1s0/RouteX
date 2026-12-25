@@ -33,9 +33,9 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
   return (
     <div ref={contentRef} className={cn('w-full h-full flex flex-col', props.className)}>
       <div
-        className={`sticky top-0 z-40 h-[49px] shrink-0 w-full border-b border-black/[0.05] dark:border-white/[0.06] ${props.headerClassName || 'bg-background/75 dark:bg-[#12151B]/82 backdrop-blur-md'}`}
+        className={`sticky top-0 z-40 shrink-0 w-full border-b border-black/[0.05] dark:border-white/[0.06] ${props.headerClassName || 'bg-background/75 dark:bg-[#12151B]/82 backdrop-blur-md'}`}
       >
-        <div className="app-drag p-2 flex justify-between h-[48px]">
+        <div className="app-drag p-2 flex items-center justify-between h-12">
           <div className="title h-full flex items-center select-none">
             <div className="w-1 h-4 bg-primary rounded-full mr-3 shadow-[0_0_10px_hsl(var(--heroui-primary)/0.4)]" />
             <div className="flex items-center text-lg font-bold tracking-tight text-foreground">
@@ -47,11 +47,11 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
             <div className="flex items-center gap-1.5 mr-2 ml-1.5 h-full app-nodrag">
               <div className="flex items-center gap-2 mr-1">
                 <div
-                  className={`${CARD_STYLES.TOPBAR_CAPSULE_GROUP} gap-1.5 overflow-visible px-1`}
+                  className={`${CARD_STYLES.TOPBAR_CAPSULE_GROUP} gap-1 overflow-visible px-[3px]`}
                 >
                   <SysproxySwitcher />
                   <div
-                    className="h-3.5 w-px shrink-0 bg-foreground/10 dark:bg-white/10"
+                    className="mx-0.5 h-3.5 w-px shrink-0 bg-black/[0.08] dark:bg-white/[0.10]"
                     aria-hidden="true"
                   />
                   <TunSwitcher />

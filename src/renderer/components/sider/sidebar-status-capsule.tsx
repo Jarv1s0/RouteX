@@ -39,14 +39,7 @@ const SidebarStatusCapsule: React.FC<SidebarStatusCapsuleProps> = ({
   }
 
   return (
-    <div
-      className={clsx(
-        'flex h-6 items-center rounded-full transition-[background-color,color] duration-150 select-none',
-        isSelected
-          ? 'bg-primary/[0.06] text-primary hover:bg-primary/[0.09] dark:bg-primary/[0.12] dark:hover:bg-primary/[0.16]'
-          : 'text-foreground/75 hover:bg-white/55 hover:text-foreground dark:hover:bg-white/[0.07]'
-      )}
-    >
+    <div className="group/capsule flex h-6 items-center rounded-full transition-colors duration-150 select-none hover:bg-black/[0.045] dark:hover:bg-white/[0.07]">
       <div
         role="button"
         tabIndex={0}
@@ -54,10 +47,25 @@ const SidebarStatusCapsule: React.FC<SidebarStatusCapsuleProps> = ({
         onFocus={onPreload}
         onClick={onNavigate}
         onKeyDown={(event) => handleKeyboardActivate(event, onNavigate)}
-        className="flex h-full items-center gap-1.5 rounded-full pl-2 pr-1 cursor-pointer text-current focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary"
+        className="flex h-full items-center gap-1.5 rounded-full pl-2 pr-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary"
       >
-        <Icon className="text-[13.5px] shrink-0 text-current" strokeWidth={isSelected ? 2 : 1.75} />
-        <span className="text-[12px] leading-none whitespace-nowrap font-medium text-current">
+        <Icon
+          className={clsx(
+            'text-[13.5px] shrink-0 transition-colors duration-150',
+            isSelected
+              ? 'text-primary'
+              : 'text-foreground/55 group-hover/capsule:text-foreground/80'
+          )}
+          strokeWidth={isSelected ? 2 : 1.75}
+        />
+        <span
+          className={clsx(
+            'text-[12px] leading-none whitespace-nowrap font-medium transition-colors duration-150',
+            isSelected
+              ? 'text-foreground'
+              : 'text-foreground/70 group-hover/capsule:text-foreground'
+          )}
+        >
           {label}
         </span>
       </div>
@@ -70,7 +78,7 @@ const SidebarStatusCapsule: React.FC<SidebarStatusCapsuleProps> = ({
         disabled={switchDisabled}
         onClick={() => void handleToggle()}
         className={clsx(
-          'group/switch relative inline-flex h-6 w-8 shrink-0 items-center justify-end rounded-full pr-[5px] transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary',
+          'group/switch relative inline-flex h-6 shrink-0 items-center justify-end rounded-full pl-1 pr-[5px] transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary',
           switchDisabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer',
           isPending && 'cursor-wait'
         )}
@@ -79,13 +87,13 @@ const SidebarStatusCapsule: React.FC<SidebarStatusCapsuleProps> = ({
           className={clsx(
             'pointer-events-none inline-flex h-[14px] w-6 items-center rounded-full p-[2px] transition-colors duration-150',
             isSelected
-              ? 'bg-primary'
-              : 'bg-foreground/[0.15] group-hover/switch:bg-foreground/[0.22] dark:bg-white/[0.18] dark:group-hover/switch:bg-white/[0.26]'
+              ? 'bg-primary shadow-[inset_0_1px_1px_rgba(0,0,0,0.12)]'
+              : 'bg-black/[0.13] shadow-[inset_0_1px_1.5px_rgba(0,0,0,0.08)] group-hover/switch:bg-black/[0.2] dark:bg-white/[0.16] dark:group-hover/switch:bg-white/[0.24]'
           )}
         >
           <span
             className={clsx(
-              'block h-2.5 w-2.5 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.18)] transition-transform duration-150 ease-out',
+              'block h-2.5 w-2.5 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.22),0_0_0_0.5px_rgba(0,0,0,0.04)] transition-transform duration-150 ease-out',
               isSelected ? 'translate-x-2.5' : 'translate-x-0'
             )}
           />
