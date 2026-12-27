@@ -46,7 +46,8 @@ function makeGroup(name: string, nowName: string): ControllerMixedGroup {
 
 const mocks = vi.hoisted(() => ({
   groups: [makeGroup('Proxy', 'US-01'), makeGroup('AI', 'JP-01')],
-  onGroupDelay: vi.fn()
+  onGroupDelay: vi.fn(),
+  patchAppConfig: vi.fn().mockResolvedValue(undefined)
 }))
 
 let resizeObserverCallback: ResizeObserverCallback | undefined
@@ -78,7 +79,8 @@ vi.mock('@renderer/hooks/use-app-config', () => ({
       groupOrder: [],
       autoDelayTestOnShow: false,
       delayTestConcurrency: 4
-    }
+    },
+    patchAppConfig: mocks.patchAppConfig
   })
 }))
 vi.mock('@renderer/store/use-app-store', () => ({

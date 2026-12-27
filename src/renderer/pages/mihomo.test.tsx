@@ -7,6 +7,18 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Mihomo from './mihomo'
 
 const mocks = vi.hoisted(() => ({
+  sysproxyEditor: {
+    changed: false,
+    saveDisabled: false,
+    saving: false,
+    save: vi.fn()
+  },
+  tunEditor: {
+    changed: false,
+    saveDisabled: false,
+    saving: false,
+    save: vi.fn()
+  },
   dnsEditor: {
     changed: false,
     saveDisabled: false,
@@ -118,6 +130,14 @@ vi.mock('@renderer/components/sniffer/sniffer-settings-editor', () => ({
   useSnifferSettingsEditor: () => mocks.snifferEditor,
   SnifferSettingsFormFields: () => <div data-testid="sniffer-form" />
 }))
+vi.mock('@renderer/components/sysproxy/sysproxy-settings-editor', () => ({
+  useSysproxySettingsEditor: () => mocks.sysproxyEditor,
+  SysproxySettingsFormFields: () => <div data-testid="sysproxy-form" />
+}))
+vi.mock('@renderer/components/tun/tun-settings-editor', () => ({
+  useTunSettingsEditor: () => mocks.tunEditor,
+  TunSettingsFormFields: () => <div data-testid="tun-form" />
+}))
 
 function renderMihomo(initialEntry = '/mihomo'): ReturnType<typeof render> {
   return render(
@@ -133,6 +153,12 @@ function renderMihomo(initialEntry = '/mihomo'): ReturnType<typeof render> {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.sysproxyEditor.changed = false
+  mocks.sysproxyEditor.saveDisabled = false
+  mocks.sysproxyEditor.saving = false
+  mocks.tunEditor.changed = false
+  mocks.tunEditor.saveDisabled = false
+  mocks.tunEditor.saving = false
   mocks.dnsEditor.changed = false
   mocks.dnsEditor.saveDisabled = false
   mocks.dnsEditor.saving = false
@@ -143,13 +169,25 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-it('renders basic, dns, and sniffer tabs and scopes the floating save button to the active editor tab', () => {
+it('renders basic, sysproxy, tun, dns, and sniffer tabs and scopes the floating save button to the active editor tab', () => {
   mocks.dnsEditor.changed = true
+  mocks.sysproxyEditor.changed = true
   renderMihomo('/mihomo')
 
   expect(screen.getByTestId('port-setting')).toBeTruthy()
+  expect(screen.queryByTestId('sysproxy-form')).toBeNull()
+  expect(screen.queryByTestId('tun-form')).toBeNull()
   expect(screen.queryByTestId('dns-form')).toBeNull()
   expect(screen.queryByTestId('sniffer-form')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'common.save' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('tab', { name: 'page.mihomo.sysproxyTab' }))
+  expect(screen.getByTestId('sysproxy-form')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+  expect(mocks.sysproxyEditor.save).toHaveBeenCalledTimes(1)
+
+  fireEvent.click(screen.getByRole('tab', { name: 'page.mihomo.tunTab' }))
+  expect(screen.getByTestId('tun-form')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'common.save' })).toBeNull()
 
   fireEvent.click(screen.getByRole('tab', { name: 'page.mihomo.dnsTab' }))
@@ -165,11 +203,11 @@ it('renders basic, dns, and sniffer tabs and scopes the floating save button to 
 })
 
 it('opens directly on the requested tab query parameter', () => {
-  mocks.snifferEditor.changed = true
-  renderMihomo('/mihomo?tab=sniffer')
+  mocks.tunEditor.changed = true
+  renderMihomo('/mihomo?tab=tun')
 
-  expect(screen.getByTestId('sniffer-form')).toBeTruthy()
+  expect(screen.getByTestId('tun-form')).toBeTruthy()
   const saveButton = screen.getByRole('button', { name: 'common.save' })
   fireEvent.click(saveButton)
-  expect(mocks.snifferEditor.save).toHaveBeenCalledTimes(1)
+  expect(mocks.tunEditor.save).toHaveBeenCalledTimes(1)
 })

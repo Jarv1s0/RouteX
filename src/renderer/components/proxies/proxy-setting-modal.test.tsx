@@ -23,11 +23,7 @@ const mocks = vi.hoisted(() => ({
     proxyDisplayOrder: 'default' as const,
     autoCloseConnection: true,
     autoDelayTestOnShow: true,
-    delayTestUrl: 'https://www.apple.com/library/test/success.html',
-    delayTestConcurrency: 4,
-    delayTestTimeout: 10000,
-    delayThresholds: { good: 250, fair: 500 },
-    groupOrder: ['Proxy', 'AI']
+    delayTestUrl: 'https://www.apple.com/library/test/success.html'
   }
 }))
 
@@ -44,15 +40,6 @@ vi.mock('@renderer/hooks/use-app-config', () => ({
   useAppConfig: () => ({
     appConfig: mocks.appConfig,
     patchAppConfig: mocks.patchAppConfig
-  })
-}))
-vi.mock('@renderer/hooks/use-groups', () => ({
-  useGroups: () => ({
-    groups: [
-      { name: 'GLOBAL', all: [] },
-      { name: 'Proxy', all: [{ name: 'HK-01' }] },
-      { name: 'AI', all: [{ name: 'US-01' }, { name: 'JP-01' }] }
-    ]
   })
 }))
 vi.mock('./proxy-chain-modal', () => ({ default: () => null }))
@@ -73,60 +60,32 @@ describe('ProxySettingModal', () => {
 
   afterEach(cleanup)
 
-  it('renders grouped sections and commits numeric inputs on blur without mid-edit jumping', () => {
+  it('renders streamlined view and behavior sections without redundant delay tuning fields', () => {
     renderModal()
 
     expect(screen.getByText('proxies.section.view')).toBeTruthy()
     expect(screen.getByText('proxies.section.behavior')).toBeTruthy()
-    expect(screen.getByText('proxies.section.delayTest')).toBeTruthy()
+    expect(screen.queryByText('proxies.section.delayTest')).toBeNull()
+    expect(screen.queryByLabelText('proxies.delayTestConcurrency')).toBeNull()
+    expect(screen.queryByLabelText('proxies.delayTestTimeout')).toBeNull()
+    expect(screen.queryByLabelText('proxies.delayExcellent')).toBeNull()
+    expect(screen.queryByLabelText('proxies.delayGood')).toBeNull()
+    expect(screen.queryByText('proxies.groupOrder')).toBeNull()
 
-    const timeoutInput = screen.getByLabelText('proxies.delayTestTimeout') as HTMLInputElement
-    expect(timeoutInput.value).toBe('10000')
+    const urlInput = screen.getByLabelText('proxies.delayTestUrl') as HTMLInputElement
+    expect(urlInput.value).toBe('https://www.apple.com/library/test/success.html')
 
-    // Clearing the value mid-edit must not immediately overwrite config or jump back
-    fireEvent.change(timeoutInput, { target: { value: '' } })
-    expect(timeoutInput.value).toBe('')
-    expect(mocks.patchAppConfig).not.toHaveBeenCalled()
-
-    // Values above the supported range clamp to 15000 on blur
-    fireEvent.change(timeoutInput, { target: { value: '20000' } })
-    fireEvent.blur(timeoutInput)
-    expect(timeoutInput.value).toBe('15000')
-    expect(mocks.patchAppConfig).toHaveBeenCalledWith({ delayTestTimeout: 15000 })
-  })
-
-  it('steps concurrency and syncs linked delay thresholds on blur', () => {
-    renderModal()
-
-    fireEvent.click(screen.getByRole('button', { name: 'proxies.concurrencyIncrease' }))
-    expect(mocks.patchAppConfig).toHaveBeenCalledWith({ delayTestConcurrency: 5 })
-
-    const goodInput = screen.getByLabelText('proxies.delayExcellent') as HTMLInputElement
-    const fairInput = screen.getByLabelText('proxies.delayGood') as HTMLInputElement
-
-    fireEvent.change(goodInput, { target: { value: '600' } })
-    fireEvent.blur(goodInput)
-
-    expect(goodInput.value).toBe('600')
-    expect(fairInput.value).toBe('601')
+    fireEvent.change(urlInput, { target: { value: 'https://www.gstatic.com/generate_204' } })
+    fireEvent.blur(urlInput)
     expect(mocks.patchAppConfig).toHaveBeenCalledWith({
-      delayThresholds: { good: 600, fair: 601 }
+      delayTestUrl: 'https://www.gstatic.com/generate_204'
     })
   })
 
-  it('resets delay test URL and group order cleanly, and opens group sort modal', () => {
+  it('resets delay test URL cleanly', () => {
     renderModal()
 
     fireEvent.click(screen.getByRole('button', { name: 'proxies.resetToDefault' }))
     expect(mocks.patchAppConfig).toHaveBeenCalledWith({ delayTestUrl: '' })
-
-    fireEvent.click(screen.getByRole('button', { name: 'common.reset' }))
-    expect(mocks.patchAppConfig).toHaveBeenCalledWith({ groupOrder: [] })
-
-    fireEvent.click(screen.getByRole('button', { name: 'proxies.adjustOrder' }))
-    expect(screen.getByText('proxies.adjustGroupOrder')).toBeTruthy()
-    expect(screen.getByText('Proxy')).toBeTruthy()
-    expect(screen.getByText('AI')).toBeTruthy()
-    expect(screen.queryByText('GLOBAL')).toBeNull()
   })
 })

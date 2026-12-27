@@ -2,7 +2,6 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { Network } from 'lucide-react'
 import React from 'react'
-import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { toggleTunMode, TunPermissionError } from '@renderer/utils/core-toggles'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
@@ -26,9 +25,6 @@ const TunSwitcher: React.FC = () => {
   const { controledMihomoConfig } = useControledMihomoConfig()
   const { tun } = controledMihomoConfig || {}
   const { enable } = tun || {}
-  const handlePreload = (): void => {
-    preloadSidebarRoute('/tun')
-  }
 
   const onChange = async (enable: boolean): Promise<void> => {
     try {
@@ -67,8 +63,6 @@ const TunSwitcher: React.FC = () => {
       icon={Network}
       label="TUN"
       isSelected={isSelected}
-      onNavigate={() => navigateSidebarRoute('/tun')}
-      onPreload={handlePreload}
       onValueChange={onChange}
     />
   )

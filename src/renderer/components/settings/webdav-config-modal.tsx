@@ -1,16 +1,16 @@
 import { formatErrorMessage, notifyError, notifySuccess } from '@renderer/utils/notify'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ModalBody,
-  Button,
-  Input
-} from '@heroui/react'
+import { Button, Input, ModalBody, Tab, Tabs } from '@heroui/react'
+import AppSwitch from '@renderer/components/base/app-switch'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
+import HelpTooltip from '@renderer/components/base/help-tooltip'
 import ModalFormField from '@renderer/components/base/modal-form-field'
+import { MODAL_SECTION_TABS_CLASSNAMES } from '@renderer/components/base/modal-setting-section'
 import PasswordInput from '@renderer/components/base/password-input'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { webdavBackup, listWebdavBackups } from '@renderer/api/webdav'
+import dayjs from '@renderer/utils/dayjs'
 import debounce from '@renderer/utils/debounce'
 import WebdavRestoreModal from './webdav-restore-modal'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -24,6 +24,9 @@ interface Props {
 
 type WebdavField = 'webdavUrl' | 'webdavUsername' | 'webdavPassword' | 'webdavDir'
 type WebdavState = Record<WebdavField, string>
+
+const WEBDAV_RETENTION_OPTIONS = [5, 10, 20, 0] as const
+const DEFAULT_WEBDAV_MAX_BACKUPS = 10
 
 const WebdavFieldInput: React.FC<{
   title: string
@@ -51,7 +54,12 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
     webdavUrl = '',
     webdavUsername = '',
     webdavPassword = '',
-    webdavDir = 'routex'
+    webdavDir = 'routex',
+    webdavAutoBackup = false,
+    webdavMaxBackups = DEFAULT_WEBDAV_MAX_BACKUPS,
+    webdavLastBackupAt,
+    webdavLastBackupError,
+    webdavBackupPending = false
   } = appConfig || {}
 
   const [webdav, setWebdav] = useState<WebdavState>({
@@ -60,6 +68,8 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
     webdavPassword,
     webdavDir
   })
+  const [autoBackup, setAutoBackup] = useState<boolean>(webdavAutoBackup)
+  const [maxBackups, setMaxBackups] = useState<number>(webdavMaxBackups)
   const [backuping, setBackuping] = useState(false)
   const [filenames, setFilenames] = useState<string[]>([])
   const [restoreOpen, setRestoreOpen] = useState(false)
@@ -75,7 +85,17 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
       webdavPassword: pendingPatch.webdavPassword ?? webdavPassword,
       webdavDir: pendingPatch.webdavDir ?? webdavDir
     })
-  }, [isOpen, webdavUrl, webdavUsername, webdavPassword, webdavDir])
+    setAutoBackup(pendingPatch.webdavAutoBackup ?? webdavAutoBackup)
+    setMaxBackups(pendingPatch.webdavMaxBackups ?? webdavMaxBackups)
+  }, [
+    isOpen,
+    webdavUrl,
+    webdavUsername,
+    webdavPassword,
+    webdavDir,
+    webdavAutoBackup,
+    webdavMaxBackups
+  ])
 
   const flushPendingPatch = useCallback(async (): Promise<void> => {
     while (true) {
@@ -125,6 +145,33 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
     debouncedPatch()
   }
 
+  const handleToggleAutoBackup = (enabled: boolean): void => {
+    setAutoBackup(enabled)
+    debouncedPatch.cancel()
+    pendingPatchRef.current = { ...pendingPatchRef.current, webdavAutoBackup: enabled }
+    void flushPendingPatch().catch((error) => notifyError(error))
+  }
+
+  const handleMaxBackupsChange = (value: number): void => {
+    setMaxBackups(value)
+    debouncedPatch.cancel()
+    pendingPatchRef.current = { ...pendingPatchRef.current, webdavMaxBackups: value }
+    void flushPendingPatch().catch((error) => notifyError(error))
+  }
+
+  const retentionOptions = useMemo(() => {
+    const options: number[] = [...WEBDAV_RETENTION_OPTIONS]
+    if (!options.includes(maxBackups)) {
+      options.push(maxBackups)
+    }
+    return options
+  }, [maxBackups])
+
+  const lastBackupText = useMemo(() => {
+    if (!webdavLastBackupAt) return null
+    return dayjs(webdavLastBackupAt).format('YYYY/MM/DD HH:mm')
+  }, [webdavLastBackupAt])
+
   const handleCloseModal = (): void => {
     debouncedPatch.cancel()
     void flushPendingPatch().catch((error) => notifyError(error))
@@ -168,7 +215,7 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
         {(onClose) => (
           <>
             <BaseModalHeader title={t('settings.webdav.title')} onClose={onClose} />
-            <ModalBody className="px-6 pt-3 pb-2">
+            <ModalBody className="px-6 pt-0 pb-2">
                 <div className="flex flex-col">
                   <WebdavFieldInput
                     title={t('settings.webdav.url')}
@@ -206,7 +253,81 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
                     </ModalFormField>
                   </div>
 
-                  <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div className={`mt-3 flex flex-col gap-2.5 px-4 py-3 ${CARD_STYLES.MODAL_ITEM_CARD}`}>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-1">
+                        <span className="text-sm font-medium text-foreground">
+                          {t('settings.webdav.autoBackup')}
+                        </span>
+                        <HelpTooltip
+                          content={t('settings.webdav.autoBackupDesc')}
+                          className="h-5 w-5 min-w-5"
+                        />
+                      </div>
+                      <AppSwitch
+                        size="sm"
+                        aria-label={t('settings.webdav.autoBackup')}
+                        isSelected={autoBackup}
+                        onValueChange={handleToggleAutoBackup}
+                      />
+                    </div>
+                    {autoBackup && (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm font-medium text-foreground/85">
+                          {t('settings.webdav.maxBackups')}
+                        </span>
+                        <Tabs
+                          size="sm"
+                          aria-label={t('settings.webdav.maxBackups')}
+                          classNames={MODAL_SECTION_TABS_CLASSNAMES}
+                          selectedKey={String(maxBackups)}
+                          onSelectionChange={(key) => {
+                            const parsed = Number(key)
+                            if (Number.isFinite(parsed) && parsed >= 0) {
+                              handleMaxBackupsChange(parsed)
+                            }
+                          }}
+                        >
+                          {retentionOptions.map((count) => (
+                            <Tab
+                              key={String(count)}
+                              title={
+                                count === 0
+                                  ? t('settings.webdav.maxBackupsUnlimited')
+                                  : t('settings.webdav.maxBackupsCount', { count })
+                              }
+                            />
+                          ))}
+                        </Tabs>
+                      </div>
+                    )}
+                    {(lastBackupText || (autoBackup && (webdavBackupPending || webdavLastBackupError))) && (
+                      <div className="flex flex-col gap-0.5 text-xs">
+                        {lastBackupText && (
+                          <span className="text-foreground/60">
+                            {t('settings.webdav.lastBackup', { time: lastBackupText })}
+                          </span>
+                        )}
+                        {autoBackup && webdavBackupPending && !webdavLastBackupError && (
+                          <span className="text-primary/85">
+                            {t('settings.webdav.backupPending')}
+                          </span>
+                        )}
+                        {autoBackup && webdavLastBackupError && (
+                          <span
+                            className="truncate text-danger/90"
+                            title={t('settings.webdav.lastBackupError', {
+                              error: webdavLastBackupError
+                            })}
+                          >
+                            {t('settings.webdav.lastBackupError', { error: webdavLastBackupError })}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2">
                     <Button
                       size="sm"
                       color="primary"

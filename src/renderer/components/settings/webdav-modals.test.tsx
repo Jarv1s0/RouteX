@@ -18,7 +18,12 @@ const mocks = vi.hoisted(() => ({
     webdavUrl: 'https://old.example.com',
     webdavUsername: 'alice',
     webdavPassword: 'secret',
-    webdavDir: 'routex'
+    webdavDir: 'routex',
+    webdavAutoBackup: false,
+    webdavMaxBackups: 10,
+    webdavLastBackupAt: undefined as number | undefined,
+    webdavLastBackupError: null as string | null,
+    webdavBackupPending: false
   }
 }))
 
@@ -69,6 +74,60 @@ vi.mock('@heroui/react', () => ({
       placeholder={placeholder}
       value={value}
       onChange={(e) => onValueChange?.(e.target.value)}
+    />
+  ),
+  Tabs: ({
+    children,
+    selectedKey,
+    onSelectionChange,
+    'aria-label': ariaLabel
+  }: {
+    children: React.ReactNode
+    selectedKey?: string
+    onSelectionChange?: (key: string) => void
+    'aria-label'?: string
+  }) => (
+    <div role="tablist" aria-label={ariaLabel}>
+      {React.Children.map(children, (child) => {
+        if (!React.isValidElement<{ title?: React.ReactNode }>(child)) return child
+        const rawKey = child.key ?? ''
+        const tabKey = String(rawKey).replace(/^\.\$/, '')
+        return (
+          <button
+            key={tabKey}
+            type="button"
+            role="tab"
+            aria-selected={selectedKey === tabKey}
+            onClick={() => onSelectionChange?.(tabKey)}
+          >
+            {child.props.title}
+          </button>
+        )
+      })}
+    </div>
+  ),
+  Tab: () => null
+}))
+
+vi.mock('@renderer/components/base/help-tooltip', () => ({
+  default: ({ content }: { content: string }) => <span title={content}>?</span>
+}))
+
+vi.mock('@renderer/components/base/app-switch', () => ({
+  default: ({
+    isSelected,
+    onValueChange,
+    'aria-label': ariaLabel
+  }: {
+    isSelected?: boolean
+    onValueChange?: (value: boolean) => void
+    'aria-label'?: string
+  }) => (
+    <input
+      type="checkbox"
+      aria-label={ariaLabel}
+      checked={Boolean(isSelected)}
+      onChange={(e) => onValueChange?.(e.target.checked)}
     />
   )
 }))
@@ -183,8 +242,13 @@ vi.mock('@renderer/utils/notify', () => ({
 
 vi.mock('@renderer/i18n', () => ({
   useI18n: () => ({
-    t: (key: string, params?: Record<string, string>) =>
-      params?.filename ? `${key}:${params.filename}` : key
+    t: (key: string, params?: Record<string, string | number>) => {
+      if (params?.filename) return `${key}:${params.filename}`
+      if (params?.count !== undefined) return `${key}:${params.count}`
+      if (params?.time !== undefined) return `${key}:${params.time}`
+      if (params?.error !== undefined) return `${key}:${params.error}`
+      return key
+    }
   })
 }))
 
@@ -195,7 +259,12 @@ describe('WebDAV modals', () => {
       webdavUrl: 'https://old.example.com',
       webdavUsername: 'alice',
       webdavPassword: 'secret',
-      webdavDir: 'routex'
+      webdavDir: 'routex',
+      webdavAutoBackup: false,
+      webdavMaxBackups: 10,
+      webdavLastBackupAt: undefined,
+      webdavLastBackupError: null,
+      webdavBackupPending: false
     })
     mocks.patchAppConfig.mockResolvedValue(undefined)
     mocks.webdavBackup.mockResolvedValue(undefined)
@@ -340,5 +409,53 @@ describe('WebDAV modals', () => {
       await saved
     })
     expect(mocks.webdavBackup).toHaveBeenCalledTimes(1)
+  })
+
+  it('toggles auto backup and updates retention limit immediately', async () => {
+    render(<WebdavConfigModal isOpen onOpenChange={vi.fn()} />)
+
+    const toggle = screen.getByLabelText('settings.webdav.autoBackup') as HTMLInputElement
+    expect(toggle.checked).toBe(false)
+    expect(screen.queryByLabelText('settings.webdav.maxBackups')).toBeNull()
+
+    await act(async () => {
+      fireEvent.click(toggle)
+    })
+    expect(mocks.patchAppConfig).toHaveBeenCalledWith({ webdavAutoBackup: true })
+
+    const retentionOption = screen.getByRole('tab', {
+      name: 'settings.webdav.maxBackupsCount:20'
+    })
+    await act(async () => {
+      fireEvent.click(retentionOption)
+    })
+    expect(mocks.patchAppConfig).toHaveBeenLastCalledWith({ webdavMaxBackups: 20 })
+  })
+
+  it('renders last backup time, pending status, and last error when auto backup is enabled', async () => {
+    mocks.appConfig.webdavAutoBackup = true
+    mocks.appConfig.webdavLastBackupAt = new Date('2026-12-25T10:30:00Z').getTime()
+    mocks.appConfig.webdavBackupPending = true
+    const { rerender } = render(<WebdavConfigModal isOpen onOpenChange={vi.fn()} />)
+
+    expect(screen.getByText(/settings\.webdav\.lastBackup:/)).toBeTruthy()
+    expect(screen.getByText('settings.webdav.backupPending')).toBeTruthy()
+
+    mocks.appConfig.webdavLastBackupError = '503 Service Unavailable'
+    rerender(<WebdavConfigModal isOpen onOpenChange={vi.fn()} />)
+    expect(
+      screen.getByText('settings.webdav.lastBackupError:503 Service Unavailable')
+    ).toBeTruthy()
+
+    const toggle = screen.getByLabelText('settings.webdav.autoBackup') as HTMLInputElement
+    await act(async () => {
+      fireEvent.click(toggle)
+    })
+    expect(mocks.patchAppConfig).toHaveBeenLastCalledWith({ webdavAutoBackup: false })
+    expect(screen.queryByText('settings.webdav.backupPending')).toBeNull()
+    expect(
+      screen.queryByText('settings.webdav.lastBackupError:503 Service Unavailable')
+    ).toBeNull()
+    expect(screen.getByText(/settings\.webdav\.lastBackup:/)).toBeTruthy()
   })
 })

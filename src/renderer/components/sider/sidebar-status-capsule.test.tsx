@@ -8,9 +8,7 @@ import SidebarStatusCapsule from './sidebar-status-capsule'
 afterEach(cleanup)
 
 describe('SidebarStatusCapsule', () => {
-  it('supports keyboard activation on capsule without triggering navigation from trailing switch', () => {
-    const onNavigate = vi.fn()
-    const onPreload = vi.fn()
+  it('renders a single switch control that toggles on click', () => {
     const onValueChange = vi.fn()
 
     render(
@@ -18,26 +16,17 @@ describe('SidebarStatusCapsule', () => {
         icon={Globe}
         label="Sysproxy"
         isSelected={false}
-        onNavigate={onNavigate}
-        onPreload={onPreload}
         onValueChange={onValueChange}
       />
     )
 
-    const capsule = screen.getByRole('button', { name: 'Sysproxy' })
-    fireEvent.mouseEnter(capsule)
-    expect(onPreload).toHaveBeenCalledTimes(1)
-
-    fireEvent.keyDown(capsule, { key: 'Enter' })
-    fireEvent.keyDown(capsule, { key: ' ' })
-    expect(onNavigate).toHaveBeenCalledTimes(2)
-
     const switchControl = screen.getByRole('switch', { name: 'Sysproxy' })
     expect(switchControl.getAttribute('aria-checked')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Sysproxy' })).toBeNull()
+
     fireEvent.click(switchControl)
     expect(onValueChange).toHaveBeenCalledTimes(1)
     expect(onValueChange).toHaveBeenCalledWith(true)
-    expect(onNavigate).toHaveBeenCalledTimes(2)
   })
 
   it('prevents duplicate toggles while async change is pending and respects disabled state', async () => {
@@ -54,8 +43,6 @@ describe('SidebarStatusCapsule', () => {
         icon={Globe}
         label="TUN"
         isSelected={true}
-        onNavigate={vi.fn()}
-        onPreload={vi.fn()}
         onValueChange={onValueChange}
       />
     )
@@ -78,8 +65,6 @@ describe('SidebarStatusCapsule', () => {
         label="TUN"
         isSelected={false}
         isDisabled
-        onNavigate={vi.fn()}
-        onPreload={vi.fn()}
         onValueChange={onValueChange}
       />
     )

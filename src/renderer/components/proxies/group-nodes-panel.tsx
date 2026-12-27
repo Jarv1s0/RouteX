@@ -131,7 +131,7 @@ const GroupNodesPanel: React.FC<GroupNodesPanelProps> = ({
       onPress={onTestDelay}
       isDisabled={delaying}
     >
-      {delaying ? <Spinner size="sm" color="primary" /> : <Gauge className="text-lg" />}
+      {delaying ? <Spinner size="sm" color="primary" /> : <Gauge className="text-[14px]" />}
     </Button>
   )
 
@@ -200,7 +200,7 @@ const GroupNodesPanel: React.FC<GroupNodesPanelProps> = ({
                 }
                 onPress={onToggleDrawerSearch}
               >
-                <Search className="text-[17px]" />
+                <Search className="text-[14px]" />
               </Button>
               {delayButton}
               {onClose && <SecondaryModalCloseButton onPress={onClose} />}

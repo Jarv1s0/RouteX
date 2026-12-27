@@ -50,10 +50,6 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   className={`${CARD_STYLES.TOPBAR_CAPSULE_GROUP} gap-1 overflow-visible px-[3px]`}
                 >
                   <SysproxySwitcher />
-                  <div
-                    className="mx-0.5 h-3.5 w-px shrink-0 bg-black/[0.08] dark:bg-white/[0.10]"
-                    aria-hidden="true"
-                  />
                   <TunSwitcher />
                 </div>
                 <OutboundModeSwitcher />

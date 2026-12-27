@@ -90,6 +90,10 @@ it('renders grid card and triggers group delay without opening drawer', () => {
 
   fireEvent.click(screen.getByText('AI'))
   expect(onOpen).toHaveBeenCalledTimes(1)
+
+  const cardEl = container.querySelector('[data-proxy-group-card="true"]')!
+  expect(cardEl.getAttribute('role')).toBeNull()
+  expect(cardEl.querySelectorAll('[role="button"]')).toHaveLength(1)
 })
 
 it('shows the selected country flag alongside the policy group icon', () => {

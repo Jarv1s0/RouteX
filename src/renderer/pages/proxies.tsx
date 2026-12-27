@@ -1,8 +1,26 @@
 import { Button } from '@heroui/react'
+import {
+  DndContext,
+  DragOverlay,
+  closestCenter,
+  defaultDropAnimationSideEffects,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+  type DropAnimation
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy
+} from '@dnd-kit/sortable'
 import BasePage from '@renderer/components/base/base-page'
 import EmptyState from '@renderer/components/base/empty-state'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VirtuosoHandle } from 'react-virtuoso'
 import GroupNodesPanel from '@renderer/components/proxies/group-nodes-panel'
 import ProxyItem from '@renderer/components/proxies/proxy-item'
@@ -10,19 +28,40 @@ import ProxySettingModal from '@renderer/components/proxies/proxy-setting-modal'
 import { Link, SlidersHorizontal, Zap } from 'lucide-react'
 import { useGroups } from '@renderer/hooks/use-groups'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import { ProxyGroupCard, getGroupStatusDotClass } from '@renderer/components/proxies/proxy-group-card'
+import {
+  ProxyGroupCard,
+  ProxyGroupCardOverlay,
+  getGroupStatusDotClass
+} from '@renderer/components/proxies/proxy-group-card'
 import { ProxyCardSkeleton } from '@renderer/components/base/skeleton'
 import { useI18n } from '@renderer/i18n'
-import { ProxyNodeItem, useProxyListModel } from '@renderer/hooks/use-proxy-list-model'
+import {
+  ProxyNodeItem,
+  reorderGroupOrder,
+  useProxyListModel
+} from '@renderer/hooks/use-proxy-list-model'
 import { useProxyDelayRunner } from '@renderer/hooks/use-proxy-delay-runner'
 import { useProxyAutoDelay } from '@renderer/hooks/use-proxy-auto-delay'
 import { getResolvedProxyTarget } from '@renderer/utils/proxy-delay'
+import { notifyError } from '@renderer/utils/notify'
 import { DEFAULT_DELAY_TEST_CONCURRENCY } from '@shared/defaults/app'
 
 const PUSH_DRAWER_BREAKPOINT = 620
 const DRAWER_EXIT_DURATION_MS = 180
 const DRAWER_TRANSITION_BASE =
   'transition-[transform,translate,scale,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,translate,scale,opacity] transform-gpu motion-reduce:transition-none'
+
+const GROUP_DROP_ANIMATION: DropAnimation = {
+  duration: 220,
+  easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  sideEffects: defaultDropAnimationSideEffects({
+    styles: {
+      active: {
+        opacity: '0'
+      }
+    }
+  })
+}
 
 interface DrawerSnapshot {
   group: ControllerMixedGroup
@@ -147,7 +186,7 @@ const Proxies: React.FC = () => {
   const { controledMihomoConfig } = useControledMihomoConfig()
   const { mode = 'rule' } = controledMihomoConfig || {}
   const { groups: allGroups = [], mutate, isLoading } = useGroups()
-  const { appConfig } = useAppConfig()
+  const { appConfig, patchAppConfig } = useAppConfig()
   const {
     proxyDisplayLayout = 'double',
     proxyDisplayOrder = 'default',
@@ -165,6 +204,8 @@ const Proxies: React.FC = () => {
   const [showDrawerSearch, setShowDrawerSearch] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [isSettingModalOpen, setIsSettingModalOpen] = useState(false)
+  const [draggingGroupName, setDraggingGroupName] = useState<string | null>(null)
+  const [optimisticGroupOrder, setOptimisticGroupOrder] = useState<string[] | null>(null)
   const virtuosoRef = useRef<VirtuosoHandle>(null)
   const splitContainerRef = useRef<HTMLDivElement>(null)
   const drawerSearchInputRef = useRef<HTMLInputElement>(null)
@@ -173,6 +214,29 @@ const Proxies: React.FC = () => {
   const openedGroupDelaySeqRef = useRef(0)
   const pageActiveRef = useRef(true)
   const lastDrawerSnapshotRef = useRef<DrawerSnapshot | null>(null)
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5
+      }
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates
+    })
+  )
+
+  useEffect(() => {
+    if (!optimisticGroupOrder) return
+    if (
+      groupOrder.length === optimisticGroupOrder.length &&
+      groupOrder.every((name, index) => name === optimisticGroupOrder[index])
+    ) {
+      setOptimisticGroupOrder(null)
+    }
+  }, [groupOrder, optimisticGroupOrder])
+
+  const effectiveGroupOrder = optimisticGroupOrder ?? groupOrder
 
   const {
     renderGroups,
@@ -186,7 +250,7 @@ const Proxies: React.FC = () => {
   } = useProxyListModel({
     mode,
     allGroups,
-    groupOrder,
+    groupOrder: effectiveGroupOrder,
     proxyDisplayOrder,
     proxyCols,
     activeGroupName,
@@ -365,6 +429,47 @@ const Proxies: React.FC = () => {
     [autoDelayTestOnShow, closeDrawer, delayOpenedGroup]
   )
 
+  const handleGroupDragStart = useCallback((event: DragStartEvent) => {
+    setDraggingGroupName(String(event.active.id))
+  }, [])
+
+  const handleGroupDragCancel = useCallback(() => {
+    setDraggingGroupName(null)
+  }, [])
+
+  const handleGroupDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      setDraggingGroupName(null)
+      const { active, over } = event
+      if (!over || active.id === over.id) return
+
+      const currentOrder = renderGroups.map((group) => group.name)
+      const newOrder = reorderGroupOrder(
+        effectiveGroupOrder,
+        currentOrder,
+        String(active.id),
+        String(over.id)
+      )
+      if (!newOrder) return
+
+      setOptimisticGroupOrder(newOrder)
+      patchAppConfig({ groupOrder: newOrder }).catch((error) => {
+        setOptimisticGroupOrder(null)
+        notifyError(error)
+      })
+    },
+    [effectiveGroupOrder, patchAppConfig, renderGroups]
+  )
+
+  const sortableGroupIds = useMemo(() => renderGroups.map((group) => group.name), [renderGroups])
+  const draggingGroup = useMemo(
+    () => (draggingGroupName ? renderGroups.find((g) => g.name === draggingGroupName) ?? null : null),
+    [draggingGroupName, renderGroups]
+  )
+  const draggingMetrics = draggingGroup
+    ? proxyGroupMetrics.get(draggingGroup.name) || { currentDelay: -1, liveCount: 0 }
+    : { currentDelay: -1, liveCount: 0 }
+
   const effectiveChunkSize =
     !isSingleGroupMode && proxyCols !== 'auto' ? Math.min(chunkSize, 2) : chunkSize
   const effectiveIsAuto = proxyCols === 'auto'
@@ -436,7 +541,7 @@ const Proxies: React.FC = () => {
             aria-label={t('page.proxies.settings')}
             onPress={() => setIsSettingModalOpen(true)}
           >
-            <SlidersHorizontal className="text-base" />
+            <SlidersHorizontal className="text-[14px]" />
           </Button>
         </div>
       }
@@ -484,30 +589,53 @@ const Proxies: React.FC = () => {
             className="flex-1 min-w-0 h-full overflow-y-auto"
             onClick={handleGridBackdropClick}
           >
-            <div
-              className={`grid gap-2 pt-2 pb-4 grid-cols-[repeat(auto-fill,minmax(270px,1fr))] ${
-                isDrawerOpen && canPushDrawer ? 'pl-2 pr-1' : 'px-2'
-              }`}
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragStart={handleGroupDragStart}
+              onDragCancel={handleGroupDragCancel}
+              onDragEnd={handleGroupDragEnd}
             >
-              {renderGroups.map((group) => {
-                const metrics = proxyGroupMetrics.get(group.name) || {
-                  currentDelay: -1,
-                  liveCount: 0
-                }
-                return (
-                  <ProxyGroupCard
-                    key={group.name}
-                    group={group}
-                    active={activeGroup?.name === group.name}
-                    onOpen={() => handleOpenGroup(group.name)}
-                    delaying={!!delaying[group.name]}
-                    currentDelay={metrics.currentDelay}
-                    liveCount={metrics.liveCount}
-                    onGroupDelay={() => onGroupDelay(group)}
+              <SortableContext items={sortableGroupIds} strategy={rectSortingStrategy}>
+                <div
+                  className={`grid gap-2 pt-2 pb-4 grid-cols-[repeat(auto-fill,minmax(270px,1fr))] ${
+                    isDrawerOpen && canPushDrawer ? 'pl-2 pr-1' : 'px-2'
+                  }`}
+                >
+                  {renderGroups.map((group) => {
+                    const metrics = proxyGroupMetrics.get(group.name) || {
+                      currentDelay: -1,
+                      liveCount: 0
+                    }
+                    return (
+                      <ProxyGroupCard
+                        key={group.name}
+                        group={group}
+                        active={activeGroup?.name === group.name}
+                        onOpen={() => handleOpenGroup(group.name)}
+                        delaying={!!delaying[group.name]}
+                        currentDelay={metrics.currentDelay}
+                        liveCount={metrics.liveCount}
+                        onGroupDelay={() => onGroupDelay(group)}
+                      />
+                    )
+                  })}
+                </div>
+              </SortableContext>
+              <DragOverlay dropAnimation={GROUP_DROP_ANIMATION} zIndex={60}>
+                {draggingGroup ? (
+                  <ProxyGroupCardOverlay
+                    group={draggingGroup}
+                    active={activeGroup?.name === draggingGroup.name}
+                    onOpen={() => {}}
+                    delaying={!!delaying[draggingGroup.name]}
+                    currentDelay={draggingMetrics.currentDelay}
+                    liveCount={draggingMetrics.liveCount}
+                    onGroupDelay={async () => {}}
                   />
-                )
-              })}
-            </div>
+                ) : null}
+              </DragOverlay>
+            </DndContext>
           </div>
 
           {drawerGroup && (

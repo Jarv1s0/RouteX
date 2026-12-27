@@ -1,9 +1,7 @@
 import { notifyError } from '@renderer/utils/notify'
-import { ModalBody, Input, Button, Chip } from '@heroui/react'
-import React, { useState, useEffect, useMemo, useCallback } from 'react'
-import { useQueuedSettingSave } from '@renderer/hooks/use-queued-setting-save'
+import { ModalBody, Chip } from '@heroui/react'
+import React, { useMemo } from 'react'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { restartMihomoConnections } from '@renderer/api/mihomo'
 import {
   DndContext,
   closestCenter,
@@ -21,22 +19,20 @@ import {
   rectSortingStrategy
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n, type TranslationKey } from '@renderer/i18n'
 import AppSwitch from '@renderer/components/base/app-switch'
+import SettingButton from '@renderer/components/base/setting-button'
 import { useConnectionTable } from '@renderer/hooks/use-connection-table'
 import { DEFAULT_COLUMNS } from '@renderer/components/connections/columns'
-import { MIN_CONNECTION_INTERVAL_MS } from '@shared/defaults/app'
 import {
-  MODAL_SECTION_INPUT_CLASSNAMES,
   MODAL_SETTING_BODY_CLASSNAME,
   MODAL_SETTING_MODAL_OVERRIDES,
   ModalSettingRow,
   ModalSettingSection
 } from '@renderer/components/base/modal-setting-section'
 
-const MIN_CONNECTION_INTERVAL = MIN_CONNECTION_INTERVAL_MS
 const NO_CONNECTIONS: ControllerConnectionDetail[] = []
 
 // 所有可用的表格列
@@ -59,11 +55,6 @@ const ALL_COLUMNS = [
   { key: 'inboundName', labelKey: 'connections.column.inboundName' },
   { key: 'inboundUser', labelKey: 'connections.column.inboundUser' }
 ]
-
-function normalizeConnectionInterval(value?: number): number {
-  if (!value || !Number.isFinite(value)) return MIN_CONNECTION_INTERVAL
-  return Math.max(MIN_CONNECTION_INTERVAL, Math.round(value))
-}
 
 interface Props {
   onClose: () => void
@@ -93,15 +84,14 @@ const SortableChip: React.FC<{
         variant="flat"
         radius="full"
         size="sm"
-        className={`cursor-grab active:cursor-grabbing select-none border transition-colors ${
+        className={`cursor-grab active:cursor-grabbing select-none transition-colors ${
           isSelected
-            ? 'border-primary/30 bg-primary/14 text-primary hover:bg-primary/20 dark:border-primary/40 dark:bg-primary/20'
-            : 'border-default-200/85 bg-default-100/85 text-foreground/75 hover:bg-default-200/75 hover:text-foreground dark:border-white/[0.08] dark:bg-white/[0.05] dark:hover:bg-white/[0.09]'
+            ? 'bg-primary/14 text-primary hover:bg-primary/20 dark:bg-primary/20'
+            : 'bg-default-100/80 text-foreground/65 hover:bg-default-200/75 hover:text-foreground dark:bg-white/[0.05] dark:hover:bg-white/[0.09]'
         }`}
         classNames={{
-          content: 'flex items-center gap-1 px-0.5 text-xs font-medium'
+          content: 'px-1.5 text-xs font-medium'
         }}
-        startContent={<GripVertical className="text-sm opacity-60" />}
         onClick={(e) => {
           e.stopPropagation()
           onToggle()
@@ -118,37 +108,9 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
   const { t } = useI18n()
   const { appConfig, patchAppConfig } = useAppConfig()
 
-  const {
-    displayIcon = true,
-    displayAppName = true,
-    connectionInterval: rawConnectionInterval = MIN_CONNECTION_INTERVAL,
-    connectionTableColumns
-  } = appConfig || {}
+  const { displayIcon = true, displayAppName = true, connectionTableColumns } = appConfig || {}
 
-  const connectionInterval = normalizeConnectionInterval(rawConnectionInterval)
   const table = useConnectionTable(NO_CONNECTIONS)
-
-  const [intervalInput, setIntervalInput] = useState(connectionInterval.toString())
-  const [saveInterval, isSavingInterval] = useQueuedSettingSave(connectionInterval)
-
-  useEffect(() => {
-    if (!isSavingInterval()) setIntervalInput(connectionInterval.toString())
-  }, [connectionInterval, isSavingInterval])
-
-  const commitInterval = useCallback(
-    (raw = intervalInput) => {
-      const parsed = Number.parseInt(raw, 10)
-      const next = Number.isFinite(parsed)
-        ? Math.max(MIN_CONNECTION_INTERVAL, parsed)
-        : MIN_CONNECTION_INTERVAL
-      setIntervalInput(next.toString())
-      saveInterval(next, async (value) => {
-        await patchAppConfig({ connectionInterval: value })
-        await restartMihomoConnections()
-      })
-    },
-    [intervalInput, patchAppConfig, saveInterval]
-  )
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -193,8 +155,8 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
   return (
     <BaseModal
       classNames={MODAL_SETTING_MODAL_OVERRIDES}
-      size="lg"
-      maxWidthPx={740}
+      size="md"
+      maxWidthPx={640}
       onClose={onClose}
     >
       <BaseModalHeader title={t('page.connections.settings')} variant="compact" onClose={onClose} />
@@ -221,32 +183,6 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
                 }}
               />
             </ModalSettingRow>
-
-            <ModalSettingRow
-              title={t('connections.refreshInterval')}
-              hint={t('connections.refreshIntervalHelp')}
-            >
-              <Input
-                type="number"
-                size="sm"
-                aria-label={t('connections.refreshInterval')}
-                className="w-full sm:w-[136px]"
-                classNames={MODAL_SECTION_INPUT_CLASSNAMES}
-                min={MIN_CONNECTION_INTERVAL}
-                value={intervalInput}
-                placeholder={t('connections.defaultInterval', { value: MIN_CONNECTION_INTERVAL })}
-                endContent={<span className="select-none text-xs text-foreground/60">ms</span>}
-                onValueChange={setIntervalInput}
-                onBlur={() => {
-                  void commitInterval()
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    void commitInterval()
-                  }
-                }}
-              />
-            </ModalSettingRow>
           </ModalSettingSection>
 
           <ModalSettingSection title={t('connections.customColumns')}>
@@ -255,12 +191,9 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
                 <span className="text-xs text-foreground/70">
                   {t('connections.customColumnsHelp')}
                 </span>
-                <Button
-                  size="sm"
-                  variant="flat"
-                  radius="full"
+                <SettingButton
                   isDisabled={isDefaultColumns}
-                  startContent={<RefreshCw className="text-base" />}
+                  startContent={<RefreshCw className="text-[14px]" />}
                   onPress={() => {
                     patchAppConfig({ connectionTableColumns: DEFAULT_COLUMNS }).catch((error) =>
                       notifyError(error)
@@ -268,7 +201,7 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
                   }}
                 >
                   {t('common.reset')}
-                </Button>
+                </SettingButton>
               </div>
               <DndContext
                 sensors={sensors}

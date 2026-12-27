@@ -1,6 +1,5 @@
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
-import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { Globe } from 'lucide-react'
 import React from 'react'
 import { useI18n } from '@renderer/i18n'
@@ -17,9 +16,6 @@ const SysproxySwitcher: React.FC = () => {
   const { 'mixed-port': mixedPort } = controledMihomoConfig || {}
 
   const disabled = mixedPort == 0
-  const handlePreload = (): void => {
-    preloadSidebarRoute('/sysproxy')
-  }
   const onChange = async (enable: boolean): Promise<void> => {
     if (mode == 'manual' && disabled) return
     try {
@@ -37,8 +33,6 @@ const SysproxySwitcher: React.FC = () => {
       label={t('sidebar.sysProxy')}
       isSelected={isSelected}
       isDisabled={mode == 'manual' && disabled}
-      onNavigate={() => navigateSidebarRoute('/sysproxy')}
-      onPreload={handlePreload}
       onValueChange={onChange}
     />
   )

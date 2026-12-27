@@ -89,7 +89,7 @@ const WebdavRestoreModal: React.FC<Props> = (props) => {
                     title={t('common.delete')}
                     onPress={() => setConfirmTarget({ kind: 'delete', filename })}
                   >
-                    <Trash2 className="text-base" />
+                    <Trash2 className="text-[14px]" />
                   </Button>
                 </div>
               )

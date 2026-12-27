@@ -3,6 +3,7 @@ import { Button, Select, SelectItem, Tab, Tabs, Chip } from '@heroui/react'
 import BasePage, { FLOATING_ACTION_BUTTON_CLASS } from '@renderer/components/base/base-page'
 import SettingCard from '@renderer/components/base/base-setting-card'
 import SettingItem from '@renderer/components/base/base-setting-item'
+import SettingButton from '@renderer/components/base/setting-button'
 import ConfirmModal, { ConfirmButton } from '@renderer/components/base/base-confirm'
 import PermissionModal from '@renderer/components/mihomo/permission-modal'
 import ServiceModal from '@renderer/components/mihomo/service-modal'
@@ -42,6 +43,14 @@ import {
   SnifferSettingsFormFields,
   useSnifferSettingsEditor
 } from '@renderer/components/sniffer/sniffer-settings-editor'
+import {
+  SysproxySettingsFormFields,
+  useSysproxySettingsEditor
+} from '@renderer/components/sysproxy/sysproxy-settings-editor'
+import {
+  TunSettingsFormFields,
+  useTunSettingsEditor
+} from '@renderer/components/tun/tun-settings-editor'
 import { useDnsSettingsEditor } from '@renderer/hooks/use-dns-form'
 import useSWR from 'swr'
 import { notifyError, notifyInfo, notifySuccess } from '@renderer/utils/notify'
@@ -53,10 +62,10 @@ import { switchMihomoCore } from '@renderer/utils/mihomo-core-switch'
 
 import AppSwitch from '@renderer/components/base/app-switch'
 
-type MihomoTab = 'basic' | 'dns' | 'sniffer'
+type MihomoTab = 'basic' | 'sysproxy' | 'tun' | 'dns' | 'sniffer'
 
 function normalizeMihomoTab(tab: string | null): MihomoTab {
-  if (tab === 'dns' || tab === 'sniffer') {
+  if (tab === 'sysproxy' || tab === 'tun' || tab === 'dns' || tab === 'sniffer') {
     return tab
   }
   return 'basic'
@@ -66,6 +75,8 @@ const Mihomo: React.FC = () => {
   const { t } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = normalizeMihomoTab(searchParams.get('tab'))
+  const sysproxyEditor = useSysproxySettingsEditor()
+  const tunEditor = useTunSettingsEditor()
   const dnsEditor = useDnsSettingsEditor()
   const snifferEditor = useSnifferSettingsEditor()
 
@@ -84,7 +95,15 @@ const Mihomo: React.FC = () => {
   )
 
   const activeSaveEditor =
-    activeTab === 'dns' ? dnsEditor : activeTab === 'sniffer' ? snifferEditor : null
+    activeTab === 'sysproxy'
+      ? sysproxyEditor
+      : activeTab === 'tun'
+        ? tunEditor
+        : activeTab === 'dns'
+          ? dnsEditor
+          : activeTab === 'sniffer'
+            ? snifferEditor
+            : null
   const { appConfig, patchAppConfig } = useAppConfig()
   const { core = 'mihomo', corePermissionMode = 'elevated' } = appConfig || {}
   const { controledMihomoConfig } = useControledMihomoConfig()
@@ -338,6 +357,8 @@ const Mihomo: React.FC = () => {
             classNames={CARD_STYLES.GLASS_TABS}
           >
             <Tab key="basic" title={t('page.mihomo.basicTab')} />
+            <Tab key="sysproxy" title={t('page.mihomo.sysproxyTab')} />
+            <Tab key="tun" title={t('page.mihomo.tunTab')} />
             <Tab key="dns" title={t('page.mihomo.dnsTab')} />
             <Tab key="sniffer" title={t('page.mihomo.snifferTab')} />
           </Tabs>
@@ -370,7 +391,7 @@ const Mihomo: React.FC = () => {
                   isDisabled={switchingCore}
                   onPress={handleCoreUpgrade}
                 >
-                  <CloudDownload className="text-lg" />
+                  <CloudDownload className="text-[14px]" />
                 </Button>
               ) : null
             }
@@ -409,9 +430,7 @@ const Mihomo: React.FC = () => {
             title={platform === 'win32' ? t('mihomo.taskStatus') : t('mihomo.permissionStatus')}
             divider
           >
-            <Button
-              size="sm"
-              color="primary"
+            <SettingButton
               aria-label={
                 platform === 'win32'
                   ? t('mihomo.manageTaskStatus')
@@ -420,17 +439,15 @@ const Mihomo: React.FC = () => {
               onPress={() => setShowPermissionModal(true)}
             >
               {t('common.manage')}
-            </Button>
+            </SettingButton>
           </SettingItem>
           <SettingItem title={t('mihomo.serviceStatus')} divider>
-            <Button
-              size="sm"
-              color="primary"
+            <SettingButton
               aria-label={t('mihomo.manageServiceStatus')}
               onPress={() => setShowServiceModal(true)}
             >
               {t('common.manage')}
-            </Button>
+            </SettingButton>
           </SettingItem>
           <SettingItem title="IPv6">
             <AppSwitch
@@ -445,6 +462,18 @@ const Mihomo: React.FC = () => {
           <ControllerSetting />
           <EnvSetting />
           <AdvancedSetting />
+        </div>
+      )}
+
+      {activeTab === 'sysproxy' && (
+        <div className="px-2 pb-2">
+          <SysproxySettingsFormFields editor={sysproxyEditor} />
+        </div>
+      )}
+
+      {activeTab === 'tun' && (
+        <div className="px-2 pb-2">
+          <TunSettingsFormFields editor={tunEditor} />
         </div>
       )}
 

@@ -1,12 +1,10 @@
 import { notifyError } from '@renderer/utils/notify'
-import { ModalBody, Button, Input, Select, SelectItem, Tab, Tabs, Tooltip } from '@heroui/react'
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { ModalBody, Input, Select, SelectItem, Tab, Tabs, Tooltip } from '@heroui/react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useQueuedSettingSave } from '@renderer/hooks/use-queued-setting-save'
-import { ArrowUpDown, Link, Minus, Plus, RefreshCw, X } from 'lucide-react'
+import { Link, X } from 'lucide-react'
 import ProxyChainModal from './proxy-chain-modal'
-import ProxyGroupSortModal from './proxy-group-sort-modal'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { useGroups } from '@renderer/hooks/use-groups'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import {
   MODAL_SECTION_INPUT_CLASSNAMES,
@@ -19,50 +17,7 @@ import {
 } from '@renderer/components/base/modal-setting-section'
 import { useI18n } from '@renderer/i18n'
 import AppSwitch from '@renderer/components/base/app-switch'
-import {
-  DEFAULT_DELAY_TEST_CONCURRENCY,
-  DEFAULT_DELAY_TEST_TIMEOUT,
-  DEFAULT_DELAY_THRESHOLDS,
-  MAX_DELAY_TEST_CONCURRENCY,
-  MAX_DELAY_TEST_TIMEOUT,
-  MIN_DELAY_TEST_CONCURRENCY,
-  MIN_DELAY_TEST_TIMEOUT
-} from '@shared/defaults/app'
-
-function equalDelayThresholds(
-  a: typeof DEFAULT_DELAY_THRESHOLDS,
-  b: typeof DEFAULT_DELAY_THRESHOLDS
-): boolean {
-  return a.good === b.good && a.fair === b.fair
-}
-
-function clampInt(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, Math.round(value)))
-}
-
-function normalizeThresholdPair(
-  rawGood: string,
-  rawFair: string,
-  fallback: { good: number; fair: number },
-  editedField: 'good' | 'fair'
-): { good: number; fair: number } {
-  const parsedGood = Number.parseInt(rawGood, 10)
-  const parsedFair = Number.parseInt(rawFair, 10)
-
-  let good = clampInt(Number.isFinite(parsedGood) ? parsedGood : fallback.good, 1, 14999)
-  let fair = clampInt(Number.isFinite(parsedFair) ? parsedFair : fallback.fair, 2, 15000)
-
-  if (editedField === 'good' && good >= fair) {
-    fair = Math.min(15000, good + 1)
-    if (good >= fair) {
-      good = fair - 1
-    }
-  } else if (fair <= good) {
-    fair = Math.min(15000, good + 1)
-  }
-
-  return { good, fair }
-}
+import SettingButton from '@renderer/components/base/setting-button'
 
 interface Props {
   onClose: () => void
@@ -72,51 +27,21 @@ const ProxySettingModal: React.FC<Props> = (props) => {
   const { onClose } = props
   const { t } = useI18n()
   const { appConfig, patchAppConfig } = useAppConfig()
-  const { groups: allGroups = [] } = useGroups()
 
   const {
     proxyCols = 'auto',
     proxyDisplayOrder = 'default',
     autoCloseConnection = true,
     delayTestUrl = '',
-    delayTestConcurrency = DEFAULT_DELAY_TEST_CONCURRENCY,
-    delayTestTimeout = DEFAULT_DELAY_TEST_TIMEOUT,
-    delayThresholds = DEFAULT_DELAY_THRESHOLDS,
-    groupOrder = [],
     autoDelayTestOnShow = true
   } = appConfig || {}
 
-  // 过滤掉 GLOBAL 组
-  const groups = useMemo(() => allGroups.filter((g) => g.name !== 'GLOBAL'), [allGroups])
-
-  const savedConcurrency = clampInt(
-    delayTestConcurrency ?? DEFAULT_DELAY_TEST_CONCURRENCY,
-    MIN_DELAY_TEST_CONCURRENCY,
-    MAX_DELAY_TEST_CONCURRENCY
-  )
-  const savedTimeout = clampInt(
-    delayTestTimeout ?? DEFAULT_DELAY_TEST_TIMEOUT,
-    MIN_DELAY_TEST_TIMEOUT,
-    MAX_DELAY_TEST_TIMEOUT
-  )
-
   const [url, setUrl] = useState(delayTestUrl ?? '')
-  const [concurrencyInput, setConcurrencyInput] = useState(savedConcurrency.toString())
-  const [timeoutInput, setTimeoutInput] = useState(savedTimeout.toString())
-  const [goodThreshold, setGoodThreshold] = useState(delayThresholds.good.toString())
-  const [fairThreshold, setFairThreshold] = useState(delayThresholds.fair.toString())
-  const [showSortModal, setShowSortModal] = useState(false)
   const [showChainModal, setShowChainModal] = useState(false)
 
   const urlRef = useRef(url)
   urlRef.current = url
   const [saveUrl, isSavingUrl] = useQueuedSettingSave(delayTestUrl?.trim() ?? '')
-  const [saveConcurrency, isSavingConcurrency] = useQueuedSettingSave(savedConcurrency)
-  const [saveTimeout, isSavingTimeout] = useQueuedSettingSave(savedTimeout)
-  const [saveThresholds, isSavingThresholds] = useQueuedSettingSave(
-    delayThresholds,
-    equalDelayThresholds
-  )
   const urlTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const commitUrl = useCallback(
@@ -153,80 +78,12 @@ const ProxySettingModal: React.FC<Props> = (props) => {
     }
   }, [commitUrl])
 
-  useEffect(() => {
-    if (!isSavingConcurrency()) setConcurrencyInput(savedConcurrency.toString())
-  }, [savedConcurrency, isSavingConcurrency])
-
-  useEffect(() => {
-    if (!isSavingTimeout()) setTimeoutInput(savedTimeout.toString())
-  }, [savedTimeout, isSavingTimeout])
-
-  useEffect(() => {
-    if (isSavingThresholds()) return
-    setGoodThreshold(delayThresholds.good.toString())
-    setFairThreshold(delayThresholds.fair.toString())
-  }, [delayThresholds.good, delayThresholds.fair, isSavingThresholds])
-
-  const commitConcurrency = useCallback(
-    (raw = concurrencyInput) => {
-      const parsed = Number.parseInt(raw, 10)
-      const next = Number.isFinite(parsed)
-        ? clampInt(parsed, MIN_DELAY_TEST_CONCURRENCY, MAX_DELAY_TEST_CONCURRENCY)
-        : savedConcurrency
-      setConcurrencyInput(next.toString())
-      saveConcurrency(next, (delayTestConcurrency) => patchAppConfig({ delayTestConcurrency }))
-    },
-    [concurrencyInput, patchAppConfig, savedConcurrency, saveConcurrency]
-  )
-
-  const stepConcurrency = useCallback(
-    (delta: number) => {
-      const parsed = Number.parseInt(concurrencyInput, 10)
-      const base = Number.isFinite(parsed) ? parsed : savedConcurrency
-      const next = clampInt(base + delta, MIN_DELAY_TEST_CONCURRENCY, MAX_DELAY_TEST_CONCURRENCY)
-      commitConcurrency(next.toString())
-    },
-    [commitConcurrency, concurrencyInput, savedConcurrency]
-  )
-
-  const commitTimeout = useCallback(
-    (raw = timeoutInput) => {
-      const parsed = Number.parseInt(raw, 10)
-      const next = Number.isFinite(parsed)
-        ? clampInt(parsed, MIN_DELAY_TEST_TIMEOUT, MAX_DELAY_TEST_TIMEOUT)
-        : DEFAULT_DELAY_TEST_TIMEOUT
-      setTimeoutInput(next.toString())
-      saveTimeout(next, (delayTestTimeout) => patchAppConfig({ delayTestTimeout }))
-    },
-    [patchAppConfig, saveTimeout, timeoutInput]
-  )
-
-  const commitThresholds = useCallback(
-    (editedField: 'good' | 'fair') => {
-      const { good, fair } = normalizeThresholdPair(
-        goodThreshold,
-        fairThreshold,
-        delayThresholds,
-        editedField
-      )
-      setGoodThreshold(good.toString())
-      setFairThreshold(fair.toString())
-      saveThresholds({ good, fair }, (delayThresholds) => patchAppConfig({ delayThresholds }))
-    },
-    [delayThresholds, fairThreshold, goodThreshold, patchAppConfig, saveThresholds]
-  )
-
-  const parsedConcurrency = Number.parseInt(concurrencyInput, 10)
-  const effectiveConcurrency = Number.isFinite(parsedConcurrency)
-    ? clampInt(parsedConcurrency, MIN_DELAY_TEST_CONCURRENCY, MAX_DELAY_TEST_CONCURRENCY)
-    : savedConcurrency
-
   return (
     <>
       <BaseModal
         classNames={MODAL_SETTING_MODAL_OVERRIDES}
-        size="xl"
-        maxWidthPx={800}
+        size="lg"
+        maxWidthPx={680}
         onClose={onClose}
       >
         <BaseModalHeader title={t('page.proxies.settings')} variant="compact" onClose={onClose} />
@@ -279,55 +136,17 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                   <Tab key="name" title={t('proxies.sort.name')} />
                 </Tabs>
               </ModalSettingRow>
-
-              <ModalSettingRow
-                title={t('proxies.groupOrder')}
-                hint={
-                  groupOrder.length > 0
-                    ? t('proxies.groupOrderCustom', { count: groupOrder.length })
-                    : undefined
-                }
-              >
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    color="primary"
-                    variant="flat"
-                    radius="full"
-                    startContent={<ArrowUpDown className="text-base" />}
-                    onPress={() => setShowSortModal(true)}
-                  >
-                    {t('proxies.adjustOrder')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    color="default"
-                    variant="flat"
-                    radius="full"
-                    isDisabled={groupOrder.length === 0}
-                    startContent={<RefreshCw className="text-base" />}
-                    onPress={() => {
-                      patchAppConfig({ groupOrder: [] }).catch((error) => notifyError(error))
-                    }}
-                  >
-                    {t('common.reset')}
-                  </Button>
-                </div>
-              </ModalSettingRow>
             </ModalSettingSection>
 
             <ModalSettingSection title={t('proxies.section.behavior')}>
               <ModalSettingRow title={t('page.proxies.manageChains')}>
-                <Button
-                  size="sm"
+                <SettingButton
                   color="primary"
-                  variant="flat"
-                  radius="full"
-                  startContent={<Link className="text-base" />}
+                  startContent={<Link className="text-[14px]" />}
                   onPress={() => setShowChainModal(true)}
                 >
                   {t('common.manage')}
-                </Button>
+                </SettingButton>
               </ModalSettingRow>
 
               <ModalSettingRow title={t('proxies.autoCloseConnection')}>
@@ -351,9 +170,7 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                   }}
                 />
               </ModalSettingRow>
-            </ModalSettingSection>
 
-            <ModalSettingSection title={t('proxies.section.delayTest')}>
               <ModalSettingRow title={t('proxies.delayTestUrl')}>
                 <Input
                   size="sm"
@@ -391,159 +208,10 @@ const ProxySettingModal: React.FC<Props> = (props) => {
                   }
                 />
               </ModalSettingRow>
-
-              <ModalSettingRow
-                title={t('proxies.delayTestConcurrency')}
-                hint={t('proxies.delayTestConcurrencyHelp')}
-              >
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    variant="flat"
-                    radius="full"
-                    aria-label={t('proxies.concurrencyDecrease')}
-                    isDisabled={effectiveConcurrency <= MIN_DELAY_TEST_CONCURRENCY}
-                    onPress={() => stepConcurrency(-1)}
-                    className="h-8 w-8 min-w-8 bg-default-100/90 text-foreground/80 hover:bg-default-200/80 hover:text-foreground dark:border dark:border-white/[0.07] dark:bg-white/[0.055] dark:hover:bg-white/[0.1]"
-                  >
-                    <Minus className="text-base" />
-                  </Button>
-                  <Input
-                    type="number"
-                    size="sm"
-                    aria-label={t('proxies.delayTestConcurrency')}
-                    className="w-[68px]"
-                    classNames={{
-                      ...MODAL_SECTION_INPUT_CLASSNAMES,
-                      input: `${MODAL_SECTION_INPUT_CLASSNAMES.input} text-center font-medium`
-                    }}
-                    min={MIN_DELAY_TEST_CONCURRENCY}
-                    max={MAX_DELAY_TEST_CONCURRENCY}
-                    value={concurrencyInput}
-                    placeholder={DEFAULT_DELAY_TEST_CONCURRENCY.toString()}
-                    onValueChange={setConcurrencyInput}
-                    onBlur={() => commitConcurrency()}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        commitConcurrency()
-                      }
-                    }}
-                  />
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    variant="flat"
-                    radius="full"
-                    aria-label={t('proxies.concurrencyIncrease')}
-                    isDisabled={effectiveConcurrency >= MAX_DELAY_TEST_CONCURRENCY}
-                    onPress={() => stepConcurrency(1)}
-                    className="h-8 w-8 min-w-8 bg-default-100/90 text-foreground/80 hover:bg-default-200/80 hover:text-foreground dark:border dark:border-white/[0.07] dark:bg-white/[0.055] dark:hover:bg-white/[0.1]"
-                  >
-                    <Plus className="text-base" />
-                  </Button>
-                </div>
-              </ModalSettingRow>
-
-              <ModalSettingRow
-                title={t('proxies.delayTestTimeout')}
-                hint={t('proxies.delayTestTimeoutHelp')}
-              >
-                <Input
-                  type="number"
-                  size="sm"
-                  aria-label={t('proxies.delayTestTimeout')}
-                  className="w-full sm:w-[136px]"
-                  classNames={MODAL_SECTION_INPUT_CLASSNAMES}
-                  min={MIN_DELAY_TEST_TIMEOUT}
-                  max={MAX_DELAY_TEST_TIMEOUT}
-                  value={timeoutInput}
-                  placeholder={DEFAULT_DELAY_TEST_TIMEOUT.toString()}
-                  endContent={<span className="select-none text-xs text-foreground/60">ms</span>}
-                  onValueChange={setTimeoutInput}
-                  onBlur={() => commitTimeout()}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      commitTimeout()
-                    }
-                  }}
-                />
-              </ModalSettingRow>
-
-              <ModalSettingRow title={t('proxies.delayThresholds')}>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-medium text-foreground/75">
-                      {t('proxies.delayExcellent')}
-                    </span>
-                    <Input
-                      size="sm"
-                      type="number"
-                      aria-label={t('proxies.delayExcellent')}
-                      className="w-[108px]"
-                      classNames={MODAL_SECTION_INPUT_CLASSNAMES}
-                      min={1}
-                      max={14999}
-                      value={goodThreshold}
-                      startContent={
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" />
-                      }
-                      endContent={
-                        <span className="select-none text-xs text-foreground/60">ms</span>
-                      }
-                      onValueChange={setGoodThreshold}
-                      onBlur={() => commitThresholds('good')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          commitThresholds('good')
-                        }
-                      }}
-                    />
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-medium text-foreground/75">
-                      {t('proxies.delayGood')}
-                    </span>
-                    <Input
-                      size="sm"
-                      type="number"
-                      aria-label={t('proxies.delayGood')}
-                      className="w-[108px]"
-                      classNames={MODAL_SECTION_INPUT_CLASSNAMES}
-                      min={2}
-                      max={15000}
-                      value={fairThreshold}
-                      startContent={
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400" />
-                      }
-                      endContent={
-                        <span className="select-none text-xs text-foreground/60">ms</span>
-                      }
-                      onValueChange={setFairThreshold}
-                      onBlur={() => commitThresholds('fair')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          commitThresholds('fair')
-                        }
-                      }}
-                    />
-                  </div>
-                </div>
-              </ModalSettingRow>
             </ModalSettingSection>
           </ModalBody>
       </BaseModal>
       {showChainModal && <ProxyChainModal onClose={() => setShowChainModal(false)} />}
-      {showSortModal && (
-        <ProxyGroupSortModal
-          groups={groups}
-          groupOrder={groupOrder}
-          onClose={() => setShowSortModal(false)}
-          patchAppConfig={patchAppConfig}
-          title={t('proxies.adjustGroupOrder')}
-          description={t('proxies.dragToReorder')}
-        />
-      )}
     </>
   )
 }

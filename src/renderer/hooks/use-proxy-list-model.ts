@@ -50,6 +50,25 @@ export function getAutoDelayGroupSignature(groups: ControllerMixedGroup[]): stri
     .join('\u0001')
 }
 
+export function reorderGroupOrder(
+  existingOrder: string[],
+  visibleNames: string[],
+  activeName: string,
+  overName: string
+): string[] | null {
+  const oldIndex = visibleNames.indexOf(activeName)
+  const newIndex = visibleNames.indexOf(overName)
+  if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return null
+
+  const movedVisible = [...visibleNames]
+  const [moved] = movedVisible.splice(oldIndex, 1)
+  movedVisible.splice(newIndex, 0, moved)
+
+  const visibleSet = new Set(movedVisible)
+  const preserved = existingOrder.filter((name) => !visibleSet.has(name))
+  return [...movedVisible, ...preserved]
+}
+
 export type ProxyNodeItem = ControllerProxiesDetail | ControllerGroupDetail
 
 interface UseProxyListModelProps {

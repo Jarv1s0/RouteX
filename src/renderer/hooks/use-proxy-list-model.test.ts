@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { useProxyListModel } from './use-proxy-list-model'
+import { reorderGroupOrder, useProxyListModel } from './use-proxy-list-model'
 
 function makeGroup(name: string, proxyNames: string[] = ['Node-A', 'Node-B']): ControllerMixedGroup {
   return {
@@ -88,4 +88,19 @@ it('resolves detailGroup directly in single-group global mode', () => {
   expect(result.current.renderGroups.map((group) => group.name)).toEqual(['GLOBAL'])
   expect(result.current.detailGroup?.name).toBe('GLOBAL')
   expect(result.current.proxyChunks.flat().map((node) => node.name)).toEqual(['Node-A', 'Node-B'])
+})
+
+it('preserves hidden or other-profile group names when reordering visible groups', () => {
+  const existingOrder = ['SubB-Group1', 'Proxy', 'SubB-Group2', 'AI', 'Media']
+  const visibleNames = ['Proxy', 'AI', 'Media']
+
+  expect(reorderGroupOrder(existingOrder, visibleNames, 'Media', 'Proxy')).toEqual([
+    'Media',
+    'Proxy',
+    'AI',
+    'SubB-Group1',
+    'SubB-Group2'
+  ])
+  expect(reorderGroupOrder(existingOrder, visibleNames, 'Proxy', 'Proxy')).toBeNull()
+  expect(reorderGroupOrder(existingOrder, visibleNames, 'Unknown', 'Proxy')).toBeNull()
 })

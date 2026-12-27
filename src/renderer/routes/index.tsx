@@ -8,8 +8,6 @@ type LazyRouteModule = { default: React.ComponentType }
 
 const routeLoaders = {
   '/mihomo': () => import('@renderer/pages/mihomo'),
-  '/sysproxy': () => import('@renderer/pages/sysproxy'),
-  '/tun': () => import('@renderer/pages/tun'),
   '/proxies': () => import('@renderer/pages/proxies'),
   '/rules': () => import('@renderer/pages/rules'),
   '/logs': () => import('@renderer/pages/logs'),
@@ -164,11 +162,11 @@ const routes = [
   },
   {
     path: '/sysproxy',
-    element: lazyElement('/sysproxy')
+    element: <Navigate to="/mihomo?tab=sysproxy" replace />
   },
   {
     path: '/tun',
-    element: lazyElement('/tun')
+    element: <Navigate to="/mihomo?tab=tun" replace />
   },
   {
     path: '/proxies',

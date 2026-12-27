@@ -9,6 +9,7 @@ import { useResolvedImageSrc } from '@renderer/components/base/remote-image'
 import { useI18n } from '@renderer/i18n'
 import { getDelayColorClass } from '@renderer/utils/delay-color'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { useSortableCard } from '@renderer/hooks/use-sortable-card'
 import { DEFAULT_DELAY_THRESHOLDS } from '@shared/defaults/app'
 
 type ProxyListItem = ControllerProxiesDetail | ControllerGroupDetail
@@ -75,14 +76,27 @@ interface Props {
   onGroupDelay: () => Promise<void>
 }
 
-const ProxyGroupCardComponent: React.FC<Props> = ({
+interface CardViewProps extends Props {
+  isOverlay?: boolean
+  suppressPress?: boolean
+  sortableRef?: (node: HTMLElement | null) => void
+  sortableAttributes?: React.HTMLAttributes<HTMLElement>
+  sortableListeners?: Record<string, unknown>
+}
+
+const ProxyGroupCardView: React.FC<CardViewProps> = ({
   group,
   active,
   onOpen,
   delaying,
   currentDelay,
   liveCount,
-  onGroupDelay
+  onGroupDelay,
+  isOverlay = false,
+  suppressPress = false,
+  sortableRef,
+  sortableAttributes,
+  sortableListeners
 }) => {
   const { t } = useI18n()
   const delayThresholds = useAppStore(
@@ -97,119 +111,178 @@ const ProxyGroupCardComponent: React.FC<Props> = ({
   const statusDotClass = getGroupStatusDotClass(liveCount, totalCount)
   const autoGroup = isAutoGroupType(group.type)
 
+  const body = (
+    <CardBody className="w-full px-4 py-3 flex flex-col gap-2">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <GroupIconBadge icon={group.icon} active={active} size="lg" />
+          <span
+            className="min-w-0 truncate text-[15px] font-bold tracking-tight leading-5 text-foreground"
+            title={group.name}
+          >
+            {group.name}
+          </span>
+          {autoGroup && (
+            <span className="shrink-0 rounded-md bg-primary/10 dark:bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+              {group.type}
+            </span>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center justify-end gap-1.5">
+          <div
+            className="flex shrink-0 items-center"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <Button
+              variant="light"
+              color={delaying ? 'primary' : 'default'}
+              size="sm"
+              isIconOnly
+              radius="lg"
+              aria-label={t('proxies.testGroup')}
+              title={t('proxies.testGroup')}
+              className={`h-6 w-6 min-w-6 rounded-lg text-foreground/65 hover:text-primary hover:bg-primary/10 transition-opacity duration-150 ${
+                delaying || active
+                  ? 'opacity-100'
+                  : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+              }`}
+              onPress={onGroupDelay}
+              isDisabled={delaying}
+            >
+              {delaying ? (
+                <div className="w-3.5 h-3.5 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
+              ) : (
+                <Gauge className="text-[14px]" />
+              )}
+            </Button>
+          </div>
+
+          <span
+            className={`shrink-0 text-sm font-bold font-mono tabular-nums leading-5 ${delayColor}`}
+          >
+            {currentDelay === -1
+              ? '--'
+              : currentDelay === 0
+                ? t('proxies.timeout')
+                : currentDelay}
+            {currentDelay !== -1 && currentDelay !== 0 && (
+              <span className="text-[10px] font-medium text-foreground/65 ml-0.5">ms</span>
+            )}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusDotClass}`} />
+          <span className="text-xs font-mono tabular-nums text-foreground/70">
+            {liveCount}
+            <span className="opacity-45 mx-0.5">/</span>
+            {totalCount}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-end gap-1.5 min-w-0 max-w-[72%]">
+          {resolvedCurrentProxyIcon.src && !resolvedCurrentProxyIcon.failed ? (
+            <img
+              className="w-3.5 h-3.5 shrink-0 object-contain"
+              src={resolvedCurrentProxyIcon.src}
+              alt=""
+              onError={resolvedCurrentProxyIcon.onError}
+            />
+          ) : (
+            <CountryFlag flag={currentProxyName.flag} />
+          )}
+          <span
+            className={`min-w-0 truncate text-xs font-medium leading-4 transition-colors duration-150 ${
+              currentDelay === 0
+                ? 'text-foreground/60'
+                : 'text-foreground/80 group-hover:text-foreground'
+            }`}
+            title={group.now}
+          >
+            {currentProxyName.label}
+          </span>
+        </div>
+      </div>
+    </CardBody>
+  )
+
+  const sortableKeyDown = sortableListeners?.onKeyDown as
+    | React.KeyboardEventHandler<HTMLDivElement>
+    | undefined
+
   return (
     <Card
       as="div"
-      data-proxy-group-card="true"
-      isPressable
+      data-proxy-group-card={isOverlay ? undefined : 'true'}
+      disableRipple
       fullWidth
       shadow="none"
       radius="lg"
-      onPress={onOpen}
       className={`group relative overflow-hidden border antialiased ${
         active ? CARD_STYLES.PROXY_ITEM_SELECTED : CARD_STYLES.PROXY_ITEM_CARD
+      } ${
+        isOverlay
+          ? 'pointer-events-none select-none scale-[1.025] ring-1 ring-primary/35 dark:ring-primary/45 shadow-[0_14px_34px_rgba(0,0,0,0.14),0_2px_8px_rgba(0,0,0,0.06)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.55),0_2px_10px_rgba(0,0,0,0.3)] backdrop-blur-md transition-transform duration-150 ease-out'
+          : 'cursor-pointer'
       }`}
     >
-      <CardBody className="w-full px-4 py-3 flex flex-col gap-2">
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <GroupIconBadge icon={group.icon} active={active} size="lg" />
-            <span
-              className="min-w-0 truncate text-[15px] font-bold tracking-tight leading-5 text-foreground"
-              title={group.name}
-            >
-              {group.name}
-            </span>
-            {autoGroup && (
-              <span className="shrink-0 rounded-md bg-primary/10 dark:bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
-                {group.type}
-              </span>
-            )}
-          </div>
-
-          <div className="flex shrink-0 items-center justify-end gap-1.5">
-            <div
-              className="flex shrink-0 items-center"
-              onClick={(e) => e.stopPropagation()}
-              onPointerDown={(e) => e.stopPropagation()}
-              onKeyDown={(e) => e.stopPropagation()}
-            >
-              <Button
-                variant="light"
-                color={delaying ? 'primary' : 'default'}
-                size="sm"
-                isIconOnly
-                radius="lg"
-                aria-label={t('proxies.testGroup')}
-                title={t('proxies.testGroup')}
-                className={`h-6 w-6 min-w-6 rounded-lg text-foreground/65 hover:text-primary hover:bg-primary/10 transition-opacity duration-150 ${
-                  delaying || active
-                    ? 'opacity-100'
-                    : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
-                }`}
-                onPress={onGroupDelay}
-                isDisabled={delaying}
-              >
-                {delaying ? (
-                  <div className="w-3.5 h-3.5 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-                ) : (
-                  <Gauge className="text-[16px]" />
-                )}
-              </Button>
-            </div>
-
-            <span
-              className={`shrink-0 text-sm font-bold font-mono tabular-nums leading-5 ${delayColor}`}
-            >
-              {currentDelay === -1
-                ? '--'
-                : currentDelay === 0
-                  ? t('proxies.timeout')
-                  : currentDelay}
-              {currentDelay !== -1 && currentDelay !== 0 && (
-                <span className="text-[10px] font-medium text-foreground/65 ml-0.5">ms</span>
-              )}
-            </span>
-          </div>
+      {isOverlay ? (
+        body
+      ) : (
+        <div
+          ref={sortableRef}
+          {...sortableAttributes}
+          {...sortableListeners}
+          onClick={() => {
+            if (suppressPress) return
+            onOpen()
+          }}
+          onKeyDown={(event) => {
+            sortableKeyDown?.(event)
+            if (event.defaultPrevented || suppressPress) return
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              onOpen()
+            }
+          }}
+          className="w-full h-full rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+        >
+          {body}
         </div>
-
-        <div className="flex min-w-0 items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusDotClass}`} />
-            <span className="text-xs font-mono tabular-nums text-foreground/70">
-              {liveCount}
-              <span className="opacity-45 mx-0.5">/</span>
-              {totalCount}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-end gap-1.5 min-w-0 max-w-[72%]">
-            {resolvedCurrentProxyIcon.src && !resolvedCurrentProxyIcon.failed ? (
-              <img
-                className="w-3.5 h-3.5 shrink-0 object-contain"
-                src={resolvedCurrentProxyIcon.src}
-                alt=""
-                onError={resolvedCurrentProxyIcon.onError}
-              />
-            ) : (
-              <CountryFlag flag={currentProxyName.flag} />
-            )}
-            <span
-              className={`min-w-0 truncate text-xs font-medium leading-4 transition-colors duration-150 ${
-                currentDelay === 0
-                  ? 'text-foreground/60'
-                  : 'text-foreground/80 group-hover:text-foreground'
-              }`}
-              title={group.now}
-            >
-              {currentProxyName.label}
-            </span>
-          </div>
-        </div>
-      </CardBody>
+      )}
     </Card>
   )
 }
+
+const ProxyGroupCardComponent: React.FC<Props> = (props) => {
+  const { attributes, listeners, setNodeRef, wrapperStyle, suppressPress } = useSortableCard({
+    id: props.group.name,
+    useOverlay: true
+  })
+
+  return (
+    <div style={wrapperStyle}>
+      <ProxyGroupCardView
+        {...props}
+        suppressPress={suppressPress}
+        sortableRef={setNodeRef}
+        sortableAttributes={attributes}
+        sortableListeners={listeners}
+      />
+    </div>
+  )
+}
+
+export const ProxyGroupCardOverlay: React.FC<Props> = (props) => (
+  <div className="cursor-grabbing">
+    <ProxyGroupCardView {...props} isOverlay />
+  </div>
+)
 
 export const ProxyGroupCard = memo(ProxyGroupCardComponent, (prev, next) => {
   return (
