@@ -262,6 +262,17 @@ fn preflight_geo_data_for_ipc_channel(
                 preflight_geo_data_for_quick_rule_type(app, state, &rule_type)?;
             }
         }
+        "setAllQuickRulesEnabled" if args.get(1).and_then(Value::as_bool) == Some(true) => {
+            let profile_id = args.first().and_then(Value::as_str).unwrap_or("default");
+            if let Ok(profile) = read_quick_rules(app, profile_id) {
+                let mut seen_types = HashSet::new();
+                for rule in profile.rules {
+                    if seen_types.insert(rule.rule_type.clone()) {
+                        preflight_geo_data_for_quick_rule_type(app, state, &rule.rule_type)?;
+                    }
+                }
+            }
+        }
         _ => {}
     }
 

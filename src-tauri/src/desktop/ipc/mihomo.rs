@@ -192,7 +192,11 @@ pub(super) fn register_mihomo_handlers(
             state,
             reqwest::Method::GET,
             &format!("/group/{}/delay", urlencoding::encode(group)),
-            Some(&[("url", url), ("timeout", timeout)]),
+            Some(&[
+                ("url", url),
+                ("timeout", timeout),
+                ("keep-fixed", "true".to_string()),
+            ]),
             None,
         )
     }));

@@ -15,5 +15,6 @@ export const IPC_ON_CHANNELS = {
   rulesUpdated: 'rulesUpdated',
   showQuitConfirm: 'show-quit-confirm',
   trayProfileSwitchError: 'trayProfileSwitchError',
-  updateStatus: 'update-status'
+  updateStatus: 'update-status',
+  webdavAutoBackupFailed: 'webdavAutoBackupFailed'
 } as const

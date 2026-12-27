@@ -270,6 +270,16 @@ fn webdav_next_auto_backup_wait_picks_earliest_deadline() {
 }
 
 #[test]
+fn webdav_auto_backup_failure_notifies_only_on_first_transition_from_clean_state() {
+    assert!(should_notify_webdav_auto_backup_failure(None));
+    assert!(should_notify_webdav_auto_backup_failure(Some("")));
+    assert!(should_notify_webdav_auto_backup_failure(Some("   ")));
+    assert!(!should_notify_webdav_auto_backup_failure(Some(
+        "503 Service Unavailable"
+    )));
+}
+
+#[test]
 fn webdav_backup_excludes_local_traffic_stats_and_corrupt_backups() {
     assert!(!should_include_in_webdav_backup(Path::new(
         "traffic-stats.json"

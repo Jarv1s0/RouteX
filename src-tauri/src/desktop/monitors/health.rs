@@ -1,0 +1,171 @@
+use crate::desktop::common::emit_ipc_event;
+use crate::desktop::constants::{
+    NETWORK_HEALTH_MAX_HISTORY, NETWORK_HEALTH_TEST_INTERVAL, NETWORK_HEALTH_TIMEOUT,
+};
+use crate::desktop::foundation::{default_delay_test_url, external_http_client};
+use crate::desktop::models::{CoreState, NetworkHealthMonitorHandle, NetworkHealthState};
+use crate::desktop::*;
+
+pub(crate) fn test_network_latency() -> i64 {
+    let client = match external_http_client() {
+        Ok(client) => client,
+        Err(_) => return 0,
+    };
+    let started_at = Instant::now();
+    match client
+        .head(default_delay_test_url())
+        .timeout(NETWORK_HEALTH_TIMEOUT)
+        .send()
+    {
+        Ok(response) if response.status().is_success() => started_at.elapsed().as_millis() as i64,
+        Ok(_) | Err(_) => 0,
+    }
+}
+
+pub(crate) fn test_dns_latency(domain: &str) -> i64 {
+    let started_at = Instant::now();
+    match (domain, 80).to_socket_addrs() {
+        Ok(mut addrs) => {
+            if addrs.next().is_some() {
+                let elapsed = started_at.elapsed().as_millis() as i64;
+                elapsed.max(1)
+            } else {
+                0
+            }
+        }
+        Err(_) => 0,
+    }
+}
+
+pub(crate) fn calculate_network_health_value(state: &NetworkHealthState) -> Value {
+    let valid_latencies = state
+        .latency_history
+        .iter()
+        .copied()
+        .filter(|latency| *latency > 0)
+        .collect::<Vec<_>>();
+    let current_latency = state.latency_history.last().copied().unwrap_or(-1);
+    let current_dns_latency = state.dns_latency_history.last().copied().unwrap_or(-1);
+    let avg_latency = if valid_latencies.is_empty() {
+        0
+    } else {
+        valid_latencies.iter().sum::<i64>() / valid_latencies.len() as i64
+    };
+    let max_latency = valid_latencies.iter().copied().max().unwrap_or(0);
+    let min_latency = valid_latencies.iter().copied().min().unwrap_or(0);
+    let jitter = if valid_latencies.len() < 2 {
+        0
+    } else {
+        let sum = valid_latencies
+            .windows(2)
+            .map(|window| (window[1] - window[0]).abs())
+            .sum::<i64>();
+        sum / (valid_latencies.len() - 1) as i64
+    };
+    let packet_loss = if state.test_count == 0 {
+        0
+    } else {
+        ((state.fail_count as f64 / state.test_count as f64) * 100.0).round() as i64
+    };
+    let uptime = if state.test_count == 0 {
+        100.0
+    } else {
+        (((state.test_count - state.fail_count) as f64 / state.test_count as f64) * 1000.0).round()
+            / 10.0
+    };
+
+    json!({
+        "currentLatency": current_latency,
+        "currentDnsLatency": current_dns_latency,
+        "avgLatency": avg_latency,
+        "maxLatency": max_latency,
+        "minLatency": min_latency,
+        "jitter": jitter,
+        "packetLoss": packet_loss,
+        "uptime": uptime,
+        "testCount": state.test_count,
+        "failCount": state.fail_count,
+    })
+}
+
+pub(crate) fn run_network_health_test(app: &tauri::AppHandle) {
+    let latency = test_network_latency();
+    let dns_latency = test_dns_latency("www.bing.com");
+    let payload = {
+        let state = app.state::<CoreState>();
+        let Ok(mut health_state) = state.network_health_state.lock() else {
+            return;
+        };
+        health_state.test_count += 1;
+        if latency <= 0 {
+            health_state.fail_count += 1;
+        }
+        health_state.latency_history.push(latency);
+        if health_state.latency_history.len() > NETWORK_HEALTH_MAX_HISTORY {
+            let overflow = health_state.latency_history.len() - NETWORK_HEALTH_MAX_HISTORY;
+            health_state.latency_history.drain(..overflow);
+        }
+        health_state.dns_latency_history.push(dns_latency);
+        if health_state.dns_latency_history.len() > NETWORK_HEALTH_MAX_HISTORY {
+            let overflow = health_state.dns_latency_history.len() - NETWORK_HEALTH_MAX_HISTORY;
+            health_state.dns_latency_history.drain(..overflow);
+        }
+        calculate_network_health_value(&health_state)
+    };
+
+    emit_ipc_event(app, "networkHealth", payload);
+}
+
+pub(crate) fn start_network_health_monitor(
+    app: &tauri::AppHandle,
+    state: &State<'_, CoreState>,
+) -> Result<(), String> {
+    let mut monitor_handle = state
+        .network_health_monitor
+        .lock()
+        .map_err(|e| e.to_string())?;
+    if monitor_handle.is_some() {
+        return Ok(());
+    }
+
+    let (shutdown_tx, shutdown_rx) = mpsc::channel::<()>();
+    let app_handle = app.clone();
+    thread::spawn(move || {
+        let app_handle = app_handle.clone();
+        run_network_health_test(&app_handle);
+        loop {
+            match shutdown_rx.recv_timeout(NETWORK_HEALTH_TEST_INTERVAL) {
+                Ok(_) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    run_network_health_test(&app_handle);
+                }
+            }
+        }
+    });
+
+    *monitor_handle = Some(NetworkHealthMonitorHandle {
+        shutdown: shutdown_tx,
+    });
+    Ok(())
+}
+
+pub(crate) fn stop_network_health_monitor(state: &State<'_, CoreState>) -> Result<(), String> {
+    let mut monitor_handle = state
+        .network_health_monitor
+        .lock()
+        .map_err(|e| e.to_string())?;
+    if let Some(handle) = monitor_handle.take() {
+        let _ = handle.shutdown.send(());
+    }
+    Ok(())
+}
+
+pub(crate) fn get_network_health_stats_value(
+    state: &State<'_, CoreState>,
+) -> Result<Value, String> {
+    let health_state = state
+        .network_health_state
+        .lock()
+        .map_err(|e| e.to_string())?;
+    Ok(calculate_network_health_value(&health_state))
+}

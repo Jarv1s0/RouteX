@@ -3,6 +3,7 @@ use std::io::{Read, Seek, SeekFrom};
 
 use crate::desktop::config_store::{read_app_config_store, read_override_config, read_profile_config};
 use crate::desktop::constants::GLOBAL_QUICK_RULES_PROFILE_ID;
+use crate::desktop::diagnostics::proxy_groups::load_mihomo_groups_value;
 use crate::desktop::foundation::{override_file_path, read_quick_rules_config_raw};
 use crate::desktop::models::{CoreState, OverrideConfigData, ProfileConfigData, QuickRulesConfigData};
 use crate::desktop::profiles::{
@@ -10,7 +11,7 @@ use crate::desktop::profiles::{
     effective_override_items, get_profile_item_from_config, primary_profile_id,
 };
 use crate::desktop::runtime_config::{
-    read_auto_set_dns_mode, read_control_flags, read_core_name, read_diff_work_dir,
+    read_auto_set_dns_mode, read_control_flags, read_core_name,
 };
 use crate::desktop::*;
 
@@ -19,6 +20,8 @@ const MAX_RULES_TAIL: usize = 5;
 const MAX_CORE_LOG_TAIL_BYTES: u64 = 256 * 1024;
 const MAX_CORE_LOG_RECENT_LINES: usize = 80;
 const MAX_CORE_LOG_ALERT_LINES: usize = 30;
+const MAX_VIEW_LOG_LINES: usize = 120;
+const MAX_VIEW_LOG_LINE_CHARS: usize = 512;
 const MAX_OVERRIDE_LOG_LINES: usize = 30;
 const MAX_OVERRIDE_LOG_CHARS: usize = 2000;
 
@@ -81,12 +84,20 @@ pub(crate) struct AiDiagnosticEnvSnapshot {
     pub(crate) arch: String,
     pub(crate) core_name: String,
     pub(crate) service_managed: bool,
-    pub(crate) diff_work_dir: bool,
     pub(crate) sysproxy_enabled: bool,
     pub(crate) tun_enabled: bool,
     pub(crate) control_dns: bool,
     pub(crate) control_sniff: bool,
     pub(crate) auto_set_dns_mode: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AiDiagnosticGroupStatus {
+    pub(crate) name: String,
+    pub(crate) group_type: String,
+    pub(crate) now: String,
+    pub(crate) fixed: Option<String>,
+    pub(crate) delay_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone)]
@@ -105,11 +116,13 @@ pub(crate) struct AiDiagnosticInputs {
     pub(crate) quick_rules: QuickRulesConfigData,
     pub(crate) merge_report: Option<ProfileMergeReport>,
     pub(crate) merge_error: Option<String>,
+    pub(crate) runtime_groups: Vec<AiDiagnosticGroupStatus>,
     pub(crate) runtime_config: Option<Value>,
     pub(crate) runtime_error: Option<String>,
     pub(crate) override_logs: Vec<AiDiagnosticOverrideLog>,
     pub(crate) core_log_tail: Vec<String>,
     pub(crate) core_log_alerts: Vec<String>,
+    pub(crate) view_logs: Vec<String>,
 }
 
 fn is_sensitive_key(key: &str) -> bool {
@@ -557,8 +570,8 @@ pub(crate) fn render_ai_diagnostic_bundle(inputs: &AiDiagnosticInputs) -> AiDiag
     md.push_str(&format!("- 应用版本: RouteX {}\n", inputs.env.app_version));
     md.push_str(&format!("- 操作系统: {} ({})\n", inputs.env.os, inputs.env.arch));
     md.push_str(&format!(
-        "- 内核与模式: {} / 服务模式: {} / 独立工作目录: {}\n",
-        inputs.env.core_name, inputs.env.service_managed, inputs.env.diff_work_dir
+        "- 内核与模式: {} / 服务模式: {}\n",
+        inputs.env.core_name, inputs.env.service_managed
     ));
     md.push_str(&format!(
         "- 接管开关: 系统代理={}, TUN={}, controlDns={}, controlSniff={}, autoSetDNSMode={}\n\n",
@@ -692,8 +705,33 @@ pub(crate) fn render_ai_diagnostic_bundle(inputs: &AiDiagnosticInputs) -> AiDiag
         md.push_str("- 无聚合报告\n\n");
     }
 
-    // 4. Redacted config skeleton
-    md.push_str("## 4. 脱敏配置骨架\n");
+    // 4. Runtime proxy group selections & latency
+    md.push_str("## 4. 运行时策略组状态\n");
+    if inputs.runtime_groups.is_empty() {
+        md.push_str("- 无可用运行时策略组状态（内核未运行或直连模式）\n\n");
+    } else {
+        for group in &inputs.runtime_groups {
+            let delay_text = match group.delay_ms {
+                Some(0) => "timeout".to_string(),
+                Some(ms) if ms > 0 => format!("{ms}ms"),
+                _ => "untested".to_string(),
+            };
+            let fixed_text = group
+                .fixed
+                .as_deref()
+                .filter(|value| !value.is_empty())
+                .map(|value| format!(", fixed={value}"))
+                .unwrap_or_default();
+            md.push_str(&format!(
+                "- {} ({}) -> {} ({}{})\n",
+                group.name, group.group_type, group.now, delay_text, fixed_text
+            ));
+        }
+        md.push('\n');
+    }
+
+    // 5. Redacted config skeleton
+    md.push_str("## 5. 脱敏配置骨架\n");
     if let Some(err) = inputs.runtime_error.as_deref() {
         md.push_str(&format!(
             "- 读取运行配置失败: {}\n\n",
@@ -709,8 +747,8 @@ pub(crate) fn render_ai_diagnostic_bundle(inputs: &AiDiagnosticInputs) -> AiDiag
         md.push_str("- 当前无生效运行配置\n\n");
     }
 
-    // 5. Override & core logs
-    md.push_str("## 5. 覆写与内核日志摘要\n");
+    // 6. Override & core logs
+    md.push_str("## 6. 覆写与内核日志摘要\n");
     if inputs.override_logs.is_empty() {
         md.push_str("- 覆写执行日志: 无错误记录\n");
     } else {
@@ -750,6 +788,18 @@ pub(crate) fn render_ai_diagnostic_bundle(inputs: &AiDiagnosticInputs) -> AiDiag
             }
             md.push_str("```\n");
         }
+    }
+
+    if !inputs.view_logs.is_empty() {
+        md.push_str(&format!(
+            "- 日志页当前视图日志 (共 {} 条已脱敏):\n```text\n",
+            inputs.view_logs.len()
+        ));
+        for line in &inputs.view_logs {
+            md.push_str(&redact_free_text(line, &mut stats));
+            md.push('\n');
+        }
+        md.push_str("```\n");
     }
 
     stats.bytes = md.len();
@@ -826,9 +876,93 @@ pub(crate) fn truncate_override_log(raw: &str) -> String {
     format!("{truncated}...")
 }
 
+fn latest_history_delay(item: &Value) -> Option<i64> {
+    item.get("history")
+        .and_then(Value::as_array)
+        .and_then(|history| history.last())
+        .and_then(|entry| entry.get("delay"))
+        .and_then(Value::as_i64)
+}
+
+pub(crate) fn extract_runtime_groups_summary(groups_value: &Value) -> Vec<AiDiagnosticGroupStatus> {
+    let Some(groups) = groups_value.as_array() else {
+        return Vec::new();
+    };
+    groups
+        .iter()
+        .filter_map(|group| {
+            let name = group.get("name").and_then(Value::as_str)?.trim();
+            if name.is_empty() {
+                return None;
+            }
+            let group_type = group
+                .get("type")
+                .and_then(Value::as_str)
+                .unwrap_or("Unknown")
+                .to_string();
+            let now = group
+                .get("now")
+                .and_then(Value::as_str)
+                .unwrap_or("-")
+                .to_string();
+            let fixed = group
+                .get("fixed")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_string);
+            let child_delay = group
+                .get("all")
+                .and_then(Value::as_array)
+                .and_then(|children| {
+                    children.iter().find(|child| {
+                        child.get("name").and_then(Value::as_str) == Some(now.as_str())
+                    })
+                })
+                .and_then(latest_history_delay);
+            let delay_ms = child_delay.or_else(|| latest_history_delay(group));
+            Some(AiDiagnosticGroupStatus {
+                name: name.to_string(),
+                group_type,
+                now,
+                fixed,
+                delay_ms,
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn normalize_view_logs(args: &[Value]) -> Vec<String> {
+    let Some(raw_logs) = args
+        .first()
+        .and_then(|value| value.get("viewLogs"))
+        .and_then(Value::as_array)
+    else {
+        return Vec::new();
+    };
+    let filtered: Vec<String> = raw_logs
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(|line| {
+            let single_line = line.replace(['\r', '\n'], " ");
+            if single_line.chars().count() <= MAX_VIEW_LOG_LINE_CHARS {
+                single_line
+            } else {
+                let truncated: String = single_line.chars().take(MAX_VIEW_LOG_LINE_CHARS).collect();
+                format!("{truncated}...")
+            }
+        })
+        .collect();
+    let skip = filtered.len().saturating_sub(MAX_VIEW_LOG_LINES);
+    filtered.into_iter().skip(skip).collect()
+}
+
 pub(crate) fn export_ai_diagnostic_bundle_value(
     app: &tauri::AppHandle,
     state: &State<'_, CoreState>,
+    args: &[Value],
 ) -> Result<Value, String> {
     let app_config = read_app_config_store(app).unwrap_or_else(|_| json!({}));
     let profiles = read_profile_config(app).unwrap_or_default();
@@ -840,7 +974,6 @@ pub(crate) fn export_ai_diagnostic_bundle_value(
     });
 
     let core_name = read_core_name(app).unwrap_or_else(|_| "mihomo".to_string());
-    let diff_work_dir = read_diff_work_dir(app).unwrap_or(false);
     let (control_dns, control_sniff) = read_control_flags(app).unwrap_or((false, false));
     let auto_set_dns_mode = read_auto_set_dns_mode(app).unwrap_or_else(|_| "auto".to_string());
     let sysproxy_enabled = app_config
@@ -869,6 +1002,10 @@ pub(crate) fn export_ai_diagnostic_bundle_value(
         Ok(value) => (Some(value), None),
         Err(err) => (None, Some(err)),
     };
+    let runtime_groups = load_mihomo_groups_value(app, state)
+        .ok()
+        .map(|value| extract_runtime_groups_summary(&value))
+        .unwrap_or_default();
 
     let tun_enabled = runtime_config
         .as_ref()
@@ -903,6 +1040,7 @@ pub(crate) fn export_ai_diagnostic_bundle_value(
         .as_deref()
         .map(|path| split_core_log_tail(read_tail_lines(path, MAX_CORE_LOG_TAIL_BYTES)))
         .unwrap_or_default();
+    let view_logs = normalize_view_logs(args);
 
     let inputs = AiDiagnosticInputs {
         env: AiDiagnosticEnvSnapshot {
@@ -911,7 +1049,6 @@ pub(crate) fn export_ai_diagnostic_bundle_value(
             arch: std::env::consts::ARCH.to_string(),
             core_name,
             service_managed,
-            diff_work_dir,
             sysproxy_enabled,
             tun_enabled,
             control_dns,
@@ -923,11 +1060,13 @@ pub(crate) fn export_ai_diagnostic_bundle_value(
         quick_rules,
         merge_report,
         merge_error,
+        runtime_groups,
         runtime_config,
         runtime_error,
         override_logs,
         core_log_tail,
         core_log_alerts,
+        view_logs,
     };
 
     let result = render_ai_diagnostic_bundle(&inputs);

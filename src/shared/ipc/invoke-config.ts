@@ -28,6 +28,7 @@ export const CONFIG_IPC_INVOKE_CHANNELS = {
   removeQuickRule: 'removeQuickRule',
   rollbackOverride: 'rollbackOverride',
   setActiveProfiles: 'setActiveProfiles',
+  setAllQuickRulesEnabled: 'setAllQuickRulesEnabled',
   setFileStr: 'setFileStr',
   setOverride: 'setOverride',
   setOverrideConfig: 'setOverrideConfig',

@@ -327,10 +327,6 @@ fn shared_json_defaults_ssot_matches_aligned_backend_fallbacks() {
 
     let app_defaults = default_app_config_json();
     assert_eq!(
-        app_defaults.get("connectionInterval").and_then(Value::as_u64),
-        Some(500)
-    );
-    assert_eq!(
         app_defaults
             .get("autoCloseConnection")
             .and_then(Value::as_bool),

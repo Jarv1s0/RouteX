@@ -38,7 +38,6 @@ interface AppConfig {
   connectionDirection: 'asc' | 'desc'
   connectionOrderBy:
     'time' | 'upload' | 'download' | 'uploadSpeed' | 'downloadSpeed' | 'process' | 'type' | 'rule'
-  connectionInterval?: number
   spinFloatingIcon?: boolean
   disableTray?: boolean
   showFloatingWindow?: boolean
@@ -47,7 +46,6 @@ interface AppConfig {
   autoLightweightDelay?: number
   autoLightweightMode?: 'core' | 'tray'
   mihomoCpuPriority?: Priority
-  diffWorkDir?: boolean
   autoSetDNSMode?: 'none' | 'exec' | 'service'
   originDNS?: string
   proxyInTray: boolean

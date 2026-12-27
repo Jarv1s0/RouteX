@@ -1,7 +1,7 @@
 use crate::desktop::common::emit_ipc_event;
 use crate::desktop::constants::{APP_CONFIG_FILE, CHAINS_CONFIG_FILE, CONTROLLED_CONFIG_FILE, MAX_TRAFFIC_DAILY_RECORDS, MAX_TRAFFIC_HOURLY_RECORDS, OVERRIDE_CONFIG_FILE, PROFILE_CONFIG_FILE, TRAFFIC_STATS_FILE};
 use crate::desktop::core_process::{core_request, reload_core_config_process, restart_core_process};
-use crate::desktop::foundation::{current_timestamp_ms, default_app_config_json, invalidate_profile_runtime_config_cache, invalidate_profile_runtime_config_cache_after, merge_json, min_connection_interval_ms, normalize_profile_config};
+use crate::desktop::foundation::{current_timestamp_ms, default_app_config_json, invalidate_profile_runtime_config_cache, invalidate_profile_runtime_config_cache_after, merge_json, normalize_profile_config};
 use crate::desktop::fs_utils::{CONFIG_DIRECTORY_SWAP_LOCK, read_json_file, storage_file, write_json_file};
 use crate::desktop::models::{ChainsConfigData, CoreState, OverrideConfigData, ProfileConfigData, TrafficDailyStats, TrafficHourlyStats, TrafficStatsStore};
 use crate::desktop::shell::surfaces::sync_shell_surfaces;
@@ -305,15 +305,6 @@ pub(crate) fn patch_requires_shell_surface_sync(patch: &Value) -> bool {
     .iter()
     .any(|key| patch_map.contains_key(*key))
         || patch_map.contains_key("sysProxy")
-}
-
-pub(crate) fn read_connection_interval_ms(app: &tauri::AppHandle) -> u64 {
-    let min_interval = min_connection_interval_ms();
-    read_app_config_store(app)
-        .ok()
-        .and_then(|config| config.get("connectionInterval").and_then(Value::as_u64))
-        .map(|value| value.max(min_interval))
-        .unwrap_or(min_interval)
 }
 
 pub(crate) fn read_controlled_config_store(app: &tauri::AppHandle) -> Result<Value, String> {

@@ -259,6 +259,28 @@ pub(crate) fn remove_quick_rule_store(
     write_quick_rules_config(app, &config)
 }
 
+pub(crate) fn set_all_quick_rules_enabled_store(
+    app: &tauri::AppHandle,
+    profile_id: &str,
+    enabled: bool,
+) -> Result<usize, String> {
+    let mut config = read_quick_rules_config(app)?;
+    let profile = ensure_quick_rule_profile_mut(&mut config, profile_id);
+    let now = current_timestamp_ms();
+    let mut updated = 0usize;
+    for rule in &mut profile.rules {
+        if rule.enabled != enabled {
+            rule.enabled = enabled;
+            rule.updated_at = now;
+            updated += 1;
+        }
+    }
+    if updated > 0 {
+        write_quick_rules_config(app, &config)?;
+    }
+    Ok(updated)
+}
+
 pub(crate) fn quick_rule_target_names(profile: &Value) -> HashSet<String> {
     let mut names = [
         "DIRECT",

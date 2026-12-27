@@ -30,6 +30,7 @@ export interface ConfigIpcInvokeContract {
   removeQuickRule: { args: [profileId: string, ruleId: string]; result: void }
   rollbackOverride: { args: [id: string, ext: 'js' | 'yaml']; result: void }
   setActiveProfiles: { args: [ids: string[], current?: string]; result: void }
+  setAllQuickRulesEnabled: { args: [profileId: string, enabled: boolean]; result: number }
   setFileStr: { args: [id: string, str: string]; result: void }
   setOverride: { args: [id: string, ext: 'js' | 'yaml', str: string]; result: void }
   setOverrideConfig: { args: [config: OverrideConfig]; result: void }

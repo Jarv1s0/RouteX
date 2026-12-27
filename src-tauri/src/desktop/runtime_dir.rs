@@ -277,35 +277,16 @@ pub(crate) fn runtime_check_dir_for_work_dir(work_dir: &Path) -> PathBuf {
 
 pub(crate) fn ensure_runtime_dirs(
     app: &tauri::AppHandle,
-    current_profile_id: Option<&str>,
-    diff_work_dir: bool,
 ) -> Result<(PathBuf, PathBuf, PathBuf, PathBuf), String> {
     let app_root = app_data_root(app)?;
     let base = app_runtime_root_path(&app_root);
-    let logs_base = app_runtime_logs_root_path(&app_root);
-    let profile_base = if diff_work_dir {
-        current_profile_id
-            .filter(|value| !value.trim().is_empty())
-            .map(|id| base.join("profiles").join(id))
-            .unwrap_or_else(|| base.clone())
-    } else {
-        base.clone()
-    };
-    let profile_logs_base = if diff_work_dir {
-        current_profile_id
-            .filter(|value| !value.trim().is_empty())
-            .map(|id| logs_base.join("profiles").join(id))
-            .unwrap_or_else(|| logs_base.clone())
-    } else {
-        logs_base.clone()
-    };
+    let logs_dir = app_runtime_logs_root_path(&app_root);
 
-    migrate_legacy_runtime_check_dir(&profile_base)?;
-    migrate_legacy_runtime_work_dir(&profile_base)?;
+    migrate_legacy_runtime_check_dir(&base)?;
+    migrate_legacy_runtime_work_dir(&base)?;
 
-    let logs_dir = profile_logs_base;
-    let check_dir = runtime_check_dir_for_work_dir(&profile_base);
-    let work_dir = profile_base;
+    let check_dir = runtime_check_dir_for_work_dir(&base);
+    let work_dir = base.clone();
     let log_path = logs_dir.join("mihomo.log");
 
     fs::create_dir_all(&work_dir).map_err(|e| e.to_string())?;

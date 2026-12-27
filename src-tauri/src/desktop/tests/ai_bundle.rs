@@ -78,7 +78,6 @@ fn ai_diagnostic_bundle_collapses_proxies_and_redacts_secrets_urls_and_paths() {
             arch: "x86_64".to_string(),
             core_name: "mihomo".to_string(),
             service_managed: true,
-            diff_work_dir: false,
             sysproxy_enabled: true,
             tun_enabled: false,
             control_dns: true,
@@ -116,6 +115,7 @@ fn ai_diagnostic_bundle_collapses_proxies_and_redacts_secrets_urls_and_paths() {
         },
         merge_report: Some(ProfileMergeReport::default()),
         merge_error: None,
+        runtime_groups: Vec::new(),
         runtime_config: Some(runtime),
         runtime_error: None,
         override_logs: vec![AiDiagnosticOverrideLog {
@@ -131,6 +131,7 @@ fn ai_diagnostic_bundle_collapses_proxies_and_redacts_secrets_urls_and_paths() {
             "ERRO [Auth] password=my_plain_pwd userkey=my_snell_key".to_string(),
         ],
         core_log_alerts: Vec::new(),
+        view_logs: Vec::new(),
     };
 
     let result = render_ai_diagnostic_bundle(&inputs);
@@ -247,4 +248,78 @@ fn ai_diagnostic_bundle_override_log_keeps_up_to_30_lines_and_2000_chars() {
     let truncated = truncate_override_log(&oversized);
     assert!(truncated.ends_with("..."));
     assert_eq!(truncated.chars().count(), 2003);
+}
+
+#[test]
+fn ai_diagnostic_bundle_includes_runtime_groups_summary_and_redacted_view_logs() {
+    let groups_value = json!([
+        {
+            "name": "Proxy",
+            "type": "Selector",
+            "now": "HK-01",
+            "all": [
+                {
+                    "name": "HK-01",
+                    "server": "secret.airport.example",
+                    "history": [{ "delay": 48 }]
+                }
+            ]
+        },
+        {
+            "name": "Auto",
+            "type": "URLTest",
+            "now": "JP-01",
+            "fixed": "JP-01",
+            "all": [
+                {
+                    "name": "JP-01",
+                    "history": [{ "delay": 0 }]
+                }
+            ]
+        }
+    ]);
+    let summary = extract_runtime_groups_summary(&groups_value);
+    assert_eq!(
+        summary,
+        vec![
+            AiDiagnosticGroupStatus {
+                name: "Proxy".to_string(),
+                group_type: "Selector".to_string(),
+                now: "HK-01".to_string(),
+                fixed: None,
+                delay_ms: Some(48),
+            },
+            AiDiagnosticGroupStatus {
+                name: "Auto".to_string(),
+                group_type: "URLTest".to_string(),
+                now: "JP-01".to_string(),
+                fixed: Some("JP-01".to_string()),
+                delay_ms: Some(0),
+            },
+        ]
+    );
+
+    let view_args = vec![json!({
+        "viewLogs": [
+            "[10:00:00] [INFO] dial https://sub.example/path?token=view_secret_123",
+            "   ",
+            "[10:00:01] [WARN] failed for C:\\Users\\Jarvis\\config.yaml"
+        ]
+    })];
+    let normalized_view_logs = normalize_view_logs(&view_args);
+    assert_eq!(normalized_view_logs.len(), 2);
+
+    let inputs = AiDiagnosticInputs {
+        runtime_groups: summary,
+        view_logs: normalized_view_logs,
+        ..AiDiagnosticInputs::default()
+    };
+    let result = render_ai_diagnostic_bundle(&inputs);
+    assert!(result.markdown.contains("## 4. 运行时策略组状态"));
+    assert!(result.markdown.contains("Proxy (Selector) -> HK-01 (48ms)"));
+    assert!(result.markdown.contains("Auto (URLTest) -> JP-01 (timeout, fixed=JP-01)"));
+    assert!(result.markdown.contains("日志页当前视图日志 (共 2 条已脱敏)"));
+    assert!(!result.markdown.contains("secret.airport.example"));
+    assert!(!result.markdown.contains("view_secret_123"));
+    assert!(!result.markdown.contains("C:\\Users\\Jarvis"));
 }

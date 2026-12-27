@@ -23,7 +23,6 @@ import { DEFAULT_PAC_SCRIPT, getDefaultSysproxyBypass } from './sysproxy'
 describe('shared JSON defaults SSOT', () => {
   it('aligns app defaults and drift fixes with app-defaults.json', () => {
     const winDefault = createDefaultAppConfig('win32')
-    expect(winDefault.connectionInterval).toBe(500)
     expect(MIN_CONNECTION_INTERVAL_MS).toBe(500)
     expect(winDefault.autoCloseConnection).toBe(true)
     expect(DEFAULT_AUTO_SET_DNS_MODE).toBe('exec')

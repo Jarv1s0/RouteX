@@ -131,6 +131,7 @@ pub(crate) fn is_profile_mutation_channel(channel: &str) -> bool {
             | "addQuickRule"
             | "updateQuickRule"
             | "removeQuickRule"
+            | "setAllQuickRulesEnabled"
             | "addChainItem"
             | "updateChainItem"
             | "removeChainItem"

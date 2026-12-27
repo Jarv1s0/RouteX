@@ -2,7 +2,7 @@ use crate::desktop::config_store::{TrafficStatsBuffer, app_config_changes_runtim
 use crate::desktop::constants::{APP_CONFIG_FILE, CHAINS_CONFIG_FILE, CONTROLLED_CONFIG_FILE, DEFAULT_THEME_FILE_NAME, OVERRIDE_CONFIG_FILE, OVERRIDE_DIR_NAME, PROFILE_CONFIG_FILE, PROFILE_DIR_NAME, QUICK_RULES_CONFIG_FILE};
 use crate::desktop::core_process::{runtime_profile_check_cache_key, validate_runtime_candidate};
 use crate::desktop::data_migration::{cleanup_legacy_runtime_tasks, migrate_app_data_layout};
-use crate::desktop::diagnostics::{AiDiagnosticEnvSnapshot, AiDiagnosticInputs, AiDiagnosticOverrideLog, build_mihomo_groups_value, build_mihomo_groups_value_with_providers, is_authorized_read_path, render_ai_diagnostic_bundle, split_core_log_tail, truncate_override_log};
+use crate::desktop::diagnostics::{AiDiagnosticEnvSnapshot, AiDiagnosticGroupStatus, AiDiagnosticInputs, AiDiagnosticOverrideLog, build_mihomo_groups_value, build_mihomo_groups_value_with_providers, extract_runtime_groups_summary, is_authorized_read_path, normalize_view_logs, render_ai_diagnostic_bundle, split_core_log_tail, truncate_override_log};
 use crate::desktop::dialogs::{ensure_save_path_extension, normalize_dialog_extensions, normalize_save_file_name};
 use crate::desktop::foundation::{
     DEFAULT_THEME_CSS, current_profile_runtime_config_revision, current_timestamp_ms,
@@ -35,7 +35,7 @@ use crate::desktop::webdav::{
     app_config_patch_triggers_webdav_backup, apply_auto_backup_signal, next_auto_backup_wait,
     profile_submission_triggers_webdav_backup, restore_webdav_backup_reader_to_root,
     restore_webdav_backup_to_root, sanitize_webdav_backup_entry, select_webdav_backups_to_prune,
-    should_include_in_webdav_backup,
+    should_include_in_webdav_backup, should_notify_webdav_auto_backup_failure,
 };
 #[cfg(target_os = "windows")]
 use crate::desktop::constants::{LEGACY_WINDOWS_APP_DATA_DIR_NAME, ROUTEX_ADMIN_RELAUNCH_PARENT_ARG, TRAFFIC_STATS_FILE, WINDOWS_APP_DATA_DIR_NAME};

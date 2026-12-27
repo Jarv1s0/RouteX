@@ -10,7 +10,7 @@ use crate::desktop::shell::open_path_in_shell;
 use crate::desktop::network_control::trigger_sys_proxy;
 use crate::desktop::profiles::{active_profile_ids, change_current_profile_store, primary_profile_id, restart_core_and_emit, set_active_profiles_store, with_profile_mutation, with_storage_mutation};
 use crate::desktop::resources::{build_proxy_env_command, copy_text_to_clipboard, resolve_core_binary};
-use crate::desktop::runtime_config::{current_runtime_profile_id, read_core_name, read_diff_work_dir, resolve_delay_test_options};
+use crate::desktop::runtime_config::{read_core_name, resolve_delay_test_options};
 use crate::desktop::runtime_dir::ensure_runtime_dirs;
 use crate::desktop::shell::surfaces::sync_shell_surfaces;
 use crate::desktop::shell::tray_menu::{parse_tray_copy_env_id, parse_tray_group_proxy_id, parse_tray_group_test_id, parse_tray_profile_current_id, parse_tray_profile_toggle_id, refresh_native_tray_shell};
@@ -100,7 +100,11 @@ pub(crate) fn handle_tray_test_group_delay(
         state,
         reqwest::Method::GET,
         &format!("/group/{}/delay", urlencoding::encode(group)),
-        Some(&[("url", url), ("timeout", timeout)]),
+        Some(&[
+            ("url", url),
+            ("timeout", timeout),
+            ("keep-fixed", "true".to_string()),
+        ]),
         None,
     )?;
     emit_ipc_event(app, "groupsUpdated", Value::Null);
@@ -229,9 +233,7 @@ pub(crate) fn dispatch_native_tray_menu_event(app: &tauri::AppHandle, event: &Me
 pub(crate) fn resolve_current_runtime_dirs(
     app: &tauri::AppHandle,
 ) -> Result<(PathBuf, PathBuf, PathBuf, PathBuf), String> {
-    let current_profile_id = current_runtime_profile_id(app)?;
-    let diff_work_dir = read_diff_work_dir(app)?;
-    ensure_runtime_dirs(app, current_profile_id.as_deref(), diff_work_dir)
+    ensure_runtime_dirs(app)
 }
 
 pub(crate) fn handle_tray_open_directory(

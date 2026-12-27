@@ -11,7 +11,6 @@
     "proxyCols": "auto",
     "connectionDirection": "asc",
     "connectionOrderBy": "time",
-    "connectionInterval": 500,
     "proxyDisplayOrder": "default",
     "autoCheckUpdate": false,
     "autoCloseConnection": true,

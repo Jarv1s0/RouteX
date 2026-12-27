@@ -1,9 +1,8 @@
-use crate::desktop::config_store::{app_config_bool, read_app_config_store, read_profile_config};
+use crate::desktop::config_store::{app_config_bool, read_app_config_store};
 use crate::desktop::foundation::{
     default_auto_set_dns_mode, default_delay_test_url, delay_test_timeout_limits,
     json_array_strings,
 };
-use crate::desktop::profiles::{active_profile_ids, primary_profile_id};
 use super::*;
 
 pub(crate) fn read_core_name(app: &tauri::AppHandle) -> Result<String, String> {
@@ -17,13 +16,6 @@ pub(crate) fn read_core_name(app: &tauri::AppHandle) -> Result<String, String> {
             _ => "mihomo".to_string(),
         },
     )
-}
-
-pub(crate) fn read_diff_work_dir(app: &tauri::AppHandle) -> Result<bool, String> {
-    Ok(read_app_config_store(app)?
-        .get("diffWorkDir")
-        .and_then(Value::as_bool)
-        .unwrap_or(false))
 }
 
 pub(crate) fn read_safe_paths(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
@@ -73,12 +65,6 @@ pub(crate) fn resolve_delay_test_options(
             .to_string();
 
     Ok((final_url, timeout))
-}
-
-pub(crate) fn current_runtime_profile_id(app: &tauri::AppHandle) -> Result<Option<String>, String> {
-    let profile_config = read_profile_config(app)?;
-    let active_ids = active_profile_ids(&profile_config);
-    Ok(primary_profile_id(&profile_config, &active_ids))
 }
 
 pub(crate) fn path_delimiter() -> &'static str {
