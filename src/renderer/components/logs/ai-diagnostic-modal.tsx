@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Button, ModalBody, Spinner } from '@heroui/react'
 import { Check, Copy, RefreshCw, ShieldCheck } from 'lucide-react'
+import AppSwitch from '@renderer/components/base/app-switch'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import SecondaryModalFooter, {
   SECONDARY_MODAL_ACTION_CLASSNAMES
@@ -11,6 +12,7 @@ import { useI18n } from '@renderer/i18n'
 import { notifyError } from '@renderer/utils/notify'
 
 interface AiDiagnosticModalProps {
+  viewLogs?: string[]
   onClose: () => void
 }
 
@@ -19,8 +21,10 @@ function formatByteSize(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)} KB`
 }
 
-export const AiDiagnosticModal: React.FC<AiDiagnosticModalProps> = ({ onClose }) => {
+export const AiDiagnosticModal: React.FC<AiDiagnosticModalProps> = ({ viewLogs = [], onClose }) => {
   const { t } = useI18n()
+  const hasViewLogs = viewLogs.length > 0
+  const [includeViewLogs, setIncludeViewLogs] = useState(hasViewLogs)
   const [bundle, setBundle] = useState<AiDiagnosticBundleResult | null>(null)
   const [loading, setLoading] = useState(true)
   const { copiedKey, copy } = useCopyFeedback<'bundle'>({ timeoutMs: 1600 })
@@ -28,14 +32,16 @@ export const AiDiagnosticModal: React.FC<AiDiagnosticModalProps> = ({ onClose })
   const loadBundle = useCallback(async () => {
     setLoading(true)
     try {
-      const result = await exportAiDiagnosticBundle()
+      const result = await exportAiDiagnosticBundle(
+        includeViewLogs && viewLogs.length > 0 ? { viewLogs } : undefined
+      )
       setBundle(result)
     } catch (error) {
       notifyError(error)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [includeViewLogs, viewLogs])
 
   useEffect(() => {
     void loadBundle()
@@ -55,6 +61,21 @@ export const AiDiagnosticModal: React.FC<AiDiagnosticModalProps> = ({ onClose })
       />
 
       <ModalBody className="px-6 py-3 gap-2.5">
+        {hasViewLogs && (
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-default-100/65 dark:bg-white/[0.045] px-3 py-2 text-xs text-foreground/80">
+            <span>
+              {t('page.logs.aiDiagnostic.includeViewLogs', { count: viewLogs.length })}
+            </span>
+            <AppSwitch
+              size="sm"
+              sizeVariant="xs"
+              aria-label={t('page.logs.aiDiagnostic.includeViewLogs', { count: viewLogs.length })}
+              isSelected={includeViewLogs}
+              isDisabled={loading}
+              onValueChange={setIncludeViewLogs}
+            />
+          </div>
+        )}
         {loading ? (
           <div className="flex flex-col items-center justify-center gap-2 py-12 text-sm text-foreground/60">
             <Spinner size="sm" color="primary" />

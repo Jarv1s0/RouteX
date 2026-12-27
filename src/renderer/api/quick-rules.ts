@@ -21,3 +21,10 @@ export async function updateQuickRule(
 export async function removeQuickRule(profileId: string, ruleId: string): Promise<void> {
   return invokeTyped(C.removeQuickRule, profileId, ruleId)
 }
+
+export async function setAllQuickRulesEnabled(
+  profileId: string,
+  enabled: boolean
+): Promise<number> {
+  return invokeTyped(C.setAllQuickRulesEnabled, profileId, enabled)
+}

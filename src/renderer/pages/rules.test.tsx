@@ -28,7 +28,35 @@ const mocks = vi.hoisted(() => ({
     }
   },
   toggle: vi.fn().mockResolvedValue(undefined),
+  setAllQuickRulesEnabled: vi.fn().mockResolvedValue(2),
   mutate: vi.fn(),
+  quickRules: {
+    enabled: true,
+    rules: [
+      {
+        id: 'qr-1',
+        type: 'DOMAIN-SUFFIX',
+        value: 'openai.com',
+        target: 'Proxy',
+        enabled: true,
+        noResolve: false,
+        source: 'manual',
+        createdAt: 1,
+        updatedAt: 1
+      },
+      {
+        id: 'qr-2',
+        type: 'IP-CIDR',
+        value: '1.1.1.1/32',
+        target: 'DIRECT',
+        enabled: true,
+        noResolve: true,
+        source: 'manual',
+        createdAt: 2,
+        updatedAt: 2
+      }
+    ]
+  },
   groups: [],
   disabledRules: {}
 }))
@@ -39,7 +67,12 @@ vi.mock('@renderer/hooks/use-rules', () => ({
 vi.mock('@renderer/hooks/use-groups', () => ({ useGroups: () => ({ groups: mocks.groups }) }))
 vi.mock('swr', () => ({
   default: (key: unknown) => ({
-    data: key === 'mihomoRuleProviders' ? mocks.providers : undefined,
+    data:
+      key === 'mihomoRuleProviders'
+        ? mocks.providers
+        : Array.isArray(key) && key[0] === 'quickRules'
+          ? mocks.quickRules
+          : undefined,
     mutate: mocks.mutate
   })
 }))
@@ -69,13 +102,14 @@ vi.mock('@renderer/api/quick-rules', () => ({
   GLOBAL_QUICK_RULES_PROFILE_ID: 'global',
   getQuickRules: vi.fn(),
   removeQuickRule: vi.fn(),
+  setAllQuickRulesEnabled: mocks.setAllQuickRulesEnabled,
   updateQuickRule: vi.fn()
 }))
 vi.mock('@renderer/utils/ipc-channels', () => ({
   ON: { quickRulesConfigUpdated: 'quick-rules-updated' },
   onIpc: () => () => {}
 }))
-vi.mock('@renderer/utils/notify', () => ({ notifyError: vi.fn() }))
+vi.mock('@renderer/utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }))
 vi.mock('@renderer/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@renderer/components/base/base-page', () => ({
   default: ({ children }: React.PropsWithChildren) => <div>{children}</div>
@@ -153,4 +187,27 @@ it('finds later rules using the same provider and toggles the matched runtime in
   fireEvent.change(input, { target: { value: 'not-a-match' } })
   expect(screen.queryAllByTestId('remote-rule')).toHaveLength(0)
   expect(screen.getByText('rules.noMatchedRemote')).toBeTruthy()
+})
+
+it('copies local quick rules as YAML snippet and supports batch disable all', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  Object.assign(navigator, { clipboard: { writeText } })
+
+  render(
+    <HeroUIProvider>
+      <RulesPage />
+    </HeroUIProvider>
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'page.rules.copyYaml' }))
+  await waitFor(() => {
+    expect(writeText).toHaveBeenCalledWith(
+      'rules:\n  - DOMAIN-SUFFIX,openai.com,Proxy\n  - IP-CIDR,1.1.1.1/32,DIRECT,no-resolve'
+    )
+  })
+
+  fireEvent.click(screen.getByRole('button', { name: 'page.rules.disableAll' }))
+  await waitFor(() => {
+    expect(mocks.setAllQuickRulesEnabled).toHaveBeenCalledWith('global', false)
+  })
 })

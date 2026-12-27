@@ -236,6 +236,10 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
         <ConnectionDetailModal
           onClose={() => setIsDetailModalOpen(false)}
           connection={selected}
+          onCreateRule={(connection) => {
+            setIsDetailModalOpen(false)
+            handleCreateRule(connection)
+          }}
           onDisconnect={
             tab === 'active'
               ? (id) => {

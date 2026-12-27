@@ -60,7 +60,10 @@ const GeneralConfig: React.FC = () => {
     silentStart = false,
     pauseSSID,
     autoLightweight = false,
-    updateChannel = 'stable'
+    updateChannel = 'stable',
+    webdavAutoBackup = false,
+    webdavBackupPending = false,
+    webdavLastBackupError
   } = appConfig || {}
 
   const pauseSSIDArray = pauseSSID ?? emptyArray
@@ -316,9 +319,31 @@ const GeneralConfig: React.FC = () => {
           </div>
         </SettingItem>
         <SettingItem title={t('settings.clash.webdav')}>
-          <SettingButton onPress={() => setIsWebdavModalOpen(true)}>
-            {t('settings.clash.syncConfig')}
-          </SettingButton>
+          <div className="flex items-center gap-2">
+            {webdavAutoBackup && (webdavLastBackupError || webdavBackupPending) && (
+              <Tooltip
+                content={
+                  webdavLastBackupError
+                    ? t('settings.webdav.lastBackupError', { error: webdavLastBackupError })
+                    : t('settings.webdav.backupPending')
+                }
+              >
+                <span
+                  aria-label={
+                    webdavLastBackupError
+                      ? t('settings.webdav.autoBackupFailedTitle')
+                      : t('settings.webdav.backupPending')
+                  }
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    webdavLastBackupError ? 'bg-danger' : 'bg-primary'
+                  }`}
+                />
+              </Tooltip>
+            )}
+            <SettingButton onPress={() => setIsWebdavModalOpen(true)}>
+              {t('settings.clash.syncConfig')}
+            </SettingButton>
+          </div>
         </SettingItem>
         <WebdavConfigModal isOpen={isWebdavModalOpen} onOpenChange={setIsWebdavModalOpen} />
       </SettingCard>

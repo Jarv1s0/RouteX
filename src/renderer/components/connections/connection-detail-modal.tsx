@@ -1,6 +1,6 @@
 import React from 'react'
 import { ModalBody, Tooltip, Chip, Button } from '@heroui/react'
-import { Globe, Unlink } from 'lucide-react'
+import { CirclePlus, Globe, Unlink } from 'lucide-react'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useGroups } from '@renderer/hooks/use-groups'
 import BaseModal from '@renderer/components/base/base-modal'
@@ -17,10 +17,11 @@ interface Props {
   connection: ControllerConnectionDetail
   onClose: () => void
   onDisconnect?: (id: string) => void
+  onCreateRule?: (connection: ControllerConnectionDetail) => void
 }
 
 const ConnectionDetailModal: React.FC<Props> = (props) => {
-  const { connection, onClose, onDisconnect } = props
+  const { connection, onClose, onDisconnect, onCreateRule } = props
   const { t } = useI18n()
   const { appConfig: { delayThresholds = DEFAULT_DELAY_THRESHOLDS } = {} } = useAppConfig()
   const { groups = [] } = useGroups()
@@ -92,6 +93,18 @@ const ConnectionDetailModal: React.FC<Props> = (props) => {
             <span className="inline-flex items-center h-5.5 px-2 rounded-full bg-default-200/65 dark:bg-white/[0.08] text-foreground/85 font-mono text-[11px] font-medium tabular-nums">
               {duration}
             </span>
+            {onCreateRule && (
+              <Button
+                size="sm"
+                variant="flat"
+                color="primary"
+                className="h-5.5 min-w-0 rounded-full px-2.5 text-[11px] font-medium"
+                startContent={<CirclePlus className="text-xs" />}
+                onPress={() => onCreateRule(connection)}
+              >
+                {t('page.connections.createRule')}
+              </Button>
+            )}
             {onDisconnect && (
               <Button
                 size="sm"

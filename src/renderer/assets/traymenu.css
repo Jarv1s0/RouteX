@@ -12,7 +12,7 @@
 @source '../components/base/error-boundary.tsx';
 @source '../components/base/global-dialog-content.tsx';
 @source '../components/base/global-dialog-modal.tsx';
-@source '../utils/{card-styles,delay-color,modal-styles,proxy-colors}.ts';
+@source '../utils/{delay-color,modal-styles}.ts';
 @custom-variant dark (&:is(.dark *));
 
 @layer base {

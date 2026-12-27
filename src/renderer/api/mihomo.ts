@@ -1,6 +1,5 @@
 import { C, invokeTyped } from '@renderer/utils/ipc-core'
 import { APP_CONFIG_RESET_EVENT } from '@renderer/api/app'
-import { useAppStore } from '@renderer/store/use-app-store'
 import { createDefaultControledMihomoConfig } from '@shared/defaults/runtime'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { createTauriRuntimeConfig, buildRuntimeGroupsFallback } from '@renderer/utils/mihomo-config-merge'
@@ -39,10 +38,6 @@ export async function getControllerUrl(): Promise<string | null> {
 }
 
 const mihomoSocketManager = new MihomoSocketManager({
-  readAppConfig: async (force) => {
-    const store = useAppStore.getState()
-    return force ? await store.fetchAppConfig() : await store.ensureAppConfig()
-  },
   getControllerUrl,
   getRuntimeConfig,
   readTauriControledMihomoConfig,

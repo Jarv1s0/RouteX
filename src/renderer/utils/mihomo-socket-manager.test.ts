@@ -39,12 +39,10 @@ beforeEach(() => {
   vi.stubGlobal('document', { hidden: false })
   vi.stubGlobal('WebSocket', Socket)
   mocks.listeners.clear()
-  mocks.invoke.mockResolvedValue({ connectionInterval: 500 })
   mocks.emit.mockClear()
   Socket.instances = []
   controlledConfig = { 'log-level': 'info' }
   manager = new MihomoSocketManager({
-    readAppConfig: (force) => mocks.invoke('getAppConfig', force),
     getControllerUrl: async () => null,
     getRuntimeConfig: async () => ({}) as MihomoConfig,
     readTauriControledMihomoConfig: () => controlledConfig,
@@ -61,27 +59,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('keeps sockets across appearance updates and reconnects only changed intervals', async () => {
+it('opens connections socket with fixed default interval and closes on release', async () => {
   const release = manager.retainTauriConnectionsBridge()
   manager.retainTauriLogsBridge()
   await vi.waitFor(() => expect(Socket.instances).toHaveLength(2))
   expect(Socket.instances.map((socket) => socket.url)).toEqual([
-    'ws://127.0.0.1:9090/logs?level=info',
-    'ws://127.0.0.1:9090/connections?interval=500'
+    'ws://127.0.0.1:9090/connections?interval=500',
+    'ws://127.0.0.1:9090/logs?level=info'
   ])
-  const [logs, connections] = Socket.instances
-  mocks.listeners.get('appConfigUpdated')!()
-  await vi.advanceTimersByTimeAsync(0)
-  expect(Socket.instances).toHaveLength(2)
-  expect(connections.close).not.toHaveBeenCalled()
-  mocks.invoke.mockResolvedValue({ connectionInterval: 1000 })
-  mocks.listeners.get('appConfigUpdated')!()
-  await vi.waitFor(() => expect(Socket.instances).toHaveLength(3))
+  const [connections, logs] = Socket.instances
+  release()
   expect(connections.close).toHaveBeenCalledOnce()
   expect(logs.close).not.toHaveBeenCalled()
-  expect(Socket.instances.at(-1)?.url).toContain('interval=1000')
-  release()
-  expect(Socket.instances.at(-1)?.close).toHaveBeenCalledOnce()
 })
 
 it('preserves healthy sockets when another socket disconnects', async () => {
@@ -99,19 +88,11 @@ it('preserves healthy sockets when another socket disconnects', async () => {
   expect(mocks.emit).toHaveBeenCalledWith('mihomoMemory', { inuse: 42 })
 })
 
-it('discards a pending connections request after its last consumer releases', async () => {
-  let resolve!: (value: { connectionInterval: number }) => void
-  mocks.invoke.mockImplementationOnce(
-    () =>
-      new Promise((done) => {
-        resolve = done
-      })
-  )
+it('closes connections socket immediately when last consumer releases', () => {
   const release = manager.retainTauriConnectionsBridge()
+  expect(Socket.instances).toHaveLength(1)
   release()
-  resolve({ connectionInterval: 500 })
-  await vi.advanceTimersByTimeAsync(0)
-  expect(Socket.instances).toHaveLength(0)
+  expect(Socket.instances[0].close).toHaveBeenCalledOnce()
 })
 
 it('resubscribes logs after the config cache catches up with the update event', () => {
@@ -186,7 +167,6 @@ it('attaches controller secret token to WebSocket URLs and updates on coreStarte
 
 it('resolves profile-level controller secret from getRuntimeConfig when controlled config has none', async () => {
   const secretManager = new MihomoSocketManager({
-    readAppConfig: async () => ({ connectionInterval: 500 }),
     getControllerUrl: async () => null,
     getRuntimeConfig: async () =>
       ({
@@ -218,7 +198,6 @@ it('stops active sockets when appConfigResetEventName fires', async () => {
   })
 
   const resetAwareManager = new MihomoSocketManager({
-    readAppConfig: async () => ({ connectionInterval: 500 }),
     getControllerUrl: async () => null,
     getRuntimeConfig: async () => ({}) as MihomoConfig,
     readTauriControledMihomoConfig: () => ({ 'log-level': 'info' }),
@@ -238,7 +217,6 @@ it('stops active sockets when appConfigResetEventName fires', async () => {
 it('does not replace a coreStarted secret with a stale runtime config response', async () => {
   let resolveRuntimeConfig!: (config: MihomoConfig) => void
   const staleManager = new MihomoSocketManager({
-    readAppConfig: async () => ({ connectionInterval: 500 }),
     getControllerUrl: async () => null,
     getRuntimeConfig: () =>
       new Promise((resolve) => {
@@ -267,13 +245,6 @@ it('does not replace a coreStarted secret with a stale runtime config response',
   )
   releaseReconnected()
   staleManager.stopTauriMihomoEventBridge()
-})
-
-it('skips reading appConfig on appConfigUpdated when no connections bridge is active', async () => {
-  mocks.invoke.mockClear()
-  mocks.listeners.get('appConfigUpdated')!()
-  await vi.advanceTimersByTimeAsync(0)
-  expect(mocks.invoke).not.toHaveBeenCalled()
 })
 
 it('backs off reconnect delays exponentially and resets after a socket opens', async () => {
@@ -307,7 +278,6 @@ it('pauses connections and memory sockets while hidden and resumes on visibility
   vi.stubGlobal('document', docTarget)
 
   const visibilityManager = new MihomoSocketManager({
-    readAppConfig: async () => ({ connectionInterval: 500 }),
     getControllerUrl: async () => null,
     getRuntimeConfig: async () => ({}) as MihomoConfig,
     readTauriControledMihomoConfig: () => ({ 'log-level': 'info' }),

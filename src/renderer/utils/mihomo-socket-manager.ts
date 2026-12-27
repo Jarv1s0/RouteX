@@ -5,7 +5,6 @@ import { MIN_CONNECTION_INTERVAL_MS } from '@shared/defaults/app'
 type TauriSocketKey = 'memory' | 'logs' | 'connections'
 
 type MihomoSocketManagerOptions = {
-  readAppConfig: (force?: boolean) => Promise<Partial<AppConfig> | undefined>
   getControllerUrl: () => Promise<string | null>
   getRuntimeConfig: () => Promise<MihomoConfig>
   readTauriControledMihomoConfig: () => Partial<MihomoConfig>
@@ -30,7 +29,6 @@ export class MihomoSocketManager {
   private tauriBridgeStartVersion = 0
   private tauriBridgeActiveControllerUrl: string | null = null
   private tauriBridgeReconnectReason = ''
-  private connectionSocketRequest = 0
   private readonly MIN_TAURI_CONNECTION_INTERVAL = MIN_CONNECTION_INTERVAL_MS
 
   constructor(private options: MihomoSocketManagerOptions) {}
@@ -88,24 +86,6 @@ export class MihomoSocketManager {
     return nextControllerUrl
   }
 
-  private async readTauriConnectionIntervalMs(forceRefresh = false): Promise<number> {
-    try {
-      const appConfig = await this.options.readAppConfig(forceRefresh)
-      const rawInterval = Number.parseInt(
-        String(appConfig?.connectionInterval ?? this.MIN_TAURI_CONNECTION_INTERVAL),
-        10
-      )
-
-      if (!Number.isFinite(rawInterval)) {
-        return this.MIN_TAURI_CONNECTION_INTERVAL
-      }
-
-      return Math.max(this.MIN_TAURI_CONNECTION_INTERVAL, rawInterval)
-    } catch {
-      return this.MIN_TAURI_CONNECTION_INTERVAL
-    }
-  }
-
   private async ensureTauriControllerUrl(): Promise<string | null> {
     const existing = this.readTauriControllerUrl()
     if (existing) {
@@ -152,7 +132,6 @@ export class MihomoSocketManager {
   }
 
   public stopTauriMihomoEventBridge(): void {
-    this.connectionSocketRequest += 1
     this.closeTauriSocket('memory')
     this.closeTauriSocket('logs')
     this.closeTauriSocket('connections')
@@ -292,16 +271,6 @@ export class MihomoSocketManager {
       this.startTauriMihomoEventBridge()
     })
 
-    desktop.on(IPC_ON_CHANNELS.appConfigUpdated, () => {
-      if (this.tauriBridgeActiveControllerUrl && this.tauriConnectionsBridgeRefCount > 0) {
-        this.startTauriConnectionsSocket(
-          this.tauriBridgeActiveControllerUrl,
-          this.tauriBridgeStartVersion,
-          true
-        )
-      }
-    })
-
     for (const channel of [
       IPC_ON_CHANNELS.profileConfigUpdated,
       IPC_ON_CHANNELS.overrideConfigUpdated,
@@ -322,7 +291,6 @@ export class MihomoSocketManager {
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-          this.connectionSocketRequest += 1
           this.closeTauriSocket('connections')
           this.closeTauriSocket('memory')
           return
@@ -378,12 +346,7 @@ export class MihomoSocketManager {
     return url.toString()
   }
 
-  private startTauriConnectionsSocket(
-    controllerUrl: string,
-    version: number,
-    forceConfigRefresh = false
-  ): void {
-    const request = ++this.connectionSocketRequest
+  private startTauriConnectionsSocket(controllerUrl: string, version: number): void {
     if (
       this.tauriConnectionsBridgeRefCount <= 0 ||
       (typeof document !== 'undefined' && document.hidden)
@@ -392,34 +355,25 @@ export class MihomoSocketManager {
       return
     }
 
-    void this.readTauriConnectionIntervalMs(forceConfigRefresh).then((connectionInterval) => {
-      if (
-        this.tauriConnectionsBridgeRefCount <= 0 ||
-        (typeof document !== 'undefined' && document.hidden) ||
-        request !== this.connectionSocketRequest ||
-        this.isStaleTauriBridgeStart(version) ||
-        this.tauriBridgeActiveControllerUrl !== controllerUrl
-      ) {
-        return
-      }
-
-      let bridgeReadyEmitted = false
-      this.startTauriSocket(
-        'connections',
-        this.toWebSocketUrl(controllerUrl, `/connections?interval=${connectionInterval}`),
-        version,
-        (payload) => {
-          if (!bridgeReadyEmitted) {
-            bridgeReadyEmitted = true
-            this.emitTauriBridgeConnectionsReady()
-          }
-          this.emitParsedDesktopEvent<ControllerConnections>(
-            IPC_ON_CHANNELS.mihomoConnections,
-            payload
-          )
+    let bridgeReadyEmitted = false
+    this.startTauriSocket(
+      'connections',
+      this.toWebSocketUrl(
+        controllerUrl,
+        `/connections?interval=${this.MIN_TAURI_CONNECTION_INTERVAL}`
+      ),
+      version,
+      (payload) => {
+        if (!bridgeReadyEmitted) {
+          bridgeReadyEmitted = true
+          this.emitTauriBridgeConnectionsReady()
         }
-      )
-    })
+        this.emitParsedDesktopEvent<ControllerConnections>(
+          IPC_ON_CHANNELS.mihomoConnections,
+          payload
+        )
+      }
+    )
   }
 
   private startTauriMemorySocket(controllerUrl: string, version: number): void {

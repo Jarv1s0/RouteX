@@ -14,7 +14,6 @@ import {
   getBoundedDelayColor
 } from './utils/delay-color'
 import { useTrayActions } from './hooks/use-tray-actions'
-import { CARD_STYLES } from './utils/card-styles'
 import { handleKeyboardActivate } from './utils/keyboard'
 import {
   formatDelayLabel,
@@ -301,7 +300,7 @@ const TrayMenuApp: React.FC = () => {
                           className={`
                           flex cursor-pointer items-center justify-between rounded-2xl px-3 py-2
                           transition-colors duration-150
-                          ${isActive ? `border ${CARD_STYLES.CONNECTION_ITEM_SELECTED}` : 'border border-transparent bg-white/54 hover:border-default-200/80 hover:bg-white/82 dark:border-white/[0.06] dark:bg-[#1B1F26]/78 dark:hover:border-white/[0.095] dark:hover:bg-[#222730]/92'}
+                          ${isActive ? 'border border-transparent bg-primary/[0.08] hover:bg-primary/[0.11] dark:border-primary/30 dark:bg-primary/[0.13] dark:hover:bg-primary/[0.17] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_14px_rgba(0,0,0,0.28)]' : 'border border-transparent bg-white/54 hover:border-default-200/80 hover:bg-white/82 dark:border-white/[0.06] dark:bg-[#1B1F26]/78 dark:hover:border-white/[0.095] dark:hover:bg-[#222730]/92'}
                         `}
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-2">

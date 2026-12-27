@@ -140,9 +140,18 @@ const App: React.FC = () => {
         })
       }
     )
+    const unsubscribeWebdavBackupError = onIpc(
+      ON.webdavAutoBackupFailed,
+      (payload?: { error?: string }) => {
+        notifyError(payload?.error || translate('settings.webdav.autoBackupFailedTitle'), {
+          title: translate('settings.webdav.autoBackupFailedTitle')
+        })
+      }
+    )
 
     return () => {
       unsubscribeTrayError()
+      unsubscribeWebdavBackupError()
       releaseLogsListeners()
     }
   }, [])

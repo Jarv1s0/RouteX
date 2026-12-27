@@ -252,6 +252,13 @@ const Logs: React.FC = () => {
     }
   }, [logs, filteredLogs, isAtBottom, paused])
 
+  const diagnosticViewLogs = useMemo(() => {
+    if (!showAiDiagnostic || filteredLogs.length === 0) return []
+    return filteredLogs
+      .slice(-120)
+      .map((log) => `[${formatFullLogTime(log)}] [${log.type.toUpperCase()}] ${log.payload}`)
+  }, [filteredLogs, showAiDiagnostic])
+
   const handleExportLogs = async () => {
     if (filteredLogs.length === 0) {
       return
@@ -408,7 +415,12 @@ const Logs: React.FC = () => {
       }
     >
       {selectedLog && <LogDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />}
-      {showAiDiagnostic && <AiDiagnosticModal onClose={() => setShowAiDiagnostic(false)} />}
+      {showAiDiagnostic && (
+        <AiDiagnosticModal
+          viewLogs={diagnosticViewLogs}
+          onClose={() => setShowAiDiagnostic(false)}
+        />
+      )}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div className="shrink-0 z-40 bg-transparent w-full overflow-x-auto px-2 py-2">
           <div className={`w-full flex items-center gap-2 ${CARD_STYLES.GLASS_TOOLBAR}`}>

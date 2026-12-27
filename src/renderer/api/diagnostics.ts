@@ -3,6 +3,10 @@ import type { AiDiagnosticBundleResult } from '@shared/ipc-contract'
 
 export type { AiDiagnosticBundleResult }
 
-export async function exportAiDiagnosticBundle(): Promise<AiDiagnosticBundleResult> {
-  return invokeTyped(C.exportAiDiagnosticBundle)
+export async function exportAiDiagnosticBundle(options?: {
+  viewLogs?: string[]
+}): Promise<AiDiagnosticBundleResult> {
+  return options
+    ? invokeTyped(C.exportAiDiagnosticBundle, options)
+    : invokeTyped(C.exportAiDiagnosticBundle)
 }

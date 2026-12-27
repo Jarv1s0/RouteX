@@ -15,16 +15,21 @@ import {
   mihomoToggleRuleDisabled,
   mihomoUpdateRuleProviders
 } from '@renderer/api/mihomo'
-import { GLOBAL_QUICK_RULES_PROFILE_ID, getQuickRules } from '@renderer/api/quick-rules'
+import {
+  GLOBAL_QUICK_RULES_PROFILE_ID,
+  getQuickRules,
+  setAllQuickRulesEnabled
+} from '@renderer/api/quick-rules'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import useSWR from 'swr'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { useRulesStore } from '@renderer/store/use-rules-store'
-import { notifyError } from '@renderer/utils/notify'
+import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
+import { notifyError, notifySuccess } from '@renderer/utils/notify'
 import { BUILT_IN_RULE_TARGETS } from '@renderer/utils/rule-targets'
 
 import { useI18n } from '@renderer/i18n'
-import { Plus, RefreshCw } from 'lucide-react'
+import { Check, Copy, Plus, Power, PowerOff, RefreshCw } from 'lucide-react'
 
 const normalizeRuleType = (type: string): string => type.replace(/[^a-z0-9]/gi, '').toLowerCase()
 
@@ -47,7 +52,14 @@ const RulesPage: React.FC = () => {
   const [updating, setUpdating] = useState<Record<string, boolean>>({})
   const [editingQuickRule, setEditingQuickRule] = useState<QuickRule | null>(null)
   const [isQuickRuleModalOpen, setIsQuickRuleModalOpen] = useState(false)
+  const [batchTogglingQuickRules, setBatchTogglingQuickRules] = useState(false)
   const { groups = [] } = useGroups()
+  const { isCopied, copy } = useCopyFeedback({
+    timeoutMs: 1500,
+    onSuccess: () => notifySuccess(t('page.rules.copiedYaml')),
+    onError: (error) => notifyError(error)
+  })
+  const yamlCopied = isCopied()
 
   const disabledRules = useRulesStore((state) => state.disabledRules)
   const setRuleDisabledBatch = useRulesStore((state) => state.setRuleDisabledBatch)
@@ -285,6 +297,84 @@ const RulesPage: React.FC = () => {
     setIsQuickRuleModalOpen(false)
   }, [])
 
+  const allQuickRules = useMemo(() => quickRulesData?.rules ?? [], [quickRulesData?.rules])
+  const hasEnabledQuickRules = useMemo(
+    () => allQuickRules.some((rule) => rule.enabled),
+    [allQuickRules]
+  )
+
+  const handleCopyQuickRulesYaml = useCallback(async () => {
+    const sourceRules = filteredQuickRules.length > 0 ? filteredQuickRules : allQuickRules
+    if (sourceRules.length === 0) return
+    const lines = sourceRules.map((rule) => {
+      const suffix = rule.noResolve ? ',no-resolve' : ''
+      const entry = `${rule.type},${rule.value},${rule.target}${suffix}`
+      return `  - ${entry}`
+    })
+    await copy(`rules:\n${lines.join('\n')}`)
+  }, [allQuickRules, copy, filteredQuickRules])
+
+  const handleToggleAllQuickRules = useCallback(async () => {
+    if (batchTogglingQuickRules || allQuickRules.length === 0) return
+    const nextEnabled = !hasEnabledQuickRules
+    const previousQuickRulesData = quickRulesData
+
+    const runtimePatch: Record<number, boolean> = {}
+    const rollbackPatch: Record<number, boolean> = {}
+    if (quickRulesData?.enabled !== false) {
+      let runtimeIndex = 0
+      for (const rule of allQuickRules) {
+        if (!runtimeRuleTargets.has(rule.target) && !runtimeRuleTargets.has('Proxy')) {
+          continue
+        }
+        runtimePatch[runtimeIndex] = !nextEnabled
+        rollbackPatch[runtimeIndex] = !rule.enabled
+        runtimeIndex += 1
+      }
+    }
+
+    setBatchTogglingQuickRules(true)
+    await mutateQuickRules(
+      (current) =>
+        current
+          ? {
+              ...current,
+              rules: current.rules.map((item) => ({ ...item, enabled: nextEnabled }))
+            }
+          : current,
+      { revalidate: false }
+    )
+
+    try {
+      if (Object.keys(runtimePatch).length > 0) {
+        await mihomoToggleRuleDisabled(runtimePatch)
+      }
+      await setAllQuickRulesEnabled(quickRulesProfileId, nextEnabled)
+      await mutateQuickRules()
+      setTimeout(() => {
+        void mutateRules()
+      }, 250)
+    } catch (error) {
+      if (Object.keys(rollbackPatch).length > 0) {
+        await mihomoToggleRuleDisabled(rollbackPatch).catch(() => undefined)
+      }
+      await mutateQuickRules(previousQuickRulesData, { revalidate: false })
+      notifyError(t('rules.toggleFailed', { error: String(error) }))
+    } finally {
+      setBatchTogglingQuickRules(false)
+    }
+  }, [
+    allQuickRules,
+    batchTogglingQuickRules,
+    hasEnabledQuickRules,
+    mutateQuickRules,
+    mutateRules,
+    quickRulesData,
+    quickRulesProfileId,
+    runtimeRuleTargets,
+    t
+  ])
+
   return (
     <BasePage title={t('page.rules.title')} contentClassName="flex flex-col overflow-hidden">
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -315,15 +405,56 @@ const RulesPage: React.FC = () => {
               />
             )}
             {activeTab === 'local' && (
-              <Button
-                size="sm"
-                variant="flat"
-                className={`ml-auto shrink-0 gap-1.5 px-3 ${CARD_STYLES.TOOLBAR_PRIMARY_ACCENT}`}
-                startContent={<Plus className="text-[14px]" />}
-                onPress={openCreateQuickRule}
-              >
-                {t('page.rules.create')}
-              </Button>
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                {allQuickRules.length > 0 && (
+                  <>
+                    <Button
+                      size="sm"
+                      isIconOnly
+                      variant="light"
+                      aria-label={t('page.rules.copyYaml')}
+                      title={t('page.rules.copyYaml')}
+                      className={CARD_STYLES.TOOLBAR_ICON_BUTTON}
+                      onPress={() => void handleCopyQuickRulesYaml()}
+                    >
+                      {yamlCopied ? (
+                        <Check className="text-[14px] text-success" />
+                      ) : (
+                        <Copy className="text-[14px]" />
+                      )}
+                    </Button>
+                    <Button
+                      size="sm"
+                      isIconOnly
+                      variant="light"
+                      isLoading={batchTogglingQuickRules}
+                      aria-label={
+                        hasEnabledQuickRules ? t('page.rules.disableAll') : t('page.rules.enableAll')
+                      }
+                      title={
+                        hasEnabledQuickRules ? t('page.rules.disableAll') : t('page.rules.enableAll')
+                      }
+                      className={CARD_STYLES.TOOLBAR_ICON_BUTTON}
+                      onPress={() => void handleToggleAllQuickRules()}
+                    >
+                      {hasEnabledQuickRules ? (
+                        <PowerOff className="text-[14px]" />
+                      ) : (
+                        <Power className="text-[14px]" />
+                      )}
+                    </Button>
+                  </>
+                )}
+                <Button
+                  size="sm"
+                  variant="flat"
+                  className={`shrink-0 gap-1.5 px-3 ${CARD_STYLES.TOOLBAR_PRIMARY_ACCENT}`}
+                  startContent={<Plus className="text-[14px]" />}
+                  onPress={openCreateQuickRule}
+                >
+                  {t('page.rules.create')}
+                </Button>
+              </div>
             )}
             {activeTab === 'remote' && (
               <Button
