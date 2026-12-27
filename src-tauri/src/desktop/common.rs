@@ -1,5 +1,6 @@
 use crate::desktop::config_store::read_app_config_store;
 use crate::desktop::models::WebdavConfig;
+use crate::desktop::webdav::DEFAULT_WEBDAV_MAX_BACKUPS;
 #[cfg(target_os = "windows")]
 use crate::desktop::constants::{APP_CONFIG_FILE, CREATE_NO_WINDOW};
 #[cfg(target_os = "windows")]
@@ -18,6 +19,11 @@ pub(crate) fn read_string_field(value: &Value, key: &str) -> String {
 
 pub(crate) fn read_webdav_config(app: &tauri::AppHandle) -> Result<WebdavConfig, String> {
     let config = read_app_config_store(app)?;
+    let max_backups = config
+        .get("webdavMaxBackups")
+        .and_then(Value::as_u64)
+        .map(|value| usize::try_from(value.min(100)).unwrap_or(100))
+        .unwrap_or(DEFAULT_WEBDAV_MAX_BACKUPS);
     Ok(WebdavConfig {
         url: read_string_field(&config, "webdavUrl"),
         username: read_string_field(&config, "webdavUsername"),
@@ -30,6 +36,15 @@ pub(crate) fn read_webdav_config(app: &tauri::AppHandle) -> Result<WebdavConfig,
                 dir
             }
         },
+        auto_backup: config
+            .get("webdavAutoBackup")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        max_backups,
+        backup_pending: config
+            .get("webdavBackupPending")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
     })
 }
 

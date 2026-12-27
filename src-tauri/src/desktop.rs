@@ -61,7 +61,6 @@ extern "system" {
 }
 
 pub(crate) mod constants;
-pub(crate) mod gist;
 pub(crate) mod models;
 pub(crate) mod startup;
 pub(crate) mod updater;

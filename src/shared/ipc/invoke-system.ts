@@ -15,7 +15,6 @@ export const SYSTEM_IPC_INVOKE_CHANNELS = {
   getAppUptime: 'getAppUptime',
   getControllerUrl: 'getControllerUrl',
   getFilePath: 'getFilePath',
-  getGistUrl: 'getGistUrl',
   getIconDataURL: 'getIconDataURL',
   getIconDataURLs: 'getIconDataURLs',
   getImageDataURL: 'getImageDataURL',

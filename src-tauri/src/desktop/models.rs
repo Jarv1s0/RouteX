@@ -53,6 +53,16 @@ pub(crate) struct ProfileUpdaterHandle {
     pub(crate) shutdown: mpsc::Sender<()>,
 }
 
+pub(crate) enum WebdavAutoBackupSignal {
+    ConfigChanged,
+    Reset,
+    Shutdown,
+}
+
+pub(crate) struct WebdavAutoBackupHandle {
+    pub(crate) sender: mpsc::Sender<WebdavAutoBackupSignal>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct NetworkHealthState {
     pub(crate) latency_history: Vec<i64>,
@@ -119,6 +129,7 @@ pub(crate) struct CoreState {
     pub(crate) restart_lock: Mutex<()>,
     pub(crate) profile_mutation_lock: Mutex<()>,
     pub(crate) config_write_lock: Mutex<()>,
+    pub(crate) webdav_backup_lock: Mutex<()>,
     pub(crate) last_sysproxy_signature: Mutex<Option<String>>,
     pub(crate) pac_server: Mutex<Option<PacServerHandle>>,
     pub(crate) lightweight_mode: Mutex<Option<LightweightModeHandle>>,
@@ -128,6 +139,7 @@ pub(crate) struct CoreState {
     pub(crate) traffic_stats: Mutex<TrafficStatsBuffer>,
     pub(crate) network_health_monitor: Mutex<Option<NetworkHealthMonitorHandle>>,
     pub(crate) profile_updater: Mutex<Option<ProfileUpdaterHandle>>,
+    pub(crate) webdav_auto_backup: Mutex<Option<WebdavAutoBackupHandle>>,
     pub(crate) network_health_state: Mutex<NetworkHealthState>,
     pub(crate) network_down_handled: Mutex<bool>,
     pub(crate) update_download_cancel: Mutex<Option<Arc<AtomicBool>>>,
@@ -307,6 +319,9 @@ pub(crate) struct WebdavConfig {
     pub(crate) username: String,
     pub(crate) password: String,
     pub(crate) dir: String,
+    pub(crate) auto_backup: bool,
+    pub(crate) max_backups: usize,
+    pub(crate) backup_pending: bool,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -319,12 +334,6 @@ pub(crate) struct GitHubReleaseAsset {
 pub(crate) struct GitHubReleaseResponse {
     pub(crate) tag_name: Option<String>,
     pub(crate) assets: Option<Vec<GitHubReleaseAsset>>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-pub(crate) struct GistInfo {
-    pub(crate) html_url: String,
-    pub(crate) description: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

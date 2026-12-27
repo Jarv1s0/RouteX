@@ -16,10 +16,11 @@ use crate::desktop::*;
 
 const MAX_RULES_HEAD: usize = 20;
 const MAX_RULES_TAIL: usize = 5;
-const MAX_CORE_LOG_TAIL_BYTES: u64 = 64 * 1024;
-const MAX_CORE_LOG_LINES: usize = 30;
-const MAX_OVERRIDE_LOG_LINES: usize = 10;
-const MAX_OVERRIDE_LOG_CHARS: usize = 600;
+const MAX_CORE_LOG_TAIL_BYTES: u64 = 256 * 1024;
+const MAX_CORE_LOG_RECENT_LINES: usize = 80;
+const MAX_CORE_LOG_ALERT_LINES: usize = 30;
+const MAX_OVERRIDE_LOG_LINES: usize = 30;
+const MAX_OVERRIDE_LOG_CHARS: usize = 2000;
 
 const WHITELISTED_GENERAL_KEYS: &[&str] = &[
     "mode",
@@ -108,6 +109,7 @@ pub(crate) struct AiDiagnosticInputs {
     pub(crate) runtime_error: Option<String>,
     pub(crate) override_logs: Vec<AiDiagnosticOverrideLog>,
     pub(crate) core_log_tail: Vec<String>,
+    pub(crate) core_log_alerts: Vec<String>,
 }
 
 fn is_sensitive_key(key: &str) -> bool {
@@ -723,18 +725,31 @@ pub(crate) fn render_ai_diagnostic_bundle(inputs: &AiDiagnosticInputs) -> AiDiag
         }
     }
 
-    if inputs.core_log_tail.is_empty() {
+    if inputs.core_log_alerts.is_empty() && inputs.core_log_tail.is_empty() {
         md.push_str("- 内核日志尾部: 无可用日志\n");
     } else {
-        md.push_str(&format!(
-            "- 内核日志尾部 (最近 {} 条已脱敏):\n```text\n",
-            inputs.core_log_tail.len()
-        ));
-        for line in &inputs.core_log_tail {
-            md.push_str(&redact_free_text(line, &mut stats));
-            md.push('\n');
+        if !inputs.core_log_alerts.is_empty() {
+            md.push_str(&format!(
+                "- 内核告警与错误日志 (最近 {} 条已脱敏):\n```text\n",
+                inputs.core_log_alerts.len()
+            ));
+            for line in &inputs.core_log_alerts {
+                md.push_str(&redact_free_text(line, &mut stats));
+                md.push('\n');
+            }
+            md.push_str("```\n");
         }
-        md.push_str("```\n");
+        if !inputs.core_log_tail.is_empty() {
+            md.push_str(&format!(
+                "- 内核最近日志 (最近 {} 条，含 INFO，已脱敏):\n```text\n",
+                inputs.core_log_tail.len()
+            ));
+            for line in &inputs.core_log_tail {
+                md.push_str(&redact_free_text(line, &mut stats));
+                md.push('\n');
+            }
+            md.push_str("```\n");
+        }
     }
 
     stats.bytes = md.len();
@@ -776,21 +791,27 @@ fn read_tail_lines(path: &Path, max_bytes: u64) -> Vec<String> {
     lines
 }
 
-fn select_core_log_tail(lines: Vec<String>) -> Vec<String> {
-    let important: Vec<String> = lines
-        .iter()
-        .filter(|line| {
-            let upper = line.to_ascii_uppercase();
-            upper.contains("WARN") || upper.contains("ERRO") || upper.contains("FATAL")
-        })
-        .cloned()
-        .collect();
-    let chosen = if important.is_empty() { lines } else { important };
-    let skip = chosen.len().saturating_sub(MAX_CORE_LOG_LINES);
-    chosen.into_iter().skip(skip).collect()
+fn is_core_alert_line(line: &str) -> bool {
+    let upper = line.to_ascii_uppercase();
+    upper.contains("WARN") || upper.contains("ERRO") || upper.contains("FATAL")
 }
 
-fn truncate_override_log(raw: &str) -> String {
+pub(crate) fn split_core_log_tail(lines: Vec<String>) -> (Vec<String>, Vec<String>) {
+    let alerts_all: Vec<String> = lines
+        .iter()
+        .filter(|line| is_core_alert_line(line))
+        .cloned()
+        .collect();
+    let alert_skip = alerts_all.len().saturating_sub(MAX_CORE_LOG_ALERT_LINES);
+    let alerts = alerts_all.into_iter().skip(alert_skip).collect();
+
+    let recent_skip = lines.len().saturating_sub(MAX_CORE_LOG_RECENT_LINES);
+    let recent = lines.into_iter().skip(recent_skip).collect();
+
+    (recent, alerts)
+}
+
+pub(crate) fn truncate_override_log(raw: &str) -> String {
     let lines: Vec<&str> = raw
         .lines()
         .map(str::trim_end)
@@ -878,9 +899,9 @@ pub(crate) fn export_ai_diagnostic_bundle_value(
         }
     }
 
-    let core_log_tail = log_path
+    let (core_log_tail, core_log_alerts) = log_path
         .as_deref()
-        .map(|path| select_core_log_tail(read_tail_lines(path, MAX_CORE_LOG_TAIL_BYTES)))
+        .map(|path| split_core_log_tail(read_tail_lines(path, MAX_CORE_LOG_TAIL_BYTES)))
         .unwrap_or_default();
 
     let inputs = AiDiagnosticInputs {
@@ -906,6 +927,7 @@ pub(crate) fn export_ai_diagnostic_bundle_value(
         runtime_error,
         override_logs,
         core_log_tail,
+        core_log_alerts,
     };
 
     let result = render_ai_diagnostic_bundle(&inputs);

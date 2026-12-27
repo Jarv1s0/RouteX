@@ -4,6 +4,7 @@ use crate::desktop::constants::{APP_STARTED_AT, ROUTEX_STARTUP_ARG};
 use crate::desktop::models::CoreState;
 use crate::desktop::network_control::{install_process_signal_handlers, shutdown_runtime_once};
 use crate::desktop::profiles::start_profile_updater;
+use crate::desktop::webdav::start_webdav_auto_backup;
 use crate::desktop::service::startup::{ensure_elevated_startup, prepare_windows_elevated_startup_before_tauri, wait_for_admin_relaunch_parent_exit};
 use crate::desktop::shell::shortcuts::init_global_shortcuts;
 use crate::desktop::shell::window::{install_main_window_handlers, show_main_window};
@@ -41,6 +42,9 @@ pub fn run() {
             let _ = initialize_traffic_stats_store(&app_handle);
             if let Err(error) = start_profile_updater(&app_handle) {
                 eprintln!("profile updater startup failed: {error}");
+            }
+            if let Err(error) = start_webdav_auto_backup(&app_handle) {
+                eprintln!("webdav auto backup startup failed: {error}");
             }
             let _ = init_global_shortcuts(&app_handle);
             let _ = install_process_signal_handlers(&app_handle);

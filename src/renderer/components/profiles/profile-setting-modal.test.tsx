@@ -17,17 +17,11 @@ vi.stubGlobal(
 const mocks = vi.hoisted(() => ({
   patchAppConfig: vi.fn().mockResolvedValue(undefined),
   getUserAgent: vi.fn().mockResolvedValue('RouteX-Tauri/4.6.0'),
-  getGistUrl: vi.fn().mockResolvedValue('https://gist.github.com/user/123'),
-  writeText: vi.fn().mockResolvedValue(undefined),
-  toastSuccess: vi.fn(),
-  toastInfo: vi.fn(),
   appConfig: {
     collapseSidebar: false,
     siderWidth: 220,
     profileDisplayDate: 'update' as const,
-    userAgent: 'Custom-UA/1.0',
-    diffWorkDir: false,
-    githubToken: 'ghp_secret'
+    userAgent: 'Custom-UA/1.0'
   }
 }))
 
@@ -40,12 +34,9 @@ vi.mock('@renderer/i18n', () => ({
 
 vi.mock('@renderer/utils/init', () => ({ platform: 'win32', version: '4.6.0' }))
 vi.mock('@renderer/utils/notify', () => ({
-  notifyError: vi.fn(),
-  notifySuccess: mocks.toastSuccess,
-  notifyInfo: mocks.toastInfo
+  notifyError: vi.fn()
 }))
 vi.mock('@renderer/api/app', () => ({ getUserAgent: mocks.getUserAgent }))
-vi.mock('@renderer/api/profile', () => ({ getGistUrl: mocks.getGistUrl }))
 vi.mock('@renderer/hooks/use-app-config', () => ({
   useAppConfig: () => ({
     appConfig: mocks.appConfig,
@@ -66,19 +57,15 @@ describe('ProfileSettingModal', () => {
     vi.clearAllMocks()
     mocks.patchAppConfig.mockResolvedValue(undefined)
     mocks.getUserAgent.mockResolvedValue('RouteX-Tauri/4.6.0')
-    mocks.getGistUrl.mockResolvedValue('https://gist.github.com/user/123')
-    mocks.writeText.mockResolvedValue(undefined)
-    Object.assign(navigator, {
-      clipboard: {
-        writeText: mocks.writeText
-      }
-    })
   })
 
   afterEach(cleanup)
 
-  it('commits UA and GitHub token on blur and supports resetting UA and toggling token visibility', async () => {
+  it('commits UA on blur, supports resetting UA, and omits diffWorkDir and Gist sync', async () => {
     renderModal()
+
+    expect(screen.queryByLabelText('profiles.diffWorkDir')).toBeNull()
+    expect(screen.queryByLabelText('profiles.syncGist')).toBeNull()
 
     const uaInput = screen.getByLabelText('profiles.userAgent') as HTMLInputElement
     expect(uaInput.value).toBe('Custom-UA/1.0')
@@ -88,15 +75,6 @@ describe('ProfileSettingModal', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'proxies.resetToDefault' }))
     await waitFor(() => expect(mocks.patchAppConfig).toHaveBeenCalledWith({ userAgent: '' }))
-
-    const tokenInput = screen.getByLabelText('profiles.syncGist') as HTMLInputElement
-    expect(tokenInput.type).toBe('password')
-    fireEvent.click(screen.getByRole('button', { name: 'profiles.showToken' }))
-    expect(tokenInput.type).toBe('text')
-
-    fireEvent.change(tokenInput, { target: { value: 'ghp_updated' } })
-    fireEvent.blur(tokenInput)
-    expect(mocks.patchAppConfig).toHaveBeenCalledWith({ githubToken: 'ghp_updated' })
   })
 
   it('saves the original UA when the user changes it back before the first write finishes', async () => {
@@ -120,24 +98,6 @@ describe('ProfileSettingModal', () => {
     finishSave()
     await waitFor(() => {
       expect(mocks.patchAppConfig).toHaveBeenNthCalledWith(2, { userAgent: 'Custom-UA/1.0' })
-    })
-  })
-
-  it('copies gist raw URL or shows info toast when gist URL is unavailable', async () => {
-    renderModal()
-
-    fireEvent.click(screen.getByRole('button', { name: 'profiles.copyGistUrl' }))
-    await waitFor(() => {
-      expect(mocks.writeText).toHaveBeenCalledWith(
-        'https://gist.github.com/user/123/raw/routex.yaml'
-      )
-      expect(mocks.toastSuccess).toHaveBeenCalledWith('common.copied')
-    })
-
-    mocks.getGistUrl.mockResolvedValueOnce('')
-    fireEvent.click(screen.getByRole('button', { name: 'profiles.copyGistUrl' }))
-    await waitFor(() => {
-      expect(mocks.toastInfo).toHaveBeenCalledWith('profiles.gistUrlUnavailable')
     })
   })
 })

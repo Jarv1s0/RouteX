@@ -18,12 +18,14 @@ use crate::desktop::dns::recover_dns;
 use crate::desktop::models::CoreState;
 use crate::desktop::monitors::{stop_core_events_monitor, stop_network_health_monitor};
 use crate::desktop::profiles::stop_profile_updater;
+use crate::desktop::webdav::stop_webdav_auto_backup;
 use crate::desktop::service::config::read_only_active_device;
 use crate::desktop::shell::window::stop_lightweight_mode;
 use crate::desktop::*;
 
 fn stop_background_monitors(app: &tauri::AppHandle, state: &State<'_, CoreState>) {
     let _ = stop_profile_updater(state);
+    let _ = stop_webdav_auto_backup(state);
     let _ = stop_network_detection(state);
     let _ = stop_network_health_monitor(state);
     let _ = stop_ssid_check(app);

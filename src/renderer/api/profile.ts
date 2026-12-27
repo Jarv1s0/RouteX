@@ -47,7 +47,3 @@ export async function setProfileStr(id: string, str: string): Promise<void> {
 export async function getRawProfileStr(): Promise<string> {
   return invokeTyped(C.getRawProfileStr)
 }
-
-export async function getGistUrl(): Promise<string> {
-  return invokeTyped(C.getGistUrl)
-}

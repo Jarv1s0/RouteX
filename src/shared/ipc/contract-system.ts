@@ -22,7 +22,6 @@ export interface SystemIpcInvokeContract {
   getAppUptime: { args: []; result: number }
   getControllerUrl: { args: []; result: string | null }
   getFilePath: { args: [ext: string[]]; result: string[] | undefined }
-  getGistUrl: { args: []; result: string }
   getIconDataURL: { args: [appPath: string]; result: string }
   getIconDataURLs: { args: [appPaths: string[]]; result: Record<string, string> }
   getImageDataURL: { args: [url: string]; result: string }

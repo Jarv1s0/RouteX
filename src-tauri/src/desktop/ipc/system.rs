@@ -5,7 +5,6 @@ use crate::desktop::core_process::stop_core_process;
 use crate::desktop::diagnostics::authorize_read_paths;
 use crate::desktop::dialogs::{normalize_dialog_extensions, pick_open_file_paths_native, save_text_file_with_dialog};
 use crate::desktop::fs_utils::app_storage_root;
-use crate::desktop::gist::get_gist_url_value;
 use crate::desktop::icons::{fetch_image_data_url, resolve_icon_data_url, resolve_icon_data_urls};
 use crate::desktop::monitors::{get_app_uptime_seconds, get_network_health_stats_value, start_network_health_monitor, stop_network_health_monitor};
 use crate::desktop::shell::open_path_in_shell;
@@ -54,9 +53,6 @@ pub(super) fn register_system_handlers(map: &mut HashMap<&'static str, IpcHandle
     map.insert("openConfigDir", ipc_handler!(|app, _, _, _| {
         open_path_in_shell(&app_storage_root(app)?)?;
         Ok(Value::Null)
-    }));
-    map.insert("getGistUrl", ipc_handler!(|app, _, _, _| {
-        Ok(json!(get_gist_url_value(app)?))
     }));
     map.insert("copyEnv", ipc_handler!(|app, _, _, args| {
         let shell_type = arg_str(args, 0, "copyEnv requires shell type")?;

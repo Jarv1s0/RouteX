@@ -130,6 +130,7 @@ fn ai_diagnostic_bundle_collapses_proxies_and_redacts_secrets_urls_and_paths() {
                 .to_string(),
             "ERRO [Auth] password=my_plain_pwd userkey=my_snell_key".to_string(),
         ],
+        core_log_alerts: Vec::new(),
     };
 
     let result = render_ai_diagnostic_bundle(&inputs);
@@ -192,4 +193,58 @@ fn ai_diagnostic_bundle_caps_large_rules_list() {
     assert!(result.markdown.contains("host-19.example.com"));
     assert!(!result.markdown.contains("host-50.example.com"));
     assert!(result.markdown.contains("host-99.example.com"));
+}
+
+#[test]
+fn ai_diagnostic_bundle_splits_recent_mixed_and_alert_core_logs() {
+    let mut raw_lines = Vec::new();
+    for idx in 0..40 {
+        raw_lines.push(format!("WARN [Rule] alert-{idx} https://sub.example/path?token=sec{idx}"));
+    }
+    for idx in 0..85 {
+        raw_lines.push(format!("INFO [TCP] match-{idx} --> Proxy"));
+    }
+
+    let (recent, alerts) = split_core_log_tail(raw_lines);
+    assert_eq!(recent.len(), 80);
+    assert_eq!(recent.first().map(String::as_str), Some("INFO [TCP] match-5 --> Proxy"));
+    assert_eq!(recent.last().map(String::as_str), Some("INFO [TCP] match-84 --> Proxy"));
+
+    assert_eq!(alerts.len(), 30);
+    assert!(alerts.first().unwrap().contains("alert-10"));
+    assert!(alerts.last().unwrap().contains("alert-39"));
+    assert!(alerts.iter().all(|line| !line.contains("INFO")));
+
+    let inputs = AiDiagnosticInputs {
+        core_log_tail: recent,
+        core_log_alerts: alerts,
+        ..AiDiagnosticInputs::default()
+    };
+    let result = render_ai_diagnostic_bundle(&inputs);
+    assert!(result.markdown.contains("内核告警与错误日志 (最近 30 条已脱敏)"));
+    assert!(result.markdown.contains("内核最近日志 (最近 80 条，含 INFO，已脱敏)"));
+    assert!(result.markdown.contains("alert-39"));
+    assert!(result.markdown.contains("match-84"));
+    assert!(!result.markdown.contains("sec39"));
+}
+
+#[test]
+fn ai_diagnostic_bundle_override_log_keeps_up_to_30_lines_and_2000_chars() {
+    let many_lines = (0..40)
+        .map(|idx| format!("stack line {idx}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let trimmed_lines = truncate_override_log(&many_lines);
+    let kept: Vec<&str> = trimmed_lines.lines().collect();
+    assert_eq!(kept.len(), 30);
+    assert_eq!(kept.first().copied(), Some("stack line 10"));
+    assert_eq!(kept.last().copied(), Some("stack line 39"));
+
+    let medium_stack = "a".repeat(1500);
+    assert_eq!(truncate_override_log(&medium_stack), medium_stack);
+
+    let oversized = "b".repeat(2500);
+    let truncated = truncate_override_log(&oversized);
+    assert!(truncated.ends_with("..."));
+    assert_eq!(truncated.chars().count(), 2003);
 }

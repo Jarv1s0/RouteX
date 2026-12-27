@@ -2,7 +2,7 @@ use crate::desktop::config_store::{TrafficStatsBuffer, app_config_changes_runtim
 use crate::desktop::constants::{APP_CONFIG_FILE, CHAINS_CONFIG_FILE, CONTROLLED_CONFIG_FILE, DEFAULT_THEME_FILE_NAME, OVERRIDE_CONFIG_FILE, OVERRIDE_DIR_NAME, PROFILE_CONFIG_FILE, PROFILE_DIR_NAME, QUICK_RULES_CONFIG_FILE};
 use crate::desktop::core_process::{runtime_profile_check_cache_key, validate_runtime_candidate};
 use crate::desktop::data_migration::{cleanup_legacy_runtime_tasks, migrate_app_data_layout};
-use crate::desktop::diagnostics::{AiDiagnosticEnvSnapshot, AiDiagnosticInputs, AiDiagnosticOverrideLog, build_mihomo_groups_value, build_mihomo_groups_value_with_providers, is_authorized_read_path, render_ai_diagnostic_bundle};
+use crate::desktop::diagnostics::{AiDiagnosticEnvSnapshot, AiDiagnosticInputs, AiDiagnosticOverrideLog, build_mihomo_groups_value, build_mihomo_groups_value_with_providers, is_authorized_read_path, render_ai_diagnostic_bundle, split_core_log_tail, truncate_override_log};
 use crate::desktop::dialogs::{ensure_save_path_extension, normalize_dialog_extensions, normalize_save_file_name};
 use crate::desktop::foundation::{
     DEFAULT_THEME_CSS, current_profile_runtime_config_revision, current_timestamp_ms,
@@ -18,7 +18,7 @@ use crate::desktop::fs_utils::{CONFIG_DIRECTORY_SWAP_LOCK, atomic_write_file, ca
 use crate::desktop::geo_detection::{detect_missing_geo_keys_from_error, detect_required_geo_keys, is_missing_geo_data_error};
 use crate::desktop::geodata::{build_geo_download_candidates, compute_file_sha256_and_len, download_url_to_validated_part_with_clients, is_shared_geodata_valid, parse_content_range_header, record_manifest_entry, validate_geo_data_file};
 use crate::desktop::runtime_dir::{RUNTIME_CHECK_DIR_NAME, link_or_copy_runtime_data_file_with, migrate_legacy_geodata_to_shared, migrate_legacy_runtime_check_dir, prepare_runtime_check_dir, prepare_runtime_check_dir_with_shared, runtime_check_dir_for_work_dir, sync_runtime_data_dir_with_shared};
-use crate::desktop::models::{CoreState, GeoDownloadTaskState, OverrideConfigData, ProfileConfigData, ProfileItemData, ProfileItemInput, QuickRule, QuickRuleProfileConfig, QuickRulesConfigData, TrafficStatsStore};
+use crate::desktop::models::{CoreState, GeoDownloadTaskState, OverrideConfigData, ProfileConfigData, ProfileItemData, ProfileItemInput, QuickRule, QuickRuleProfileConfig, QuickRulesConfigData, TrafficStatsStore, WebdavAutoBackupSignal};
 use crate::desktop::monitors::{TrafficSampler, traffic_delta, traffic_rate};
 use crate::desktop::network_control::{apply_sysproxy_signature, should_stop_network_detection};
 use crate::desktop::profiles::{ProfileMergeMember, ProfileMergeReport, ProfileStorageSnapshot, active_profile_ids, attach_merged_profile_nodes, build_profile_item, default_remote_profile_name, effective_override_items, effective_profile_only_override_items, is_profile_auto_update_enabled, is_profile_mutation_channel, merge_profile_nodes, override_config_runtime_changed, parse_profile_yaml_value, profile_matches_update_attempt, profile_update_delay_ms, read_bounded_response_text, remove_profile_from_config, rewrite_provider_path, run_override_script, value_name};
@@ -31,7 +31,11 @@ use crate::desktop::service::startup::{WindowsUnelevatedStartupAction, choose_wi
 use crate::desktop::service::tasks::{build_routex_autorun_task_xml_for_paths, build_routex_run_task_xml_for_paths, task_xml_matches_current_exec};
 use crate::desktop::shell::icons::embedded_app_icon_bytes;
 use crate::desktop::updater::{default_update_manifest_url, normalize_update_channel};
-use crate::desktop::webdav::{restore_webdav_backup_reader_to_root, restore_webdav_backup_to_root, sanitize_webdav_backup_entry};
+use crate::desktop::webdav::{
+    app_config_patch_triggers_webdav_backup, apply_auto_backup_signal, next_auto_backup_wait,
+    profile_submission_triggers_webdav_backup, restore_webdav_backup_reader_to_root,
+    restore_webdav_backup_to_root, sanitize_webdav_backup_entry, select_webdav_backups_to_prune,
+};
 #[cfg(target_os = "windows")]
 use crate::desktop::constants::{LEGACY_WINDOWS_APP_DATA_DIR_NAME, ROUTEX_ADMIN_RELAUNCH_PARENT_ARG, TRAFFIC_STATS_FILE, WINDOWS_APP_DATA_DIR_NAME};
 #[cfg(target_os = "windows")]

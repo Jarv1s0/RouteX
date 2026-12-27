@@ -43,7 +43,6 @@ interface AppConfig {
   disableTray?: boolean
   showFloatingWindow?: boolean
   pauseSSID?: string[]
-  githubToken?: string
   autoLightweight?: boolean
   autoLightweightDelay?: number
   autoLightweightMode?: 'core' | 'tray'
@@ -82,6 +81,11 @@ interface AppConfig {
   webdavDir?: string
   webdavUsername?: string
   webdavPassword?: string
+  webdavAutoBackup?: boolean
+  webdavMaxBackups?: number
+  webdavLastBackupAt?: number
+  webdavLastBackupError?: string | null
+  webdavBackupPending?: boolean
   hosts: IHost[]
   showWindowShortcut?: string
   showFloatingWindowShortcut?: string

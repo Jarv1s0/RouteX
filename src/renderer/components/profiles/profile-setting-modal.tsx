@@ -1,17 +1,12 @@
-import { notifyError, notifyInfo, notifySuccess } from '@renderer/utils/notify'
-import { ModalBody, Button, Input, Tab, Tabs, Tooltip } from '@heroui/react'
+import { notifyError } from '@renderer/utils/notify'
+import { ModalBody, Input, Tab, Tabs, Tooltip } from '@heroui/react'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useQueuedSettingSave } from '@renderer/hooks/use-queued-setting-save'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { getUserAgent } from '@renderer/api/app'
-import { getGistUrl } from '@renderer/api/profile'
-import { Check, Copy, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import { useI18n } from '@renderer/i18n'
-import AppSwitch from '@renderer/components/base/app-switch'
-import HelpTooltip from '@renderer/components/base/help-tooltip'
-import PasswordInput from '@renderer/components/base/password-input'
 import {
   MODAL_SECTION_INPUT_CLASSNAMES,
   MODAL_SECTION_TABS_CLASSNAMES,
@@ -30,20 +25,9 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
   const { t } = useI18n()
   const { appConfig, patchAppConfig } = useAppConfig()
 
-  const {
-    profileDisplayDate = 'update',
-    userAgent = '',
-    diffWorkDir = false,
-    githubToken = ''
-  } = appConfig || {}
+  const { profileDisplayDate = 'update', userAgent = '' } = appConfig || {}
 
   const [ua, setUa] = useState(userAgent ?? '')
-  const [token, setToken] = useState(githubToken ?? '')
-  const { isCopied, copy } = useCopyFeedback({
-    timeoutMs: 1500,
-    onSuccess: () => notifySuccess(t('common.copied'))
-  })
-  const gistCopied = isCopied()
   const [defaultUserAgent, setDefaultUserAgent] = useState<string>('')
   const userAgentFetched = useRef(false)
 
@@ -51,11 +35,6 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
   uaRef.current = ua
   const [saveUa, isSavingUa] = useQueuedSettingSave(userAgent?.trim() ?? '')
   const uaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const tokenRef = useRef(token)
-  tokenRef.current = token
-  const [saveToken, isSavingToken] = useQueuedSettingSave(githubToken?.trim() ?? '')
-  const tokenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const commitUa = useCallback(
     (nextRaw = uaRef.current) => {
@@ -78,27 +57,6 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
     [commitUa]
   )
 
-  const commitToken = useCallback(
-    (nextRaw = tokenRef.current) => {
-      if (tokenTimerRef.current !== null) {
-        clearTimeout(tokenTimerRef.current)
-        tokenTimerRef.current = null
-      }
-      saveToken(nextRaw.trim(), (githubToken) => patchAppConfig({ githubToken }))
-    },
-    [patchAppConfig, saveToken]
-  )
-
-  const scheduleTokenSave = useCallback(
-    (nextRaw: string) => {
-      if (tokenTimerRef.current !== null) {
-        clearTimeout(tokenTimerRef.current)
-      }
-      tokenTimerRef.current = setTimeout(() => commitToken(nextRaw), 500)
-    },
-    [commitToken]
-  )
-
   useEffect(() => {
     if (!userAgentFetched.current) {
       userAgentFetched.current = true
@@ -117,32 +75,12 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
   }, [userAgent, isSavingUa])
 
   useEffect(() => {
-    if (tokenTimerRef.current === null && !isSavingToken()) setToken(githubToken ?? '')
-  }, [githubToken, isSavingToken])
-
-  useEffect(() => {
     return () => {
       if (uaTimerRef.current !== null) {
         commitUa(uaRef.current)
       }
-      if (tokenTimerRef.current !== null) {
-        commitToken(tokenRef.current)
-      }
     }
-  }, [commitToken, commitUa])
-
-  const handleCopyGistUrl = async (): Promise<void> => {
-    try {
-      const url = await getGistUrl()
-      if (!url) {
-        notifyInfo(t('profiles.gistUrlUnavailable'))
-        return
-      }
-      await copy(`${url}/raw/routex.yaml`)
-    } catch (error) {
-      notifyError(error)
-    }
-  }
+  }, [commitUa])
 
   const uaPlaceholder = defaultUserAgent
     ? t('connections.defaultInterval', { value: defaultUserAgent })
@@ -152,7 +90,7 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
     <BaseModal
       classNames={MODAL_SETTING_MODAL_OVERRIDES}
       size="md"
-      maxWidthPx={580}
+      maxWidthPx={560}
       contentClassName="flag-emoji"
       onClose={onClose}
     >
@@ -178,25 +116,6 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
                 <Tab key="update" title={t('profiles.updateTime')} />
                 <Tab key="expire" title={t('profiles.expireTime')} />
               </Tabs>
-            </ModalSettingRow>
-
-            <ModalSettingRow
-              title={t('profiles.diffWorkDir')}
-              titleActions={
-                <HelpTooltip
-                  content={t('profiles.diffWorkDirHelp')}
-                  tooltipClassName="max-w-[260px]"
-                />
-              }
-            >
-              <AppSwitch
-                size="sm"
-                aria-label={t('profiles.diffWorkDir')}
-                isSelected={diffWorkDir}
-                onValueChange={(v) => {
-                  patchAppConfig({ diffWorkDir: v }).catch((error) => notifyError(error))
-                }}
-              />
             </ModalSettingRow>
 
             <ModalSettingRow title={t('profiles.userAgent')}>
@@ -234,52 +153,6 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
                     </Tooltip>
                   ) : null
                 }
-              />
-            </ModalSettingRow>
-
-            <ModalSettingRow
-              title={t('profiles.syncGist')}
-              titleActions={
-                <Tooltip content={t('profiles.copyGistUrl')}>
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    variant="light"
-                    radius="full"
-                    aria-label={t('profiles.copyGistUrl')}
-                    className="h-6 w-6 min-w-6 text-foreground/65 hover:text-primary"
-                    onPress={() => {
-                      void handleCopyGistUrl()
-                    }}
-                  >
-                    {gistCopied ? (
-                      <Check className="text-base text-success" />
-                    ) : (
-                      <Copy className="text-sm" />
-                    )}
-                  </Button>
-                </Tooltip>
-              }
-            >
-              <PasswordInput
-                size="sm"
-                aria-label={t('profiles.syncGist')}
-                showLabel={t('profiles.showToken')}
-                hideLabel={t('profiles.hideToken')}
-                className="w-full sm:w-[260px]"
-                classNames={MODAL_SECTION_INPUT_CLASSNAMES}
-                value={token}
-                placeholder="GitHub Token"
-                onValueChange={(v) => {
-                  setToken(v)
-                  scheduleTokenSave(v)
-                }}
-                onBlur={() => commitToken(token)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    commitToken(token)
-                  }
-                }}
               />
             </ModalSettingRow>
           </ModalSettingSection>

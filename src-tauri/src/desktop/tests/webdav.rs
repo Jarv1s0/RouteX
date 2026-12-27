@@ -104,6 +104,172 @@ fn webdav_backup_sanitizes_local_machine_state_from_app_config() {
 }
 
 #[test]
+fn webdav_backup_sanitizes_auto_backup_runtime_metadata() {
+    let app_config = br#"{
+  "webdavAutoBackup": true,
+  "webdavMaxBackups": 10,
+  "webdavLastBackupAt": 1735100000000,
+  "webdavLastBackupError": "network timeout",
+  "webdavBackupPending": true
+}"#;
+
+    let sanitized = sanitize_webdav_backup_entry(Path::new(APP_CONFIG_FILE), app_config.to_vec())
+        .expect("app config should sanitize");
+    let value = serde_json::from_slice::<Value>(&sanitized).expect("sanitized JSON should parse");
+
+    assert_eq!(value.get("webdavAutoBackup").and_then(Value::as_bool), Some(true));
+    assert_eq!(value.get("webdavMaxBackups").and_then(Value::as_u64), Some(10));
+    assert!(value.get("webdavLastBackupAt").is_none());
+    assert!(value.get("webdavLastBackupError").is_none());
+    assert!(value.get("webdavBackupPending").is_none());
+}
+
+#[test]
+fn select_webdav_backups_to_prune_keeps_newest_managed_archives() {
+    let names = vec![
+        "routex-2026-12-20_10-00-00.zip".to_string(),
+        "routex-2026-12-23_10-00-00.zip".to_string(),
+        "routex-2026-12-22_10-00-00.zip".to_string(),
+        "routex-2026-12-21_10-00-00.zip".to_string(),
+        "manual-export.zip".to_string(),
+        "notes.txt".to_string(),
+        "routex-2026-12-23_10-00-00.zip".to_string(),
+    ];
+
+    assert_eq!(
+        select_webdav_backups_to_prune(&names, 2),
+        vec![
+            "routex-2026-12-21_10-00-00.zip".to_string(),
+            "routex-2026-12-20_10-00-00.zip".to_string(),
+        ]
+    );
+    assert!(select_webdav_backups_to_prune(&names, 0).is_empty());
+    assert!(select_webdav_backups_to_prune(&names, 10).is_empty());
+}
+
+#[test]
+fn webdav_auto_backup_trigger_filters_internal_metadata_and_same_url_profile_refresh() {
+    assert!(!app_config_patch_triggers_webdav_backup(&json!({
+        "webdavLastBackupAt": 12345,
+        "webdavLastBackupError": Value::Null,
+        "webdavBackupPending": false,
+    })));
+    assert!(app_config_patch_triggers_webdav_backup(&json!({
+        "webdavLastBackupAt": 12345,
+        "language": "en-US",
+    })));
+
+    let existing_remote = ProfileItemData {
+        id: "p1".to_string(),
+        item_type: "remote".to_string(),
+        name: "Sub".to_string(),
+        url: Some("https://example.com/sub.yaml".to_string()),
+        fingerprint: None,
+        ua: None,
+        file: None,
+        verify: None,
+        interval: Some(1440),
+        home: None,
+        updated: Some(100),
+        extra: None,
+        override_ids: None,
+        use_proxy: Some(false),
+        auto_update: Some(true),
+        locked: None,
+    };
+
+    let same_url_refresh = ProfileItemInput {
+        id: Some("p1".to_string()),
+        item_type: Some("remote".to_string()),
+        url: Some("https://example.com/sub.yaml".to_string()),
+        ..Default::default()
+    };
+    assert!(!profile_submission_triggers_webdav_backup(
+        Some(&existing_remote),
+        &same_url_refresh
+    ));
+
+    let changed_url = ProfileItemInput {
+        id: Some("p1".to_string()),
+        item_type: Some("remote".to_string()),
+        url: Some("https://example.com/new-sub.yaml".to_string()),
+        ..Default::default()
+    };
+    assert!(profile_submission_triggers_webdav_backup(
+        Some(&existing_remote),
+        &changed_url
+    ));
+
+    let changed_metadata = ProfileItemInput {
+        id: Some("p1".to_string()),
+        item_type: Some("remote".to_string()),
+        url: Some("https://example.com/sub.yaml".to_string()),
+        interval: Some(720),
+        ..Default::default()
+    };
+    assert!(profile_submission_triggers_webdav_backup(
+        Some(&existing_remote),
+        &changed_metadata
+    ));
+    assert!(profile_submission_triggers_webdav_backup(None, &same_url_refresh));
+}
+
+#[test]
+fn webdav_auto_backup_signal_reset_clears_pending_and_retry_deadlines() {
+    let now = Instant::now();
+    let mut pending_deadline = None;
+    let mut retry_at = Some(now + Duration::from_secs(60));
+
+    assert!(apply_auto_backup_signal(
+        WebdavAutoBackupSignal::ConfigChanged,
+        &mut pending_deadline,
+        &mut retry_at,
+        now
+    ));
+    assert_eq!(pending_deadline, Some(now + Duration::from_secs(30)));
+    assert_eq!(retry_at, None);
+
+    retry_at = Some(now + Duration::from_secs(120));
+    assert!(apply_auto_backup_signal(
+        WebdavAutoBackupSignal::Reset,
+        &mut pending_deadline,
+        &mut retry_at,
+        now
+    ));
+    assert_eq!(pending_deadline, None);
+    assert_eq!(retry_at, None);
+
+    assert!(!apply_auto_backup_signal(
+        WebdavAutoBackupSignal::Shutdown,
+        &mut pending_deadline,
+        &mut retry_at,
+        now
+    ));
+}
+
+#[test]
+fn webdav_next_auto_backup_wait_picks_earliest_deadline() {
+    let now = Instant::now();
+    assert_eq!(next_auto_backup_wait(None, None, now), None);
+    assert_eq!(
+        next_auto_backup_wait(Some(now + Duration::from_secs(30)), None, now),
+        Some(Duration::from_secs(30))
+    );
+    assert_eq!(
+        next_auto_backup_wait(
+            Some(now + Duration::from_secs(30)),
+            Some(now + Duration::from_secs(10)),
+            now
+        ),
+        Some(Duration::from_secs(10))
+    );
+    assert_eq!(
+        next_auto_backup_wait(Some(now - Duration::from_secs(5)), None, now),
+        Some(Duration::ZERO)
+    );
+}
+
+#[test]
 fn webdav_backup_keeps_non_app_config_entries_unchanged() {
     let bytes = b"webdavPassword=not-an-app-config".to_vec();
 

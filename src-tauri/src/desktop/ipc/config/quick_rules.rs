@@ -3,6 +3,7 @@ use crate::desktop::common::emit_ipc_event;
 use crate::desktop::foundation::{add_quick_rule_store, read_quick_rules, remove_quick_rule_store, update_quick_rule_store};
 use crate::desktop::models::QuickRuleInput;
 use crate::desktop::profiles::restart_core_and_emit;
+use crate::desktop::webdav::notify_webdav_config_changed;
 use crate::desktop::*;
 
 pub(super) fn register_quick_rules_config_handlers(map: &mut HashMap<&'static str, IpcHandler>) {
@@ -14,6 +15,7 @@ pub(super) fn register_quick_rules_config_handlers(map: &mut HashMap<&'static st
         let profile_id = args.first().and_then(Value::as_str).unwrap_or("default");
         let input = arg_json::<QuickRuleInput>(args, 1, json!({}))?;
         let rule = add_quick_rule_store(app, profile_id, input)?;
+        notify_webdav_config_changed(app);
         restart_core_and_emit(app, state)?;
         emit_ipc_event(app, "quickRulesConfigUpdated", Value::Null);
         Ok(json!(rule))
@@ -26,6 +28,7 @@ pub(super) fn register_quick_rules_config_handlers(map: &mut HashMap<&'static st
             .as_object()
             .is_some_and(|object| object.len() == 1 && object.contains_key("enabled"));
         update_quick_rule_store(app, profile_id, rule_id, patch)?;
+        notify_webdav_config_changed(app);
         if !enabled_only {
             restart_core_and_emit(app, state)?;
         } else {
@@ -38,6 +41,7 @@ pub(super) fn register_quick_rules_config_handlers(map: &mut HashMap<&'static st
         let profile_id = args.first().and_then(Value::as_str).unwrap_or("default");
         let rule_id = arg_str(args, 1, "removeQuickRule requires rule id")?;
         remove_quick_rule_store(app, profile_id, rule_id)?;
+        notify_webdav_config_changed(app);
         restart_core_and_emit(app, state)?;
         emit_ipc_event(app, "quickRulesConfigUpdated", Value::Null);
         Ok(Value::Null)

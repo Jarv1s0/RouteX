@@ -11,6 +11,7 @@ use crate::desktop::profiles::current_runtime_value_for_renderer;
 use crate::desktop::shell::tray_menu::refresh_native_tray_shell;
 use crate::desktop::shell::surfaces::sync_shell_surfaces;
 use crate::desktop::shell::window::refresh_lightweight_mode;
+use crate::desktop::webdav::{notify_webdav_config_changed, sync_webdav_auto_backup_on_app_patch};
 use crate::desktop::*;
 
 pub(super) fn register_app_config_handlers(map: &mut HashMap<&'static str, IpcHandler>) {
@@ -19,7 +20,12 @@ pub(super) fn register_app_config_handlers(map: &mut HashMap<&'static str, IpcHa
         let app_patch = request.get("app").cloned().unwrap_or(json!({}));
         let core_patch = request.get("core").cloned().unwrap_or(json!({}));
         let force_restart = request.get("restart").and_then(Value::as_bool).unwrap_or(false);
-        apply_configuration_change(app, state, &app_patch, &core_patch, force_restart)
+        let result = apply_configuration_change(app, state, &app_patch, &core_patch, force_restart)?;
+        let core_has_changes = core_patch
+            .as_object()
+            .is_some_and(|object| !object.is_empty());
+        sync_webdav_auto_backup_on_app_patch(app, &app_patch, core_has_changes);
+        Ok(result)
     }));
     map.insert("getAppConfig", ipc_handler!(|app, _, _, _| read_app_config_store(app)));
     map.insert("patchAppConfig", ipc_handler!(|app, _, _, args| {
@@ -38,6 +44,7 @@ pub(super) fn register_app_config_handlers(map: &mut HashMap<&'static str, IpcHa
         {
             let _ = refresh_lightweight_mode(app);
         }
+        sync_webdav_auto_backup_on_app_patch(app, patch, false);
         emit_ipc_event(app, "appConfigUpdated", Value::Null);
         Ok(Value::Null)
     }));
@@ -46,6 +53,7 @@ pub(super) fn register_app_config_handlers(map: &mut HashMap<&'static str, IpcHa
     }));
     map.insert("patchControledMihomoConfig", ipc_handler!(|app, _, _, args| {
         patch_controlled_config_store(app, args.first().unwrap_or(&Value::Null))?;
+        notify_webdav_config_changed(app);
         refresh_native_tray_shell(app)?;
         emit_ipc_event(app, "controledMihomoConfigUpdated", Value::Null);
         emit_ipc_event(app, "groupsUpdated", Value::Null);
