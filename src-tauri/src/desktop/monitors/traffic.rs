@@ -1,7 +1,9 @@
 use super::json_u64;
 use crate::desktop::common::emit_ipc_event;
 use crate::desktop::config_store::flush_traffic_stats;
-use crate::desktop::constants::TRAFFIC_STATS_FILE;
+use crate::desktop::constants::{
+    FLOATING_WINDOW_LABEL, TRAFFIC_STATS_FILE, TRAYMENU_WINDOW_LABEL,
+};
 use crate::desktop::foundation::{
     current_timestamp_ms, mihomo_http_client, min_connection_interval_ms,
 };
@@ -274,6 +276,16 @@ impl TrafficSampler {
     }
 }
 
+fn has_visible_traffic_consumer_window(app: &tauri::AppHandle) -> bool {
+    ["main", FLOATING_WINDOW_LABEL, TRAYMENU_WINDOW_LABEL]
+        .into_iter()
+        .any(|label| {
+            app.get_webview_window(label)
+                .and_then(|window| window.is_visible().ok())
+                .unwrap_or(false)
+        })
+}
+
 fn stop_core_events_handle(handle: CoreEventsMonitorHandle) -> Result<(), String> {
     let _ = handle.shutdown.send(());
     handle
@@ -328,18 +340,27 @@ pub(crate) fn start_core_events_monitor(
                 let totals = buffer.record(path, upload, download, local_now)?;
                 Ok(totals)
             })();
+            let session_totals = match totals {
+                Ok(session_totals) => {
+                    sampler.commit_recording();
+                    Some(session_totals)
+                }
+                Err(error) => {
+                    eprintln!("[desktop.traffic] 统计失败: {error}");
+                    None
+                }
+            };
+            if !has_visible_traffic_consumer_window(app_handle) {
+                return;
+            }
             let mut payload = json!({
                 "up": up,
                 "down": down,
                 "timestamp": current_timestamp_ms(),
             });
-            match totals {
-                Ok((session_upload, session_download)) => {
-                    sampler.commit_recording();
-                    payload["sessionUpload"] = json!(session_upload);
-                    payload["sessionDownload"] = json!(session_download);
-                }
-                Err(error) => eprintln!("[desktop.traffic] 统计失败: {error}"),
+            if let Some((session_upload, session_download)) = session_totals {
+                payload["sessionUpload"] = json!(session_upload);
+                payload["sessionDownload"] = json!(session_download);
             }
             emit_ipc_event(app_handle, "mihomoTraffic", payload);
         };

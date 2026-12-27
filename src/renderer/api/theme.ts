@@ -7,7 +7,8 @@ export async function resolveThemes(): Promise<ThemeEntry[]> {
 }
 
 export async function fetchThemes(): Promise<void> {
-  return invokeTyped(C.fetchThemes)
+  await invokeTyped(C.fetchThemes)
+  appliedThemeName = null
 }
 
 export function extractImportedThemeName(file: string): string {
@@ -38,11 +39,16 @@ export async function readTheme(theme: string): Promise<string> {
 }
 
 export async function writeTheme(theme: string, css: string): Promise<void> {
-  return invokeTyped(C.writeTheme, theme, css)
+  await invokeTyped(C.writeTheme, theme, css)
+  if (appliedThemeName === theme) {
+    appliedThemeName = null
+  }
 }
 
 const TAURI_THEME_STYLE_ID = 'routex-tauri-theme-style'
 const REDUCE_TRANSPARENCY_CLASS = 'reduce-transparency'
+let appliedThemeName: string | null = null
+let pendingThemeApply: { theme: string; promise: Promise<void> } | null = null
 
 export function applyReduceTransparencyClass(enabled?: boolean): void {
   document.documentElement.classList.toggle(REDUCE_TRANSPARENCY_CLASS, Boolean(enabled))
@@ -69,10 +75,42 @@ export function upsertTauriThemeStyle(css: string): void {
   }
 }
 
-export async function applyTheme(theme: string): Promise<void> {
+export async function applyTheme(
+  theme: string,
+  options?: { force?: boolean }
+): Promise<void> {
+  const force = Boolean(options?.force)
+  if (
+    !force &&
+    appliedThemeName === theme &&
+    document.documentElement.dataset['routexTheme'] === theme
+  ) {
+    return
+  }
+
+  if (!force && pendingThemeApply?.theme === theme) {
+    return pendingThemeApply.promise
+  }
+
   if (document.documentElement.dataset['routexTheme'] !== theme) {
     document.documentElement.dataset['routexTheme'] = theme
   }
-  const css = await readTheme(theme)
-  upsertTauriThemeStyle(css)
+  appliedThemeName = null
+
+  const request = readTheme(theme)
+    .then((css) => {
+      if (pendingThemeApply?.promise !== request) {
+        return
+      }
+      upsertTauriThemeStyle(css)
+      appliedThemeName = theme
+    })
+    .finally(() => {
+      if (pendingThemeApply?.promise === request) {
+        pendingThemeApply = null
+      }
+    })
+
+  pendingThemeApply = { theme, promise: request }
+  return request
 }

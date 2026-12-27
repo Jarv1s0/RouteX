@@ -10,6 +10,99 @@ use crate::desktop::shell::tray_menu::{build_native_tray_menu, hide_traymenu_win
 use crate::desktop::shell::window::{show_main_window, trigger_main_window};
 use crate::desktop::*;
 
+const FLOATING_POSITION_SAVE_DEBOUNCE: Duration = Duration::from_millis(300);
+
+enum FloatingPositionSignal {
+    Moved(FloatingWindowState),
+    Flush,
+    Shutdown,
+}
+
+#[derive(Default)]
+struct FloatingPositionDebouncer {
+    pending: Option<FloatingWindowState>,
+    deadline: Option<Instant>,
+    last_written: Option<FloatingWindowState>,
+}
+
+impl FloatingPositionDebouncer {
+    fn on_signal(&mut self, signal: FloatingPositionSignal, now: Instant) -> (Option<FloatingWindowState>, bool) {
+        match signal {
+            FloatingPositionSignal::Moved(state) => {
+                if self.last_written == Some(state) && self.pending.is_none() {
+                    return (None, true);
+                }
+                self.pending = Some(state);
+                self.deadline = Some(now + FLOATING_POSITION_SAVE_DEBOUNCE);
+                (None, true)
+            }
+            FloatingPositionSignal::Flush => (self.take_due_to_write(), true),
+            FloatingPositionSignal::Shutdown => (self.take_due_to_write(), false),
+        }
+    }
+
+    fn take_due_to_write(&mut self) -> Option<FloatingWindowState> {
+        self.deadline = None;
+        let state = self.pending.take()?;
+        if self.last_written == Some(state) {
+            return None;
+        }
+        self.last_written = Some(state);
+        Some(state)
+    }
+
+    fn next_wait(&self, now: Instant) -> Option<Duration> {
+        self.deadline
+            .map(|deadline| deadline.saturating_duration_since(now))
+    }
+}
+
+fn spawn_floating_position_saver(
+    app: tauri::AppHandle,
+    initial_state: Option<FloatingWindowState>,
+) -> mpsc::Sender<FloatingPositionSignal> {
+    let (tx, rx) = mpsc::channel::<FloatingPositionSignal>();
+    thread::spawn(move || {
+        let mut debouncer = FloatingPositionDebouncer {
+            last_written: initial_state,
+            ..Default::default()
+        };
+
+        loop {
+            let signal = match debouncer.next_wait(Instant::now()) {
+                Some(Duration::ZERO) => None,
+                Some(wait) => match rx.recv_timeout(wait) {
+                    Ok(sig) => Some(sig),
+                    Err(mpsc::RecvTimeoutError::Timeout) => None,
+                    Err(mpsc::RecvTimeoutError::Disconnected) => Some(FloatingPositionSignal::Shutdown),
+                },
+                None => match rx.recv() {
+                    Ok(sig) => Some(sig),
+                    Err(_) => Some(FloatingPositionSignal::Shutdown),
+                },
+            };
+
+            match signal {
+                Some(sig) => {
+                    let (to_write, keep_running) = debouncer.on_signal(sig, Instant::now());
+                    if let Some(state) = to_write {
+                        let _ = write_floating_window_state(&app, &state);
+                    }
+                    if !keep_running {
+                        break;
+                    }
+                }
+                None => {
+                    if let Some(state) = debouncer.take_due_to_write() {
+                        let _ = write_floating_window_state(&app, &state);
+                    }
+                }
+            }
+        }
+    });
+    tx
+}
+
 pub(crate) fn ensure_floating_window(
     app: &tauri::AppHandle,
 ) -> Result<tauri::WebviewWindow, String> {
@@ -41,25 +134,28 @@ pub(crate) fn ensure_floating_window(
         builder = builder.transparent(true);
     }
 
-    if let Some(state) = read_floating_window_state(app)? {
+    let initial_state = read_floating_window_state(app)?;
+    if let Some(state) = initial_state {
         builder = builder.position(state.x as f64, state.y as f64);
     }
 
     let window = builder.build().map_err(|e: tauri::Error| e.to_string())?;
+    let position_tx = spawn_floating_position_saver(app.clone(), initial_state);
 
-    window.on_window_event({
-        let handle = app.clone();
-        move |event| {
-            if let WindowEvent::Moved(position) = event {
-                let _ = write_floating_window_state(
-                    &handle,
-                    &FloatingWindowState {
-                        x: position.x,
-                        y: position.y,
-                    },
-                );
-            }
+    window.on_window_event(move |event| match event {
+        WindowEvent::Moved(position) => {
+            let _ = position_tx.send(FloatingPositionSignal::Moved(FloatingWindowState {
+                x: position.x,
+                y: position.y,
+            }));
         }
+        WindowEvent::Focused(false) | WindowEvent::CloseRequested { .. } => {
+            let _ = position_tx.send(FloatingPositionSignal::Flush);
+        }
+        WindowEvent::Destroyed => {
+            let _ = position_tx.send(FloatingPositionSignal::Shutdown);
+        }
+        _ => {}
     });
 
     let _ = window.set_always_on_top(true);
@@ -269,4 +365,66 @@ pub(crate) fn ensure_tray_icon(app: &tauri::AppHandle) -> Result<(), String> {
 
     update_tray_icon_for_state(app)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        FLOATING_POSITION_SAVE_DEBOUNCE, FloatingPositionDebouncer, FloatingPositionSignal,
+    };
+    use crate::desktop::models::FloatingWindowState;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn floating_position_debouncer_coalesces_moves_and_flushes_on_focus_or_shutdown() {
+        let now = Instant::now();
+        let mut debouncer = FloatingPositionDebouncer {
+            last_written: Some(FloatingWindowState { x: 10, y: 20 }),
+            ..Default::default()
+        };
+
+        // Identical move to last_written schedules nothing.
+        let (write, keep) = debouncer.on_signal(
+            FloatingPositionSignal::Moved(FloatingWindowState { x: 10, y: 20 }),
+            now,
+        );
+        assert_eq!(write, None);
+        assert!(keep);
+        assert_eq!(debouncer.next_wait(now), None);
+
+        // Rapid moves coalesce to latest position and extend deadline.
+        let (write, _) = debouncer.on_signal(
+            FloatingPositionSignal::Moved(FloatingWindowState { x: 50, y: 60 }),
+            now,
+        );
+        assert_eq!(write, None);
+        let t1 = now + Duration::from_millis(100);
+        let (write, _) = debouncer.on_signal(
+            FloatingPositionSignal::Moved(FloatingWindowState { x: 120, y: 180 }),
+            t1,
+        );
+        assert_eq!(write, None);
+        assert_eq!(debouncer.next_wait(t1), Some(FLOATING_POSITION_SAVE_DEBOUNCE));
+
+        // Flush emits latest coalesced position once and clears pending state.
+        let (flushed, keep) = debouncer.on_signal(FloatingPositionSignal::Flush, t1);
+        assert_eq!(flushed, Some(FloatingWindowState { x: 120, y: 180 }));
+        assert!(keep);
+        assert_eq!(debouncer.next_wait(t1), None);
+
+        // Subsequent shutdown without new moves writes nothing and stops loop.
+        let (flushed, keep) = debouncer.on_signal(FloatingPositionSignal::Shutdown, t1);
+        assert_eq!(flushed, None);
+        assert!(!keep);
+
+        // Shutdown with pending move flushes once and stops loop.
+        let (write, _) = debouncer.on_signal(
+            FloatingPositionSignal::Moved(FloatingWindowState { x: 200, y: 300 }),
+            t1,
+        );
+        assert_eq!(write, None);
+        let (flushed, keep) = debouncer.on_signal(FloatingPositionSignal::Shutdown, t1);
+        assert_eq!(flushed, Some(FloatingWindowState { x: 200, y: 300 }));
+        assert!(!keep);
+    }
 }

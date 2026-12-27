@@ -149,14 +149,20 @@ self.onmessage = (event: MessageEvent) => {
     }
 
     let nextClosed = prevClosed
-    if (newlyClosed.length > 0) {
+    const closedChanged = newlyClosed.length > 0
+    if (closedChanged) {
       nextClosed = [...newlyClosed, ...prevClosed]
       if (nextClosed.length > 500) {
         nextClosed = nextClosed.slice(0, 500)
       }
     }
 
-    prevActiveMap = new Map(newActive.map((c) => [c.id, c]))
+    const nextActiveMap = new Map<string, ExtendedConnection>()
+    for (let i = 0; i < newActive.length; i++) {
+      const connection = newActive[i]
+      nextActiveMap.set(connection.id, connection)
+    }
+    prevActiveMap = nextActiveMap
     prevClosed = nextClosed
 
     self.postMessage({
@@ -164,7 +170,7 @@ self.onmessage = (event: MessageEvent) => {
       generation,
       payload: {
         activeConnections: newActive,
-        closedConnections: nextClosed,
+        ...(closedChanged ? { closedConnections: nextClosed } : {}),
         connectionCount: newActive.length
       }
     })

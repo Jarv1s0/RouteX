@@ -152,9 +152,8 @@ const Logs: React.FC = () => {
   const { 'log-level': logLevel = 'info' } = controledMihomoConfig || {}
 
   const virtuosoRef = useRef<VirtuosoHandle>(null)
-  const prevLogIdsRef = useRef<Set<number | string>>(
-    new Set(logs.map((log) => log.id ?? String(log.time ?? log.timestamp ?? '') + '-' + log.payload))
-  )
+  const lastSeenLogIdRef = useRef<number | null>(null)
+  const fallbackPrevLogKeysRef = useRef<Set<string> | null>(null)
 
   // Use deferred filter to prevent input lagging and reduce frequent re-filters on high volume incoming logs
   const deferredFilter = useDeferredValue(filter)
@@ -229,21 +228,55 @@ const Logs: React.FC = () => {
 
   // Count newly buffered visible logs while the user is away from the bottom.
   useEffect(() => {
-    const prevIds = prevLogIdsRef.current
-    const nextIds = new Set(
-      logs.map((log) => log.id ?? String(log.time ?? log.timestamp ?? '') + '-' + log.payload)
-    )
-    prevLogIdsRef.current = nextIds
+    const lastLog = logs.length > 0 ? logs[logs.length - 1] : undefined
+    if (lastLog && typeof lastLog.id === 'number') {
+      const latestId = lastLog.id
+      const prevMaxId = lastSeenLogIdRef.current
+      lastSeenLogIdRef.current = latestId
+      fallbackPrevLogKeysRef.current = null
 
-    if (isAtBottom || paused) {
+      if (prevMaxId === null || isAtBottom || paused) {
+        if (isAtBottom) setUnreadCount(0)
+        return
+      }
+
+      if (latestId <= prevMaxId) {
+        return
+      }
+
+      let addedCount = 0
+      for (let i = filteredLogs.length - 1; i >= 0; i--) {
+        const id = filteredLogs[i].id
+        if (typeof id !== 'number' || id <= prevMaxId) {
+          break
+        }
+        addedCount += 1
+      }
+      if (addedCount > 0) {
+        setUnreadCount((prev) => prev + addedCount)
+      }
+      return
+    }
+
+    lastSeenLogIdRef.current = null
+    const prevKeys = fallbackPrevLogKeysRef.current
+    const nextKeys = new Set<string>()
+    for (let i = 0; i < logs.length; i++) {
+      const log = logs[i]
+      nextKeys.add(String(log.id ?? `${log.time ?? log.timestamp ?? ''}-${log.payload}`))
+    }
+    fallbackPrevLogKeysRef.current = nextKeys
+
+    if (!prevKeys || isAtBottom || paused) {
       if (isAtBottom) setUnreadCount(0)
       return
     }
 
     let addedCount = 0
-    for (const log of filteredLogs) {
-      const id = log.id ?? String(log.time ?? log.timestamp ?? '') + '-' + log.payload
-      if (!prevIds.has(id)) {
+    for (let i = 0; i < filteredLogs.length; i++) {
+      const log = filteredLogs[i]
+      const key = String(log.id ?? `${log.time ?? log.timestamp ?? ''}-${log.payload}`)
+      if (!prevKeys.has(key)) {
         addedCount += 1
       }
     }

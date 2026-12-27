@@ -18,6 +18,7 @@ export const WindowThemeBridge: React.FC<WindowThemeBridgeProps> = ({
 }) => {
   const { appConfig } = useAppConfig()
   const { setTheme } = useTheme()
+  const hasAppConfig = Boolean(appConfig)
   const appTheme = appConfig?.appTheme || 'system'
   const customTheme = appConfig?.customTheme || DEFAULT_CUSTOM_THEME
   const reduceTransparency = appConfig?.reduceTransparency ?? false
@@ -27,28 +28,28 @@ export const WindowThemeBridge: React.FC<WindowThemeBridgeProps> = ({
   }, [])
 
   useEffect(() => {
-    if (!appConfig) {
+    if (!hasAppConfig) {
       return
     }
     if (syncNativeTheme) {
       void setNativeTheme(appTheme)
     }
     setTheme(appTheme)
-  }, [appConfig, appTheme, setTheme, syncNativeTheme])
+  }, [appTheme, hasAppConfig, setTheme, syncNativeTheme])
 
   useEffect(() => {
-    if (!appConfig) {
+    if (!hasAppConfig) {
       return
     }
     void applyTheme(customTheme)
-  }, [appConfig, customTheme])
+  }, [customTheme, hasAppConfig])
 
   useEffect(() => {
-    if (!appConfig) {
+    if (!hasAppConfig) {
       return
     }
     applyReduceTransparencyClass(reduceTransparency)
-  }, [appConfig, reduceTransparency])
+  }, [hasAppConfig, reduceTransparency])
 
   return null
 }

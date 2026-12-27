@@ -23,7 +23,14 @@ interface LogsState {
 
 const logBuffer: ControllerLog[] = []
 const LOG_BUFFER_LIMIT = 500
+const LOG_BUFFER_COMPACT_THRESHOLD = 600
 let nextLogId = 1
+
+function getVisibleLogBuffer(): ControllerLog[] {
+  return logBuffer.length > LOG_BUFFER_LIMIT
+    ? logBuffer.slice(logBuffer.length - LOG_BUFFER_LIMIT)
+    : logBuffer.slice()
+}
 
 function formatShortLogTime(date: Date): string {
   const hours = String(date.getHours()).padStart(2, '0')
@@ -34,8 +41,8 @@ function formatShortLogTime(date: Date): string {
 }
 
 const updateStore = throttle(
-  (logs: ControllerLog[]) => {
-    useLogsStore.setState({ logs: logs.slice() })
+  () => {
+    useLogsStore.setState({ logs: getVisibleLogBuffer() })
   },
   500,
   { leading: true, trailing: true }
@@ -47,12 +54,12 @@ const handleLog = (log: ControllerLog) => {
   log.timestamp = now.getTime()
   log.shortTime = formatShortLogTime(now)
   logBuffer.push(log)
-  if (logBuffer.length > LOG_BUFFER_LIMIT) {
-    logBuffer.shift()
+  if (logBuffer.length >= LOG_BUFFER_COMPACT_THRESHOLD) {
+    logBuffer.splice(0, logBuffer.length - LOG_BUFFER_LIMIT)
   }
 
   if (!useLogsStore.getState().paused && logsViewRefCount > 0) {
-    updateStore(logBuffer)
+    updateStore()
   }
 }
 
@@ -62,7 +69,7 @@ let logsListenerRefCount = 0
 let logsViewRefCount = 0
 
 function syncLogsView(): void {
-  useLogsStore.setState({ logs: logBuffer.slice() })
+  useLogsStore.setState({ logs: getVisibleLogBuffer() })
 }
 
 export const useLogsStore = create<LogsState>((set) => ({
@@ -84,7 +91,7 @@ export const useLogsStore = create<LogsState>((set) => ({
     set({ paused })
     if (!paused && logsViewRefCount > 0) {
       // Sync buffer to state immediately when unpaused
-      set({ logs: [...logBuffer] })
+      set({ logs: getVisibleLogBuffer() })
     }
   },
 

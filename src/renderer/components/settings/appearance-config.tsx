@@ -62,7 +62,7 @@ const AppearanceConfig: React.FC = () => {
           onCancel={() => setOpenCSSEditor(false)}
           onConfirm={async (css: string) => {
             await writeTheme(customTheme, css)
-            await applyTheme(customTheme)
+            await applyTheme(customTheme, { force: true })
             setOpenCSSEditor(false)
           }}
         />
@@ -171,7 +171,7 @@ const AppearanceConfig: React.FC = () => {
                   try {
                     await fetchThemes()
                     setCustomThemes(await resolveThemes())
-                    await applyTheme(customTheme)
+                    await applyTheme(customTheme, { force: true })
                   } catch (e) {
                     notifyError(e)
                   } finally {

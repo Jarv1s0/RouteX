@@ -1,12 +1,30 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import {
   applyReduceTransparencyClass,
+  applyTheme,
   extractImportedThemeName,
-  upsertTauriThemeStyle
+  upsertTauriThemeStyle,
+  writeTheme
 } from './theme'
 
+const mocks = vi.hoisted(() => ({
+  invokeTyped: vi.fn()
+}))
+
+vi.mock('@renderer/utils/ipc-core', () => ({
+  C: {
+    resolveThemes: 'resolveThemes',
+    fetchThemes: 'fetchThemes',
+    readTextFile: 'readTextFile',
+    readTheme: 'readTheme',
+    writeTheme: 'writeTheme'
+  },
+  invokeTyped: mocks.invokeTyped
+}))
+
 afterEach(() => {
+  vi.clearAllMocks()
   document.head.innerHTML = ''
   delete document.documentElement.dataset['routexTheme']
   document.documentElement.classList.remove('reduce-transparency')
@@ -62,4 +80,34 @@ it('toggles reduce-transparency root class reliably across windows', () => {
 
   applyReduceTransparencyClass(undefined)
   expect(document.documentElement.classList.contains('reduce-transparency')).toBe(false)
+})
+
+it('deduplicates repeated and concurrent applyTheme calls and invalidates on writeTheme', async () => {
+  let resolveCss!: (css: string) => void
+  mocks.invokeTyped.mockImplementationOnce(
+    () =>
+      new Promise<string>((resolve) => {
+        resolveCss = resolve
+      })
+  )
+
+  const first = applyTheme('default.css')
+  const concurrent = applyTheme('default.css')
+  expect(mocks.invokeTyped).toHaveBeenCalledTimes(1)
+
+  resolveCss(':root { --a: 1; }')
+  await Promise.all([first, concurrent])
+  expect(document.getElementById('routex-tauri-theme-style')?.textContent).toBe(':root { --a: 1; }')
+
+  // Repeated apply for the same active theme skips IPC.
+  await applyTheme('default.css')
+  expect(mocks.invokeTyped).toHaveBeenCalledTimes(1)
+
+  // Writing the active theme invalidates the cache so the next apply re-reads CSS.
+  mocks.invokeTyped.mockResolvedValueOnce(undefined)
+  await writeTheme('default.css', ':root { --a: 2; }')
+  mocks.invokeTyped.mockResolvedValueOnce(':root { --a: 2; }')
+  await applyTheme('default.css')
+  expect(mocks.invokeTyped).toHaveBeenCalledTimes(3)
+  expect(document.getElementById('routex-tauri-theme-style')?.textContent).toBe(':root { --a: 2; }')
 })

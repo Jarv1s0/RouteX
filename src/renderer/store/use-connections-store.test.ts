@@ -135,3 +135,49 @@ it('keeps summary snapshots as counts without building connection rows', async (
     expect.objectContaining({ id: 'conn-1', isActive: true, downloadSpeed: 0, uploadSpeed: 0 })
   ])
 })
+
+it('preserves existing closedConnections reference when process_result omits unchanged closed list', async () => {
+  mocks.snapshot.mockResolvedValueOnce({ connections: [], uploadTotal: 0, downloadTotal: 0 })
+  useConnectionsStore.getState().initializeListeners()
+  await Promise.resolve()
+
+  const generation = mocks.worker.postMessage.mock.calls.find(
+    ([message]) => message.type === 'process'
+  )![0].generation
+
+  const closedSeed = [
+    { id: 'closed-1', isActive: false, downloadSpeed: 0, uploadSpeed: 0 }
+  ]
+  mocks.worker.onmessage!({
+    data: {
+      type: 'process_result',
+      generation,
+      payload: {
+        activeConnections: [{ id: 'active-1', isActive: true, downloadSpeed: 0, uploadSpeed: 0 }],
+        closedConnections: closedSeed,
+        connectionCount: 1
+      }
+    }
+  })
+
+  const preservedRef = useConnectionsStore.getState().closedConnections
+  expect(preservedRef).toBe(closedSeed)
+  expect(useConnectionsStore.getState().trackedConnectionCount).toBe(2)
+
+  mocks.worker.onmessage!({
+    data: {
+      type: 'process_result',
+      generation,
+      payload: {
+        activeConnections: [
+          { id: 'active-1', isActive: true, downloadSpeed: 10, uploadSpeed: 5 },
+          { id: 'active-2', isActive: true, downloadSpeed: 0, uploadSpeed: 0 }
+        ],
+        connectionCount: 2
+      }
+    }
+  })
+
+  expect(useConnectionsStore.getState().closedConnections).toBe(preservedRef)
+  expect(useConnectionsStore.getState().trackedConnectionCount).toBe(3)
+})

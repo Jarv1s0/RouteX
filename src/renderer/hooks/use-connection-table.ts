@@ -26,7 +26,7 @@ export function useConnectionTable(data: ControllerConnectionDetail[]) {
   const config: Partial<AppConfig> = appConfig || {}
   const savedWidths = config.connectionTableColumnWidths || EMPTY_WIDTHS
   const [sizing, setSizing] = useState<ColumnSizingState>(savedWidths)
-  const persistedSizing = useRef(JSON.stringify(savedWidths))
+  const persistedSizing = useRef<string | null>(null)
   const sizingChangedByUser = useRef(false)
   const latestSizing = useRef(sizing)
   latestSizing.current = sizing
@@ -152,6 +152,10 @@ export function useConnectionTable(data: ControllerConnectionDetail[]) {
   const resizing = table.state.columnResizing.isResizingColumn
   useEffect(() => {
     const encoded = JSON.stringify(savedWidths)
+    if (persistedSizing.current === null) {
+      persistedSizing.current = encoded
+      return
+    }
     if (persistedSizing.current !== encoded) {
       persistedSizing.current = encoded
       if (!resizing && !writingWidths.current) setSizing(savedWidths)
@@ -160,6 +164,9 @@ export function useConnectionTable(data: ControllerConnectionDetail[]) {
   useEffect(() => {
     if (resizing || !sizingChangedByUser.current) return
     sizingChangedByUser.current = false
+    if (persistedSizing.current === null) {
+      persistedSizing.current = JSON.stringify(savedWidths)
+    }
     const encoded = JSON.stringify(sizing)
     if (encoded === persistedSizing.current) return
     saveWidths.current()

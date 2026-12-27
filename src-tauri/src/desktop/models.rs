@@ -408,7 +408,7 @@ pub(crate) struct ChainItemInput {
     pub(crate) enabled: Option<bool>,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct FloatingWindowState {
     pub(crate) x: i32,
     pub(crate) y: i32,

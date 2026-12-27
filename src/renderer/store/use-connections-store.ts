@@ -187,12 +187,15 @@ export const useConnectionsStore = create<ConnectionsState>((set, get) => ({
         if (type === 'process_result') {
           const { activeConnections, closedConnections, connectionCount } = payload
           latestSeedActiveConnections = activeConnections
-          set({
-            activeConnections,
-            closedConnections,
-            connectionCount,
-            trackedConnectionCount: activeConnections.length + closedConnections.length,
-            loading: false
+          set((state) => {
+            const nextClosed = closedConnections ?? state.closedConnections
+            return {
+              activeConnections,
+              ...(closedConnections !== undefined ? { closedConnections } : {}),
+              connectionCount,
+              trackedConnectionCount: activeConnections.length + nextClosed.length,
+              loading: false
+            }
           })
         } else if (type === 'closed_update') {
           const { closedConnections } = payload
