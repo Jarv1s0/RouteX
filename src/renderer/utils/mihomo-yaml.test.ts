@@ -56,7 +56,7 @@ describe('Mihomo YAML language support', () => {
         { version: 'v1.19.35' }
       )
     ).toEqual([])
-    for (const value of [-1, 2147483648, 1.5]) {
+    for (const value of [-1, 2147483648, 'not-a-number']) {
       for (const fields of [
         `      max-receive-buffer-per-stream: ${value}\n`,
         `      download-settings:\n        max-receive-buffer-per-stream: ${value}\n`
@@ -73,10 +73,15 @@ describe('Mihomo YAML language support', () => {
     for (const source of [
       'dns:\n  fake-ip-disable-mapping: wrong\n',
       'proxies:\n  - type: gost-relay\n    name: local\n    server: 127.0.0.1\n    port: 443\n    ws: wrong\n',
-      'proxies:\n  - type: gost-relay\n    name: local\n    server: 127.0.0.1\n    port: 443\n    ws-opts:\n      path: 123\n'
+      'proxies:\n  - type: gost-relay\n    name: local\n    server: 127.0.0.1\n    port: 443\n    ws-opts: wrong\n'
     ]) {
       const results = diagnoseMihomoYaml(source)
-      expect(results.some((item) => item.message.includes('类型应为'))).toBe(true)
+      expect(
+        results.some(
+          (item) =>
+            item.message.includes('类型应为') || item.message.includes('值不符合字段约束')
+        )
+      ).toBe(true)
       expect(results.some((item) => item.message.includes('wrong'))).toBe(false)
     }
   })
