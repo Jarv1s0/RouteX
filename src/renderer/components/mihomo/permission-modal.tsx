@@ -201,7 +201,7 @@ const PermissionModal: React.FC<Props> = (props) => {
                         <Button
                           size="sm"
                           color="primary"
-                          variant="solid"
+                          variant="flat"
                           radius="lg"
                           onPress={() => handleCoreAction('mihomo', true)}
                           isLoading={loading.mihomo}
@@ -248,7 +248,7 @@ const PermissionModal: React.FC<Props> = (props) => {
                         <Button
                           size="sm"
                           color="primary"
-                          variant="solid"
+                          variant="flat"
                           radius="lg"
                           onPress={() => handleCoreAction('mihomo-alpha', true)}
                           isLoading={loading['mihomo-alpha']}
@@ -287,10 +287,11 @@ const PermissionModal: React.FC<Props> = (props) => {
                     <Button
                       size="sm"
                       color="warning"
+                      variant="flat"
                       radius="lg"
                       onPress={() => handleAction(onRevoke)}
                       isLoading={isLoading}
-                      className="h-8 px-4 font-medium shadow-sm"
+                      className="h-8 px-4 font-medium"
                     >
                       {t('mihomo.permission.unregisterTask')}
                     </Button>
@@ -298,10 +299,11 @@ const PermissionModal: React.FC<Props> = (props) => {
                     <Button
                       size="sm"
                       color="primary"
+                      variant="flat"
                       radius="lg"
                       onPress={() => handleAction(onGrant)}
                       isLoading={isLoading}
-                      className="h-8 px-4 font-medium shadow-sm"
+                      className="h-8 px-4 font-medium"
                     >
                       {t('mihomo.permission.registerTask')}
                     </Button>

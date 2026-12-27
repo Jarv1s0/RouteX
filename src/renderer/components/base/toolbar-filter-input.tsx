@@ -114,7 +114,7 @@ const ToolbarFilterInput: React.FC<ToolbarFilterInputProps> = ({
                 className="min-w-6 w-6 h-6 rounded-full text-foreground/60 hover:text-foreground"
                 onPress={() => onValueChange('')}
               >
-                <CircleX className="text-base" />
+                <CircleX className="text-[14px]" />
               </Button>
             )}
             {countLabel !== undefined && countLabel !== null && (
@@ -169,7 +169,7 @@ const ToolbarFilterInput: React.FC<ToolbarFilterInputProps> = ({
                   : 'text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10'
               }`}
             >
-              <Filter className="w-4 h-4" />
+              <Filter className="text-[14px]" />
             </Button>
           </PopoverTrigger>
           <PopoverContent>

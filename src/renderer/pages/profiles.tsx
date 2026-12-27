@@ -91,7 +91,7 @@ const ProfilesPage: React.FC = () => {
           isIconOnly
           onPress={() => setIsSettingModalOpen(true)}
         >
-          <SlidersHorizontal className="text-base" />
+          <SlidersHorizontal className="text-[14px]" />
         </Button>
       )}
     </div>

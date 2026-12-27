@@ -117,10 +117,9 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
           <Button
             size="sm"
             variant="flat"
-            color="primary"
-            className={`ml-auto ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+            className={`ml-auto gap-1.5 px-3 ${CARD_STYLES.TOOLBAR_PRIMARY_ACCENT}`}
             isLoading={providerUpdating.some(Boolean)}
-            startContent={!providerUpdating.some(Boolean) && <RefreshCw className="text-base" />}
+            startContent={!providerUpdating.some(Boolean) && <RefreshCw className="text-[14px]" />}
             onPress={updateAllProviders}
           >
             {t('page.profiles.updateAllProviders')}

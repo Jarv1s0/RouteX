@@ -78,7 +78,7 @@ const UpdaterButton: React.FC<Props> = (props) => {
           setOpenModal(true)
         }}
       >
-        <Download className="text-[16px] transition-transform duration-150 group-hover:translate-y-0.5" />
+        <Download className="text-[14px] transition-transform duration-150 group-hover:translate-y-0.5" />
       </Button>
     </>
   )

@@ -246,7 +246,7 @@ const EditableList: React.FC<EditableListProps> = ({
                   title={translate('common.delete')}
                   onPress={() => handleUpdate(idx, '', '')}
                 >
-                  <Trash2 className="text-base" />
+                  <Trash2 className="text-[14px]" />
                 </Button>
               )}
             </div>

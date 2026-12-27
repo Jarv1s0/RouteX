@@ -228,11 +228,11 @@ const ServiceModal: React.FC<Props> = (props) => {
               <Button
                 size="sm"
                 color="primary"
-                variant="solid"
+                variant="flat"
                 radius="lg"
                 onPress={() => handleAction(onInstall)}
                 isLoading={loading}
-                className="h-8 px-4 font-medium shadow-sm"
+                className="h-8 px-4 font-medium"
               >
                 {t('mihomo.service.install')}
               </Button>
@@ -276,11 +276,11 @@ const ServiceModal: React.FC<Props> = (props) => {
                   <Button
                     size="sm"
                     color="success"
-                    variant="solid"
+                    variant="flat"
                     radius="lg"
                     onPress={() => handleAction(onStart, true)}
                     isLoading={loading}
-                    className="h-8 px-4 font-medium shadow-sm"
+                    className="h-8 px-4 font-medium"
                   >
                     {t('mihomo.service.start')}
                   </Button>

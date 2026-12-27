@@ -345,9 +345,11 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
 
             <Button
               size="sm"
-              color="primary"
-              variant={isUrlEmpty ? 'flat' : 'solid'}
-              className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
+              variant="flat"
+              color="default"
+              className={
+                isUrlEmpty ? CARD_STYLES.GLASS_TOOLBAR_BUTTON : CARD_STYLES.TOOLBAR_PRIMARY_ACCENT
+              }
               isDisabled={isUrlEmpty}
               isLoading={importing}
               onPress={() => handleImport(url)}
@@ -360,7 +362,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
               isIconOnly
               variant="light"
               color="default"
-              className={`text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+              className={CARD_STYLES.TOOLBAR_ICON_BUTTON}
               isLoading={updating}
               aria-label={t('page.profiles.updateAllProfiles')}
               title={t('page.profiles.updateAllProfiles')}
@@ -378,7 +380,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
                 setUpdating(false)
               }}
             >
-              <RefreshCw className="text-[17px]" />
+              <RefreshCw className="text-[14px]" />
             </Button>
 
             <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN}>
@@ -386,12 +388,12 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
                 <Button
                   size="sm"
                   isIconOnly
-                  color="primary"
-                  className={`new-profile ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+                  variant="flat"
+                  className={`new-profile ${CARD_STYLES.TOOLBAR_PRIMARY_ACCENT}`}
                   aria-label={t('page.profiles.openLocal')}
                   title={t('page.profiles.openLocal')}
                 >
-                  <Plus />
+                  <Plus className="text-[14px]" />
                 </Button>
               </DropdownTrigger>
               <DropdownMenu onAction={handleProfileCreateAction}>

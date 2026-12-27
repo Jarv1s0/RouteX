@@ -224,7 +224,7 @@ const Stats: React.FC = () => {
             isLoading={clearingStats}
             onPress={() => setShowClearConfirm(true)}
           >
-            <Eraser className="text-base" />
+            <Eraser className="text-[14px]" />
           </Button>
         </div>
       }

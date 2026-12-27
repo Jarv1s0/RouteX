@@ -118,7 +118,7 @@ const TrayMenuApp: React.FC = () => {
               onPress={handleRefresh}
               className="h-8 min-w-8 w-8 rounded-full bg-white/65 text-foreground/85 shadow-sm hover:bg-white dark:bg-white/[0.05] dark:hover:bg-white/[0.09]"
             >
-              <RefreshCw className="text-base" />
+              <RefreshCw className="text-[14px]" />
             </Button>
             <Button
               size="sm"
@@ -129,7 +129,7 @@ const TrayMenuApp: React.FC = () => {
               onPress={handleClose}
               className="h-8 min-w-8 w-8 rounded-full bg-white/65 text-foreground/85 shadow-sm hover:bg-danger/10 hover:text-danger dark:bg-white/[0.05] dark:hover:bg-danger/15"
             >
-              <X className="text-base" />
+              <X className="text-[14px]" />
             </Button>
           </div>
         </div>

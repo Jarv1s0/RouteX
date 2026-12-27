@@ -3,6 +3,7 @@ import { applyConfigChange } from '@renderer/utils/core-restart'
 import React, { useEffect, useState } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
+import SettingButton from '../base/setting-button'
 import { Button, Input, Select, SelectItem, Tooltip } from '@heroui/react'
 import { openExternalUrl } from '@renderer/api/app'
 import { mihomoUpgradeUI } from '@renderer/api/mihomo'
@@ -250,10 +251,8 @@ const ControllerSetting: React.FC = () => {
       <SettingItem title={t('mihomo.listenAddress')} divider>
         <div className="flex items-center">
           {externalControllerInput != externalController && !externalControllerError && (
-            <Button
-              size="sm"
+            <SettingButton
               color="primary"
-              radius="full"
               className="mr-2"
               isDisabled={!!externalControllerError}
               onPress={() => {
@@ -263,7 +262,7 @@ const ControllerSetting: React.FC = () => {
               }}
             >
               {t('common.confirm')}
-            </Button>
+            </SettingButton>
           )}
           <Tooltip
             content={externalControllerError}
@@ -300,24 +299,22 @@ const ControllerSetting: React.FC = () => {
             variant="light"
             onPress={() => setSecretInput(generateRandomString(32))}
           >
-            <RefreshCw className="text-lg" />
+            <RefreshCw className="text-[14px]" />
           </Button>
         }
         divider
       >
         <div className="flex items-center">
           {secretInput != secret && (
-            <Button
-              size="sm"
+            <SettingButton
               color="primary"
-              radius="full"
               className="mr-2"
               onPress={() => {
                 onChangeNeedRestart({ secret: secretInput })
               }}
             >
               {t('common.confirm')}
-            </Button>
+            </SettingButton>
           )}
           <PasswordInput
             size="sm"
@@ -357,7 +354,7 @@ const ControllerSetting: React.FC = () => {
                 isLoading={upgrading}
                 onPress={upgradeUI}
               >
-                <CloudDownload className="text-lg" />
+                <CloudDownload className="text-[14px]" />
               </Button>
               <Button
                 aria-label={t('mihomo.openInBrowser')}
@@ -378,17 +375,15 @@ const ControllerSetting: React.FC = () => {
                   })
                 }}
               >
-                <ExternalLink className="text-lg" />
+                <ExternalLink className="text-[14px]" />
               </Button>
             </>
           }
         >
           <div className="flex items-center">
             {(externalUiUrlInput != externalUiUrl || externalUiPathChanged) && (
-              <Button
-                size="sm"
+              <SettingButton
                 color="primary"
-                radius="full"
                 className="mr-2"
                 onPress={() => {
                   onChangeNeedRestart({
@@ -401,7 +396,7 @@ const ControllerSetting: React.FC = () => {
                 }}
               >
                 {t('common.confirm')}
-              </Button>
+              </SettingButton>
             )}
             <Select
               aria-label={t('mihomo.controllerUi')}
@@ -441,10 +436,8 @@ const ControllerSetting: React.FC = () => {
       </SettingItem>
       <SettingItem title={t('mihomo.allowedOrigins')} divider={false}>
         {!areStringArraysEqual(allowOriginsInput, initialAllowOrigins) && (
-          <Button
-            size="sm"
+          <SettingButton
             color="primary"
-            radius="full"
             onPress={() => {
               const finalOrigins = allowOriginsInput.length == 0 ? ['*'] : allowOriginsInput
               onChangeNeedRestart({
@@ -456,7 +449,7 @@ const ControllerSetting: React.FC = () => {
             }}
           >
             {t('common.confirm')}
-          </Button>
+          </SettingButton>
         )}
       </SettingItem>
       <SubListPanel>

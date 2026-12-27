@@ -43,7 +43,7 @@ const HelpTooltip: React.FC<HelpTooltipProps> = ({
         aria-label={resolvedAriaLabel}
         className={cn('h-6 w-6 min-w-6 text-foreground/65 hover:text-foreground', className)}
       >
-        <CircleHelp className="text-base" />
+        <CircleHelp className="text-[14px]" />
       </Button>
     </Tooltip>
   )

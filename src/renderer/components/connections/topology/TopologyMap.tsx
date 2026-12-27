@@ -20,15 +20,7 @@ import {
   type FitViewOptions
 } from '@xyflow/react'
 import { Button, Input, Spinner } from '@heroui/react'
-import {
-  ArrowDown,
-  ArrowUp,
-  Network,
-  Pause,
-  Play,
-  Search,
-  LayoutDashboard
-} from 'lucide-react'
+import { ArrowDown, ArrowUp, Network, Pause, Play, RotateCcw, Search } from 'lucide-react'
 import '@xyflow/react/dist/style.css'
 import { useConnections } from '@renderer/hooks/use-connections'
 import { useI18n } from '@renderer/i18n'
@@ -272,24 +264,35 @@ function TopologyMapInner() {
             <div className="flex items-center gap-1">
               <Button
                 size="sm"
-                variant={paused ? 'flat' : 'light'}
-                color={paused ? 'warning' : 'default'}
-                className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
-                startContent={paused ? <Play aria-hidden /> : <Pause aria-hidden />}
+                isIconOnly
+                variant="light"
+                className={
+                  paused
+                    ? `bg-warning/15 text-warning hover:bg-warning/20 dark:bg-warning/20 dark:hover:bg-warning/25 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`
+                    : CARD_STYLES.TOOLBAR_ICON_BUTTON
+                }
+                aria-label={t(paused ? 'connections.resume' : 'connections.pause')}
+                title={t(paused ? 'connections.resume' : 'connections.pause')}
                 onPress={() => setPausedSnapshot(paused ? null : connections)}
                 aria-pressed={paused}
               >
-                {t(paused ? 'connections.resume' : 'connections.pause')}
+                {paused ? (
+                  <Play className="text-[14px]" aria-hidden />
+                ) : (
+                  <Pause className="text-[14px]" aria-hidden />
+                )}
               </Button>
               <Button
                 size="sm"
+                isIconOnly
                 variant="light"
                 isDisabled={!hasGraph}
-                className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
-                startContent={<LayoutDashboard aria-hidden />}
+                className={CARD_STYLES.TOOLBAR_ICON_BUTTON}
+                aria-label={t('topology.rearrange')}
+                title={t('topology.rearrange')}
                 onPress={rearrange}
               >
-                {t('topology.rearrange')}
+                <RotateCcw className="text-[14px]" aria-hidden />
               </Button>
             </div>
           </div>

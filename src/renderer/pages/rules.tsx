@@ -24,6 +24,7 @@ import { notifyError } from '@renderer/utils/notify'
 import { BUILT_IN_RULE_TARGETS } from '@renderer/utils/rule-targets'
 
 import { useI18n } from '@renderer/i18n'
+import { Plus, RefreshCw } from 'lucide-react'
 
 const normalizeRuleType = (type: string): string => type.replace(/[^a-z0-9]/gi, '').toLowerCase()
 
@@ -316,8 +317,9 @@ const RulesPage: React.FC = () => {
             {activeTab === 'local' && (
               <Button
                 size="sm"
-                color="primary"
-                className={`ml-auto shrink-0 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+                variant="flat"
+                className={`ml-auto shrink-0 gap-1.5 px-3 ${CARD_STYLES.TOOLBAR_PRIMARY_ACCENT}`}
+                startContent={<Plus className="text-[14px]" />}
                 onPress={openCreateQuickRule}
               >
                 {t('page.rules.create')}
@@ -326,8 +328,9 @@ const RulesPage: React.FC = () => {
             {activeTab === 'remote' && (
               <Button
                 size="sm"
-                color="primary"
-                className={`shrink-0 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+                variant="flat"
+                className={`shrink-0 gap-1.5 px-3 ${CARD_STYLES.TOOLBAR_PRIMARY_ACCENT}`}
+                startContent={<RefreshCw className="text-[14px]" />}
                 onPress={updateAll}
               >
                 {t('common.updateAll')}

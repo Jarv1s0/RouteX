@@ -179,7 +179,7 @@ const AppearanceConfig: React.FC = () => {
                   }
                 }}
               >
-                <CloudDownload className="text-lg" />
+                <CloudDownload className="text-[14px]" />
               </Button>
               <Button
                 size="sm"
@@ -198,7 +198,7 @@ const AppearanceConfig: React.FC = () => {
                   }
                 }}
               >
-                <FileInput className="text-lg" />
+                <FileInput className="text-[14px]" />
               </Button>
               <Button
                 size="sm"
@@ -210,7 +210,7 @@ const AppearanceConfig: React.FC = () => {
                   setOpenCSSEditor(true)
                 }}
               >
-                <FilePenLine className="text-lg" />
+                <FilePenLine className="text-[14px]" />
               </Button>
             </>
           }

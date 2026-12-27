@@ -21,7 +21,7 @@ const SecondaryModalCloseButton: React.FC<Props> = ({ onPress, className }) => {
       className={[SECONDARY_MODAL_ICON_CLOSE_BUTTON_CLASSNAME, className].filter(Boolean).join(' ')}
       onPress={onPress}
     >
-      <X className="text-lg" />
+      <X className="text-[14px]" />
     </Button>
   )
 }

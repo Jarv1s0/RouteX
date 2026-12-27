@@ -86,8 +86,8 @@ const NETWORK_FILTER_OPTIONS: Array<{
 ]
 
 const VIEW_MODE_ICONS: Record<ConnectionViewMode, React.ReactNode> = {
-  table: <LayoutGrid className="text-lg" />,
-  list: <List className="text-lg" />
+  table: <LayoutGrid className="text-[14px]" />,
+  list: <List className="text-[14px]" />
 }
 
 const COUNT_BADGE_CLASS = 'text-[11px] font-medium leading-none tabular-nums text-current'
@@ -251,12 +251,12 @@ export default function ConnectionsToolbar({
                   ? t('connections.sortAsc')
                   : t('connections.sortDesc')
               })`}
-              className={`text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+              className={CARD_STYLES.TOOLBAR_ICON_BUTTON}
             >
               {connectionDirection === 'asc' ? (
-                <ArrowUpNarrowWide className="text-lg" />
+                <ArrowUpNarrowWide className="text-[14px]" />
               ) : (
-                <ArrowDownWideNarrow className="text-lg" />
+                <ArrowDownWideNarrow className="text-[14px]" />
               )}
             </Button>
           </DropdownTrigger>
@@ -325,7 +325,7 @@ export default function ConnectionsToolbar({
               variant="light"
               aria-label={t('connections.viewSwitch')}
               title={t('connections.viewSwitch')}
-              className={`text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+              className={CARD_STYLES.TOOLBAR_ICON_BUTTON}
             >
               {VIEW_MODE_ICONS[viewMode]}
             </Button>
@@ -353,27 +353,29 @@ export default function ConnectionsToolbar({
         <Button
           size="sm"
           isIconOnly
-          variant="flat"
-          color={isPaused ? 'success' : 'warning'}
-          className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
+          variant="light"
+          className={
+            isPaused
+              ? `bg-warning/15 text-warning hover:bg-warning/20 dark:bg-warning/20 dark:hover:bg-warning/25 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`
+              : CARD_STYLES.TOOLBAR_ICON_BUTTON
+          }
           aria-label={isPaused ? t('connections.resume') : t('connections.pause')}
           title={isPaused ? t('connections.resume') : t('connections.pause')}
           onPress={() => setPaused(!isPaused)}
         >
-          {isPaused ? <Play className="text-lg" /> : <Pause className="text-lg" />}
+          {isPaused ? <Play className="text-[14px]" /> : <Pause className="text-[14px]" />}
         </Button>
 
         <Button
           size="sm"
           isIconOnly
-          variant="flat"
-          color="danger"
-          className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
+          variant="light"
+          className={`text-foreground/80 hover:text-danger hover:bg-danger/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
           aria-label={tab === 'active' ? t('connections.closeAll') : t('connections.clearRecords')}
           title={tab === 'active' ? t('connections.closeAll') : t('connections.clearRecords')}
           onPress={onBulkAction}
         >
-          {tab === 'active' ? <X className="text-lg" /> : <Trash2 className="text-lg" />}
+          {tab === 'active' ? <X className="text-[14px]" /> : <Trash2 className="text-[14px]" />}
         </Button>
 
         {hiddenRulesCount > 0 && (
@@ -400,7 +402,7 @@ export default function ConnectionsToolbar({
               }
               onPress={() => setShowHidden(!showHidden)}
             >
-              {showHidden ? <Eye className="text-lg" /> : <EyeOff className="text-lg" />}
+              {showHidden ? <Eye className="text-[14px]" /> : <EyeOff className="text-[14px]" />}
             </Button>
             <Button
               size="sm"
@@ -411,7 +413,7 @@ export default function ConnectionsToolbar({
               title={t('connections.clearHidden')}
               onPress={onClearAllHidden}
             >
-              <Trash2 className="text-lg" />
+              <Trash2 className="text-[14px]" />
             </Button>
           </>
         )}

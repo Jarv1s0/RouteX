@@ -162,9 +162,9 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
                         className="min-w-8 w-8 h-8 text-foreground/65 hover:text-foreground"
                       >
                         {provider.vehicleType === 'File' ? (
-                          <FilePenLine className="text-base" />
+                          <FilePenLine className="text-[14px]" />
                         ) : (
-                          <FileText className="text-base" />
+                          <FileText className="text-[14px]" />
                         )}
                       </Button>
                     )}

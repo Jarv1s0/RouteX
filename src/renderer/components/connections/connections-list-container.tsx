@@ -289,7 +289,7 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
               if (contextConnection) handleCreateRule(contextConnection)
             }}
           >
-            <CirclePlus className="text-lg text-primary" />
+            <CirclePlus className="text-[14px] text-primary" />
             {t('page.connections.createRule')}
           </ContextMenuItem>
         }

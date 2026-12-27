@@ -25,7 +25,7 @@ const Connections: React.FC = () => {
             onPress={() => setIsSettingModalOpen(true)}
             className="h-6 w-6 min-w-0 app-nodrag text-foreground/75 hover:text-foreground"
           >
-            <SlidersHorizontal className="text-base" />
+            <SlidersHorizontal className="text-[14px]" />
           </Button>
         </div>
       }

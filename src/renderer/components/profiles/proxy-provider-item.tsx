@@ -65,9 +65,9 @@ const ProxyProviderItem: React.FC<Props> = ({ provider, index, updating, onUpdat
                   className="min-w-8 w-8 h-8 rounded-full text-foreground/65 hover:text-foreground"
                 >
                   {provider.vehicleType === 'File' ? (
-                    <FilePenLine className="text-base" />
+                    <FilePenLine className="text-[14px]" />
                   ) : (
-                    <FileText className="text-base" />
+                    <FileText className="text-[14px]" />
                   )}
                 </Button>
                 <Button

@@ -2,6 +2,7 @@ import { formatErrorMessage, notifyError, notifySuccess } from '@renderer/utils/
 import React, { useState, useEffect } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
+import SettingButton from '../base/setting-button'
 import {
   Button,
   Tooltip,
@@ -240,7 +241,7 @@ const GeneralConfig: React.FC = () => {
                 aria-label={t('settings.system.checkNow')}
                 onPress={handleCheckUpdate}
               >
-                <RefreshCw className="text-lg" />
+                <RefreshCw className="text-[14px]" />
               </Button>
             </Tooltip>
             <Select
@@ -267,9 +268,7 @@ const GeneralConfig: React.FC = () => {
 
       <SettingCard title={t('settings.clash.title')}>
         <SettingItem title={t('settings.clash.openConfigDir')} divider>
-          <Button
-            size="sm"
-            variant="flat"
+          <SettingButton
             onPress={async () => {
               try {
                 await openConfigDir()
@@ -279,34 +278,30 @@ const GeneralConfig: React.FC = () => {
             }}
           >
             {t('settings.clash.openDir')}
-          </Button>
+          </SettingButton>
         </SettingItem>
         <SettingItem title={t('settings.clash.copyTerminalProxy')} divider>
-          <Button
-            size="sm"
-            variant="flat"
+          <SettingButton
             onPress={() => {
               const type = platform === 'win32' ? 'powershell' : 'bash'
               copyEnv(type)
             }}
           >
             {t('settings.clash.copyCommand')}
-          </Button>
+          </SettingButton>
         </SettingItem>
 
         <SettingItem title={t('settings.clash.pauseBySsid')} divider>
           <div className="flex items-center gap-2">
             {!areStringArraysEqual(pauseSSIDInput, pauseSSIDArray) && (
-              <Button
-                size="sm"
+              <SettingButton
                 color="primary"
-                radius="full"
                 onPress={() => {
                   patchAppConfig({ pauseSSID: pauseSSIDInput }).catch((error) => notifyError(error))
                 }}
               >
                 {t('common.confirm')}
-              </Button>
+              </SettingButton>
             )}
             <Input
               size="sm"
@@ -321,9 +316,9 @@ const GeneralConfig: React.FC = () => {
           </div>
         </SettingItem>
         <SettingItem title={t('settings.clash.webdav')}>
-          <Button size="sm" variant="flat" onPress={() => setIsWebdavModalOpen(true)}>
+          <SettingButton onPress={() => setIsWebdavModalOpen(true)}>
             {t('settings.clash.syncConfig')}
-          </Button>
+          </SettingButton>
         </SettingItem>
         <WebdavConfigModal isOpen={isWebdavModalOpen} onOpenChange={setIsWebdavModalOpen} />
       </SettingCard>

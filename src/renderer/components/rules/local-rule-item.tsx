@@ -137,7 +137,7 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                     className="min-w-8 w-8 h-8 text-foreground/65 hover:text-foreground"
                     onPress={() => onEdit(rule)}
                   >
-                    <FilePenLine className="text-base" />
+                    <FilePenLine className="text-[14px]" />
                   </Button>
                 </Tooltip>
 
@@ -150,7 +150,7 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                     className="min-w-8 w-8 h-8 text-foreground/65 hover:bg-danger/10 hover:text-danger"
                     onPress={() => onDelete(rule)}
                   >
-                    <Trash2 className="text-base" />
+                    <Trash2 className="text-[14px]" />
                   </Button>
                 </Tooltip>
               </div>

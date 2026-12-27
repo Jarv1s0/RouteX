@@ -34,6 +34,8 @@ vi.mock('@heroui/react', () => ({
     onPress,
     isDisabled,
     startContent,
+    title,
+    'aria-label': ariaLabel,
     'aria-pressed': pressed
   }: PropsWithChildren<
     ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -42,7 +44,13 @@ vi.mock('@heroui/react', () => ({
       startContent?: React.ReactNode
     }
   >) => (
-    <button onClick={onPress} disabled={isDisabled} aria-pressed={pressed}>
+    <button
+      onClick={onPress}
+      disabled={isDisabled}
+      title={title}
+      aria-label={ariaLabel}
+      aria-pressed={pressed}
+    >
       {startContent}
       {children}
     </button>

@@ -3,6 +3,7 @@ import { applyConfigChange } from '@renderer/utils/core-restart'
 import React, { useEffect, useRef, useState } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
+import SettingButton from '../base/setting-button'
 import EditableList from '../base/base-list-editor'
 
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
@@ -48,9 +49,9 @@ const PortInput: React.FC<{
     <SettingItem title={label} divider={divider}>
       <div className="flex items-center gap-2">
         {value !== current && (
-          <Button size="sm" color="primary" radius="full" isDisabled={hasConflict} onPress={onSave}>
+          <SettingButton color="primary" isDisabled={hasConflict} onPress={onSave}>
             {confirmText}
-          </Button>
+          </SettingButton>
         )}
         <Input
           size="sm"
@@ -266,7 +267,7 @@ const PortSetting: React.FC = () => {
               title={t('mihomo.networkInfo')}
               onPress={() => setLanOpen(true)}
             >
-              <Network className="text-lg" />
+              <Network className="text-[14px]" />
             </Button>
           }
           divider={!allowLan}
@@ -283,14 +284,12 @@ const PortSetting: React.FC = () => {
             {/* 允许的 IP */}
             <SettingItem title={t('mihomo.lanAllowedIps')} divider>
               {!areStringArraysEqual(lanAllowedIpsInput, lanAllowedIps) && (
-                <Button
-                  size="sm"
+                <SettingButton
                   color="primary"
-                  radius="full"
                   onPress={() => onChangeNeedRestart({ 'lan-allowed-ips': lanAllowedIpsInput })}
                 >
                   {t('common.confirm')}
-                </Button>
+                </SettingButton>
               )}
             </SettingItem>
             <SubListPanel>
@@ -306,16 +305,14 @@ const PortSetting: React.FC = () => {
             {/* 禁止的 IP */}
             <SettingItem title={t('mihomo.lanDisallowedIps')}>
               {!areStringArraysEqual(lanDisallowedIpsInput, lanDisallowedIps) && (
-                <Button
-                  size="sm"
+                <SettingButton
                   color="primary"
-                  radius="full"
                   onPress={() =>
                     onChangeNeedRestart({ 'lan-disallowed-ips': lanDisallowedIpsInput })
                   }
                 >
                   {t('common.confirm')}
-                </Button>
+                </SettingButton>
               )}
             </SettingItem>
             <SubListPanel>
@@ -353,14 +350,12 @@ const PortSetting: React.FC = () => {
             {/* 验证列表 */}
             <SettingItem title={t('mihomo.userAuthList')} divider>
               {!areStringArraysEqual(authenticationInput, authentication) && (
-                <Button
-                  size="sm"
+                <SettingButton
                   color="primary"
-                  radius="full"
                   onPress={() => onChangeNeedRestart({ authentication: authenticationInput })}
                 >
                   {t('common.confirm')}
-                </Button>
+                </SettingButton>
               )}
             </SettingItem>
             <SubListPanel>
@@ -379,16 +374,14 @@ const PortSetting: React.FC = () => {
             {/* 跳过验证的 IP */}
             <SettingItem title={t('mihomo.skipAuthIps')}>
               {!areStringArraysEqual(skipAuthPrefixesInput, skipAuthPrefixes) && (
-                <Button
-                  size="sm"
+                <SettingButton
                   color="primary"
-                  radius="full"
                   onPress={() =>
                     onChangeNeedRestart({ 'skip-auth-prefixes': skipAuthPrefixesInput })
                   }
                 >
                   {t('common.confirm')}
-                </Button>
+                </SettingButton>
               )}
             </SettingItem>
             <SubListPanel>

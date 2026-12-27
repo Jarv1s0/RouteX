@@ -18,9 +18,16 @@ vi.mock('@heroui/react', () => ({
   Button: ({
     children,
     onPress,
-    isDisabled
-  }: PropsWithChildren<{ onPress?: () => void; isDisabled?: boolean }>) => (
-    <button disabled={isDisabled} onClick={onPress}>
+    isDisabled,
+    title,
+    'aria-label': ariaLabel
+  }: PropsWithChildren<{
+    onPress?: () => void
+    isDisabled?: boolean
+    title?: string
+    'aria-label'?: string
+  }>) => (
+    <button disabled={isDisabled} onClick={onPress} title={title} aria-label={ariaLabel}>
       {children}
     </button>
   ),

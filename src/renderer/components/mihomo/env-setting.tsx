@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
-import { Button } from '@heroui/react'
+import SettingButton from '../base/setting-button'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { applyConfigChange } from '@renderer/utils/core-restart'
 import EditableList from '../base/base-list-editor'
@@ -91,16 +91,14 @@ const EnvSetting: React.FC = () => {
         <SubPanel className="p-1" contentClassName="text-sm">
           <SettingItem title={t('mihomo.safePathList')}>
             {!areStringArraysEqual(safePathsInput, safePaths) && (
-              <Button
-                size="sm"
+              <SettingButton
                 color="primary"
-                radius="full"
                 onPress={() => {
                   handleConfigChangeWithRestart('safePaths', safePathsInput)
                 }}
               >
                 {t('common.confirm')}
-              </Button>
+              </SettingButton>
             )}
           </SettingItem>
           <SubListPanel indent>

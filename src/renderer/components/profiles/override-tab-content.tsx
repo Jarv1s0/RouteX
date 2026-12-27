@@ -265,8 +265,13 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
             />
             <Button
               size="sm"
-              color="primary"
-              className={`ml-2 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+              variant="flat"
+              color="default"
+              className={`ml-2 ${
+                isOverrideUrlEmpty
+                  ? CARD_STYLES.GLASS_TOOLBAR_BUTTON
+                  : CARD_STYLES.TOOLBAR_PRIMARY_ACCENT
+              }`}
               isDisabled={isOverrideUrlEmpty}
               isLoading={overrideImporting}
               onPress={() => handleOverrideImport()}
@@ -277,25 +282,25 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
               size="sm"
               isIconOnly
               variant="light"
-              className={`text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
+              className={CARD_STYLES.TOOLBAR_ICON_BUTTON}
               isLoading={overrideUpdating}
               aria-label={t('page.profiles.updateAllOverrides')}
               title={t('page.profiles.updateAllOverrides')}
               onPress={() => void handleUpdateAllOverrides()}
             >
-              <RefreshCw className="text-lg" />
+              <RefreshCw className="text-[14px]" />
             </Button>
             <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN} placement="bottom-end">
               <DropdownTrigger>
                 <Button
                   size="sm"
                   isIconOnly
-                  color="primary"
-                  className={CARD_STYLES.GLASS_TOOLBAR_BUTTON}
+                  variant="flat"
+                  className={CARD_STYLES.TOOLBAR_PRIMARY_ACCENT}
                   aria-label={t('profiles.openLocalOverride')}
                   title={t('profiles.openLocalOverride')}
                 >
-                  <Plus />
+                  <Plus className="text-[14px]" />
                 </Button>
               </DropdownTrigger>
               <DropdownMenu onAction={handleOverrideCreateAction}>

@@ -368,7 +368,7 @@ const Logs: React.FC = () => {
                 title={t('page.logs.settings')}
                 className="h-6 w-6 min-w-0 app-nodrag text-foreground/75 hover:text-foreground"
               >
-                <SlidersHorizontal className="text-base" />
+                <SlidersHorizontal className="text-[14px]" />
               </Button>
             </PopoverTrigger>
             <PopoverContent>
@@ -493,15 +493,15 @@ const Logs: React.FC = () => {
                 title={t('page.logs.compactMode')}
                 aria-label={t('page.logs.compactMode')}
                 aria-pressed={compact}
-                className={`min-w-8 w-8 h-8 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON} transition-colors ${
+                className={
                   compact
-                    ? 'text-primary bg-primary/10'
-                    : 'text-foreground/70 hover:text-foreground'
-                }`}
+                    ? `bg-primary/[0.11] text-primary hover:bg-primary/[0.17] dark:bg-primary/[0.18] dark:text-primary-600 dark:hover:bg-primary/[0.24] ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`
+                    : CARD_STYLES.TOOLBAR_ICON_BUTTON
+                }
                 variant="light"
                 onPress={() => setCompact((prev) => !prev)}
               >
-                <AlignJustify className="text-lg" />
+                <AlignJustify className="text-[14px]" />
               </Button>
 
               <Button
@@ -509,13 +509,17 @@ const Logs: React.FC = () => {
                 isIconOnly
                 aria-label={paused ? t('page.logs.resume') : t('page.logs.pause')}
                 title={paused ? t('page.logs.resume') : t('page.logs.pause')}
-                className={`min-w-8 w-8 h-8 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON} transition-transform active:scale-95 ${paused ? 'text-warning bg-warning/10' : 'text-primary bg-primary/10'}`}
+                className={
+                  paused
+                    ? `bg-warning/15 text-warning hover:bg-warning/20 dark:bg-warning/20 dark:hover:bg-warning/25 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`
+                    : CARD_STYLES.TOOLBAR_ICON_BUTTON
+                }
                 variant="light"
                 onPress={() => {
                   setPaused(!paused)
                 }}
               >
-                {paused ? <Play className="text-lg" /> : <Pause className="text-lg" />}
+                {paused ? <Play className="text-[14px]" /> : <Pause className="text-[14px]" />}
               </Button>
 
               <Button
@@ -523,14 +527,14 @@ const Logs: React.FC = () => {
                 isIconOnly
                 aria-label={t('page.logs.clear')}
                 title={t('page.logs.clear')}
-                className={`min-w-8 w-8 h-8 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON} text-foreground/70 hover:text-danger hover:bg-danger/10 transition-colors`}
+                className={`text-foreground/80 hover:text-danger hover:bg-danger/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
                 variant="light"
                 onPress={() => {
                   clearLogs()
                   setUnreadCount(0)
                 }}
               >
-                <Trash2 className="text-lg" />
+                <Trash2 className="text-[14px]" />
               </Button>
 
               <Dropdown placement="bottom-end" classNames={CARD_STYLES.GLASS_DROPDOWN}>
@@ -540,10 +544,10 @@ const Logs: React.FC = () => {
                     isIconOnly
                     aria-label={t('page.logs.export')}
                     title={t('page.logs.export')}
-                    className={`min-w-8 w-8 h-8 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON} text-foreground/70 hover:text-primary hover:bg-primary/10 transition-colors`}
+                    className={`text-foreground/80 hover:text-primary hover:bg-primary/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
                     variant="light"
                   >
-                    <Download className="text-lg" />
+                    <Download className="text-[14px]" />
                   </Button>
                 </DropdownTrigger>
                 <DropdownMenu

@@ -51,6 +51,10 @@ export const CARD_STYLES = {
   // Scope pill-shaped inputs to shared toolbars.
   GLASS_TOOLBAR: 'glass-toolbar',
   GLASS_TOOLBAR_BUTTON: 'rounded-full',
+  TOOLBAR_ICON_BUTTON:
+    'rounded-full text-foreground/80 hover:text-foreground hover:bg-default-200/50 dark:hover:bg-white/10',
+  TOOLBAR_PRIMARY_ACCENT:
+    'rounded-full bg-primary/[0.11] text-primary hover:bg-primary/[0.17] dark:bg-primary/[0.18] dark:text-primary-600 dark:hover:bg-primary/[0.24]',
 
   // Input style: Matches the glass toolbar aesthetic
   GLASS_INPUT: {
@@ -156,7 +160,7 @@ export const CARD_STYLES = {
   MANAGEMENT_TYPE_BADGE:
     'inline-flex max-w-full items-center truncate rounded-full border border-default-200/80 bg-default-100/70 px-2.5 py-0.5 text-[11px] font-medium tracking-tight text-foreground/80 dark:border-white/[0.08] dark:bg-white/[0.055]',
   MANAGEMENT_ACTION_BUTTON: 'h-[28px] w-[28px] min-w-[28px] rounded-full p-0',
-  MANAGEMENT_ACTION_ICON: 'text-[17px] text-foreground/75',
+  MANAGEMENT_ACTION_ICON: 'text-[14px] text-foreground/75',
   MANAGEMENT_STATUS_BUTTON: 'h-6 min-w-0 px-3 text-[12px]',
   MANAGEMENT_STATUS_PRIMARY: 'bg-primary text-white font-semibold shadow-xs',
   MANAGEMENT_STATUS_ENABLED:

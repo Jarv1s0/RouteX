@@ -33,7 +33,7 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => setVisible((prev) => !prev)}
     >
-      {visible ? <EyeOff className="text-base" /> : <Eye className="text-base" />}
+      {visible ? <EyeOff className="text-[14px]" /> : <Eye className="text-[14px]" />}
     </button>
   )
 

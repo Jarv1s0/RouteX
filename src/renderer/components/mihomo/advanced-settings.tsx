@@ -4,9 +4,10 @@ import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-c
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
+import SettingButton from '../base/setting-button'
 import InterfaceSelect from '../base/interface-select'
 import { startNetworkDetection, stopNetworkDetection } from '@renderer/api/mihomo'
-import { Button, Input, Tab, Tabs } from '@heroui/react'
+import { Input, Tab, Tabs } from '@heroui/react'
 import HelpTooltip from '../base/help-tooltip'
 import { SubListPanel, SubPanel } from '@renderer/components/base/sub-panel'
 import { areStringArraysEqual } from '@renderer/utils/array'
@@ -134,17 +135,15 @@ const AdvancedSetting: React.FC = () => {
           <SettingItem title={t('mihomo.keepAliveInterval')}>
               <div className="flex items-center">
                 {intervalInput !== interval && (
-                  <Button
-                    size="sm"
+                  <SettingButton
                     color="primary"
-                    radius="full"
                     className="mr-2"
                     onPress={async () => {
                       await onChangeNeedRestart({ 'keep-alive-interval': intervalInput })
                     }}
                   >
                     {t('common.confirm')}
-                  </Button>
+                  </SettingButton>
                 )}
                 <Input
                   size="sm"
@@ -162,17 +161,15 @@ const AdvancedSetting: React.FC = () => {
             <SettingItem title={t('mihomo.keepAliveIdle')}>
               <div className="flex items-center">
                 {idleInput !== idle && (
-                  <Button
-                    size="sm"
+                  <SettingButton
                     color="primary"
-                    radius="full"
                     className="mr-2"
                     onPress={async () => {
                       await onChangeNeedRestart({ 'keep-alive-idle': idleInput })
                     }}
                   >
                     {t('common.confirm')}
-                  </Button>
+                  </SettingButton>
                 )}
                 <Input
                   size="sm"
@@ -212,10 +209,8 @@ const AdvancedSetting: React.FC = () => {
           <SettingItem title={t('mihomo.networkDetectionInterval')}>
               <div className="flex items-center">
                 {detectionInterval !== networkDetectionInterval && (
-                  <Button
-                    size="sm"
+                  <SettingButton
                     color="primary"
-                    radius="full"
                     className="mr-2"
                     onPress={async () => {
                       try {
@@ -227,7 +222,7 @@ const AdvancedSetting: React.FC = () => {
                     }}
                   >
                     {t('common.confirm')}
-                  </Button>
+                  </SettingButton>
                 )}
                 <Input
                   size="sm"
@@ -245,10 +240,8 @@ const AdvancedSetting: React.FC = () => {
             </SettingItem>
             <SettingItem title={t('mihomo.networkDetectionBypass')}>
               {!areStringArraysEqual(bypass, networkDetectionBypass) && (
-                <Button
-                  size="sm"
+                <SettingButton
                   color="primary"
-                  radius="full"
                   onPress={async () => {
                     try {
                       await patchAppConfig({ networkDetectionBypass: bypass })
@@ -259,7 +252,7 @@ const AdvancedSetting: React.FC = () => {
                   }}
                 >
                   {t('common.confirm')}
-                </Button>
+                </SettingButton>
               )}
             </SettingItem>
             <SubListPanel indent>

@@ -314,7 +314,7 @@ const GeoData: React.FC = () => {
                           setInputs((prev) => ({ ...prev, [key]: defaultGeoxUrl[key] }))
                         }
                       >
-                        <RotateCcw className="text-[15px]" />
+                        <RotateCcw className="text-[14px]" />
                       </Button>
                     )}
                     <Button
@@ -328,7 +328,7 @@ const GeoData: React.FC = () => {
                       title={t('common.save')}
                       onPress={() => void saveGeoUrl(key)}
                     >
-                      <Check className="text-[16px]" />
+                      <Check className="text-[14px]" />
                     </Button>
                     <Button
                       isIconOnly
@@ -340,7 +340,7 @@ const GeoData: React.FC = () => {
                       title={t('common.cancel')}
                       onPress={() => cancelEditing(key)}
                     >
-                      <X className="text-[16px]" />
+                      <X className="text-[14px]" />
                     </Button>
                   </div>
                 ) : (
@@ -362,7 +362,7 @@ const GeoData: React.FC = () => {
                         title={t('common.edit')}
                         onPress={() => startEditing(key)}
                       >
-                        <Pencil className="text-[15px]" />
+                        <Pencil className="text-[14px]" />
                       </Button>
                       <Button
                         isIconOnly
@@ -375,7 +375,7 @@ const GeoData: React.FC = () => {
                         title={t('resources.importGeoDataItem', { name: titleStr })}
                         onPress={() => void importLocalGeoFile(key, titleStr)}
                       >
-                        <FolderUp className="text-[15px]" />
+                        <FolderUp className="text-[14px]" />
                       </Button>
                       {isStreaming ? (
                         <Button
@@ -387,7 +387,7 @@ const GeoData: React.FC = () => {
                           title={t('resources.cancelDownloadItem', { name: titleStr })}
                           onPress={() => void cancelDownload(key)}
                         >
-                          <X className="text-[16px]" />
+                          <X className="text-[14px]" />
                         </Button>
                       ) : (
                         <Button
@@ -400,7 +400,7 @@ const GeoData: React.FC = () => {
                           title={t('resources.downloadGeoDataItem', { name: titleStr })}
                           onPress={() => void downloadGeoFile(key, titleStr)}
                         >
-                          <CloudDownload className="text-[16px]" />
+                          <CloudDownload className="text-[14px]" />
                         </Button>
                       )}
                     </div>

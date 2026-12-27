@@ -225,7 +225,7 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
                           })
                         }}
                       >
-                        <Trash2 className="text-base" />
+                        <Trash2 className="text-[14px]" />
                       </Button>
                     </div>
                   )
@@ -240,7 +240,7 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
                       aria-label={t('common.create')}
                       className="border-dashed border-2 border-primary/30 text-primary hover:border-primary/60 hover:bg-primary/5 rounded-xl"
                     >
-                      <Plus className="text-base" />
+                      <Plus className="text-[14px]" />
                     </Button>
                   </DropdownTrigger>
                   <DropdownMenu

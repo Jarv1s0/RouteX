@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
+import SettingButton from '../base/setting-button'
 import { Button, Chip, Tooltip } from '@heroui/react'
 
 import { relaunchApp, resetAppConfig, openExternalUrl } from '@renderer/api/app'
@@ -94,14 +95,9 @@ const AdvancedSettings: React.FC = () => {
 
       <SettingCard title={t('settings.advanced.more')}>
         <SettingItem title={t('settings.appearance.shortcutSettings')} divider>
-          <Button
-            size="sm"
-            variant="flat"
-            className="h-7 min-w-0 px-3 text-xs"
-            onPress={() => setIsShortcutModalOpen(true)}
-          >
+          <SettingButton onPress={() => setIsShortcutModalOpen(true)}>
             {t('settings.appearance.configure')}
-          </Button>
+          </SettingButton>
         </SettingItem>
         {platform === 'win32' && (
           <SettingItem
@@ -125,15 +121,9 @@ const AdvancedSettings: React.FC = () => {
           actions={<HelpTooltip content={t('settings.advanced.resetAppHelp')} />}
           divider
         >
-          <Button
-            size="sm"
-            color="danger"
-            variant="flat"
-            className="h-7 min-w-0 px-3 text-xs"
-            onPress={() => setConfirmOpen(true)}
-          >
+          <SettingButton color="danger" onPress={() => setConfirmOpen(true)}>
             {t('common.reset')}
-          </Button>
+          </SettingButton>
         </SettingItem>
 
         <SettingItem
@@ -148,7 +138,7 @@ const AdvancedSettings: React.FC = () => {
               title={t('page.settings.github')}
               onPress={() => openExternalUrl('https://github.com/Jarv1s0/RouteX')}
             >
-              <GitHubIcon className="text-lg" />
+              <GitHubIcon className="text-[14px]" />
             </Button>
           }
         >
