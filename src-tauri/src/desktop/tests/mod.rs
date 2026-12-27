@@ -35,6 +35,7 @@ use crate::desktop::webdav::{
     app_config_patch_triggers_webdav_backup, apply_auto_backup_signal, next_auto_backup_wait,
     profile_submission_triggers_webdav_backup, restore_webdav_backup_reader_to_root,
     restore_webdav_backup_to_root, sanitize_webdav_backup_entry, select_webdav_backups_to_prune,
+    should_include_in_webdav_backup,
 };
 #[cfg(target_os = "windows")]
 use crate::desktop::constants::{LEGACY_WINDOWS_APP_DATA_DIR_NAME, ROUTEX_ADMIN_RELAUNCH_PARENT_ARG, TRAFFIC_STATS_FILE, WINDOWS_APP_DATA_DIR_NAME};

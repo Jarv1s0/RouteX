@@ -270,6 +270,20 @@ fn webdav_next_auto_backup_wait_picks_earliest_deadline() {
 }
 
 #[test]
+fn webdav_backup_excludes_local_traffic_stats_and_corrupt_backups() {
+    assert!(!should_include_in_webdav_backup(Path::new(
+        "traffic-stats.json"
+    )));
+    assert!(!should_include_in_webdav_backup(Path::new(
+        "traffic-stats-corrupt-abc123.bak"
+    )));
+    assert!(should_include_in_webdav_backup(Path::new(APP_CONFIG_FILE)));
+    assert!(should_include_in_webdav_backup(Path::new(
+        "profiles/p1.yaml"
+    )));
+}
+
+#[test]
 fn webdav_backup_keeps_non_app_config_entries_unchanged() {
     let bytes = b"webdavPassword=not-an-app-config".to_vec();
 

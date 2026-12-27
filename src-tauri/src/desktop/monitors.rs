@@ -41,6 +41,7 @@ struct TrafficStreamTick {
 
 const TRAFFIC_STREAM_READ_TIMEOUT: Duration = Duration::from_millis(500);
 const TRAFFIC_STREAM_IDLE_RECONNECT: Duration = Duration::from_secs(10);
+const MAX_TRAFFIC_STREAM_PENDING_LINE_BYTES: usize = 64 * 1024;
 
 fn parse_http_controller_addr(controller_url: &str) -> Option<(String, String)> {
     let rest = controller_url.trim().strip_prefix("http://")?;
@@ -214,6 +215,12 @@ impl HttpTrafficStream {
             }
 
             if let Ok(text) = std::str::from_utf8(&chunk_buf) {
+                if self.pending_line.len().saturating_add(text.len())
+                    > MAX_TRAFFIC_STREAM_PENDING_LINE_BYTES
+                {
+                    self.pending_line.clear();
+                    return TrafficStreamRead::Eof;
+                }
                 self.pending_line.push_str(text);
                 if let Some(tick) = parse_traffic_tick_line(&self.pending_line) {
                     self.pending_line.clear();
@@ -705,6 +712,34 @@ mod traffic_totals_tests {
             stream.read_next_tick(),
             TrafficStreamRead::Tick(0, 2048)
         ));
+        assert!(matches!(stream.read_next_tick(), TrafficStreamRead::Eof));
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn http_traffic_stream_drops_oversized_unterminated_chunked_line() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            let mut req_buf = [0u8; 512];
+            let _ = socket.read(&mut req_buf);
+
+            let chunk = "x".repeat(40 * 1024);
+            let header =
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n";
+            let _ = socket.write_all(header.as_bytes());
+            for _ in 0..2 {
+                let frame = format!("{:x}\r\n{}\r\n", chunk.len(), chunk);
+                if socket.write_all(frame.as_bytes()).is_err() {
+                    break;
+                }
+            }
+            let _ = socket.flush();
+        });
+
+        let url = format!("http://{addr}");
+        let mut stream = HttpTrafficStream::connect(&url, "").unwrap();
         assert!(matches!(stream.read_next_tick(), TrafficStreamRead::Eof));
         server.join().unwrap();
     }

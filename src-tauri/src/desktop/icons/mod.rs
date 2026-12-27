@@ -9,11 +9,62 @@ mod windows;
 pub(crate) use windows::bgra_to_rgba_with_alpha_fallback;
 
 use crate::desktop::common::{default_icon_data_url, guess_mime_from_path, to_data_url};
-use crate::desktop::constants::ICON_DATA_URL_CACHE;
 use crate::desktop::foundation::external_http_client;
 use crate::desktop::*;
 
 const MAX_ICON_BYTES: u64 = 5 * 1024 * 1024;
+const MAX_ICON_CACHE_ENTRIES: usize = 500;
+const MAX_ICON_CACHE_TOTAL_BYTES: usize = 32 * 1024 * 1024;
+
+struct BoundedIconCache {
+    entries: lru::LruCache<String, String>,
+    total_bytes: usize,
+    max_bytes: usize,
+}
+
+impl BoundedIconCache {
+    fn new(max_entries: usize, max_bytes: usize) -> Self {
+        Self {
+            entries: lru::LruCache::new(
+                std::num::NonZeroUsize::new(max_entries.max(1)).expect("non-zero cache capacity"),
+            ),
+            total_bytes: 0,
+            max_bytes,
+        }
+    }
+
+    fn get(&mut self, key: &str) -> Option<String> {
+        self.entries.get(key).cloned()
+    }
+
+    fn put(&mut self, key: String, value: String) {
+        let entry_bytes = key.len().saturating_add(value.len());
+        if entry_bytes > self.max_bytes {
+            return;
+        }
+        if let Some(previous) = self.entries.pop(&key) {
+            self.total_bytes = self
+                .total_bytes
+                .saturating_sub(key.len().saturating_add(previous.len()));
+        }
+        while self.total_bytes.saturating_add(entry_bytes) > self.max_bytes {
+            let Some((evicted_key, evicted_value)) = self.entries.pop_lru() else {
+                break;
+            };
+            self.total_bytes = self
+                .total_bytes
+                .saturating_sub(evicted_key.len().saturating_add(evicted_value.len()));
+        }
+        if let Some((evicted_key, evicted_value)) = self.entries.push(key, value) {
+            self.total_bytes = self
+                .total_bytes
+                .saturating_sub(evicted_key.len().saturating_add(evicted_value.len()));
+        }
+        self.total_bytes = self.total_bytes.saturating_add(entry_bytes);
+    }
+}
+
+static ICON_DATA_URL_CACHE: OnceLock<Mutex<BoundedIconCache>> = OnceLock::new();
 
 pub(crate) fn fetch_image_data_url(url: &str) -> Result<String, String> {
     fetch_image_data_url_with_client(url, external_http_client()?)
@@ -24,7 +75,10 @@ fn fetch_image_data_url_with_client(url: &str, client: &Client) -> Result<String
         return Ok(url.to_string());
     }
     if url.trim_start().starts_with("<svg") {
-        return Ok(format!("data:image/svg+xml;utf8,{url}"));
+        return Ok(format!(
+            "data:image/svg+xml;utf8,{}",
+            urlencoding::encode(url.trim())
+        ));
     }
 
     let parsed = reqwest::Url::parse(url.trim()).map_err(|e| format!("图片地址无效: {e}"))?;
@@ -82,10 +136,11 @@ pub(super) fn read_local_icon_data_url(app_path: &str) -> Option<String> {
     Some(to_data_url(mime, &bytes))
 }
 
-fn icon_data_url_cache() -> &'static Mutex<lru::LruCache<String, String>> {
+fn icon_data_url_cache() -> &'static Mutex<BoundedIconCache> {
     ICON_DATA_URL_CACHE.get_or_init(|| {
-        Mutex::new(lru::LruCache::new(
-            std::num::NonZeroUsize::new(500).unwrap(),
+        Mutex::new(BoundedIconCache::new(
+            MAX_ICON_CACHE_ENTRIES,
+            MAX_ICON_CACHE_TOTAL_BYTES,
         ))
     })
 }
@@ -121,7 +176,7 @@ fn read_cached_icon_data_url(app_path: &str) -> Option<String> {
     icon_data_url_cache()
         .lock()
         .ok()
-        .and_then(|mut cache| cache.get(app_path).cloned())
+        .and_then(|mut cache| cache.get(app_path))
 }
 
 fn write_cached_icon_data_url(app_path: &str, data_url: String) {
@@ -328,5 +383,34 @@ mod tests {
         let file = fs::File::create(&path).unwrap();
         file.set_len(MAX_ICON_BYTES + 1).unwrap();
         assert!(read_local_icon_data_url(path.to_str().unwrap()).is_none());
+    }
+
+    #[test]
+    fn fetch_image_data_url_encodes_inline_svg_hash() {
+        let client = Client::builder().no_proxy().build().unwrap();
+        let encoded =
+            fetch_image_data_url_with_client(" <svg fill=\"#ff00aa\"></svg> ", &client).unwrap();
+        assert!(encoded.starts_with("data:image/svg+xml;utf8,"));
+        assert!(!encoded.contains('#'));
+        assert!(encoded.contains("%23ff00aa"));
+    }
+
+    #[test]
+    fn bounded_icon_cache_evicts_lru_entries_when_byte_budget_exceeded() {
+        let mut cache = BoundedIconCache::new(10, 32);
+        cache.put("k1".to_string(), "aaaaaaaaaa".to_string()); // 12 bytes
+        cache.put("k2".to_string(), "bbbbbbbbbb".to_string()); // 12 bytes -> total 24
+        assert_eq!(cache.get("k1").as_deref(), Some("aaaaaaaaaa")); // k1 becomes MRU
+
+        cache.put("k3".to_string(), "cccccccccc".to_string()); // 12 bytes -> evicts k2
+        assert_eq!(cache.get("k2"), None);
+        assert_eq!(cache.get("k1").as_deref(), Some("aaaaaaaaaa"));
+        assert_eq!(cache.get("k3").as_deref(), Some("cccccccccc"));
+        assert!(cache.total_bytes <= 32);
+
+        // Oversized single entry is ignored without clearing existing cache.
+        cache.put("huge".to_string(), "x".repeat(40));
+        assert_eq!(cache.get("huge"), None);
+        assert_eq!(cache.get("k1").as_deref(), Some("aaaaaaaaaa"));
     }
 }

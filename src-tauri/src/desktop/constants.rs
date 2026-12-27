@@ -109,8 +109,6 @@ pub(crate) const MAX_TRAFFIC_HOURLY_RECORDS: usize = 24 * 7;
 pub(crate) const MAX_TRAFFIC_DAILY_RECORDS: usize = 30;
 
 pub(crate) static APP_STARTED_AT: OnceLock<Instant> = OnceLock::new();
-pub(crate) static ICON_DATA_URL_CACHE: OnceLock<Mutex<lru::LruCache<String, String>>> =
-    OnceLock::new();
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum ProxyClientMode {
     All,

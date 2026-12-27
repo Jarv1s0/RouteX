@@ -1,3 +1,4 @@
+use crate::desktop::foundation::read_quick_rules;
 use crate::desktop::geodata::{preflight_geo_data_for_active_profiles, preflight_geo_data_for_controlled_patch, preflight_geo_data_for_profile_change, preflight_geo_data_for_profile_text, preflight_geo_data_for_quick_rule_type, preflight_geo_data_for_restart};
 use crate::desktop::icons::resolve_icon_data_urls;
 use crate::desktop::models::CoreState;
@@ -141,6 +142,46 @@ fn patch_touches_geo_keys(value: &Value) -> bool {
         || value.get("rule-providers").is_some()
 }
 
+fn quick_rule_preflight_type_from_args(
+    channel: &str,
+    args: &[Value],
+    existing_rule: Option<(&str, bool)>,
+) -> Option<String> {
+    match channel {
+        "addQuickRule" => {
+            let input = args.get(1)?;
+            let enabled = input
+                .get("enabled")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            if !enabled {
+                return None;
+            }
+            input
+                .get("type")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        }
+        "updateQuickRule" => {
+            let patch = args.get(2)?;
+            let enabled = patch
+                .get("enabled")
+                .and_then(Value::as_bool)
+                .or_else(|| existing_rule.map(|(_, existing_enabled)| existing_enabled))
+                .unwrap_or(true);
+            if !enabled {
+                return None;
+            }
+            patch
+                .get("type")
+                .and_then(Value::as_str)
+                .or_else(|| existing_rule.map(|(rule_type, _)| rule_type))
+                .map(str::to_string)
+        }
+        _ => None,
+    }
+}
+
 fn preflight_geo_data_for_ipc_channel(
     app: &tauri::AppHandle,
     state: &State<'_, CoreState>,
@@ -193,20 +234,32 @@ fn preflight_geo_data_for_ipc_channel(
         "restartCore" => {
             preflight_geo_data_for_restart(app, state, args.first())?;
         }
-        "addQuickRule" | "updateQuickRule" => {
-            if let Some(rule_type) = args
-                .first()
-                .and_then(|item| item.get("type"))
+        "addQuickRule" => {
+            if let Some(rule_type) = quick_rule_preflight_type_from_args(channel, args, None) {
+                preflight_geo_data_for_quick_rule_type(app, state, &rule_type)?;
+            }
+        }
+        "updateQuickRule" => {
+            let profile_id = args.first().and_then(Value::as_str).unwrap_or("default");
+            let existing = args
+                .get(1)
                 .and_then(Value::as_str)
+                .and_then(|rule_id| {
+                    read_quick_rules(app, profile_id).ok().and_then(|profile| {
+                        profile
+                            .rules
+                            .into_iter()
+                            .find(|rule| rule.id == rule_id)
+                            .map(|rule| (rule.rule_type, rule.enabled))
+                    })
+                });
+            let existing_ref = existing
+                .as_ref()
+                .map(|(rule_type, enabled)| (rule_type.as_str(), *enabled));
+            if let Some(rule_type) =
+                quick_rule_preflight_type_from_args(channel, args, existing_ref)
             {
-                let enabled = args
-                    .first()
-                    .and_then(|item| item.get("enabled"))
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true);
-                if enabled {
-                    preflight_geo_data_for_quick_rule_type(app, state, rule_type)?;
-                }
+                preflight_geo_data_for_quick_rule_type(app, state, &rule_type)?;
             }
         }
         _ => {}
@@ -303,4 +356,83 @@ pub(crate) async fn desktop_invoke(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quick_rule_preflight_type_from_args;
+    use serde_json::json;
+
+    #[test]
+    fn quick_rule_preflight_reads_rule_type_at_actual_ipc_arg_positions() {
+        let add_args = vec![
+            json!("__global__"),
+            json!({ "type": "GEOSITE", "payload": "openai", "enabled": true }),
+        ];
+        assert_eq!(
+            quick_rule_preflight_type_from_args("addQuickRule", &add_args, None).as_deref(),
+            Some("GEOSITE")
+        );
+
+        let add_disabled = vec![
+            json!("__global__"),
+            json!({ "type": "GEOIP", "payload": "CN", "enabled": false }),
+        ];
+        assert_eq!(
+            quick_rule_preflight_type_from_args("addQuickRule", &add_disabled, None),
+            None
+        );
+
+        let toggle_enable_args = vec![
+            json!("__global__"),
+            json!("rule-1"),
+            json!({ "enabled": true }),
+        ];
+        assert_eq!(
+            quick_rule_preflight_type_from_args(
+                "updateQuickRule",
+                &toggle_enable_args,
+                Some(("GEOIP", false))
+            )
+            .as_deref(),
+            Some("GEOIP")
+        );
+
+        let toggle_disable_args = vec![
+            json!("__global__"),
+            json!("rule-1"),
+            json!({ "enabled": false }),
+        ];
+        assert_eq!(
+            quick_rule_preflight_type_from_args(
+                "updateQuickRule",
+                &toggle_disable_args,
+                Some(("GEOIP", true))
+            ),
+            None
+        );
+
+        let edit_type_on_disabled_rule = vec![
+            json!("__global__"),
+            json!("rule-1"),
+            json!({ "type": "GEOSITE" }),
+        ];
+        assert_eq!(
+            quick_rule_preflight_type_from_args(
+                "updateQuickRule",
+                &edit_type_on_disabled_rule,
+                Some(("DOMAIN", false))
+            ),
+            None
+        );
+        assert_eq!(
+            quick_rule_preflight_type_from_args(
+                "updateQuickRule",
+                &edit_type_on_disabled_rule,
+                Some(("DOMAIN", true))
+            )
+            .as_deref(),
+            Some("GEOSITE")
+        );
+    }
 }

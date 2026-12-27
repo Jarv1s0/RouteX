@@ -1,6 +1,6 @@
 use crate::desktop::common::{build_webdav_url, emit_ipc_event, ensure_webdav_config, read_webdav_config};
-use crate::desktop::config_store::{TrafficStatsBuffer, flush_traffic_stats, patch_app_config_store, read_app_config_store};
-use crate::desktop::constants::{APP_CONFIG_FILE, CONTROLLED_CONFIG_FILE, OVERRIDE_CONFIG_FILE, OVERRIDE_DIR_NAME, PROFILE_CONFIG_FILE, PROFILE_DIR_NAME};
+use crate::desktop::config_store::{TrafficStatsBuffer, patch_app_config_store, read_app_config_store};
+use crate::desktop::constants::{APP_CONFIG_FILE, CONTROLLED_CONFIG_FILE, OVERRIDE_CONFIG_FILE, OVERRIDE_DIR_NAME, PROFILE_CONFIG_FILE, PROFILE_DIR_NAME, TRAFFIC_STATS_FILE};
 use crate::desktop::foundation::{create_id, current_local_timestamp_string, current_timestamp_ms, external_http_client, invalidate_profile_runtime_config_cache};
 use crate::desktop::fs_utils::{CONFIG_DIRECTORY_SWAP_LOCK, app_storage_root, atomic_write_file, ensure_parent, read_json_file};
 use crate::desktop::models::{CoreState, OverrideConfigData, ProfileConfigData, ProfileItemData, ProfileItemInput, WebdavAutoBackupHandle, WebdavAutoBackupSignal, WebdavConfig};
@@ -88,8 +88,19 @@ pub(crate) fn ensure_webdav_directory(config: &WebdavConfig) -> Result<(), Strin
     Ok(())
 }
 
+pub(crate) fn should_include_in_webdav_backup(relative: &Path) -> bool {
+    if relative == Path::new(TRAFFIC_STATS_FILE) {
+        return false;
+    }
+    if let Some(file_name) = relative.file_name().and_then(|name| name.to_str()) {
+        if file_name.starts_with("traffic-stats-corrupt-") && file_name.ends_with(".bak") {
+            return false;
+        }
+    }
+    true
+}
+
 pub(crate) fn build_webdav_backup_archive(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    flush_traffic_stats(app)?;
     let root = app_storage_root(app)?;
 
     let temp_path = std::env::temp_dir().join(format!(
@@ -99,6 +110,9 @@ pub(crate) fn build_webdav_backup_archive(app: &tauri::AppHandle) -> Result<Path
     ));
 
     let build_result = (|| -> Result<(), String> {
+        let _swap_guard = CONFIG_DIRECTORY_SWAP_LOCK
+            .read()
+            .map_err(|e| e.to_string())?;
         let file = fs::File::create(&temp_path).map_err(|e| e.to_string())?;
         let mut writer = ZipWriter::new(file);
         let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
@@ -108,7 +122,7 @@ pub(crate) fn build_webdav_backup_archive(app: &tauri::AppHandle) -> Result<Path
             let path = entry.path();
             let relative = path.strip_prefix(&root).map_err(|e| e.to_string())?;
 
-            if relative.as_os_str().is_empty() {
+            if relative.as_os_str().is_empty() || !should_include_in_webdav_backup(relative) {
                 continue;
             }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import dayjs from 'dayjs'
+import dayjs from '@renderer/utils/dayjs'
 
 export function useConnectionDuration(start: string, completedAt?: string) {
   const [duration, setDuration] = useState('')

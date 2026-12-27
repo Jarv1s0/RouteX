@@ -6,7 +6,7 @@ import { getNodeBadgeClass } from '@renderer/components/connections/shared'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { calcTraffic } from '@renderer/utils/calc'
 import FlaggedName from '@renderer/components/base/flagged-name'
-import dayjs from 'dayjs'
+import dayjs from '@renderer/utils/dayjs'
 import { useCopyFeedback } from '@renderer/hooks/use-copy-feedback'
 import { useI18n } from '@renderer/i18n'
 

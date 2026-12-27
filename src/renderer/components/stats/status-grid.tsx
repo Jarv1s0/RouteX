@@ -63,36 +63,44 @@ const getLatencyValueClass = (
   return `${colorClass} ${LATENCY_VALUE_CLASS}`
 }
 
+const formatUptime = (seconds: number | null, daysUnit: string): string => {
+  if (seconds === null) return '00:00:00'
+  const diff = Math.max(0, Math.floor(seconds))
+  const days = Math.floor(diff / 86400)
+  const hours = Math.floor((diff % 86400) / 3600)
+  const minutes = Math.floor((diff % 3600) / 60)
+  const secs = diff % 60
+  const clock = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+  return days > 0 ? `${days}${daysUnit} ${clock}` : clock
+}
+
 const StatusGrid: React.FC = () => {
   const { t } = useI18n()
   const delayThresholds = useAppStore(
     useShallow((state) => state.appConfig?.delayThresholds ?? DEFAULT_DELAY_THRESHOLDS)
   )
-  const [uptime, setUptime] = useState<string>('00:00:00')
+  const [uptimeSeconds, setUptimeSeconds] = useState<number | null>(null)
   const [dnsLatency, setDnsLatency] = useState<number>(-1)
   const [networkLatency, setNetworkLatency] = useState<number>(-1)
 
   const connectionCount = useConnectionsStore((state) => state.connectionCount)
   const memory = useConnectionsStore((state) => state.memory)
   const memoryUsage = useMemo(() => calcTraffic(memory), [memory])
+  const uptime = useMemo(
+    () => formatUptime(uptimeSeconds, t('stats.days')),
+    [t, uptimeSeconds]
+  )
 
   useEffect(() => {
     let startTime: number | null = null
     let cancelled = false
+    let healthMonitorActive = false
     let startHealthMonitorTimer: ReturnType<typeof setTimeout> | null = null
 
     const updateUptime = (): void => {
       if (!startTime || document.hidden) return
-      const now = Date.now()
-      const diff = Math.max(0, Math.floor((now - startTime) / 1000))
-      const days = Math.floor(diff / 86400)
-      const hours = Math.floor((diff % 86400) / 3600)
-      const minutes = Math.floor((diff % 3600) / 60)
-      const secs = diff % 60
-      let timeStr = ''
-      if (days > 0) timeStr += `${days}${t('stats.days')} `
-      timeStr += `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-      setUptime(timeStr)
+      const diff = Math.max(0, Math.floor((Date.now() - startTime) / 1000))
+      setUptimeSeconds(diff)
     }
 
     // Initial fetch
@@ -111,7 +119,7 @@ const StatusGrid: React.FC = () => {
     const syncNetworkHealth = async (): Promise<void> => {
       try {
         const stats = await getNetworkHealthStats()
-        if (cancelled) return
+        if (cancelled || document.hidden) return
         setNetworkLatency(stats.currentLatency)
         setDnsLatency(stats.currentDnsLatency)
       } catch {
@@ -121,38 +129,55 @@ const StatusGrid: React.FC = () => {
       }
     }
 
+    const activateHealthMonitor = (): void => {
+      if (cancelled || document.hidden || healthMonitorActive) return
+      healthMonitorActive = true
+      void startNetworkHealthMonitor()
+      void syncNetworkHealth()
+    }
+
+    const pauseHealthMonitor = (): void => {
+      if (startHealthMonitorTimer) {
+        clearTimeout(startHealthMonitorTimer)
+        startHealthMonitorTimer = null
+      }
+      if (!healthMonitorActive) return
+      healthMonitorActive = false
+      void stopNetworkHealthMonitor()
+    }
+
     const interval = setInterval(updateUptime, 1000)
     const handleVisibilityChange = (): void => {
-      if (!document.hidden) {
-        updateUptime()
+      if (document.hidden) {
+        pauseHealthMonitor()
+        return
       }
+      updateUptime()
+      activateHealthMonitor()
     }
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
     const onNetworkHealthUpdate = (info: { currentLatency: number; currentDnsLatency: number }) => {
+      if (document.hidden) return
       setNetworkLatency(info.currentLatency)
       setDnsLatency(info.currentDnsLatency)
     }
     const offNetworkHealth = onIpc(ON.networkHealth, onNetworkHealthUpdate)
-    startHealthMonitorTimer = setTimeout(() => {
-      if (cancelled) {
-        return
-      }
-      void startNetworkHealthMonitor()
-      void syncNetworkHealth()
-    }, 600)
+    if (!document.hidden) {
+      startHealthMonitorTimer = setTimeout(() => {
+        startHealthMonitorTimer = null
+        activateHealthMonitor()
+      }, 600)
+    }
 
     return () => {
       cancelled = true
-      if (startHealthMonitorTimer) {
-        clearTimeout(startHealthMonitorTimer)
-      }
+      pauseHealthMonitor()
       clearInterval(interval)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       offNetworkHealth()
-      void stopNetworkHealthMonitor()
     }
-  }, [t])
+  }, [])
 
   const stats: Array<{
     label: string
