@@ -6,6 +6,7 @@ import { GroupIconBadge } from '@renderer/components/proxies/proxy-group-card'
 import { useI18n } from '@renderer/i18n'
 import { ProxyNodeItem } from '@renderer/hooks/use-proxy-list-model'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
+import { normalizeNodeName } from '@renderer/utils/flags'
 import { Gauge, Search } from 'lucide-react'
 import React from 'react'
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
@@ -23,42 +24,51 @@ const GroupDetailSummary: React.FC<GroupDetailSummaryProps> = ({
   group,
   liveCount,
   statusDotClass
-}) => (
-  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-    <GroupIconBadge icon={group.icon} active size="lg" />
-    <div className="flex flex-col min-w-0">
-      <div className="flex items-center gap-2 min-w-0">
-        <span
-          className="truncate font-bold text-[15px] leading-tight text-foreground"
-          title={group.name}
-        >
-          {group.name}
-        </span>
-        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-foreground/65">
-          {group.type}
-        </span>
-      </div>
-      <div className="mt-0.5 flex items-center gap-2 min-w-0 text-xs text-foreground/75">
-        <span className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums">
-          <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
-          {liveCount}
-          <span className="opacity-45">/</span>
-          {(group.all || []).length}
-        </span>
-        {group.now && (
-          <>
-            <span className="text-foreground/40">·</span>
-            <FlaggedName
-              name={group.now}
-              className="text-foreground/85"
-              title={group.now}
-            />
-          </>
-        )}
+}) => {
+  const groupDisplayName = normalizeNodeName(group.name)
+
+  return (
+    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <GroupIconBadge
+        icon={group.icon}
+        fallbackFlag={groupDisplayName.flag}
+        active
+        size="lg"
+      />
+      <div className="flex flex-col min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="truncate font-bold text-[15px] leading-tight text-foreground"
+            title={group.name}
+          >
+            {groupDisplayName.label || group.name}
+          </span>
+          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-foreground/65">
+            {group.type}
+          </span>
+        </div>
+        <div className="mt-0.5 flex items-center gap-2 min-w-0 text-xs text-foreground/75">
+          <span className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums">
+            <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
+            {liveCount}
+            <span className="opacity-45">/</span>
+            {(group.all || []).length}
+          </span>
+          {group.now && (
+            <>
+              <span className="text-foreground/40">·</span>
+              <FlaggedName
+                name={group.now}
+                className="text-foreground/85"
+                title={group.now}
+              />
+            </>
+          )}
+        </div>
       </div>
     </div>
-  </div>
-)
+  )
+}
 
 interface GroupNodesPanelProps {
   variant: 'single' | 'drawer'

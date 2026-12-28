@@ -2,9 +2,7 @@ node_modules
 resources/files
 resources/sidecar
 extra/*
-dist
 dist-tauri
-out
 target
 .DS_Store
 *.log*

@@ -213,11 +213,63 @@ const flagMap: Record<string, string> = {
   Kenya: '🇰🇪'
 }
 
-const compactCodePattern = /^[A-Z0-9]{2,4}$/
+const FLAG_EMOJI_PATTERN = /\p{Regional_Indicator}{2}/u
+const FLAG_EMOJI_GLOBAL_PATTERN = /\p{Regional_Indicator}{2}\uFE0F?/gu
+const ASCII_PREFIX_BEFORE_CJK_PATTERN = /^[A-Za-z0-9\s\-_]+(?=[\u4e00-\u9fa5])/g
+const TOKEN_PATTERN = /[A-Z0-9]+|[\u4E00-\u9FFF]+/g
+const COMPACT_CODE_PATTERN = /^[A-Z0-9]{2,4}$/
+const NORMALIZE_CACHE_LIMIT = 512
+
 const sortedFlagEntries = Object.entries(flagMap).sort((a, b) => b[0].length - a[0].length)
 
-function isCompactCode(key: string): boolean {
-  return compactCodePattern.test(key.toUpperCase())
+const compactCodeMap = new Map<string, { flag: string; rank: number }>()
+const textFlagEntries: Array<{ upperKey: string; flag: string }> = []
+
+sortedFlagEntries.forEach(([key, flag], rank) => {
+  const upperKey = key.toUpperCase()
+  if (COMPACT_CODE_PATTERN.test(upperKey)) {
+    if (!compactCodeMap.has(upperKey)) {
+      compactCodeMap.set(upperKey, { flag, rank })
+    }
+  } else {
+    textFlagEntries.push({ upperKey, flag })
+  }
+})
+
+const normalizedNameCache = new Map<string, { label: string; flag: string }>()
+
+function resolveFlagFromParts(name: string, strippedName: string): string {
+  const embeddedFlag = name.match(FLAG_EMOJI_PATTERN)?.[0]
+  if (embeddedFlag) return embeddedFlag
+
+  if (!strippedName) return ''
+
+  const upperName = strippedName.toUpperCase()
+  const upperTokens = upperName.match(TOKEN_PATTERN)
+
+  if (upperTokens) {
+    let bestMatch: { flag: string; rank: number } | undefined
+    for (const token of upperTokens) {
+      const match = compactCodeMap.get(token)
+      if (match && (!bestMatch || match.rank < bestMatch.rank)) {
+        bestMatch = match
+      }
+    }
+    if (bestMatch) return bestMatch.flag
+  }
+
+  for (const entry of textFlagEntries) {
+    if (upperName.includes(entry.upperKey)) {
+      return entry.flag
+    }
+  }
+
+  return ''
+}
+
+function cleanStrippedName(strippedName: string): string {
+  const cleaned = strippedName.replace(ASCII_PREFIX_BEFORE_CJK_PATTERN, '').trim()
+  return cleaned || strippedName
 }
 
 /**
@@ -226,39 +278,34 @@ function isCompactCode(key: string): boolean {
  * @returns 国旗 emoji，如果没有匹配则返回空字符串
  */
 export function getFlag(name: string): string {
-  const embeddedFlag = name.match(/\p{Regional_Indicator}{2}/u)?.[0]
-  if (embeddedFlag) return embeddedFlag
+  const safeName = name || ''
+  if (!safeName) return ''
 
-  const cleanedName = removeFlag(name).trim()
-  const upperName = cleanedName.toUpperCase()
-  const upperTokens = upperName.match(/[A-Z0-9]+|[\u4E00-\u9FFF]+/g) || []
-  const tokenSet = new Set(upperTokens)
+  const cached = normalizedNameCache.get(safeName)
+  if (cached) return cached.flag
 
-  for (const [key, flag] of sortedFlagEntries) {
-    const upperKey = key.toUpperCase()
-    if (isCompactCode(key) && tokenSet.has(upperKey)) {
-      return flag
-    }
-  }
-
-  for (const [key, flag] of sortedFlagEntries) {
-    const upperKey = key.toUpperCase()
-    if (isCompactCode(key)) {
-      continue
-    }
-    if (cleanedName.includes(key) || upperName.includes(upperKey)) {
-      return flag
-    }
-  }
-
-  return ''
+  return resolveFlagFromParts(safeName, removeFlag(safeName))
 }
 
 export function normalizeNodeName(name: string): { label: string; flag: string } {
-  return {
-    label: cleanNodeName(name),
-    flag: getFlag(name)
+  const safeName = name || ''
+  const cached = normalizedNameCache.get(safeName)
+  if (cached) return cached
+
+  const stripped = removeFlag(safeName)
+  const result = {
+    label: cleanStrippedName(stripped),
+    flag: resolveFlagFromParts(safeName, stripped)
   }
+
+  if (normalizedNameCache.size >= NORMALIZE_CACHE_LIMIT) {
+    const oldestKey = normalizedNameCache.keys().next().value
+    if (oldestKey !== undefined) {
+      normalizedNameCache.delete(oldestKey)
+    }
+  }
+  normalizedNameCache.set(safeName, result)
+  return result
 }
 
 /**
@@ -267,8 +314,9 @@ export function normalizeNodeName(name: string): { label: string; flag: string }
  * @returns 带国旗的节点名称
  */
 export function addFlag(name: string): string {
-  const baseName = removeFlag(name)
-  const flag = getFlag(name)
+  const safeName = name || ''
+  const baseName = removeFlag(safeName)
+  const flag = resolveFlagFromParts(safeName, baseName)
   return flag ? `${flag} ${baseName}`.trim() : baseName
 }
 
@@ -278,7 +326,7 @@ export function addFlag(name: string): string {
  * @returns 不带国旗的节点名称
  */
 export function removeFlag(name: string): string {
-  return name.replace(/\p{Regional_Indicator}{2}\uFE0F?/gu, '').trim()
+  return (name || '').replace(FLAG_EMOJI_GLOBAL_PATTERN, '').trim()
 }
 
 /**
@@ -287,7 +335,5 @@ export function removeFlag(name: string): string {
  * @returns 精简后的节点名称
  */
 export function cleanNodeName(name: string): string {
-  let cleaned = removeFlag(name)
-  cleaned = cleaned.replace(/^[A-Za-z0-9\s\-_]+(?=[\u4e00-\u9fa5])/g, '').trim()
-  return cleaned || removeFlag(name)
+  return cleanStrippedName(removeFlag(name))
 }

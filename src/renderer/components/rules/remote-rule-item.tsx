@@ -1,4 +1,4 @@
-import { Button, Card, CardBody, Chip } from '@heroui/react'
+import { Button, Card, CardBody } from '@heroui/react'
 import { FilePenLine, FileText, RefreshCw } from 'lucide-react'
 import dayjs from '@renderer/utils/dayjs'
 import React from 'react'
@@ -6,7 +6,7 @@ import { useGroups } from '@renderer/hooks/use-groups'
 import { useI18n } from '@renderer/i18n'
 import FlaggedName from '@renderer/components/base/flagged-name'
 import { resolveFinalProxyNode } from '@renderer/utils/proxy-groups'
-import { getProxyChipClassName, getProxyColor } from '@renderer/utils/proxy-colors'
+import { getRuleFinalNodeBadgeClass, getRuleTargetBadgeClass } from '@renderer/utils/proxy-colors'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 import AppSwitch from '@renderer/components/base/app-switch'
@@ -95,7 +95,7 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
                   </span>
                 )}
                 {!enabled && (
-                  <span className="shrink-0 rounded-full border border-default-300/60 bg-default-200/70 px-1.5 py-0.5 text-[10px] font-medium text-foreground/75 dark:border-white/[0.075] dark:bg-white/[0.055]">
+                  <span className="shrink-0 rounded-md bg-default-200/60 px-1.5 py-0.5 text-[10px] font-medium text-foreground/65 dark:bg-white/[0.06]">
                     {t('rules.disabledBadge')}
                   </span>
                 )}
@@ -103,27 +103,24 @@ const RemoteRuleItem: React.FC<RemoteRuleItemProps> = ({
 
               {/* 路由策略 Proxy Target (推靠到右侧，整齐划一) */}
               {rule && (
-                <div className="flex flex-shrink-0 items-center gap-1 overflow-hidden">
-                  <Chip
-                    size="sm"
-                    variant="flat"
-                    color={getProxyColor(rule.proxy)}
-                    classNames={{ content: 'text-xs' }}
-                    className={`max-w-[7rem] ${getProxyChipClassName(rule.proxy)}`}
-                  >
-                    <FlaggedName name={rule.proxy} className="max-w-full text-xs" />
-                  </Chip>
+                <div className="flex flex-shrink-0 items-center gap-1.5 overflow-hidden">
+                  <span className={`${getRuleTargetBadgeClass(rule.proxy)} max-w-[7.5rem]`}>
+                    <FlaggedName
+                      name={rule.proxy}
+                      className="max-w-full text-xs leading-4 font-medium"
+                    />
+                  </span>
                   {currentNode && currentNode !== rule.proxy && (
                     <>
-                      <span className="text-xs text-foreground/50 flex-shrink-0">→</span>
-                      <Chip
-                        size="sm"
-                        variant="flat"
-                        classNames={{ content: 'text-xs' }}
-                        className="max-w-[8rem] border border-secondary/20 bg-secondary/10 text-secondary flex-shrink-0"
+                      <span className="text-[11px] text-foreground/45 flex-shrink-0">→</span>
+                      <span
+                        className={`${getRuleFinalNodeBadgeClass(currentNode)} max-w-[8.5rem] flex-shrink-0`}
                       >
-                        <FlaggedName name={currentNode} className="max-w-full text-xs" />
-                      </Chip>
+                        <FlaggedName
+                          name={currentNode}
+                          className="max-w-full text-xs leading-4 font-medium"
+                        />
+                      </span>
                     </>
                   )}
                 </div>

@@ -45,16 +45,16 @@ export function getConnectionHideRule(
   return `${connection.metadata.process || 'unknown'}:${connection.metadata.host || connection.metadata.destinationIP || 'unknown'}`
 }
 
-const NODE_BADGE_BASE_CLASS = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border'
+const NODE_BADGE_BASE_CLASS = 'inline-flex items-center gap-1 px-1.5 py-[1px] rounded-md'
 
-/** Return semantic pill styles for outbound node names (DIRECT / REJECT / Proxy). */
+/** Return semantic soft badge styles for outbound node names (DIRECT / REJECT / Proxy). */
 export function getNodeBadgeClass(chainName?: string): string {
   const normalized = (chainName || '').trim().toUpperCase()
   if (normalized === 'DIRECT') {
-    return `${NODE_BADGE_BASE_CLASS} border-default-200/80 dark:border-white/[0.08] bg-default-100/70 dark:bg-white/[0.055] text-foreground/80`
+    return `${NODE_BADGE_BASE_CLASS} bg-default-200/55 dark:bg-white/[0.06] text-foreground/70 dark:text-foreground/75`
   }
   if (normalized === 'REJECT' || normalized === 'REJECT-DROP') {
-    return `${NODE_BADGE_BASE_CLASS} border-danger/20 bg-danger/[0.07] text-danger`
+    return `${NODE_BADGE_BASE_CLASS} bg-danger/[0.08] dark:bg-danger/[0.14] text-danger/90 dark:text-danger-400`
   }
-  return `${NODE_BADGE_BASE_CLASS} border-primary/20 bg-primary/[0.07] text-primary dark:text-primary-400`
+  return `${NODE_BADGE_BASE_CLASS} bg-primary/[0.07] dark:bg-primary/[0.13] text-primary/90 dark:text-primary-400`
 }

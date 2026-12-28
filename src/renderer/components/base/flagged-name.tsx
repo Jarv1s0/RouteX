@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import CountryFlag from '@renderer/components/base/country-flag'
 import { normalizeNodeName } from '@renderer/utils/flags'
 
@@ -9,7 +10,7 @@ interface FlaggedNameProps {
   title?: string
 }
 
-export default function FlaggedName({
+const FlaggedName = memo(function FlaggedName({
   name,
   className = '',
   labelClassName = '',
@@ -24,4 +25,6 @@ export default function FlaggedName({
       <span className={`min-w-0 truncate ${labelClassName}`}>{label}</span>
     </span>
   )
-}
+})
+
+export default FlaggedName

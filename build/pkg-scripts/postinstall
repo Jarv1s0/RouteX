@@ -1,9 +1,0 @@
-#!/bin/sh
-
-chown root:admin $2/RouteX.app/Contents/Resources/core/mihomo
-chown root:admin $2/RouteX.app/Contents/Resources/core/mihomo-alpha
-chmod +s $2/RouteX.app/Contents/Resources/core/mihomo
-chmod +s $2/RouteX.app/Contents/Resources/core/mihomo-alpha
-
-
-exit 0

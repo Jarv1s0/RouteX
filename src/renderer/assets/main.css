@@ -227,8 +227,8 @@ pre,
 [data-slot='inner-wrapper'],
 [data-slot='input'],
 [data-slot='input']::placeholder,
-input:not(.rt-inline-input),
-input:not(.rt-inline-input)::placeholder,
+input,
+input::placeholder,
 select,
 textarea,
 textarea::placeholder {
@@ -239,7 +239,7 @@ textarea::placeholder {
 }
 
 [data-slot='input'],
-input:not(.rt-inline-input),
+input,
 select,
 textarea {
   border: none !important;
@@ -280,9 +280,9 @@ input[type='number']::-webkit-inner-spin-button {
 [data-slot='input']:focus,
 [data-slot='input']:focus-visible,
 [data-slot='input']:active,
-input:not(.rt-inline-input):focus,
-input:not(.rt-inline-input):focus-visible,
-input:not(.rt-inline-input):active,
+input:focus,
+input:focus-visible,
+input:active,
 select:focus,
 select:focus-visible,
 select:active,
@@ -624,7 +624,7 @@ html.dark {
   }
   100% {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: none;
   }
 }
 
@@ -679,8 +679,7 @@ html.dark {
 }
 
 .animate-page-enter {
-  animation: page-enter 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  opacity: 0;
+  animation: page-enter 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

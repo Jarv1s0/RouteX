@@ -10,17 +10,21 @@ import {
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
-  type DropAnimation
+  type DropAnimation,
+  type Modifier
 } from '@dnd-kit/core'
 import {
   SortableContext,
   sortableKeyboardCoordinates,
-  rectSortingStrategy
+  rectSortingStrategy,
+  verticalListSortingStrategy
 } from '@dnd-kit/sortable'
+import type { Transform } from '@dnd-kit/utilities'
 import BasePage from '@renderer/components/base/base-page'
 import EmptyState from '@renderer/components/base/empty-state'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { VirtuosoHandle } from 'react-virtuoso'
 import GroupNodesPanel from '@renderer/components/proxies/group-nodes-panel'
 import ProxyItem from '@renderer/components/proxies/proxy-item'
@@ -47,9 +51,53 @@ import { notifyError } from '@renderer/utils/notify'
 import { DEFAULT_DELAY_TEST_CONCURRENCY } from '@shared/defaults/app'
 
 const PUSH_DRAWER_BREAKPOINT = 620
+const TWO_COLUMN_GRID_MIN_WIDTH = 560
 const DRAWER_EXIT_DURATION_MS = 180
 const DRAWER_TRANSITION_BASE =
   'transition-[transform,translate,scale,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,translate,scale,opacity] transform-gpu motion-reduce:transition-none'
+
+export function constrainGroupDragTransform(
+  transform: Transform,
+  draggingNodeRect: { left: number; right: number; width: number } | null,
+  containerRect: { left: number; right: number; width: number } | null,
+  isSingleColumn: boolean
+): Transform {
+  if (isSingleColumn) {
+    return { ...transform, x: 0 }
+  }
+  if (!draggingNodeRect || !containerRect) {
+    return transform
+  }
+  const minX = containerRect.left - draggingNodeRect.left
+  const maxX = containerRect.right - draggingNodeRect.right
+  if (minX > maxX) {
+    return { ...transform, x: 0 }
+  }
+  return {
+    ...transform,
+    x: Math.min(Math.max(transform.x, minX), maxX)
+  }
+}
+
+function isGridSingleColumn(
+  gridEl: HTMLElement | null,
+  draggingWidth?: number,
+  containerWidth?: number
+): boolean {
+  if (gridEl && typeof window !== 'undefined') {
+    const columns = window.getComputedStyle(gridEl).gridTemplateColumns.trim()
+    if (columns && !columns.includes('repeat(')) {
+      const tracks = columns.split(/\s+/).filter(Boolean)
+      if (tracks.length > 0) {
+        return tracks.length <= 1
+      }
+    }
+  }
+  if (draggingWidth && containerWidth) {
+    return containerWidth < draggingWidth * 1.8
+  }
+  return false
+}
 
 const GROUP_DROP_ANIMATION: DropAnimation = {
   duration: 220,
@@ -201,6 +249,7 @@ const Proxies: React.FC = () => {
   const [closingGroup, setClosingGroup] = useState<ControllerMixedGroup | null>(null)
   const [drawerEntered, setDrawerEntered] = useState(false)
   const [canPushDrawer, setCanPushDrawer] = useState(true)
+  const [splitContainerWidth, setSplitContainerWidth] = useState(0)
   const [showDrawerSearch, setShowDrawerSearch] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [isSettingModalOpen, setIsSettingModalOpen] = useState(false)
@@ -208,6 +257,8 @@ const Proxies: React.FC = () => {
   const [optimisticGroupOrder, setOptimisticGroupOrder] = useState<string[] | null>(null)
   const virtuosoRef = useRef<VirtuosoHandle>(null)
   const splitContainerRef = useRef<HTMLDivElement>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const groupGridRef = useRef<HTMLDivElement>(null)
   const drawerSearchInputRef = useRef<HTMLInputElement>(null)
   const activeGroupNameRef = useRef<string | null>(activeGroupName)
   activeGroupNameRef.current = activeGroupName
@@ -312,6 +363,7 @@ const Proxies: React.FC = () => {
 
     const updateWidth = (width: number): void => {
       if (width <= 0) return
+      setSplitContainerWidth(width)
       setCanPushDrawer(width >= PUSH_DRAWER_BREAKPOINT)
     }
 
@@ -461,6 +513,30 @@ const Proxies: React.FC = () => {
     [effectiveGroupOrder, patchAppConfig, renderGroups]
   )
 
+  const isSingleColumnGrid = useMemo(() => {
+    if (splitContainerWidth <= 0) return false
+    const leftWidth =
+      isDrawerOpen && canPushDrawer
+        ? splitContainerWidth - Math.max(320, splitContainerWidth / 2 - 12) - 12
+        : splitContainerWidth
+    return leftWidth < TWO_COLUMN_GRID_MIN_WIDTH
+  }, [splitContainerWidth, isDrawerOpen, canPushDrawer])
+
+  const groupDragModifiers = useMemo<Modifier[]>(
+    () => [
+      ({ transform, draggingNodeRect }) => {
+        const containerRect = scrollContainerRef.current?.getBoundingClientRect() ?? null
+        const singleColumn = isGridSingleColumn(
+          groupGridRef.current,
+          draggingNodeRect?.width,
+          containerRect?.width
+        )
+        return constrainGroupDragTransform(transform, draggingNodeRect, containerRect, singleColumn)
+      }
+    ],
+    []
+  )
+
   const sortableGroupIds = useMemo(() => renderGroups.map((group) => group.name), [renderGroups])
   const draggingGroup = useMemo(
     () => (draggingGroupName ? renderGroups.find((g) => g.name === draggingGroupName) ?? null : null),
@@ -585,6 +661,7 @@ const Proxies: React.FC = () => {
       ) : (
         <div ref={splitContainerRef} className="relative flex-1 min-h-0 flex overflow-hidden">
           <div
+            ref={scrollContainerRef}
             data-testid="proxies-scroll-container"
             className="flex-1 min-w-0 h-full overflow-y-auto"
             onClick={handleGridBackdropClick}
@@ -592,12 +669,17 @@ const Proxies: React.FC = () => {
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
+              modifiers={groupDragModifiers}
               onDragStart={handleGroupDragStart}
               onDragCancel={handleGroupDragCancel}
               onDragEnd={handleGroupDragEnd}
             >
-              <SortableContext items={sortableGroupIds} strategy={rectSortingStrategy}>
+              <SortableContext
+                items={sortableGroupIds}
+                strategy={isSingleColumnGrid ? verticalListSortingStrategy : rectSortingStrategy}
+              >
                 <div
+                  ref={groupGridRef}
                   className={`grid gap-2 pt-2 pb-4 grid-cols-[repeat(auto-fill,minmax(270px,1fr))] ${
                     isDrawerOpen && canPushDrawer ? 'pl-2 pr-1' : 'px-2'
                   }`}
@@ -622,19 +704,23 @@ const Proxies: React.FC = () => {
                   })}
                 </div>
               </SortableContext>
-              <DragOverlay dropAnimation={GROUP_DROP_ANIMATION} zIndex={60}>
-                {draggingGroup ? (
-                  <ProxyGroupCardOverlay
-                    group={draggingGroup}
-                    active={activeGroup?.name === draggingGroup.name}
-                    onOpen={() => {}}
-                    delaying={!!delaying[draggingGroup.name]}
-                    currentDelay={draggingMetrics.currentDelay}
-                    liveCount={draggingMetrics.liveCount}
-                    onGroupDelay={async () => {}}
-                  />
-                ) : null}
-              </DragOverlay>
+              {typeof document !== 'undefined' &&
+                createPortal(
+                  <DragOverlay dropAnimation={GROUP_DROP_ANIMATION} zIndex={60}>
+                    {draggingGroup ? (
+                      <ProxyGroupCardOverlay
+                        group={draggingGroup}
+                        active={activeGroup?.name === draggingGroup.name}
+                        onOpen={() => {}}
+                        delaying={!!delaying[draggingGroup.name]}
+                        currentDelay={draggingMetrics.currentDelay}
+                        liveCount={draggingMetrics.liveCount}
+                        onGroupDelay={async () => {}}
+                      />
+                    ) : null}
+                  </DragOverlay>,
+                  document.body
+                )}
             </DndContext>
           </div>
 

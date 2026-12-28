@@ -22,11 +22,6 @@ const legacyIpcRestrictedSyntax = [
   {
     selector: "ImportExpression[source.type='Literal'][source.value='@renderer/utils/ipc']",
     message: '请改为动态导入对应的 @renderer/api/* 模块。'
-  },
-  {
-    selector:
-      "MemberExpression[object.type='MemberExpression'][object.property.name='electron'][property.name='ipcRenderer']",
-    message: '请改用 @renderer/utils/ipc-channels 或对应的 @renderer/api/* 封装。'
   }
 ]
 
@@ -60,10 +55,8 @@ module.exports = [
   {
     ignores: [
       '**/node_modules/**',
-      '**/dist/**',
       '**/dist-tauri/**',
       '**/target/**',
-      '**/out/**',
       '**/extra/**',
       '**/.tmp-*/**'
     ]

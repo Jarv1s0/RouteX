@@ -157,4 +157,8 @@ it('keeps the group icon and selected proxy icon while avoiding an extra flag gl
   fireEvent.error(container.querySelector('img[src="us-proxy-flag.png"]')!)
   expect(container.querySelector('img[src="us-proxy-flag.png"]')).toBeNull()
   expect(container.querySelectorAll('.flag-emoji')).toHaveLength(1)
+
+  fireEvent.error(container.querySelector('img[src="us-group-flag.png"]')!)
+  expect(container.querySelector('img[src="us-group-flag.png"]')).toBeNull()
+  expect(container.querySelectorAll('.flag-emoji')).toHaveLength(2)
 })

@@ -197,8 +197,6 @@ const ConnectionItemComponent: React.FC<Props> = ({
                 </span>
               </span>
 
-              <span className="text-foreground/45 text-[10px] shrink-0">•</span>
-
               <div className={`${getNodeBadgeClass(info.chains[0])} min-w-0 max-w-full`}>
                 <FlaggedName
                   name={info.chains[0]}

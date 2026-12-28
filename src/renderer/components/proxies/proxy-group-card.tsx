@@ -38,9 +38,10 @@ export function getGroupStatusDotClass(liveCount: number, totalCount: number): s
 
 export const GroupIconBadge: React.FC<{
   icon?: string
+  fallbackFlag?: string
   active?: boolean
   size?: 'md' | 'lg'
-}> = ({ icon, active = false, size = 'lg' }) => {
+}> = ({ icon, fallbackFlag, active = false, size = 'lg' }) => {
   const resolvedIcon = useResolvedImageSrc(icon, { resolveRemote: true })
   const sizeClass = size === 'lg' ? 'w-7 h-7' : 'w-6 h-6'
 
@@ -52,6 +53,16 @@ export const GroupIconBadge: React.FC<{
         alt=""
         onError={resolvedIcon.onError}
       />
+    )
+  }
+
+  if (fallbackFlag) {
+    return (
+      <div
+        className={`${sizeClass} flex items-center justify-center shrink-0 transition-transform duration-150 ease-out group-hover:scale-[1.06] motion-reduce:transition-none`}
+      >
+        <CountryFlag flag={fallbackFlag} size={size === 'lg' ? 'lg' : 'md'} />
+      </div>
     )
   }
 
@@ -102,6 +113,7 @@ const ProxyGroupCardView: React.FC<CardViewProps> = ({
   const delayThresholds = useAppStore(
     useShallow((state) => state.appConfig?.delayThresholds ?? DEFAULT_DELAY_THRESHOLDS)
   )
+  const groupDisplayName = normalizeNodeName(group.name)
   const currentProxyName = normalizeNodeName(group.now)
   const currentProxyIcon = getCurrentProxyIcon(group)
   const resolvedCurrentProxyIcon = useResolvedImageSrc(currentProxyIcon, { resolveRemote: true })
@@ -115,12 +127,17 @@ const ProxyGroupCardView: React.FC<CardViewProps> = ({
     <CardBody className="w-full px-4 py-3 flex flex-col gap-2">
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <GroupIconBadge icon={group.icon} active={active} size="lg" />
+          <GroupIconBadge
+            icon={group.icon}
+            fallbackFlag={groupDisplayName.flag}
+            active={active}
+            size="lg"
+          />
           <span
             className="min-w-0 truncate text-[15px] font-bold tracking-tight leading-5 text-foreground"
             title={group.name}
           >
-            {group.name}
+            {groupDisplayName.label || group.name}
           </span>
           {autoGroup && (
             <span className="shrink-0 rounded-md bg-primary/10 dark:bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">

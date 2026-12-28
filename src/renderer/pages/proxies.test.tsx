@@ -3,7 +3,7 @@ import React from 'react'
 import { HeroUIProvider } from '@heroui/react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import Proxies from './proxies'
+import Proxies, { constrainGroupDragTransform } from './proxies'
 
 function makeGroup(name: string, nowName: string): ControllerMixedGroup {
   return {
@@ -287,4 +287,35 @@ it('keeps the group summary non-dismissible in single group mode', () => {
 
   expect(screen.getByText('Proxy')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'common.close Proxy' })).toBeNull()
+})
+
+it('locks group drag horizontally in single-column mode and clamps to container in multi-column mode', () => {
+  const baseTransform = { x: 180, y: 42, scaleX: 1, scaleY: 1 }
+
+  expect(
+    constrainGroupDragTransform(
+      baseTransform,
+      { left: 8, right: 328, width: 320 },
+      { left: 0, right: 340, width: 340 },
+      true
+    )
+  ).toEqual({ x: 0, y: 42, scaleX: 1, scaleY: 1 })
+
+  expect(
+    constrainGroupDragTransform(
+      baseTransform,
+      { left: 300, right: 580, width: 280 },
+      { left: 0, right: 600, width: 600 },
+      false
+    )
+  ).toEqual({ x: 20, y: 42, scaleX: 1, scaleY: 1 })
+
+  expect(
+    constrainGroupDragTransform(
+      { x: -400, y: 12, scaleX: 1, scaleY: 1 },
+      { left: 300, right: 580, width: 280 },
+      { left: 0, right: 600, width: 600 },
+      false
+    )
+  ).toEqual({ x: -300, y: 12, scaleX: 1, scaleY: 1 })
 })

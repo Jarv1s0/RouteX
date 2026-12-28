@@ -1,10 +1,10 @@
 import React, { memo } from 'react'
-import { Button, Card, CardBody, Chip, Tooltip } from '@heroui/react'
+import { Button, Card, CardBody, Tooltip } from '@heroui/react'
 import { FilePenLine, Trash2 } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
 import FlaggedName from '@renderer/components/base/flagged-name'
 import AppSwitch from '@renderer/components/base/app-switch'
-import { getProxyChipClassName, getProxyColor } from '@renderer/utils/proxy-colors'
+import { getRuleFinalNodeBadgeClass, getRuleTargetBadgeClass } from '@renderer/utils/proxy-colors'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 interface LocalRuleItemProps {
@@ -45,7 +45,7 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
               </span>
 
               <div
-                className={`flex min-w-0 flex-1 items-center gap-3 ${!rule.enabled ? 'opacity-60 grayscale' : ''}`}
+                className={`flex min-w-0 flex-1 items-center gap-3 ${!rule.enabled ? 'opacity-60' : ''}`}
               >
                 {/* 定宽类型列 + 左对齐内容 */}
                 <div className="w-[116px] flex-shrink-0">
@@ -59,20 +59,14 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                     {rule.value}
                   </span>
                   {rule.noResolve && (
-                    <Chip
-                      size="sm"
-                      variant="flat"
-                      color="warning"
-                      classNames={{ content: 'text-[10px] px-1' }}
-                      className="h-5 flex-shrink-0"
-                    >
+                    <span className="inline-flex shrink-0 items-center rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning-700 dark:text-warning-400">
                       no-resolve
-                    </Chip>
+                    </span>
                   )}
                 </div>
 
                 {/* 路由策略 Proxy Target */}
-                <div className="flex flex-shrink-0 items-center gap-1 overflow-hidden">
+                <div className="flex flex-shrink-0 items-center gap-1.5 overflow-hidden">
                   <Tooltip
                     isDisabled={!targetMissing}
                     content={t('rules.missingTargetTooltip', {
@@ -81,46 +75,35 @@ const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
                     delay={300}
                     color="warning"
                   >
-                    <Chip
-                      size="sm"
-                      variant={targetMissing && displayTarget !== 'Proxy' ? 'bordered' : 'flat'}
-                      color={
+                    <span
+                      className={
                         targetMissing && displayTarget !== 'Proxy'
-                          ? 'warning'
-                          : getProxyColor(displayTarget)
+                          ? 'inline-flex max-w-[7.5rem] items-center gap-1 rounded-md bg-warning/12 px-2 py-0.5 text-warning-700 dark:text-warning-400'
+                          : `${getRuleTargetBadgeClass(displayTarget)} max-w-[7.5rem]`
                       }
-                      classNames={{ content: 'text-xs' }}
-                      className={`max-w-[7rem] ${
-                        targetMissing && displayTarget !== 'Proxy'
-                          ? ''
-                          : getProxyChipClassName(displayTarget)
-                      }`}
                     >
-                      <FlaggedName name={displayTarget} className="max-w-full text-xs" />
-                    </Chip>
+                      <FlaggedName
+                        name={displayTarget}
+                        className="max-w-full text-xs leading-4 font-medium"
+                      />
+                    </span>
                   </Tooltip>
                   {targetMissing && displayTarget !== 'Proxy' && (
-                    <Chip
-                      size="sm"
-                      variant="flat"
-                      color="warning"
-                      classNames={{ content: 'text-[10px] px-1' }}
-                      className="h-5 flex-shrink-0"
-                    >
+                    <span className="inline-flex shrink-0 items-center rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning-700 dark:text-warning-400">
                       {t('rules.missingTargetBadge')}
-                    </Chip>
+                    </span>
                   )}
                   {finalNode && finalNode !== displayTarget && (
                     <>
-                      <span className="text-xs text-foreground/50 flex-shrink-0">→</span>
-                      <Chip
-                        size="sm"
-                        variant="flat"
-                        classNames={{ content: 'text-xs' }}
-                        className="max-w-[8rem] border border-secondary/20 bg-secondary/10 text-secondary flex-shrink-0"
+                      <span className="text-[11px] text-foreground/45 flex-shrink-0">→</span>
+                      <span
+                        className={`${getRuleFinalNodeBadgeClass(finalNode)} max-w-[8.5rem] flex-shrink-0`}
                       >
-                        <FlaggedName name={finalNode} className="max-w-full text-xs" />
-                      </Chip>
+                        <FlaggedName
+                          name={finalNode}
+                          className="max-w-full text-xs leading-4 font-medium"
+                        />
+                      </span>
                     </>
                   )}
                 </div>
