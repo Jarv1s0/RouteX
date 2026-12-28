@@ -14,7 +14,6 @@ import {
 } from '@heroui/react'
 import { Virtuoso } from 'react-virtuoso'
 import {
-  AlignJustify,
   ArrowDown,
   Download,
   FileCode2,
@@ -46,8 +45,6 @@ const Logs: React.FC = () => {
     isRegex,
     setIsRegex,
     isInvalidRegex,
-    compact,
-    setCompact,
     isAtBottom,
     unreadCount,
     selectedLog,
@@ -203,23 +200,6 @@ const Logs: React.FC = () => {
               <Button
                 size="sm"
                 isIconOnly
-                title={t('page.logs.compactMode')}
-                aria-label={t('page.logs.compactMode')}
-                aria-pressed={compact}
-                className={
-                  compact
-                    ? `bg-primary/[0.11] text-primary hover:bg-primary/[0.17] dark:bg-primary/[0.18] dark:text-primary-600 dark:hover:bg-primary/[0.24] ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`
-                    : CARD_STYLES.TOOLBAR_ICON_BUTTON
-                }
-                variant="light"
-                onPress={() => setCompact((prev) => !prev)}
-              >
-                <AlignJustify className="text-[14px]" />
-              </Button>
-
-              <Button
-                size="sm"
-                isIconOnly
                 aria-label={paused ? t('page.logs.resume') : t('page.logs.pause')}
                 title={paused ? t('page.logs.resume') : t('page.logs.pause')}
                 className={
@@ -310,7 +290,6 @@ const Logs: React.FC = () => {
                   shortTime={log.shortTime}
                   type={log.type}
                   payload={log.payload}
-                  compact={compact}
                   searchQuery={deferredFilter}
                   isRegexSearch={isRegex}
                   onPress={setSelectedLog}

@@ -16,7 +16,6 @@ import { Check, Copy, Filter } from 'lucide-react'
 
 interface Props extends ControllerLog {
   index: number
-  compact?: boolean
   searchQuery?: string
   isRegexSearch?: boolean
   onPress?: (log: ControllerLog & { time?: string }) => void
@@ -30,7 +29,6 @@ const LogItem: React.FC<Props> = (props) => {
     time,
     timestamp,
     shortTime,
-    compact = true,
     searchQuery,
     isRegexSearch,
     onPress,
@@ -110,12 +108,12 @@ const LogItem: React.FC<Props> = (props) => {
   )
 
   return (
-    <div className={compact ? 'px-2 pb-1' : 'px-2 pb-2'}>
+    <div className="px-2 pb-1">
       <Card
         as="div"
         isPressable
         shadow="none"
-        radius={compact ? 'md' : 'lg'}
+        radius="md"
         className={`w-full group ${CARD_STYLES.BASE} ${CARD_STYLES.LIST_CARD} data-[pressed=true]:scale-[0.997] data-[pressed=true]:bg-default-200/70 dark:data-[pressed=true]:bg-default-100/44`}
         onPress={handlePress}
       >
@@ -123,69 +121,38 @@ const LogItem: React.FC<Props> = (props) => {
           className={`absolute left-0 top-0 bottom-0 w-1 ${getLogTypeMarkerClass(type)} opacity-60 group-hover:opacity-100 transition-opacity`}
         />
 
-        {compact ? (
-          <CardBody className="py-1.5 px-2.5 pl-3.5">
-            <div className="flex items-start gap-2 min-w-0">
-              <div className="flex h-5 items-center gap-1.5 shrink-0">
+        <CardBody className="py-1.5 px-2.5 pl-3.5">
+          <div className="flex items-start gap-2 min-w-0">
+            <div className="flex h-5 items-center gap-1.5 shrink-0">
+              <span
+                title={
+                  fullTime && shortTime && !fullTime.includes(shortTime)
+                    ? `${fullTime} (${shortTime})`
+                    : fullTime || shortTime
+                }
+                className="text-foreground/55 text-[10px] leading-none font-mono tracking-tight tabular-nums whitespace-nowrap"
+              >
+                {displayTime.replace(/\.\d{1,3}$/, '')}
+              </span>
+              <span
+                className={`text-[10px] leading-none font-bold px-1.5 py-0.5 rounded ${getLogTypeBadgeClass(type, 'list')}`}
+              >
+                {type.toUpperCase()}
+              </span>
+              {parsed.tag && (
                 <span
-                  title={
-                    fullTime && shortTime && !fullTime.includes(shortTime)
-                      ? `${fullTime} (${shortTime})`
-                      : fullTime || shortTime
-                  }
-                  className="text-foreground/55 text-[10px] leading-none font-mono tracking-tight tabular-nums whitespace-nowrap"
+                  className={`text-[10px] leading-none font-semibold px-1.5 py-0.5 rounded ${getLogTagBadgeClass(parsed.tag, 'list')}`}
                 >
-                  {displayTime.replace(/\.\d{1,3}$/, '')}
+                  {parsed.tag}
                 </span>
-                <span
-                  className={`text-[10px] leading-none font-bold px-1.5 py-0.5 rounded ${getLogTypeBadgeClass(type, 'list')}`}
-                >
-                  {type.toUpperCase()}
-                </span>
-                {parsed.tag && (
-                  <span
-                    className={`text-[10px] leading-none font-semibold px-1.5 py-0.5 rounded ${getLogTagBadgeClass(parsed.tag, 'list')}`}
-                  >
-                    {parsed.tag}
-                  </span>
-                )}
-              </div>
-              <div className="flex-1 min-w-0 select-text text-xs font-mono text-foreground/90 break-words [overflow-wrap:anywhere] line-clamp-2 leading-5">
-                {renderLogContent(parsed.rest, searchQuery, isRegexSearch)}
-              </div>
-              {actionButtons}
+              )}
             </div>
-          </CardBody>
-        ) : (
-          <CardBody className="py-2 px-3 pl-4">
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-2">
-                <span
-                  title={fullTime}
-                  className="text-foreground/60 text-[10px] font-mono tracking-tight tabular-nums"
-                >
-                  {fullTime}
-                </span>
-                <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${getLogTypeBadgeClass(type, 'list')}`}
-                >
-                  {type.toUpperCase()}
-                </span>
-                {parsed.tag && (
-                  <span
-                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${getLogTagBadgeClass(parsed.tag, 'list')}`}
-                  >
-                    {parsed.tag}
-                  </span>
-                )}
-              </div>
-              {actionButtons}
-            </div>
-            <div className="select-text text-sm font-mono text-foreground/90 break-words [overflow-wrap:anywhere] line-clamp-2 leading-relaxed">
+            <div className="flex-1 min-w-0 select-text text-xs font-mono text-foreground/90 break-words [overflow-wrap:anywhere] line-clamp-2 leading-5">
               {renderLogContent(parsed.rest, searchQuery, isRegexSearch)}
             </div>
-          </CardBody>
-        )}
+            {actionButtons}
+          </div>
+        </CardBody>
       </Card>
     </div>
   )
@@ -199,7 +166,6 @@ export default memo(LogItem, (prevProps, nextProps) => {
     prevProps.time === nextProps.time &&
     prevProps.timestamp === nextProps.timestamp &&
     prevProps.shortTime === nextProps.shortTime &&
-    prevProps.compact === nextProps.compact &&
     prevProps.searchQuery === nextProps.searchQuery &&
     prevProps.isRegexSearch === nextProps.isRegexSearch
   )

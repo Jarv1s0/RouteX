@@ -130,7 +130,6 @@ export const zhCN = {
   'page.logs.viewLevelError': '仅错误',
   'page.logs.regexSearch': '正则匹配',
   'page.logs.searchHint': '支持 -关键词 排除',
-  'page.logs.compactMode': '紧凑视图',
   'page.logs.scrollToBottom': '回到底部',
   'page.logs.newLogsCount': '{count} 条新日志',
   'page.logs.filterByKeyword': '按 {keyword} 过滤',

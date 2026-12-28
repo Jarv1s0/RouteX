@@ -132,7 +132,6 @@ export const enUS: Record<TranslationKey, string> = {
   'page.logs.viewLevelError': 'Error only',
   'page.logs.regexSearch': 'Regex search',
   'page.logs.searchHint': 'Use -keyword to exclude',
-  'page.logs.compactMode': 'Compact view',
   'page.logs.scrollToBottom': 'Scroll to bottom',
   'page.logs.newLogsCount': '{count} new logs',
   'page.logs.filterByKeyword': 'Filter by {keyword}',

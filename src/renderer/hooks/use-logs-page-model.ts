@@ -109,7 +109,6 @@ export function useLogsPageModel() {
   const [isRegex, setIsRegex] = useState(false)
   const [moduleFilter, setModuleFilter] = useState<ModuleFilter>('ALL')
   const [viewLevelFilter, setViewLevelFilter] = useState<ViewLevelFilter>('all')
-  const [compact, setCompact] = useState(true)
   const [isAtBottom, setIsAtBottom] = useState(true)
   const [unreadCount, setUnreadCount] = useState(0)
   const [selectedLog, setSelectedLog] = useState<(ControllerLog & { time?: string }) | null>(null)
@@ -397,8 +396,6 @@ export function useLogsPageModel() {
     isRegex,
     setIsRegex,
     isInvalidRegex,
-    compact,
-    setCompact,
     isAtBottom,
     unreadCount,
     selectedLog,

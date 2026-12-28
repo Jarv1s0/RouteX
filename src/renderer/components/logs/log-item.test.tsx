@@ -16,11 +16,11 @@ const log = {
   shortTime: '15:49:01.075'
 }
 
-it('shortens compact timestamps while preserving milliseconds in hover and detail data', () => {
+it('shortens timestamps while preserving milliseconds in hover and detail data', () => {
   const onPress = vi.fn()
   render(
     <HeroUIProvider>
-      <LogItem {...log} index={0} compact onPress={onPress} />
+      <LogItem {...log} index={0} onPress={onPress} />
     </HeroUIProvider>
   )
 
@@ -36,27 +36,11 @@ it('shortens compact timestamps while preserving milliseconds in hover and detai
   expect(onPress).toHaveBeenCalledWith(log)
 })
 
-it('keeps the expanded view timestamp unchanged', () => {
-  render(
-    <HeroUIProvider>
-      <LogItem {...log} index={0} compact={false} />
-    </HeroUIProvider>
-  )
-
-  const timestamp = screen.getByText(log.time)
-  expect(timestamp.title).toBe(log.time)
-  expect([...timestamp.parentElement!.children].map((item) => item.textContent)).toEqual([
-    log.time,
-    'INFO',
-    'TCP'
-  ])
-})
-
 it('shortens milliseconds from a full timestamp when shortTime is unavailable', () => {
   const fullTime = '2026/12/15 15:49:01.075'
   render(
     <HeroUIProvider>
-      <LogItem {...log} time={fullTime} shortTime={undefined} index={0} compact />
+      <LogItem {...log} time={fullTime} shortTime={undefined} index={0} />
     </HeroUIProvider>
   )
 
@@ -66,7 +50,7 @@ it('shortens milliseconds from a full timestamp when shortTime is unavailable', 
 it('keeps time before the level when there is no protocol tag', () => {
   render(
     <HeroUIProvider>
-      <LogItem {...log} payload="Configuration loaded" index={0} compact />
+      <LogItem {...log} payload="Configuration loaded" index={0} />
     </HeroUIProvider>
   )
 
@@ -77,10 +61,10 @@ it('keeps time before the level when there is no protocol tag', () => {
   ])
 })
 
-it('renders borderless tinted pills for level and protocol badges in compact view', () => {
+it('renders borderless tinted pills for level and protocol badges', () => {
   const { rerender } = render(
     <HeroUIProvider>
-      <LogItem {...log} index={0} compact />
+      <LogItem {...log} index={0} />
     </HeroUIProvider>
   )
 
@@ -93,7 +77,7 @@ it('renders borderless tinted pills for level and protocol badges in compact vie
 
   rerender(
     <HeroUIProvider>
-      <LogItem {...log} type="error" index={0} compact />
+      <LogItem {...log} type="error" index={0} />
     </HeroUIProvider>
   )
 
