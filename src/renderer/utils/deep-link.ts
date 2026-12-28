@@ -205,7 +205,7 @@ export async function initDeepLinkIntegration(): Promise<void> {
 
   deepLinkInitialized = true
 
-  const startupUrls = await getCurrent().catch((): string[] => [])
+  const startupUrls = (await getCurrent().catch(() => null)) ?? []
   if (startupUrls.length > 0) {
     await processDeepLinks(startupUrls)
   }

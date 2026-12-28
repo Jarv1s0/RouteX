@@ -56,3 +56,41 @@ it('portals inside the current dialog and closes when its trigger scrolls', asyn
   await act(async () => fireEvent.scroll(screen.getByText('编辑器')))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 })
+
+it('closes on outside click and ignores clicks on disabled items', async () => {
+  const disabledSelect = vi.fn()
+  const enabledSelect = vi.fn()
+  render(
+    <div>
+      <button type="button">外部区域</button>
+      <CustomContextMenu
+        items={
+          <>
+            <ContextMenuItem disabled onSelect={disabledSelect}>
+              禁用项
+            </ContextMenuItem>
+            <ContextMenuItem onSelect={enabledSelect}>可用项</ContextMenuItem>
+          </>
+        }
+      >
+        <div>目标区域</div>
+      </CustomContextMenu>
+    </div>
+  )
+
+  fireEvent.contextMenu(screen.getByText('目标区域'), { clientX: 20, clientY: 20 })
+  await screen.findByRole('menu')
+
+  fireEvent.click(screen.getByRole('menuitem', { name: '禁用项' }))
+  expect(disabledSelect).not.toHaveBeenCalled()
+  expect(screen.getByRole('menu')).toBeTruthy()
+
+  fireEvent.mouseDown(screen.getByRole('button', { name: '外部区域' }))
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+  fireEvent.contextMenu(screen.getByText('目标区域'), { clientX: 20, clientY: 20 })
+  await screen.findByRole('menu')
+  fireEvent.click(screen.getByRole('menuitem', { name: '可用项' }))
+  expect(enabledSelect).toHaveBeenCalledTimes(1)
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+})
