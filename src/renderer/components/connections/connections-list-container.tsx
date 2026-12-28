@@ -37,6 +37,7 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
     timeRefreshTrigger,
     visibleRange,
     closeConnection,
+    closeConnections,
     closeAllConnections,
     updateHiddenRules,
     handleVisibleRangeChange,
@@ -90,16 +91,14 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
       return
     }
 
-    filteredConnections.forEach((connection) => {
-      closeConnection(connection.id)
-    })
+    void closeConnections(filteredConnections.map((connection) => connection.id))
   }, [
     filter,
     quickFilter.network,
     quickFilter.route,
     closeAllConnections,
     filteredConnections,
-    closeConnection
+    closeConnections
   ])
 
   const hideConnection = useCallback(

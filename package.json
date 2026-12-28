@@ -89,7 +89,6 @@
     "prettier": "^3.9.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.5",
     "react-virtuoso": "^4.18.19",
     "rollup-plugin-visualizer": "^7.1.1",

@@ -34,8 +34,8 @@ fn merge_provider_proxies(
 pub(crate) fn build_group_children(
     proxies_map: &serde_json::Map<String, Value>,
     all_names: &[Value],
-    runtime_group_map: &serde_json::Map<String, Value>,
-    icon_map: &serde_json::Map<String, Value>,
+    runtime_group_map: &HashMap<&str, &Value>,
+    icon_map: &HashMap<&str, &Value>,
     seen: &mut HashSet<String>,
 ) -> Vec<Value> {
     all_names
@@ -54,7 +54,7 @@ pub(crate) fn build_group_children(
                             object.insert("icon".to_string(), icon.clone());
                         }
                     } else if let Some(icon) = icon_map.get(name) {
-                        object.insert("icon".to_string(), icon.clone());
+                        object.insert("icon".to_string(), (*icon).clone());
                     }
 
                     if let Some(child_names) = object.get("all").and_then(Value::as_array).cloned()
@@ -91,15 +91,23 @@ pub(crate) fn load_mihomo_groups_value(
     app: &tauri::AppHandle,
     state: &State<'_, CoreState>,
 ) -> Result<Value, String> {
-    let proxies = core_request(state, reqwest::Method::GET, "/proxies", None, None)?;
-    let proxy_providers = core_request(
-        state,
-        reqwest::Method::GET,
-        "/providers/proxies",
-        None,
-        None,
-    )
-    .ok();
+    let core_state: &CoreState = state;
+    let (proxies_res, proxy_providers) = std::thread::scope(|scope| {
+        let providers_handle = scope.spawn(|| {
+            core_request(
+                core_state,
+                reqwest::Method::GET,
+                "/providers/proxies",
+                None,
+                None,
+            )
+            .ok()
+        });
+        let proxies_res = core_request(core_state, reqwest::Method::GET, "/proxies", None, None);
+        let proxy_providers = providers_handle.join().ok().flatten();
+        (proxies_res, proxy_providers)
+    });
+    let proxies = proxies_res?;
     let runtime = current_runtime_value(app, state)?;
 
     Ok(build_mihomo_groups_value_with_providers(
@@ -135,13 +143,13 @@ pub(crate) fn build_mihomo_groups_value_with_providers(
             .unwrap_or(&empty_map),
         proxy_providers,
     );
-    let mut icon_map = serde_json::Map::new();
-    let mut runtime_group_map = serde_json::Map::new();
+    let mut icon_map: HashMap<&str, &Value> = HashMap::with_capacity(proxy_groups.len());
+    let mut runtime_group_map: HashMap<&str, &Value> = HashMap::with_capacity(proxy_groups.len());
     for group in proxy_groups {
         if let Some(name) = group.get("name").and_then(Value::as_str) {
-            runtime_group_map.insert(name.to_string(), group.clone());
+            runtime_group_map.insert(name, group);
             if let Some(icon) = group.get("icon") {
-                icon_map.insert(name.to_string(), icon.clone());
+                icon_map.insert(name, icon);
             }
         }
     }

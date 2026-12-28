@@ -1,6 +1,14 @@
 use crate::desktop::foundation::mihomo_http_client;
 use crate::desktop::models::CoreState;
 use crate::desktop::*;
+use std::sync::atomic::AtomicUsize;
+
+const CLOSE_CONNECTIONS_CONCURRENCY: usize = 6;
+
+fn core_request_diagnostics_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| cfg!(debug_assertions) || std::env::var_os("ROUTEX_DIAGNOSTICS").is_some())
+}
 
 pub(crate) fn core_request(
     state: &CoreState,
@@ -68,46 +76,70 @@ pub(crate) fn core_request(
         return Ok(Value::Null);
     }
     let result = serde_json::from_str::<Value>(&body).map_err(|e| e.to_string());
-    let elapsed_ms = started_at.elapsed().as_millis();
-    if elapsed_ms >= 80 || path == "/rules" || path == "/providers/rules" || path == "/proxies" {
-        eprintln!(
-            "[desktop.core_request] {} {} {}ms",
-            method_for_log, path, elapsed_ms
-        );
+    if core_request_diagnostics_enabled() {
+        let elapsed_ms = started_at.elapsed().as_millis();
+        if elapsed_ms >= 80 || path == "/rules" || path == "/providers/rules" || path == "/proxies" {
+            eprintln!(
+                "[desktop.core_request] {} {} {}ms",
+                method_for_log, path, elapsed_ms
+            );
+        }
     }
     result
 }
 
-pub(crate) fn close_connections_by_group(
-    state: &State<'_, CoreState>,
-    name: &str,
-) -> Result<(), String> {
+pub(crate) fn close_connections_by_group(state: &CoreState, name: &str) -> Result<(), String> {
     let connections = core_request(state, reqwest::Method::GET, "/connections", None, None)?;
-    let items = connections
+    let ids = connections
         .get("connections")
         .and_then(Value::as_array)
-        .cloned()
+        .map(|items| {
+            items
+                .iter()
+                .filter(|item| {
+                    item.get("chains")
+                        .and_then(Value::as_array)
+                        .is_some_and(|chains| chains.iter().any(|chain| chain.as_str() == Some(name)))
+                })
+                .filter_map(|item| item.get("id").and_then(Value::as_str).map(str::to_string))
+                .collect::<Vec<_>>()
+        })
         .unwrap_or_default();
 
-    for item in items {
-        let matches_group = item
-            .get("chains")
-            .and_then(Value::as_array)
-            .is_some_and(|chains| chains.iter().any(|chain| chain.as_str() == Some(name)));
-        if !matches_group {
-            continue;
-        }
-
-        if let Some(id) = item.get("id").and_then(Value::as_str) {
-            let _ = core_request(
-                state,
-                reqwest::Method::DELETE,
-                &format!("/connections/{}", urlencoding::encode(id)),
-                None,
-                None,
-            );
-        }
+    if ids.is_empty() {
+        return Ok(());
     }
+
+    let worker_count = ids.len().min(CLOSE_CONNECTIONS_CONCURRENCY);
+    if worker_count == 1 {
+        let _ = core_request(
+            state,
+            reqwest::Method::DELETE,
+            &format!("/connections/{}", urlencoding::encode(&ids[0])),
+            None,
+            None,
+        );
+        return Ok(());
+    }
+
+    let next_index = AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..worker_count {
+            scope.spawn(|| loop {
+                let index = next_index.fetch_add(1, AtomicOrdering::Relaxed);
+                let Some(id) = ids.get(index) else {
+                    break;
+                };
+                let _ = core_request(
+                    state,
+                    reqwest::Method::DELETE,
+                    &format!("/connections/{}", urlencoding::encode(id)),
+                    None,
+                    None,
+                );
+            });
+        }
+    });
 
     Ok(())
 }
@@ -161,5 +193,66 @@ mod tests {
             });
             assert_eq!(result.unwrap(), json!({}));
         }
+    }
+
+    #[test]
+    fn close_connections_by_group_deletes_only_matching_connections() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let state = CoreState::default();
+        {
+            let mut runtime = state.runtime.lock().unwrap();
+            runtime.controller_url = Some(format!("http://{}", listener.local_addr().unwrap()));
+        }
+
+        let deleted_paths = std::thread::scope(|scope| {
+            let server = scope.spawn(move || {
+                let mut deleted = Vec::new();
+                // Expect 1 GET /connections + 3 DELETE /connections/{id}
+                for _ in 0..4 {
+                    let (mut stream, _) = listener.accept().unwrap();
+                    stream
+                        .set_read_timeout(Some(Duration::from_secs(3)))
+                        .unwrap();
+                    let request_line = BufReader::new(&stream)
+                        .lines()
+                        .next()
+                        .and_then(Result::ok)
+                        .unwrap_or_default();
+                    let response = if request_line.starts_with("GET /connections ") {
+                        let body = r#"{"connections":[{"id":"c1","chains":["Proxy","HK"]},{"id":"c2","chains":["DIRECT"]},{"id":"c3","chains":["Proxy","JP"]},{"id":"c4","chains":["Proxy","SG"]}]}"#;
+                        format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                            body.len(),
+                            body
+                        )
+                    } else if let Some(path) = request_line
+                        .strip_prefix("DELETE ")
+                        .and_then(|rest| rest.split(' ').next())
+                    {
+                        deleted.push(path.to_string());
+                        "HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            .to_string()
+                    } else {
+                        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            .to_string()
+                    };
+                    stream.write_all(response.as_bytes()).unwrap();
+                }
+                deleted.sort();
+                deleted
+            });
+
+            close_connections_by_group(&state, "Proxy").unwrap();
+            server.join().unwrap()
+        });
+
+        assert_eq!(
+            deleted_paths,
+            vec![
+                "/connections/c1".to_string(),
+                "/connections/c3".to_string(),
+                "/connections/c4".to_string(),
+            ]
+        );
     }
 }

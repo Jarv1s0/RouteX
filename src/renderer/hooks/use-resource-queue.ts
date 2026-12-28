@@ -104,8 +104,23 @@ function mergeCappedRecord(
   return Object.fromEntries(Array.from(entries).slice(-limit))
 }
 
-function readCachedIcon(path: string): string | null {
+function normalizeIconDataUrl(raw: string): string {
+  return raw.startsWith('data:') ? raw : `data:image/png;base64,${raw}`
+}
+
+export function readCachedProcessIcon(path: string): string | null {
   return readSharedCache(sharedIconMemoryCache, path, SHARED_ICON_CACHE_LIMIT)
+}
+
+export function writeCachedProcessIcon(path: string, rawIcon: string): string {
+  const normalized = normalizeIconDataUrl(rawIcon)
+  forgetResourceFailure(sharedIconFailureCache, path)
+  writeSharedCache(sharedIconMemoryCache, path, normalized, SHARED_ICON_CACHE_LIMIT)
+  return normalized
+}
+
+function readCachedIcon(path: string): string | null {
+  return readCachedProcessIcon(path)
 }
 
 function writeCachedIcon(path: string, dataUrl: string): void {

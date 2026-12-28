@@ -45,6 +45,7 @@ export interface ConnectionViewState {
 
   // actions
   closeConnection: (id: string) => void
+  closeConnections: (ids: string[]) => Promise<void>
   closeAllConnections: () => void
   updateHiddenRules: (updater: (rules: Set<string>) => Set<string>) => void
   handleTabChange: (tab: ConnectionTab) => void
@@ -53,6 +54,8 @@ export interface ConnectionViewState {
   handleDirectionToggle: () => Promise<void>
   resetVisibleRange: () => void
 }
+
+const CLOSE_CONNECTIONS_CONCURRENCY = 6
 
 export function useConnectionViewState(): ConnectionViewState {
   const { controledMihomoConfig } = useControledMihomoConfig()
@@ -116,10 +119,33 @@ export function useConnectionViewState(): ConnectionViewState {
   const closeConnection = useCallback(
     (id: string): void => {
       if (tab === 'active') {
-        void mihomoCloseConnection(id)
+        void mihomoCloseConnection(id).catch(() => undefined)
         return
       }
       trashClosedConnection(id)
+    },
+    [tab, trashClosedConnection]
+  )
+
+  const closeConnections = useCallback(
+    async (ids: string[]): Promise<void> => {
+      if (ids.length === 0) return
+      if (tab !== 'active') {
+        ids.forEach((id) => trashClosedConnection(id))
+        return
+      }
+
+      let nextIndex = 0
+      const workerCount = Math.min(CLOSE_CONNECTIONS_CONCURRENCY, ids.length)
+      await Promise.all(
+        Array.from({ length: workerCount }, async () => {
+          while (nextIndex < ids.length) {
+            const id = ids[nextIndex]
+            nextIndex += 1
+            await mihomoCloseConnection(id).catch(() => undefined)
+          }
+        })
+      )
     },
     [tab, trashClosedConnection]
   )
@@ -208,6 +234,7 @@ export function useConnectionViewState(): ConnectionViewState {
     setShowHidden,
     setViewMode,
     closeConnection,
+    closeConnections,
     closeAllConnections,
     updateHiddenRules,
     handleTabChange,

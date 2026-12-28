@@ -8,7 +8,7 @@ import {
   mihomoUpdateProxyProviders
 } from '@renderer/api/mihomo'
 import { getHash } from '@renderer/utils/hash'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Layers, RefreshCw } from 'lucide-react'
 import { useProfileConfig } from '@renderer/hooks/use-profile-config'
@@ -17,12 +17,16 @@ import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
+const PROXY_PROVIDER_UPDATE_CONCURRENCY = 4
+
 export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | null }> = ({
   toolbarContainer
 }) => {
   const { t } = useI18n()
   const { profileConfig } = useProfileConfig()
-  const [providerUpdating, setProviderUpdating] = useState<boolean[]>([])
+  const [providerUpdating, setProviderUpdating] = useState<Record<string, boolean>>({})
+  const [updatingAll, setUpdatingAll] = useState(false)
+  const updatingProvidersRef = useRef(new Set<string>())
   const [showProviderDetails, setShowProviderDetails] = useState({
     show: false,
     path: '',
@@ -56,10 +60,6 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
   }, [profileConfig, mutateProviders])
 
   useEffect(() => {
-    setProviderUpdating(Array(proxyProviders.length).fill(false))
-  }, [proxyProviders.length])
-
-  useEffect(() => {
     if (!showProviderDetails.title) return
 
     const fetchProviderPath = async (name: string): Promise<void> => {
@@ -81,31 +81,72 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
     void fetchProviderPath(showProviderDetails.title)
   }, [showProviderDetails.title])
 
-  const onProviderUpdate = async (name: string, index: number): Promise<void> => {
-    setProviderUpdating((prev) => {
-      const next = [...prev]
-      next[index] = true
-      return next
-    })
-    try {
-      await mihomoUpdateProxyProviders(name)
-      mutateProviders()
-    } catch (e) {
-      notifyError(t('profiles.providerUpdateFailed', { name, error: String(e) }))
-    } finally {
-      setProviderUpdating((prev) => {
-        const next = [...prev]
-        next[index] = false
-        return next
-      })
-    }
-  }
+  const updateProvider = useCallback(
+    async (name: string, options?: { skipMutate?: boolean }): Promise<boolean> => {
+      if (updatingProvidersRef.current.has(name)) {
+        return false
+      }
 
-  const updateAllProviders = (): void => {
-    proxyProviders.forEach((provider, index) => {
-      void onProviderUpdate(provider.name, index)
-    })
-  }
+      updatingProvidersRef.current.add(name)
+      setProviderUpdating((prev) => ({ ...prev, [name]: true }))
+      try {
+        await mihomoUpdateProxyProviders(name)
+        if (!options?.skipMutate) {
+          await mutateProviders()
+        }
+        return true
+      } catch (e) {
+        notifyError(t('profiles.providerUpdateFailed', { name, error: String(e) }))
+        return false
+      } finally {
+        updatingProvidersRef.current.delete(name)
+        setProviderUpdating((prev) => ({ ...prev, [name]: false }))
+      }
+    },
+    [mutateProviders, t]
+  )
+
+  const onProviderUpdate = useCallback(
+    async (name: string): Promise<void> => {
+      await updateProvider(name)
+    },
+    [updateProvider]
+  )
+
+  const updateAllProviders = useCallback(async (): Promise<void> => {
+    if (updatingAll) return
+    const providerNames = proxyProviders
+      .map((provider) => provider.name)
+      .filter((name) => !updatingProvidersRef.current.has(name))
+    if (providerNames.length === 0) return
+
+    setUpdatingAll(true)
+    let nextIndex = 0
+    let updatedAny = false
+    const workerCount = Math.min(PROXY_PROVIDER_UPDATE_CONCURRENCY, providerNames.length)
+
+    try {
+      await Promise.all(
+        Array.from({ length: workerCount }, async () => {
+          while (nextIndex < providerNames.length) {
+            const name = providerNames[nextIndex]
+            nextIndex += 1
+            const ok = await updateProvider(name, { skipMutate: true })
+            if (ok) {
+              updatedAny = true
+            }
+          }
+        })
+      )
+      if (updatedAny) {
+        await mutateProviders()
+      }
+    } finally {
+      setUpdatingAll(false)
+    }
+  }, [mutateProviders, proxyProviders, updateProvider, updatingAll])
+
+  const anyUpdating = updatingAll || Object.values(providerUpdating).some(Boolean)
 
   return (
     <div className="mx-2 h-full pb-4">
@@ -118,9 +159,9 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
             size="sm"
             variant="flat"
             className={`ml-auto gap-1.5 px-3 ${CARD_STYLES.TOOLBAR_PRIMARY_ACCENT}`}
-            isLoading={providerUpdating.some(Boolean)}
-            startContent={!providerUpdating.some(Boolean) && <RefreshCw className="text-[14px]" />}
-            onPress={updateAllProviders}
+            isLoading={anyUpdating}
+            startContent={!anyUpdating && <RefreshCw className="text-[14px]" />}
+            onPress={() => void updateAllProviders()}
           >
             {t('page.profiles.updateAllProviders')}
           </Button>,
@@ -149,8 +190,8 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
               key={provider.name}
               provider={provider}
               index={index}
-              updating={providerUpdating[index]}
-              onUpdate={() => onProviderUpdate(provider.name, index)}
+              updating={Boolean(providerUpdating[provider.name])}
+              onUpdate={() => void onProviderUpdate(provider.name)}
               onView={() =>
                 setShowProviderDetails((prev) => ({
                   ...prev,
