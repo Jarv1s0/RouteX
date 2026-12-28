@@ -1,6 +1,6 @@
 use crate::desktop::ipc::{arg_json, arg_str, ipc_handler, IpcHandler};
 use crate::desktop::common::emit_ipc_event;
-use crate::desktop::foundation::{add_quick_rule_store, read_quick_rules, remove_quick_rule_store, set_all_quick_rules_enabled_store, update_quick_rule_store};
+use crate::desktop::foundation::{add_quick_rule_store, read_quick_rules, remove_quick_rule_store, reorder_quick_rules_store, set_all_quick_rules_enabled_store, update_quick_rule_store};
 use crate::desktop::models::QuickRuleInput;
 use crate::desktop::profiles::restart_core_and_emit;
 use crate::desktop::webdav::notify_webdav_config_changed;
@@ -44,6 +44,17 @@ pub(super) fn register_quick_rules_config_handlers(map: &mut HashMap<&'static st
         notify_webdav_config_changed(app);
         restart_core_and_emit(app, state)?;
         emit_ipc_event(app, "quickRulesConfigUpdated", Value::Null);
+        Ok(Value::Null)
+    }));
+    map.insert("reorderQuickRules", ipc_handler!(|app, _, state, args| {
+        let profile_id = args.first().and_then(Value::as_str).unwrap_or("default");
+        let rule_ids = arg_json::<Vec<String>>(args, 1, json!([]))?;
+        let changed = reorder_quick_rules_store(app, profile_id, &rule_ids)?;
+        if changed {
+            notify_webdav_config_changed(app);
+            restart_core_and_emit(app, state)?;
+            emit_ipc_event(app, "quickRulesConfigUpdated", Value::Null);
+        }
         Ok(Value::Null)
     }));
     map.insert("setAllQuickRulesEnabled", ipc_handler!(|app, _, _, args| {

@@ -252,6 +252,7 @@ const Proxies: React.FC = () => {
   const [splitContainerWidth, setSplitContainerWidth] = useState(0)
   const [showDrawerSearch, setShowDrawerSearch] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [hideTimeout, setHideTimeout] = useState(false)
   const [isSettingModalOpen, setIsSettingModalOpen] = useState(false)
   const [draggingGroupName, setDraggingGroupName] = useState<string | null>(null)
   const [optimisticGroupOrder, setOptimisticGroupOrder] = useState<string[] | null>(null)
@@ -305,7 +306,8 @@ const Proxies: React.FC = () => {
     proxyDisplayOrder,
     proxyCols,
     activeGroupName,
-    searchQuery
+    searchQuery,
+    hideTimeout
   })
 
   const {
@@ -481,6 +483,19 @@ const Proxies: React.FC = () => {
     [autoDelayTestOnShow, closeDrawer, delayOpenedGroup]
   )
 
+  const handleCycleSortOrder = useCallback(() => {
+    const orderSequence: Array<'default' | 'delay' | 'name'> = ['default', 'delay', 'name']
+    const currentIndex = orderSequence.indexOf(
+      proxyDisplayOrder as 'default' | 'delay' | 'name'
+    )
+    const nextOrder = orderSequence[(currentIndex + 1) % orderSequence.length]
+    patchAppConfig({ proxyDisplayOrder: nextOrder }).catch((error) => notifyError(error))
+  }, [patchAppConfig, proxyDisplayOrder])
+
+  const handleToggleHideTimeout = useCallback(() => {
+    setHideTimeout((prev) => !prev)
+  }, [])
+
   const handleGroupDragStart = useCallback((event: DragStartEvent) => {
     setDraggingGroupName(String(event.active.id))
   }, [])
@@ -651,6 +666,10 @@ const Proxies: React.FC = () => {
           statusDotClass={singleStatusDotClass}
           searchQuery={searchQuery}
           onSearchQueryChange={setSearchQuery}
+          hideTimeout={hideTimeout}
+          onToggleHideTimeout={handleToggleHideTimeout}
+          proxyDisplayOrder={proxyDisplayOrder as 'default' | 'delay' | 'name'}
+          onCycleSortOrder={handleCycleSortOrder}
           delaying={!!delaying[singleGroup.name]}
           onTestDelay={() => void onGroupDelay(singleGroup)}
           showList
@@ -763,6 +782,10 @@ const Proxies: React.FC = () => {
                   })
                 }}
                 drawerSearchInputRef={drawerSearchInputRef}
+                hideTimeout={hideTimeout}
+                onToggleHideTimeout={handleToggleHideTimeout}
+                proxyDisplayOrder={proxyDisplayOrder as 'default' | 'delay' | 'name'}
+                onCycleSortOrder={handleCycleSortOrder}
                 delaying={!!delaying[drawerGroup.name]}
                 onTestDelay={() => void onGroupDelay(drawerGroup)}
                 onClose={closeDrawer}

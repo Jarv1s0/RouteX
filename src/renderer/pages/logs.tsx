@@ -1,15 +1,4 @@
-import { applyConfigChange } from '@renderer/utils/core-restart'
-import { notifyError } from '@renderer/utils/notify'
-import BasePage from '@renderer/components/base/base-page'
-import ToolbarFilterInput, {
-  type ToolbarFilterActiveChip,
-  type ToolbarFilterGroup
-} from '@renderer/components/base/toolbar-filter-input'
-import LogItem from '@renderer/components/logs/log-item'
-import LogDetailModal from '@renderer/components/logs/log-detail-modal'
-import { AiDiagnosticModal } from '@renderer/components/logs/ai-diagnostic-modal'
-import EmptyState from '@renderer/components/base/empty-state'
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import React from 'react'
 import {
   Button,
   Dropdown,
@@ -23,7 +12,7 @@ import {
   Select,
   SelectItem
 } from '@heroui/react'
-import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
+import { Virtuoso } from 'react-virtuoso'
 import {
   AlignJustify,
   ArrowDown,
@@ -35,358 +24,53 @@ import {
   SlidersHorizontal,
   Trash2
 } from 'lucide-react'
-import { saveFile } from '@renderer/api/file'
-import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
+import BasePage from '@renderer/components/base/base-page'
+import ToolbarFilterInput from '@renderer/components/base/toolbar-filter-input'
+import LogItem from '@renderer/components/logs/log-item'
+import LogDetailModal from '@renderer/components/logs/log-detail-modal'
+import { AiDiagnosticModal } from '@renderer/components/logs/ai-diagnostic-modal'
+import EmptyState from '@renderer/components/base/empty-state'
+import { useLogsPageModel } from '@renderer/hooks/use-logs-page-model'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import {
-  releaseLogsListeners,
-  releaseLogsView,
-  retainLogsListeners,
-  retainLogsView,
-  useLogsStore
-} from '@renderer/store/use-logs-store'
 import { useI18n } from '@renderer/i18n'
-import { includesIgnoreCase } from '@renderer/utils/includes'
-import { formatFullLogTime, parseLogPayload } from '@renderer/utils/log-styles'
-
-function normalizeLogDaysInput(value: string): number {
-  const parsed = Number.parseInt(value, 10)
-  if (!Number.isFinite(parsed) || parsed < 1) {
-    return 7
-  }
-
-  return Math.min(parsed, 3650)
-}
-
-const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
-  debug: 0,
-  info: 1,
-  warning: 2,
-  error: 3,
-  silent: 4
-}
-
-const MODULE_FILTERS = ['ALL', 'TCP', 'DNS', 'TUN', 'RULE', 'SNIFFER'] as const
-type ModuleFilter = (typeof MODULE_FILTERS)[number]
-type ViewLevelFilter = 'all' | 'warnError' | 'error'
-
-function matchesViewLevel(type: LogLevel, viewLevel: ViewLevelFilter): boolean {
-  if (viewLevel === 'all') return true
-  if (viewLevel === 'error') return type === 'error'
-  return type === 'warning' || type === 'error'
-}
-
-type CompiledLogQuery =
-  | { kind: 'empty' }
-  | { kind: 'invalid-regex' }
-  | { kind: 'regex'; regex: RegExp }
-  | { kind: 'tokens'; includes: string[]; excludes: string[] }
-
-function compileLogQuery(query: string, isRegex: boolean): CompiledLogQuery {
-  const trimmed = query.trim()
-  if (!trimmed) return { kind: 'empty' }
-
-  if (isRegex) {
-    try {
-      return { kind: 'regex', regex: new RegExp(trimmed, 'i') }
-    } catch {
-      return { kind: 'invalid-regex' }
-    }
-  }
-
-  const includes: string[] = []
-  const excludes: string[] = []
-  for (const token of trimmed.split(/\s+/)) {
-    if (!token) continue
-    if (token.startsWith('-') && token.length > 1) {
-      excludes.push(token.slice(1))
-    } else {
-      includes.push(token)
-    }
-  }
-  return { kind: 'tokens', includes, excludes }
-}
-
-function matchesLogQuery(log: ControllerLog, compiled: CompiledLogQuery): boolean {
-  if (compiled.kind === 'empty') return true
-  if (compiled.kind === 'invalid-regex') return false
-  if (compiled.kind === 'regex') {
-    return compiled.regex.test(log.payload) || compiled.regex.test(log.type)
-  }
-
-  for (const exclude of compiled.excludes) {
-    if (includesIgnoreCase(log.payload, exclude) || includesIgnoreCase(log.type, exclude)) {
-      return false
-    }
-  }
-  for (const include of compiled.includes) {
-    if (!includesIgnoreCase(log.payload, include) && !includesIgnoreCase(log.type, include)) {
-      return false
-    }
-  }
-  return true
-}
 
 const Logs: React.FC = () => {
   const { t } = useI18n()
-  const logs = useLogsStore((state) => state.logs)
-  const paused = useLogsStore((state) => state.paused)
-  const setPaused = useLogsStore((state) => state.setPaused)
-  const clearLogs = useLogsStore((state) => state.clearLogs)
-
-  const [filter, setFilter] = useState('')
-  const [isRegex, setIsRegex] = useState(false)
-  const [moduleFilter, setModuleFilter] = useState<ModuleFilter>('ALL')
-  const [viewLevelFilter, setViewLevelFilter] = useState<ViewLevelFilter>('all')
-  const [compact, setCompact] = useState(true)
-  const [isAtBottom, setIsAtBottom] = useState(true)
-  const [unreadCount, setUnreadCount] = useState(0)
-  const [selectedLog, setSelectedLog] = useState<(ControllerLog & { time?: string }) | null>(null)
-  const [showAiDiagnostic, setShowAiDiagnostic] = useState(false)
-
-  const { appConfig, patchAppConfig } = useAppConfig()
-  const { maxLogDays = 7 } = appConfig || {}
-  const [logDaysInput, setLogDaysInput] = useState(maxLogDays.toString())
-  const { controledMihomoConfig } = useControledMihomoConfig()
-  const { 'log-level': logLevel = 'info' } = controledMihomoConfig || {}
-
-  const virtuosoRef = useRef<VirtuosoHandle>(null)
-  const lastSeenLogIdRef = useRef<number | null>(null)
-  const fallbackPrevLogKeysRef = useRef<Set<string> | null>(null)
-
-  // Use deferred filter to prevent input lagging and reduce frequent re-filters on high volume incoming logs
-  const deferredFilter = useDeferredValue(filter)
-
-  const compiledQuery = useMemo(
-    () => compileLogQuery(deferredFilter, isRegex),
-    [deferredFilter, isRegex]
-  )
-  const isInvalidRegex = compiledQuery.kind === 'invalid-regex'
-
-  const levelVisibleLogs = useMemo(() => {
-    if (logLevel === 'silent') return []
-    return logs.filter((log) => LOG_LEVEL_PRIORITY[log.type] >= LOG_LEVEL_PRIORITY[logLevel])
-  }, [logs, logLevel])
-
-  const quickFilterCounts = useMemo(() => {
-    const moduleCounts: Record<ModuleFilter, number> = {
-      ALL: 0,
-      TCP: 0,
-      DNS: 0,
-      TUN: 0,
-      RULE: 0,
-      SNIFFER: 0
-    }
-    const viewLevelCounts: Record<ViewLevelFilter, number> = {
-      all: 0,
-      warnError: 0,
-      error: 0
-    }
-
-    for (const log of levelVisibleLogs) {
-      const parsedTag = parseLogPayload(log.payload).tag?.toUpperCase()
-      if (matchesViewLevel(log.type, viewLevelFilter)) {
-        moduleCounts.ALL += 1
-        if (parsedTag && parsedTag in moduleCounts && parsedTag !== 'ALL') {
-          moduleCounts[parsedTag as Exclude<ModuleFilter, 'ALL'>] += 1
-        }
-      }
-      if (moduleFilter === 'ALL' || parsedTag === moduleFilter) {
-        viewLevelCounts.all += 1
-        if (matchesViewLevel(log.type, 'warnError')) viewLevelCounts.warnError += 1
-        if (matchesViewLevel(log.type, 'error')) viewLevelCounts.error += 1
-      }
-    }
-
-    return { moduleCounts, viewLevelCounts }
-  }, [levelVisibleLogs, moduleFilter, viewLevelFilter])
-
-  const filteredLogs = useMemo(() => {
-    return levelVisibleLogs.filter((log) => {
-      if (!matchesViewLevel(log.type, viewLevelFilter)) return false
-      if (moduleFilter !== 'ALL') {
-        const parsed = parseLogPayload(log.payload)
-        if (parsed.tag?.toUpperCase() !== moduleFilter) return false
-      }
-      return matchesLogQuery(log, compiledQuery)
-    })
-  }, [levelVisibleLogs, moduleFilter, viewLevelFilter, compiledQuery])
-
-  useEffect(() => {
-    retainLogsListeners()
-    retainLogsView()
-    return () => {
-      releaseLogsView()
-      releaseLogsListeners()
-    }
-  }, [])
-
-  useEffect(() => {
-    setLogDaysInput(maxLogDays.toString())
-  }, [maxLogDays])
-
-  // Count newly buffered visible logs while the user is away from the bottom.
-  useEffect(() => {
-    const lastLog = logs.length > 0 ? logs[logs.length - 1] : undefined
-    if (lastLog && typeof lastLog.id === 'number') {
-      const latestId = lastLog.id
-      const prevMaxId = lastSeenLogIdRef.current
-      lastSeenLogIdRef.current = latestId
-      fallbackPrevLogKeysRef.current = null
-
-      if (prevMaxId === null || isAtBottom || paused) {
-        if (isAtBottom) setUnreadCount(0)
-        return
-      }
-
-      if (latestId <= prevMaxId) {
-        return
-      }
-
-      let addedCount = 0
-      for (let i = filteredLogs.length - 1; i >= 0; i--) {
-        const id = filteredLogs[i].id
-        if (typeof id !== 'number' || id <= prevMaxId) {
-          break
-        }
-        addedCount += 1
-      }
-      if (addedCount > 0) {
-        setUnreadCount((prev) => prev + addedCount)
-      }
-      return
-    }
-
-    lastSeenLogIdRef.current = null
-    const prevKeys = fallbackPrevLogKeysRef.current
-    const nextKeys = new Set<string>()
-    for (let i = 0; i < logs.length; i++) {
-      const log = logs[i]
-      nextKeys.add(String(log.id ?? `${log.time ?? log.timestamp ?? ''}-${log.payload}`))
-    }
-    fallbackPrevLogKeysRef.current = nextKeys
-
-    if (!prevKeys || isAtBottom || paused) {
-      if (isAtBottom) setUnreadCount(0)
-      return
-    }
-
-    let addedCount = 0
-    for (let i = 0; i < filteredLogs.length; i++) {
-      const log = filteredLogs[i]
-      const key = String(log.id ?? `${log.time ?? log.timestamp ?? ''}-${log.payload}`)
-      if (!prevKeys.has(key)) {
-        addedCount += 1
-      }
-    }
-    if (addedCount > 0) {
-      setUnreadCount((prev) => prev + addedCount)
-    }
-  }, [logs, filteredLogs, isAtBottom, paused])
-
-  const diagnosticViewLogs = useMemo(() => {
-    if (!showAiDiagnostic || filteredLogs.length === 0) return []
-    return filteredLogs
-      .slice(-120)
-      .map((log) => `[${formatFullLogTime(log)}] [${log.type.toUpperCase()}] ${log.payload}`)
-  }, [filteredLogs, showAiDiagnostic])
-
-  const handleExportLogs = async () => {
-    if (filteredLogs.length === 0) {
-      return
-    }
-    const content = filteredLogs
-      .map((log) => `[${formatFullLogTime(log)}] [${log.type.toUpperCase()}] ${log.payload}`)
-      .join('\n')
-    const defaultName = `routex-logs-${new Date().toISOString().slice(0, 10)}.txt`
-    await saveFile(content, defaultName, 'txt')
-  }
-
-  const handleScrollToBottom = useCallback(() => {
-    if (filteredLogs.length === 0) return
-    virtuosoRef.current?.scrollToIndex({
-      index: filteredLogs.length - 1,
-      behavior: 'smooth',
-      align: 'end'
-    })
-    setIsAtBottom(true)
-    setUnreadCount(0)
-  }, [filteredLogs.length])
-
-  const handleQuickFilter = useCallback((keyword: string) => {
-    setIsRegex(false)
-    setFilter(keyword)
-  }, [])
-
-  const activeChips = useMemo<ToolbarFilterActiveChip[]>(() => {
-    const chips: ToolbarFilterActiveChip[] = []
-    if (moduleFilter !== 'ALL') {
-      chips.push({
-        key: 'module',
-        label: moduleFilter,
-        onRemove: () => setModuleFilter('ALL')
-      })
-    }
-    if (viewLevelFilter !== 'all') {
-      chips.push({
-        key: 'viewLevel',
-        label:
-          viewLevelFilter === 'error'
-            ? t('page.logs.viewLevelError')
-            : t('page.logs.viewLevelWarnError'),
-        tone: viewLevelFilter === 'error' ? 'danger' : 'warning',
-        onRemove: () => setViewLevelFilter('all')
-      })
-    }
-    return chips
-  }, [moduleFilter, viewLevelFilter, t])
-
-  const filterGroups = useMemo<ToolbarFilterGroup[]>(
-    () => [
-      {
-        key: 'module',
-        title: t('page.logs.moduleGroup'),
-        options: MODULE_FILTERS.map((mod) => ({
-          key: mod,
-          label: mod === 'ALL' ? t('page.logs.allModules') : mod,
-          count: quickFilterCounts.moduleCounts[mod],
-          active: moduleFilter === mod,
-          onSelect: () => setModuleFilter(mod)
-        }))
-      },
-      {
-        key: 'viewLevel',
-        title: t('page.logs.viewLevelGroup'),
-        options: [
-          {
-            key: 'all',
-            label: t('page.logs.viewLevelAll'),
-            count: quickFilterCounts.viewLevelCounts.all,
-            active: viewLevelFilter === 'all',
-            onSelect: () => setViewLevelFilter('all')
-          },
-          {
-            key: 'warnError',
-            label: t('page.logs.viewLevelWarnError'),
-            count: quickFilterCounts.viewLevelCounts.warnError,
-            active: viewLevelFilter === 'warnError',
-            tone: 'warning',
-            onSelect: () => setViewLevelFilter('warnError')
-          },
-          {
-            key: 'error',
-            label: t('page.logs.viewLevelError'),
-            count: quickFilterCounts.viewLevelCounts.error,
-            active: viewLevelFilter === 'error',
-            tone: 'danger',
-            onSelect: () => setViewLevelFilter('error')
-          }
-        ]
-      }
-    ],
-    [moduleFilter, quickFilterCounts, t, viewLevelFilter]
-  )
+  const {
+    logs,
+    paused,
+    setPaused,
+    filter,
+    setFilter,
+    deferredFilter,
+    isRegex,
+    setIsRegex,
+    isInvalidRegex,
+    compact,
+    setCompact,
+    isAtBottom,
+    unreadCount,
+    selectedLog,
+    setSelectedLog,
+    showAiDiagnostic,
+    setShowAiDiagnostic,
+    logDaysInput,
+    setLogDaysInput,
+    logLevel,
+    virtuosoRef,
+    filteredLogs,
+    diagnosticViewLogs,
+    activeChips,
+    filterGroups,
+    handleExportLogs,
+    handleScrollToBottom,
+    handleQuickFilter,
+    handleCommitLogDays,
+    handleLogLevelChange,
+    handleClearLogs,
+    handleResetFilters,
+    handleAtBottomStateChange
+  } = useLogsPageModel()
 
   return (
     <BasePage
@@ -431,11 +115,7 @@ const Logs: React.FC = () => {
                       min={1}
                       value={logDaysInput}
                       onValueChange={setLogDaysInput}
-                      onBlur={() => {
-                        const val = normalizeLogDaysInput(logDaysInput)
-                        setLogDaysInput(val.toString())
-                        patchAppConfig({ maxLogDays: val }).catch((error) => notifyError(error))
-                      }}
+                      onBlur={handleCommitLogDays}
                     />
                     <span className="text-xs text-foreground/65">{t('page.logs.days')}</span>
                   </div>
@@ -457,7 +137,6 @@ const Logs: React.FC = () => {
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <div className="shrink-0 z-40 bg-transparent w-full overflow-x-auto px-2 py-2">
           <div className={`w-full flex items-center gap-2 ${CARD_STYLES.GLASS_TOOLBAR}`}>
-            {/* Left: Core Log Level */}
             <Select
               classNames={CARD_STYLES.GLASS_SELECT}
               popoverProps={{
@@ -474,13 +153,7 @@ const Logs: React.FC = () => {
               aria-label={t('page.logs.level')}
               selectedKeys={new Set([logLevel])}
               disallowEmptySelection={true}
-              onSelectionChange={async (v) => {
-                try {
-                  await applyConfigChange({ core: { 'log-level': v.currentKey as LogLevel } })
-                } catch (error) {
-                  notifyError(error)
-                }
-              }}
+              onSelectionChange={(v) => void handleLogLevelChange(v.currentKey as LogLevel)}
             >
               <SelectItem key="silent">{t('page.logs.silent')}</SelectItem>
               <SelectItem key="error">{t('page.logs.error')}</SelectItem>
@@ -489,7 +162,6 @@ const Logs: React.FC = () => {
               <SelectItem key="debug">{t('page.logs.debug')}</SelectItem>
             </Select>
 
-            {/* Center: Unified Filter Input */}
             <ToolbarFilterInput
               value={filter}
               onValueChange={setFilter}
@@ -500,10 +172,7 @@ const Logs: React.FC = () => {
               countLabel={`${filteredLogs.length} / ${logs.length}`}
               activeChips={activeChips}
               filterGroups={filterGroups}
-              onResetFilters={() => {
-                setModuleFilter('ALL')
-                setViewLevelFilter('all')
-              }}
+              onResetFilters={handleResetFilters}
               extraEndContent={
                 <div className="flex items-center gap-1 shrink-0">
                   {paused && (
@@ -530,7 +199,6 @@ const Logs: React.FC = () => {
               }
             />
 
-            {/* Right: Actions Group */}
             <div className="flex items-center gap-1 shrink-0">
               <Button
                 size="sm"
@@ -574,10 +242,7 @@ const Logs: React.FC = () => {
                 title={t('page.logs.clear')}
                 className={`text-foreground/80 hover:text-danger hover:bg-danger/10 ${CARD_STYLES.GLASS_TOOLBAR_BUTTON}`}
                 variant="light"
-                onPress={() => {
-                  clearLogs()
-                  setUnreadCount(0)
-                }}
+                onPress={handleClearLogs}
               >
                 <Trash2 className="text-[14px]" />
               </Button>
@@ -634,29 +299,24 @@ const Logs: React.FC = () => {
               data={filteredLogs}
               initialTopMostItemIndex={filteredLogs.length - 1}
               followOutput={!paused && isAtBottom ? 'smooth' : false}
-              atBottomStateChange={(atBottom) => {
-                setIsAtBottom(atBottom)
-                if (atBottom) setUnreadCount(0)
-              }}
-              itemContent={(i, log) => {
-                return (
-                  <LogItem
-                    index={i}
-                    id={log.id}
-                    key={log.id ?? `${log.time ?? log.timestamp ?? ''}-${log.payload}-${i}`}
-                    time={log.time}
-                    timestamp={log.timestamp}
-                    shortTime={log.shortTime}
-                    type={log.type}
-                    payload={log.payload}
-                    compact={compact}
-                    searchQuery={deferredFilter}
-                    isRegexSearch={isRegex}
-                    onPress={setSelectedLog}
-                    onQuickFilter={handleQuickFilter}
-                  />
-                )
-              }}
+              atBottomStateChange={handleAtBottomStateChange}
+              itemContent={(i, log) => (
+                <LogItem
+                  index={i}
+                  id={log.id}
+                  key={log.id ?? `${log.time ?? log.timestamp ?? ''}-${log.payload}-${i}`}
+                  time={log.time}
+                  timestamp={log.timestamp}
+                  shortTime={log.shortTime}
+                  type={log.type}
+                  payload={log.payload}
+                  compact={compact}
+                  searchQuery={deferredFilter}
+                  isRegexSearch={isRegex}
+                  onPress={setSelectedLog}
+                  onQuickFilter={handleQuickFilter}
+                />
+              )}
             />
           )}
 

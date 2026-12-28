@@ -1,4 +1,20 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type Modifier
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy
+} from '@dnd-kit/sortable'
 import { Chip } from '@heroui/react'
 import { List } from 'lucide-react'
 import EmptyState from '@renderer/components/base/empty-state'
@@ -6,11 +22,13 @@ import ConfirmModal from '@renderer/components/base/base-confirm'
 import QuickRuleEditorModal from '@renderer/components/rules/quick-rule-editor-modal'
 import LocalRuleItem from '@renderer/components/rules/local-rule-item'
 import { mihomoToggleRuleDisabled } from '@renderer/api/mihomo'
-import { removeQuickRule, updateQuickRule } from '@renderer/api/quick-rules'
+import { removeQuickRule, reorderQuickRules, updateQuickRule } from '@renderer/api/quick-rules'
 import { notifyError } from '@renderer/utils/notify'
 import { resolveFinalProxyNode } from '@renderer/utils/proxy-groups'
 import { useI18n } from '@renderer/i18n'
 import type { KeyedMutator } from 'swr'
+
+const VERTICAL_ONLY_MODIFIERS: Modifier[] = [({ transform }) => ({ ...transform, x: 0 })]
 
 const formatQuickRule = (
   rule: Pick<QuickRule, 'type' | 'value' | 'target' | 'noResolve'>
@@ -55,6 +73,21 @@ const LocalRulesTab: React.FC<LocalRulesTabProps> = ({
 }) => {
   const { t } = useI18n()
   const [pendingDeleteQuickRule, setPendingDeleteQuickRule] = useState<QuickRule | null>(null)
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5
+      }
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates
+    })
+  )
+  const canSort = !deferredFilter.trim() && filteredQuickRules.length > 1
+  const sortableRuleIds = useMemo(
+    () => filteredQuickRules.map((rule) => rule.id),
+    [filteredQuickRules]
+  )
 
   const getQuickRuleRuntimeIndex = useCallback(
     (targetRule: QuickRule): number | null => {
@@ -141,6 +174,41 @@ const LocalRulesTab: React.FC<LocalRulesTabProps> = ({
     setPendingDeleteQuickRule(rule)
   }, [])
 
+  const handleReorderQuickRules = useCallback(
+    async (event: DragEndEvent) => {
+      const { active, over } = event
+      if (!over || active.id === over.id || !quickRulesData?.rules?.length) {
+        return
+      }
+
+      const rules = quickRulesData.rules
+      const oldIndex = rules.findIndex((item) => item.id === String(active.id))
+      const newIndex = rules.findIndex((item) => item.id === String(over.id))
+      if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
+        return
+      }
+
+      const previousQuickRulesData = quickRulesData
+      const nextRules = arrayMove(rules, oldIndex, newIndex)
+      await mutateQuickRules({ ...quickRulesData, rules: nextRules }, { revalidate: false })
+
+      try {
+        await reorderQuickRules(
+          profileId,
+          nextRules.map((item) => item.id)
+        )
+        await mutateQuickRules()
+        setTimeout(() => {
+          void mutateRules()
+        }, 250)
+      } catch (error) {
+        await mutateQuickRules(previousQuickRulesData, { revalidate: false })
+        notifyError(t('rules.reorderFailed', { error: String(error) }))
+      }
+    },
+    [mutateQuickRules, mutateRules, profileId, quickRulesData, t]
+  )
+
   return (
     <div className="flex-1 min-h-0 overflow-y-auto">
       {isQuickRuleModalOpen && (
@@ -187,27 +255,39 @@ const LocalRulesTab: React.FC<LocalRulesTabProps> = ({
           </div>
         )}
         {filteredQuickRules.length > 0 ? (
-          <div className="flex flex-col">
-            {filteredQuickRules.map((rule, index) => {
-              const targetMissing = missingRuleTargetIds.has(rule.id)
-              const effectiveTarget =
-                targetMissing && runtimeRuleTargets.has('Proxy') ? 'Proxy' : rule.target
-              const finalNode = resolveFinalProxyNode(groups, effectiveTarget) ?? undefined
-              return (
-                <LocalRuleItem
-                  key={rule.id}
-                  rule={rule}
-                  effectiveTarget={effectiveTarget}
-                  index={index}
-                  targetMissing={targetMissing}
-                  finalNode={finalNode}
-                  onToggle={handleToggleQuickRule}
-                  onEdit={onOpenEditQuickRule}
-                  onDelete={handleDeleteQuickRule}
-                />
-              )
-            })}
-          </div>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={VERTICAL_ONLY_MODIFIERS}
+            onDragEnd={(event) => {
+              void handleReorderQuickRules(event)
+            }}
+          >
+            <SortableContext items={sortableRuleIds} strategy={verticalListSortingStrategy}>
+              <div className="flex flex-col">
+                {filteredQuickRules.map((rule, index) => {
+                  const targetMissing = missingRuleTargetIds.has(rule.id)
+                  const effectiveTarget =
+                    targetMissing && runtimeRuleTargets.has('Proxy') ? 'Proxy' : rule.target
+                  const finalNode = resolveFinalProxyNode(groups, effectiveTarget) ?? undefined
+                  return (
+                    <LocalRuleItem
+                      key={rule.id}
+                      rule={rule}
+                      effectiveTarget={effectiveTarget}
+                      index={index}
+                      targetMissing={targetMissing}
+                      finalNode={finalNode}
+                      sortable={canSort}
+                      onToggle={handleToggleQuickRule}
+                      onEdit={onOpenEditQuickRule}
+                      onDelete={handleDeleteQuickRule}
+                    />
+                  )
+                })}
+              </div>
+            </SortableContext>
+          </DndContext>
         ) : (
           <div className="flex-1 min-h-0">
             <EmptyState

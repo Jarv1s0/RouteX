@@ -1,4 +1,5 @@
 use super::*;
+use crate::desktop::foundation::reorder_quick_rules_in_place;
 
 #[test]
 fn profile_config_normalization_repairs_current_and_dedupes_actives() {
@@ -200,6 +201,39 @@ fn quick_rules_normalization_drops_invalid_rules_and_forces_version() {
     assert_eq!(rules.len(), 1);
     assert_eq!(rules[0].id, "rule-1");
     assert_eq!(rules[0].source, "manual");
+}
+
+#[test]
+fn quick_rules_reorder_preserves_unspecified_rules_and_ignores_unknown_ids() {
+    let make_rule = |id: &str| QuickRule {
+        id: id.to_string(),
+        rule_type: "DOMAIN-SUFFIX".to_string(),
+        value: format!("{id}.example.com"),
+        target: "Proxy".to_string(),
+        no_resolve: Some(false),
+        enabled: true,
+        source: "manual".to_string(),
+        created_at: 1,
+        updated_at: 1,
+    };
+    let mut rules = vec![make_rule("a"), make_rule("b"), make_rule("c")];
+
+    assert!(!reorder_quick_rules_in_place(
+        &mut rules,
+        &["a".to_string(), "b".to_string(), "c".to_string()]
+    ));
+
+    assert!(reorder_quick_rules_in_place(
+        &mut rules,
+        &[
+            "c".to_string(),
+            "missing".to_string(),
+            "a".to_string(),
+            "c".to_string()
+        ]
+    ));
+    let ids: Vec<&str> = rules.iter().map(|rule| rule.id.as_str()).collect();
+    assert_eq!(ids, vec!["c", "a", "b"]);
 }
 
 #[test]

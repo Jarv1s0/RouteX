@@ -1,9 +1,10 @@
 import React, { memo } from 'react'
 import { Button, Card, CardBody, Tooltip } from '@heroui/react'
-import { FilePenLine, Trash2 } from 'lucide-react'
+import { FilePenLine, GripVertical, Trash2 } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
 import FlaggedName from '@renderer/components/base/flagged-name'
 import AppSwitch from '@renderer/components/base/app-switch'
+import { useSortableCard } from '@renderer/hooks/use-sortable-card'
 import { getRuleFinalNodeBadgeClass, getRuleTargetBadgeClass } from '@renderer/utils/proxy-colors'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
@@ -13,24 +14,56 @@ interface LocalRuleItemProps {
   index: number
   targetMissing: boolean
   finalNode?: string
+  sortable?: boolean
   onToggle: (rule: QuickRule) => void
   onEdit: (rule: QuickRule) => void
   onDelete: (rule: QuickRule) => void
 }
 
 const LocalRuleItem: React.FC<LocalRuleItemProps> = memo(
-  ({ rule, effectiveTarget, index, targetMissing, finalNode, onToggle, onEdit, onDelete }) => {
+  ({
+    rule,
+    effectiveTarget,
+    index,
+    targetMissing,
+    finalNode,
+    sortable = false,
+    onToggle,
+    onEdit,
+    onDelete
+  }) => {
     const { t } = useI18n()
     const displayTarget = effectiveTarget ?? rule.target
+    const { attributes, listeners, setNodeRef, wrapperStyle, isDragging } = useSortableCard({
+      id: rule.id
+    })
 
     return (
-      <div className="w-full pb-2">
+      <div
+        ref={sortable ? setNodeRef : undefined}
+        style={sortable ? wrapperStyle : undefined}
+        className="w-full pb-2"
+      >
         <Card
           shadow="sm"
-          className={`group ${CARD_STYLES.MANAGEMENT_CARD} ${CARD_STYLES.MANAGEMENT_NEUTRAL} ${!rule.enabled ? 'grayscale' : ''}`}
+          className={`group ${CARD_STYLES.MANAGEMENT_CARD} ${CARD_STYLES.MANAGEMENT_NEUTRAL} ${!rule.enabled ? 'grayscale' : ''} ${
+            isDragging ? 'ring-1 ring-primary/40 shadow-lg' : ''
+          }`}
         >
           <CardBody className="w-full py-2.5 px-4">
             <div className="flex items-center gap-2">
+              {sortable && (
+                <button
+                  type="button"
+                  aria-label={t('rules.dragHandle')}
+                  title={t('rules.dragHandle')}
+                  {...attributes}
+                  {...listeners}
+                  className="inline-flex h-6 w-4 -ml-1.5 shrink-0 cursor-grab items-center justify-center rounded text-foreground/30 transition-colors hover:text-foreground/70 group-hover:text-foreground/50 active:cursor-grabbing"
+                >
+                  <GripVertical className="text-[14px]" />
+                </button>
+              )}
               {/* 开关 和 序号 */}
               <AppSwitch
                 size="sm"

@@ -946,3 +946,49 @@ html.reduce-transparency.dark
   div[data-slot='input-wrapper'] {
   border-color: rgba(255, 255, 255, 0.12) !important;
 }
+
+html.reduce-transparency .rt-glass-modal {
+  background-color: hsl(var(--heroui-background)) !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+  backdrop-filter: none !important;
+}
+
+html.reduce-transparency.dark .rt-glass-modal {
+  background-color: hsl(222 12% 11.5%) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  backdrop-filter: none !important;
+}
+
+html.reduce-transparency .rt-glass-modal-backdrop {
+  background-color: rgba(15, 23, 42, 0.48) !important;
+  backdrop-filter: none !important;
+}
+
+html.reduce-transparency.dark .rt-glass-modal-backdrop {
+  background-color: rgba(0, 0, 0, 0.68) !important;
+  backdrop-filter: none !important;
+}
+
+html.reduce-transparency .rt-table-header,
+html.reduce-transparency .rt-table-pinned-header,
+html.reduce-transparency .rt-table-pinned-cell {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  backdrop-filter: none !important;
+}
+
+html.reduce-transparency.dark .rt-table-header,
+html.reduce-transparency.dark .rt-table-pinned-header,
+html.reduce-transparency.dark .rt-table-pinned-cell {
+  background-color: hsl(222 12% 11%) !important;
+  backdrop-filter: none !important;
+}
+
+html.reduce-transparency .rt-table-header,
+html.reduce-transparency .rt-table-cell {
+  border-color: rgba(15, 23, 42, 0.13) !important;
+}
+
+html.reduce-transparency.dark .rt-table-header,
+html.reduce-transparency.dark .rt-table-cell {
+  border-color: rgba(255, 255, 255, 0.11) !important;
+}

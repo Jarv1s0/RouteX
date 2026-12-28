@@ -104,3 +104,35 @@ it('preserves hidden or other-profile group names when reordering visible groups
   expect(reorderGroupOrder(existingOrder, visibleNames, 'Proxy', 'Proxy')).toBeNull()
   expect(reorderGroupOrder(existingOrder, visibleNames, 'Unknown', 'Proxy')).toBeNull()
 })
+
+it('hides timed-out nodes while keeping healthy and untested nodes when hideTimeout is enabled', () => {
+  const group = makeGroup('AI', ['Healthy-01', 'Timeout-01', 'Untested-01'])
+  group.all[1].history = [{ time: '2026-11-25T00:00:00Z', delay: 0 }]
+  group.all[2].history = []
+
+  const { result, rerender } = renderHook(
+    ({ hideTimeout }: { hideTimeout: boolean }) =>
+      useProxyListModel({
+        mode: 'rule',
+        allGroups: [group],
+        groupOrder: [],
+        proxyDisplayOrder: 'default',
+        proxyCols: 'auto',
+        activeGroupName: 'AI',
+        hideTimeout
+      }),
+    { initialProps: { hideTimeout: false } }
+  )
+
+  expect(result.current.proxyChunks.flat().map((node) => node.name)).toEqual([
+    'Healthy-01',
+    'Timeout-01',
+    'Untested-01'
+  ])
+
+  rerender({ hideTimeout: true })
+  expect(result.current.proxyChunks.flat().map((node) => node.name)).toEqual([
+    'Healthy-01',
+    'Untested-01'
+  ])
+})

@@ -103,6 +103,7 @@ vi.mock('@renderer/api/quick-rules', () => ({
   GLOBAL_QUICK_RULES_PROFILE_ID: 'global',
   getQuickRules: vi.fn(),
   removeQuickRule: vi.fn(),
+  reorderQuickRules: vi.fn().mockResolvedValue(undefined),
   setAllQuickRulesEnabled: mocks.setAllQuickRulesEnabled,
   updateQuickRule: vi.fn()
 }))

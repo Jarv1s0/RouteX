@@ -319,3 +319,38 @@ it('locks group drag horizontally in single-column mode and clamps to container 
     )
   ).toEqual({ x: -300, y: 12, scaleX: 1, scaleY: 1 })
 })
+
+it('supports hiding timed-out nodes and cycling node sort order from the drawer header', () => {
+  const proxyGroup = makeGroup('Proxy', 'US-01')
+  proxyGroup.all.push({
+    ...proxyGroup.all[0],
+    id: 'Dead-01',
+    name: 'Dead-01',
+    history: [{ time: '2026-11-25T00:00:00Z', delay: 0 }]
+  })
+  mocks.groups = [proxyGroup, makeGroup('AI', 'JP-01')]
+
+  render(
+    <HeroUIProvider>
+      <Proxies />
+    </HeroUIProvider>
+  )
+
+  fireEvent.click(screen.getByText('Proxy'))
+  expect(screen.getAllByTestId('drawer-node').map((el) => el.textContent)).toEqual([
+    'US-01',
+    'Dead-01'
+  ])
+
+  fireEvent.click(screen.getByRole('button', { name: 'proxies.hideTimeout' }))
+  expect(screen.getAllByTestId('drawer-node').map((el) => el.textContent)).toEqual(['US-01'])
+
+  fireEvent.click(screen.getByRole('button', { name: 'proxies.showTimeout' }))
+  expect(screen.getAllByTestId('drawer-node').map((el) => el.textContent)).toEqual([
+    'US-01',
+    'Dead-01'
+  ])
+
+  fireEvent.click(screen.getByRole('button', { name: 'proxies.quickSortTitle' }))
+  expect(mocks.patchAppConfig).toHaveBeenCalledWith({ proxyDisplayOrder: 'delay' })
+})

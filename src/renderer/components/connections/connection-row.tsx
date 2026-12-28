@@ -237,11 +237,11 @@ const ConnectionRowComponent: React.FC<RowProps> = ({
         return (
           <td
             key={col}
-            className={`px-3 py-2.5 text-sm border-b border-default-200/45 dark:border-white/[0.055] transition-colors ${
+            className={`rt-table-cell px-3 py-2.5 text-sm border-b border-default-200/45 dark:border-white/[0.055] transition-colors ${
               isPinned
                 ? isSelected
-                  ? 'bg-white/92 dark:bg-[#181D25]/96 backdrop-blur-md'
-                  : 'bg-white/90 dark:bg-[#14171D]/95 backdrop-blur-md'
+                  ? 'rt-table-pinned-cell bg-white/92 dark:bg-[#181D25]/96 backdrop-blur-md'
+                  : 'rt-table-pinned-cell bg-white/90 dark:bg-[#14171D]/95 backdrop-blur-md'
                 : ''
             } ${shadowClass}`}
             style={{ ...columnStyles[col], width: columnWidths[col] || DEFAULT_COLUMN_WIDTHS[col] }}

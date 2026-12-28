@@ -7,7 +7,14 @@ import { useI18n } from '@renderer/i18n'
 import { ProxyNodeItem } from '@renderer/hooks/use-proxy-list-model'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { normalizeNodeName } from '@renderer/utils/flags'
-import { Gauge, Search } from 'lucide-react'
+import {
+  ArrowDownAZ,
+  ArrowDownNarrowWide,
+  ArrowUpDown,
+  EyeOff,
+  Gauge,
+  Search
+} from 'lucide-react'
 import React from 'react'
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
 
@@ -80,6 +87,10 @@ interface GroupNodesPanelProps {
   showDrawerSearch?: boolean
   onToggleDrawerSearch?: () => void
   drawerSearchInputRef?: React.RefObject<HTMLInputElement | null>
+  hideTimeout?: boolean
+  onToggleHideTimeout?: () => void
+  proxyDisplayOrder?: 'default' | 'delay' | 'name'
+  onCycleSortOrder?: () => void
   delaying: boolean
   onTestDelay: () => void
   onClose?: () => void
@@ -102,6 +113,10 @@ const GroupNodesPanel: React.FC<GroupNodesPanelProps> = ({
   showDrawerSearch = false,
   onToggleDrawerSearch,
   drawerSearchInputRef,
+  hideTimeout = false,
+  onToggleHideTimeout,
+  proxyDisplayOrder = 'default',
+  onCycleSortOrder,
   delaying,
   onTestDelay,
   onClose,
@@ -111,6 +126,59 @@ const GroupNodesPanel: React.FC<GroupNodesPanelProps> = ({
   virtuosoRef
 }) => {
   const { t } = useI18n()
+
+  const inactiveIconButtonClass =
+    'h-8 w-8 min-w-8 rounded-full bg-default-100/70 dark:bg-white/[0.055] text-foreground/75 shadow-sm transition-all duration-150 hover:bg-default-200/70 dark:hover:bg-white/[0.09] hover:text-foreground'
+  const activeIconButtonClass =
+    'h-8 w-8 min-w-8 rounded-full bg-primary/10 hover:bg-primary/20 text-primary shadow-sm'
+
+  const sortModeLabel =
+    proxyDisplayOrder === 'delay'
+      ? t('proxies.sort.delay')
+      : proxyDisplayOrder === 'name'
+        ? t('proxies.sort.name')
+        : t('proxies.sort.default')
+  const quickSortTitle = t('proxies.quickSortTitle', { mode: sortModeLabel })
+  const hideTimeoutTitle = hideTimeout ? t('proxies.showTimeout') : t('proxies.hideTimeout')
+
+  const quickSortButton = onCycleSortOrder ? (
+    <Button
+      variant={proxyDisplayOrder !== 'default' ? 'flat' : 'light'}
+      color={proxyDisplayOrder !== 'default' ? 'primary' : 'default'}
+      size="sm"
+      isIconOnly
+      radius="full"
+      aria-label={quickSortTitle}
+      title={quickSortTitle}
+      className={proxyDisplayOrder !== 'default' ? activeIconButtonClass : inactiveIconButtonClass}
+      onPress={onCycleSortOrder}
+    >
+      {proxyDisplayOrder === 'delay' ? (
+        <ArrowDownNarrowWide className="text-[14px]" />
+      ) : proxyDisplayOrder === 'name' ? (
+        <ArrowDownAZ className="text-[14px]" />
+      ) : (
+        <ArrowUpDown className="text-[14px]" />
+      )}
+    </Button>
+  ) : null
+
+  const hideTimeoutButton = onToggleHideTimeout ? (
+    <Button
+      variant={hideTimeout ? 'flat' : 'light'}
+      color={hideTimeout ? 'primary' : 'default'}
+      size="sm"
+      isIconOnly
+      radius="full"
+      aria-label={hideTimeoutTitle}
+      title={hideTimeoutTitle}
+      aria-pressed={hideTimeout}
+      className={hideTimeout ? activeIconButtonClass : inactiveIconButtonClass}
+      onPress={onToggleHideTimeout}
+    >
+      <EyeOff className="text-[14px]" />
+    </Button>
+  ) : null
 
   const searchInput = (ref?: React.RefObject<HTMLInputElement | null>, className?: string) => (
     <Input
@@ -163,8 +231,10 @@ const GroupNodesPanel: React.FC<GroupNodesPanelProps> = ({
               liveCount={liveCount}
               statusDotClass={statusDotClass}
             />
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               {searchInput(undefined, 'w-[150px] sm:w-[190px]')}
+              {quickSortButton}
+              {hideTimeoutButton}
               {delayButton}
             </div>
           </div>
@@ -204,14 +274,14 @@ const GroupNodesPanel: React.FC<GroupNodesPanelProps> = ({
                 title={t('page.proxies.searchNodes')}
                 aria-expanded={showDrawerSearch}
                 className={
-                  showDrawerSearch || searchQuery
-                    ? 'h-8 w-8 min-w-8 rounded-full bg-primary/10 hover:bg-primary/20 text-primary shadow-sm'
-                    : 'h-8 w-8 min-w-8 rounded-full bg-default-100/70 dark:bg-white/[0.055] text-foreground/75 shadow-sm transition-all duration-150 hover:bg-default-200/70 dark:hover:bg-white/[0.09] hover:text-foreground'
+                  showDrawerSearch || searchQuery ? activeIconButtonClass : inactiveIconButtonClass
                 }
                 onPress={onToggleDrawerSearch}
               >
                 <Search className="text-[14px]" />
               </Button>
+              {quickSortButton}
+              {hideTimeoutButton}
               {delayButton}
               {onClose && <SecondaryModalCloseButton onPress={onClose} />}
             </div>

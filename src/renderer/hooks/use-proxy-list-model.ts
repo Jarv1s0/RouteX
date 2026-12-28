@@ -79,6 +79,7 @@ interface UseProxyListModelProps {
   proxyCols: string
   activeGroupName: string | null
   searchQuery?: string
+  hideTimeout?: boolean
 }
 
 export function useProxyListModel({
@@ -88,7 +89,8 @@ export function useProxyListModel({
   proxyDisplayOrder,
   proxyCols,
   activeGroupName,
-  searchQuery = ''
+  searchQuery = '',
+  hideTimeout = false
 }: UseProxyListModelProps) {
   // 1. Filter by mode
   const filteredGroups = useMemo(() => {
@@ -159,6 +161,10 @@ export function useProxyListModel({
       groupProxies = [...groupProxies]
     }
 
+    if (hideTimeout) {
+      groupProxies = groupProxies.filter((proxy) => getProxyDisplayDelay(proxy) !== 0)
+    }
+
     if (proxyDisplayOrder === 'delay') {
       groupProxies.sort((a, b) => {
         const aDelay = getProxyDisplayDelay(a)
@@ -178,7 +184,7 @@ export function useProxyListModel({
       chunks.push(groupProxies.slice(i, i + chunkSize))
     }
     return chunks
-  }, [detailGroup, searchQuery, proxyDisplayOrder, chunkSize])
+  }, [detailGroup, searchQuery, hideTimeout, proxyDisplayOrder, chunkSize])
 
   return {
     renderGroups,

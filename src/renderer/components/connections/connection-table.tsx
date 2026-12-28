@@ -139,7 +139,15 @@ function ConnectionTableComponent({
                   aria-sort={
                     direction ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'
                   }
-                  className={`${CARD_STYLES.GLASS_TABLE_HEADER} ${pin ? 'bg-white/92 dark:bg-[#191D25]/96' : ''}`}
+                  className={`${CARD_STYLES.GLASS_TABLE_HEADER} rt-table-header ${
+                    pin
+                      ? `rt-table-pinned-header bg-white/92 dark:bg-[#191D25]/96 ${
+                          pin === 'start'
+                            ? 'border-r border-default-200/70 dark:border-white/[0.08]'
+                            : 'border-l border-default-200/70 dark:border-white/[0.08]'
+                        }`
+                      : ''
+                  }`}
                   style={{ ...layout.styles[column.id], zIndex: pin ? 4 : 3 }}
                 >
                   <div

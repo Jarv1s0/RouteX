@@ -259,6 +259,52 @@ pub(crate) fn remove_quick_rule_store(
     write_quick_rules_config(app, &config)
 }
 
+pub(crate) fn reorder_quick_rules_in_place(
+    rules: &mut Vec<QuickRule>,
+    ordered_ids: &[String],
+) -> bool {
+    if rules.len() < 2 || ordered_ids.is_empty() {
+        return false;
+    }
+
+    let original_ids: Vec<String> = rules.iter().map(|rule| rule.id.clone()).collect();
+    let mut remaining: HashMap<String, QuickRule> =
+        rules.drain(..).map(|rule| (rule.id.clone(), rule)).collect();
+    let mut reordered = Vec::with_capacity(original_ids.len());
+
+    for id in ordered_ids {
+        if let Some(rule) = remaining.remove(id) {
+            reordered.push(rule);
+        }
+    }
+    for id in &original_ids {
+        if let Some(rule) = remaining.remove(id) {
+            reordered.push(rule);
+        }
+    }
+
+    let changed = reordered
+        .iter()
+        .zip(original_ids.iter())
+        .any(|(rule, original_id)| &rule.id != original_id);
+    *rules = reordered;
+    changed
+}
+
+pub(crate) fn reorder_quick_rules_store(
+    app: &tauri::AppHandle,
+    profile_id: &str,
+    ordered_ids: &[String],
+) -> Result<bool, String> {
+    let mut config = read_quick_rules_config(app)?;
+    let profile = ensure_quick_rule_profile_mut(&mut config, profile_id);
+    let changed = reorder_quick_rules_in_place(&mut profile.rules, ordered_ids);
+    if changed {
+        write_quick_rules_config(app, &config)?;
+    }
+    Ok(changed)
+}
+
 pub(crate) fn set_all_quick_rules_enabled_store(
     app: &tauri::AppHandle,
     profile_id: &str,
