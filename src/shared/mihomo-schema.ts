@@ -1,5 +1,7 @@
-import rawSchema from 'meta-json-schema/schemas/meta-json-schema.json'
-import { version as schemaVersion } from 'meta-json-schema/package.json'
+import rawSchema from 'meta-json-schema/schemas/meta-json-schema.json' with { type: 'json' }
+import schemaPackage from 'meta-json-schema/package.json' with { type: 'json' }
+
+const schemaVersion = schemaPackage.version
 
 export interface MihomoSchema {
   $ref?: string

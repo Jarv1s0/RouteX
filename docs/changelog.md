@@ -20,7 +20,8 @@
 - 优化连接页与规则页标签样式、语义配色及减弱透明模式下弹窗与表格边缘对比度，代理组无自定义图标时统一回退内置国旗并缓存解析结果；侧栏底部精简为品牌与版本双行展示，并清理残留的 Electron 遗留配置与构建脚本。
 - 降低启动与后台资源占用：语言包与内核子页签按需加载、隐藏窗口暂停轮询与包含日志在内的 WebSocket 订阅、流量监控流式推送并放宽至 30 秒紧凑落盘、规则/代理集合与连接关闭并发限流、复用图标缓存，移除 `react-markdown` 与 `@radix-ui/react-context-menu` 等重依赖，并升级 `meta-json-schema` 至 `1.19.35`。
 - 升级 Tauri 至 `2.13.1`、Vite 至 `8.4.6`、Vitest 至 `5.1.2`，同步更新界面、编辑器与 Rust 依赖及锁文件，并移除深度链接插件的临时版本锁定。
-- 更新 GitHub Actions 构建、缓存与产物上传下载工具，升级 pnpm 至 `10.34.10`、cargo-audit 至 `0.23.0`。
+- 更新 GitHub Actions 构建、缓存与产物上传下载工具，升级 Node.js 至 `26`、pnpm 至 `12.31.0`、cargo-audit 至 `0.23.0`。
+- 升级 React Flow 至 `13.1.0`、ESLint 至 `10.17.0`，切换 React 检查插件为 `@eslint-react/eslint-plugin`，并将 YAML 解析依赖由 `serde_yaml` 替换为 `serde-saphyr 3.2.0`。
 
 ### 修复
 

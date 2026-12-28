@@ -1,5 +1,6 @@
 {
   "name": "routex",
+  "type": "module",
   "version": "4.7.0",
   "description": "RouteX",
   "author": "Jarv1s0",

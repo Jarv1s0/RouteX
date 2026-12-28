@@ -35,7 +35,7 @@
 | `zbus@5.19.0`（`RUSTSEC-2026-0724`） | `scripts/check-rust-audit.mjs` 跟踪项 | 修复需 `zbus >= 6.9.0`，等待上游 `tauri-plugin-single-instance` 迁离 `zbus 5.x` |
 | `rustix@1.1.5`（`RUSTSEC-2026-0486`） | `Cargo.lock` 传递依赖 | `cargo audit` 信息性 `unsound` 告警（xattr 零长度缓冲区），随上游依赖更新跟踪 |
 | `quick-xml@0.41.0`（传递依赖） | `Cargo.lock`（`wayland-scanner` 依赖） | 本项目直接依赖已升至 `0.43.0`，传递依赖等待 `wayland-scanner` 上游升级 |
-| `configLoader: 'native'` 提示 | `config/*.ts`、`scripts/mihomo-schema-plugin.ts`、`src/shared/*.ts` | Vite 8 默认 `bundle` 加载器正常运行，仅提示未来 `native` 默认模式下的 ESM 声明规范 |
-| `@eslint-react` 117 条存量警告 | `pnpm run lint:ci` | 0 errors 不阻断 CI；其中 3 条 `web-api-no-leaked-timeout` 已复核为误报，其余（`set-state-in-effect`、`naming-convention-ref-name`、`exhaustive-deps` 等）可按需逐步收敛 |
+| `configLoader: 'native'` 提示（已处理） | `config/*.ts`、`scripts/mihomo-schema-plugin.ts`、`src/shared/*.ts` | 已声明 ESM、补齐配置链中的文件扩展名与 JSON 导入属性；`bundle` 和 `native` 配置加载均已验证 |
+| `@eslint-react` 警告（已处理） | `pnpm run lint:ci` | 修复状态同步、依赖数组、ref 命名与 React 19 用法；必要的外部同步、刷新令牌及定时器误报保留带原因的单行例外 |
 | 存量 Prettier 差异 | `src` / `config` / `scripts` 下约 111 个文件 | 未混入升级提交；如需统一格式化建议单独提交 |
 | `@tanstack/react-table` skills 提示 | `pnpm install` | pnpm 12 输出的非阻断提示 `Packages awaiting approval: @tanstack/react-table skills`，不影响安装与 `--frozen-lockfile` |

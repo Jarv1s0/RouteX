@@ -1,7 +1,7 @@
 import Ajv from 'ajv'
 import standaloneCode from 'ajv/dist/standalone/index.js'
 import type { Plugin } from 'vite'
-import { MIHOMO_SCHEMA_VERSION, mihomoSchema } from '../src/shared/mihomo-schema'
+import { MIHOMO_SCHEMA_VERSION, mihomoSchema } from '../src/shared/mihomo-schema.ts'
 
 let compiled: string | undefined
 let editorSchemaModule: string | undefined

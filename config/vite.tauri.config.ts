@@ -1,10 +1,10 @@
 import { dirname, resolve } from 'path'
 import { fileURLToPath } from 'url'
-import { defineConfig } from 'vite'
+import { defineConfig, type Rolldown } from 'vite'
 import react from '@vitejs/plugin-react'
-import { mihomoSchemaPlugin } from '../scripts/mihomo-schema-plugin'
+import { mihomoSchemaPlugin } from '../scripts/mihomo-schema-plugin.ts'
 import tailwindcss from '@tailwindcss/vite'
-import { DEV_RENDERER_META_CSP, PROD_RENDERER_META_CSP } from '../src/shared/csp'
+import { DEV_RENDERER_META_CSP, PROD_RENDERER_META_CSP } from '../src/shared/csp.ts'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -148,6 +148,17 @@ export default defineConfig(async () => {
       emptyOutDir: true,
       chunkSizeWarningLimit: 1500,
       rollupOptions: {
+        onwarn(warning: Rolldown.RollupLog, defaultHandler: Rolldown.LoggingFunction) {
+          // This library directive only opts out of React Compiler; bundling runs after compilation.
+          if (
+            warning.code === 'MODULE_LEVEL_DIRECTIVE' &&
+            warning.id?.replaceAll('\\', '/').includes('/react-compiler-runtime/') &&
+            warning.message.includes('use no memo')
+          ) {
+            return
+          }
+          defaultHandler(warning)
+        },
         input: {
           index: resolve(repoRoot, 'src/tauri-web/index.html'),
           floating: resolve(repoRoot, 'src/tauri-web/floating.html'),
