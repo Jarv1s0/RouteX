@@ -2,7 +2,7 @@ use crate::desktop::common::emit_ipc_event;
 use crate::desktop::constants::{APP_CONFIG_FILE, CHAINS_CONFIG_FILE, CONTROLLED_CONFIG_FILE, MAX_TRAFFIC_DAILY_RECORDS, MAX_TRAFFIC_HOURLY_RECORDS, OVERRIDE_CONFIG_FILE, PROFILE_CONFIG_FILE, TRAFFIC_STATS_FILE};
 use crate::desktop::core_process::{core_request, reload_core_config_process, restart_core_process};
 use crate::desktop::foundation::{current_timestamp_ms, default_app_config_json, invalidate_profile_runtime_config_cache, invalidate_profile_runtime_config_cache_after, merge_json, normalize_profile_config};
-use crate::desktop::fs_utils::{CONFIG_DIRECTORY_SWAP_LOCK, read_json_file, storage_file, write_json_file};
+use crate::desktop::fs_utils::{CONFIG_DIRECTORY_SWAP_LOCK, read_json_file, storage_file, write_compact_json_file, write_json_file};
 use crate::desktop::models::{ChainsConfigData, CoreState, OverrideConfigData, ProfileConfigData, TrafficDailyStats, TrafficHourlyStats, TrafficStatsStore};
 use crate::desktop::shell::surfaces::sync_shell_surfaces;
 use super::*;
@@ -78,6 +78,8 @@ pub(crate) fn read_traffic_stats_store(
     Ok(buffer.load(&path)?.clone())
 }
 
+const TRAFFIC_STATS_FLUSH_INTERVAL: Duration = Duration::from_secs(30);
+
 #[derive(Default)]
 pub(crate) struct TrafficStatsBuffer {
     stats: Option<TrafficStatsStore>,
@@ -125,10 +127,10 @@ impl TrafficStatsBuffer {
             && (force
                 || self
                     .last_write
-                    .is_none_or(|at| at.elapsed() >= Duration::from_secs(5)))
+                    .is_none_or(|at| at.elapsed() >= TRAFFIC_STATS_FLUSH_INTERVAL))
         {
             if let Some(stats) = &self.stats {
-                write_json_file(path, stats)?;
+                write_compact_json_file(path, stats)?;
             }
             self.dirty = false;
             self.last_write = Some(Instant::now());
@@ -167,7 +169,7 @@ pub(crate) fn read_traffic_stats_file(path: &Path) -> Result<Option<TrafficStats
             backup.as_file().sync_all().map_err(|e| e.to_string())?;
             let (file, backup_path) = backup.keep().map_err(|e| e.to_string())?;
             drop(file);
-            write_json_file(path, &stats)?;
+            write_compact_json_file(path, &stats)?;
             eprintln!(
                 "[desktop.traffic] 已恢复统计文件，原文件保留在 {}",
                 backup_path.display()
@@ -250,7 +252,7 @@ pub(crate) fn clear_traffic_stats_store(app: &tauri::AppHandle) -> Result<(), St
     let state = app.state::<CoreState>();
     let mut buffer = state.traffic_stats.lock().map_err(|e| e.to_string())?;
     let stats = TrafficStatsStore::default();
-    write_json_file(&path, &stats)?;
+    write_compact_json_file(&path, &stats)?;
     buffer.stats = Some(stats);
     buffer.dirty = false;
     buffer.last_write = Some(Instant::now());

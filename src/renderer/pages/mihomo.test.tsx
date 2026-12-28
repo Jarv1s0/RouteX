@@ -30,7 +30,11 @@ const mocks = vi.hoisted(() => ({
     saveDisabled: false,
     saving: false,
     save: vi.fn()
-  }
+  },
+  useSysproxySettingsEditor: vi.fn(),
+  useTunSettingsEditor: vi.fn(),
+  useDnsSettingsEditor: vi.fn(),
+  useSnifferSettingsEditor: vi.fn()
 }))
 
 vi.stubGlobal(
@@ -121,21 +125,21 @@ vi.mock('@renderer/components/mihomo/permission-modal', () => ({ default: () => 
 vi.mock('@renderer/components/mihomo/service-modal', () => ({ default: () => null }))
 vi.mock('@renderer/components/base/base-confirm', () => ({ default: () => null }))
 vi.mock('@renderer/hooks/use-dns-form', () => ({
-  useDnsSettingsEditor: () => mocks.dnsEditor
+  useDnsSettingsEditor: () => mocks.useDnsSettingsEditor()
 }))
 vi.mock('@renderer/components/dns/dns-settings-editor', () => ({
   DnsSettingsFormFields: () => <div data-testid="dns-form" />
 }))
 vi.mock('@renderer/components/sniffer/sniffer-settings-editor', () => ({
-  useSnifferSettingsEditor: () => mocks.snifferEditor,
+  useSnifferSettingsEditor: () => mocks.useSnifferSettingsEditor(),
   SnifferSettingsFormFields: () => <div data-testid="sniffer-form" />
 }))
 vi.mock('@renderer/components/sysproxy/sysproxy-settings-editor', () => ({
-  useSysproxySettingsEditor: () => mocks.sysproxyEditor,
+  useSysproxySettingsEditor: () => mocks.useSysproxySettingsEditor(),
   SysproxySettingsFormFields: () => <div data-testid="sysproxy-form" />
 }))
 vi.mock('@renderer/components/tun/tun-settings-editor', () => ({
-  useTunSettingsEditor: () => mocks.tunEditor,
+  useTunSettingsEditor: () => mocks.useTunSettingsEditor(),
   TunSettingsFormFields: () => <div data-testid="tun-form" />
 }))
 
@@ -165,6 +169,10 @@ beforeEach(() => {
   mocks.snifferEditor.changed = false
   mocks.snifferEditor.saveDisabled = false
   mocks.snifferEditor.saving = false
+  mocks.useSysproxySettingsEditor.mockReturnValue(mocks.sysproxyEditor)
+  mocks.useTunSettingsEditor.mockReturnValue(mocks.tunEditor)
+  mocks.useDnsSettingsEditor.mockReturnValue(mocks.dnsEditor)
+  mocks.useSnifferSettingsEditor.mockReturnValue(mocks.snifferEditor)
 })
 
 afterEach(cleanup)
@@ -180,9 +188,17 @@ it('renders basic, sysproxy, tun, dns, and sniffer tabs and scopes the floating 
   expect(screen.queryByTestId('dns-form')).toBeNull()
   expect(screen.queryByTestId('sniffer-form')).toBeNull()
   expect(screen.queryByRole('button', { name: 'common.save' })).toBeNull()
+  expect(mocks.useSysproxySettingsEditor).not.toHaveBeenCalled()
+  expect(mocks.useTunSettingsEditor).not.toHaveBeenCalled()
+  expect(mocks.useDnsSettingsEditor).not.toHaveBeenCalled()
+  expect(mocks.useSnifferSettingsEditor).not.toHaveBeenCalled()
 
   fireEvent.click(screen.getByRole('tab', { name: 'page.mihomo.sysproxyTab' }))
   expect(screen.getByTestId('sysproxy-form')).toBeTruthy()
+  expect(mocks.useSysproxySettingsEditor).toHaveBeenCalled()
+  expect(mocks.useTunSettingsEditor).not.toHaveBeenCalled()
+  expect(mocks.useDnsSettingsEditor).not.toHaveBeenCalled()
+  expect(mocks.useSnifferSettingsEditor).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
   expect(mocks.sysproxyEditor.save).toHaveBeenCalledTimes(1)
 

@@ -273,7 +273,7 @@ it('backs off reconnect delays exponentially and resets after a socket opens', a
   release()
 })
 
-it('pauses connections and memory sockets while hidden and resumes on visibility', async () => {
+it('pauses connections, memory, and logs sockets while hidden and resumes on visibility', async () => {
   const docTarget = Object.assign(new EventTarget(), { hidden: false })
   vi.stubGlobal('document', docTarget)
 
@@ -297,15 +297,20 @@ it('pauses connections and memory sockets while hidden and resumes on visibility
   docTarget.dispatchEvent(new Event('visibilitychange'))
 
   expect(memory.close).toHaveBeenCalledOnce()
+  expect(logs.close).toHaveBeenCalledOnce()
   expect(connections.close).toHaveBeenCalledOnce()
-  expect(logs.close).not.toHaveBeenCalled()
 
-  // Resuming visibility restores connections and memory sockets without recreating logs.
+  // Refreshing logs while hidden should not recreate the socket.
+  visibilityManager.refreshTauriLogsSocket()
+  expect(Socket.instances).toHaveLength(3)
+
+  // Resuming visibility restores memory, logs, and connections sockets.
   docTarget.hidden = false
   docTarget.dispatchEvent(new Event('visibilitychange'))
-  await vi.waitFor(() => expect(Socket.instances).toHaveLength(5))
+  await vi.waitFor(() => expect(Socket.instances).toHaveLength(6))
   expect(Socket.instances.slice(3).map((socket) => socket.url)).toEqual([
     'ws://127.0.0.1:9095/memory',
+    'ws://127.0.0.1:9095/logs?level=info',
     'ws://127.0.0.1:9095/connections?interval=500'
   ])
 

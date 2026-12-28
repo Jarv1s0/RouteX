@@ -293,6 +293,7 @@ export class MihomoSocketManager {
         if (document.hidden) {
           this.closeTauriSocket('connections')
           this.closeTauriSocket('memory')
+          this.closeTauriSocket('logs')
           return
         }
 
@@ -302,6 +303,7 @@ export class MihomoSocketManager {
         }
 
         this.startTauriMemorySocket(controllerUrl, this.tauriBridgeStartVersion)
+        this.startTauriLogsSocket(controllerUrl, this.tauriBridgeStartVersion)
         this.startTauriConnectionsSocket(controllerUrl, this.tauriBridgeStartVersion)
       })
     }
@@ -397,7 +399,10 @@ export class MihomoSocketManager {
   }
 
   private startTauriLogsSocket(controllerUrl: string, version: number): void {
-    if (this.tauriLogsBridgeRefCount <= 0) {
+    if (
+      this.tauriLogsBridgeRefCount <= 0 ||
+      (typeof document !== 'undefined' && document.hidden)
+    ) {
       this.closeTauriSocket('logs')
       return
     }
@@ -408,6 +413,7 @@ export class MihomoSocketManager {
       this.toWebSocketUrl(controllerUrl, `/logs?level=${logLevel}`),
       version,
       (payload) => {
+        if (typeof document !== 'undefined' && document.hidden) return
         this.emitParsedDesktopEvent<ControllerLog>(IPC_ON_CHANNELS.mihomoLogs, payload)
       }
     )

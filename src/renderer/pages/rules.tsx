@@ -31,6 +31,8 @@ import { BUILT_IN_RULE_TARGETS } from '@renderer/utils/rule-targets'
 import { useI18n } from '@renderer/i18n'
 import { Check, Copy, Plus, Power, PowerOff, RefreshCw } from 'lucide-react'
 
+const RULE_PROVIDER_UPDATE_CONCURRENCY = 4
+
 const normalizeRuleType = (type: string): string => type.replace(/[^a-z0-9]/gi, '').toLowerCase()
 
 const isRemoteRule = (rule: ControllerRulesDetail): boolean => {
@@ -50,6 +52,8 @@ const RulesPage: React.FC = () => {
   const deferredFilter = useDeferredValue(filter)
   const [activeTab, setActiveTab] = useState('local')
   const [updating, setUpdating] = useState<Record<string, boolean>>({})
+  const [updatingAll, setUpdatingAll] = useState(false)
+  const updatingProvidersRef = useRef(new Set<string>())
   const [editingQuickRule, setEditingQuickRule] = useState<QuickRule | null>(null)
   const [isQuickRuleModalOpen, setIsQuickRuleModalOpen] = useState(false)
   const [batchTogglingQuickRules, setBatchTogglingQuickRules] = useState(false)
@@ -140,27 +144,70 @@ const RulesPage: React.FC = () => {
     }
   }, [mutateQuickRules])
 
-  const onUpdate = useCallback(
-    async (name: string): Promise<void> => {
+  const updateProvider = useCallback(
+    async (name: string, options?: { skipMutate?: boolean }): Promise<boolean> => {
+      if (updatingProvidersRef.current.has(name)) {
+        return false
+      }
+
+      updatingProvidersRef.current.add(name)
       setUpdating((prev) => ({ ...prev, [name]: true }))
       try {
         await mihomoUpdateRuleProviders(name)
-        mutate()
+        if (!options?.skipMutate) {
+          await mutate()
+        }
+        return true
       } catch (e) {
         notifyError(e, { title: t('rules.updateProviderFailed', { name, error: String(e) }) })
+        return false
       } finally {
+        updatingProvidersRef.current.delete(name)
         setUpdating((prev) => ({ ...prev, [name]: false }))
       }
     },
     [mutate, t]
   )
 
-  const updateAll = useCallback((): void => {
-    if (!providersData) return
-    Object.values(providersData.providers).forEach((provider) => {
-      void onUpdate(provider.name)
-    })
-  }, [onUpdate, providersData])
+  const onUpdate = useCallback(
+    async (name: string): Promise<void> => {
+      await updateProvider(name)
+    },
+    [updateProvider]
+  )
+
+  const updateAll = useCallback(async (): Promise<void> => {
+    if (!providersData || updatingAll) return
+    const providerNames = Object.values(providersData.providers)
+      .map((provider) => provider.name)
+      .filter((name) => !updatingProvidersRef.current.has(name))
+    if (providerNames.length === 0) return
+
+    setUpdatingAll(true)
+    let nextIndex = 0
+    let updatedAny = false
+
+    const workerCount = Math.min(RULE_PROVIDER_UPDATE_CONCURRENCY, providerNames.length)
+    try {
+      await Promise.all(
+        Array.from({ length: workerCount }, async () => {
+          while (nextIndex < providerNames.length) {
+            const name = providerNames[nextIndex]
+            nextIndex += 1
+            const ok = await updateProvider(name, { skipMutate: true })
+            if (ok) {
+              updatedAny = true
+            }
+          }
+        })
+      )
+      if (updatedAny) {
+        await mutate()
+      }
+    } finally {
+      setUpdatingAll(false)
+    }
+  }, [mutate, providersData, updateProvider, updatingAll])
 
   const remoteRuleIndices = useMemo(() => {
     if (!rules?.rules) return []
@@ -460,9 +507,10 @@ const RulesPage: React.FC = () => {
               <Button
                 size="sm"
                 variant="flat"
+                isLoading={updatingAll}
                 className={`shrink-0 gap-1.5 px-3 ${CARD_STYLES.TOOLBAR_PRIMARY_ACCENT}`}
                 startContent={<RefreshCw className="text-[14px]" />}
-                onPress={updateAll}
+                onPress={() => void updateAll()}
               >
                 {t('common.updateAll')}
               </Button>

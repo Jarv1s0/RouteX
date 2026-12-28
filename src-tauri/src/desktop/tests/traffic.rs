@@ -48,6 +48,8 @@ fn traffic_buffer_keeps_hour_boundaries_and_retries_failed_writes() {
     fs::create_dir(&blocked).unwrap();
     assert!(buffer.flush(&blocked, true).is_err());
     buffer.flush(&path, true).unwrap();
+    let saved_raw = fs::read_to_string(&path).unwrap();
+    assert!(!saved_raw.contains('\n'), "traffic-stats.json should be written as compact JSON");
     let saved: TrafficStatsStore = read_json_file(&path).unwrap().unwrap();
     assert_eq!(saved.session_upload, 100);
     assert_eq!(saved.daily.len(), 2);

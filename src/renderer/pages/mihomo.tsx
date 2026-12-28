@@ -33,7 +33,7 @@ import {
   initService,
   restartService
 } from '@renderer/api/service'
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import ControllerSetting from '@renderer/components/mihomo/controller-setting'
 import EnvSetting from '@renderer/components/mihomo/env-setting'
@@ -64,6 +64,100 @@ import AppSwitch from '@renderer/components/base/app-switch'
 
 type MihomoTab = 'basic' | 'sysproxy' | 'tun' | 'dns' | 'sniffer'
 
+interface ActiveSaveEditorState {
+  changed: boolean
+  saveDisabled: boolean
+  saving: boolean
+  save: () => Promise<void>
+}
+
+interface ActiveSaveButtonState {
+  changed: boolean
+  saveDisabled: boolean
+  saving: boolean
+  saveRef: React.MutableRefObject<() => Promise<void>>
+}
+
+type SetActiveSaveEditor = React.Dispatch<React.SetStateAction<ActiveSaveButtonState | null>>
+
+function useSyncSaveEditorState(
+  editor: ActiveSaveEditorState,
+  onSaveStateChange: SetActiveSaveEditor
+): void {
+  const { changed, saveDisabled, saving, save } = editor
+  const saveRef = useRef(save)
+  saveRef.current = save
+
+  useLayoutEffect(() => {
+    onSaveStateChange((prev) => {
+      if (
+        prev &&
+        prev.changed === changed &&
+        prev.saveDisabled === saveDisabled &&
+        prev.saving === saving &&
+        prev.saveRef === saveRef
+      ) {
+        return prev
+      }
+      return { changed, saveDisabled, saving, saveRef }
+    })
+  }, [changed, onSaveStateChange, saveDisabled, saving])
+
+  useLayoutEffect(() => {
+    return () => {
+      onSaveStateChange((prev) => (prev?.saveRef === saveRef ? null : prev))
+    }
+  }, [onSaveStateChange])
+}
+
+const SysproxySettingsTab: React.FC<{ onSaveStateChange: SetActiveSaveEditor }> = ({
+  onSaveStateChange
+}) => {
+  const editor = useSysproxySettingsEditor()
+  useSyncSaveEditorState(editor, onSaveStateChange)
+  return (
+    <div className="px-2 pb-2">
+      <SysproxySettingsFormFields editor={editor} />
+    </div>
+  )
+}
+
+const TunSettingsTab: React.FC<{ onSaveStateChange: SetActiveSaveEditor }> = ({
+  onSaveStateChange
+}) => {
+  const editor = useTunSettingsEditor()
+  useSyncSaveEditorState(editor, onSaveStateChange)
+  return (
+    <div className="px-2 pb-2">
+      <TunSettingsFormFields editor={editor} />
+    </div>
+  )
+}
+
+const DnsSettingsTab: React.FC<{ onSaveStateChange: SetActiveSaveEditor }> = ({
+  onSaveStateChange
+}) => {
+  const editor = useDnsSettingsEditor()
+  useSyncSaveEditorState(editor, onSaveStateChange)
+  return (
+    <div className="px-2 pb-2">
+      <DnsSettingsFormFields editor={editor} />
+    </div>
+  )
+}
+
+const SnifferSettingsTab: React.FC<{ onSaveStateChange: SetActiveSaveEditor }> = ({
+  onSaveStateChange
+}) => {
+  const editor = useSnifferSettingsEditor()
+  useSyncSaveEditorState(editor, onSaveStateChange)
+  return (
+    <div className="px-2 pb-2">
+      <SnifferSettingsFormFields editor={editor} />
+    </div>
+  )
+}
+
 function normalizeMihomoTab(tab: string | null): MihomoTab {
   if (tab === 'sysproxy' || tab === 'tun' || tab === 'dns' || tab === 'sniffer') {
     return tab
@@ -75,10 +169,7 @@ const Mihomo: React.FC = () => {
   const { t } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = normalizeMihomoTab(searchParams.get('tab'))
-  const sysproxyEditor = useSysproxySettingsEditor()
-  const tunEditor = useTunSettingsEditor()
-  const dnsEditor = useDnsSettingsEditor()
-  const snifferEditor = useSnifferSettingsEditor()
+  const [activeSaveEditor, setActiveSaveEditor] = useState<ActiveSaveButtonState | null>(null)
 
   const handleTabChange = useCallback(
     (key: string) => {
@@ -93,17 +184,6 @@ const Mihomo: React.FC = () => {
     },
     [searchParams, setSearchParams]
   )
-
-  const activeSaveEditor =
-    activeTab === 'sysproxy'
-      ? sysproxyEditor
-      : activeTab === 'tun'
-        ? tunEditor
-        : activeTab === 'dns'
-          ? dnsEditor
-          : activeTab === 'sniffer'
-            ? snifferEditor
-            : null
   const { appConfig, patchAppConfig } = useAppConfig()
   const { core = 'mihomo', corePermissionMode = 'elevated' } = appConfig || {}
   const { controledMihomoConfig } = useControledMihomoConfig()
@@ -263,7 +343,7 @@ const Mihomo: React.FC = () => {
             color="primary"
             isDisabled={activeSaveEditor.saveDisabled}
             isLoading={activeSaveEditor.saving}
-            onPress={() => void activeSaveEditor.save()}
+            onPress={() => void activeSaveEditor.saveRef.current()}
           >
             {t('common.save')}
           </Button>
@@ -465,29 +545,13 @@ const Mihomo: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'sysproxy' && (
-        <div className="px-2 pb-2">
-          <SysproxySettingsFormFields editor={sysproxyEditor} />
-        </div>
-      )}
+      {activeTab === 'sysproxy' && <SysproxySettingsTab onSaveStateChange={setActiveSaveEditor} />}
 
-      {activeTab === 'tun' && (
-        <div className="px-2 pb-2">
-          <TunSettingsFormFields editor={tunEditor} />
-        </div>
-      )}
+      {activeTab === 'tun' && <TunSettingsTab onSaveStateChange={setActiveSaveEditor} />}
 
-      {activeTab === 'dns' && (
-        <div className="px-2 pb-2">
-          <DnsSettingsFormFields editor={dnsEditor} />
-        </div>
-      )}
+      {activeTab === 'dns' && <DnsSettingsTab onSaveStateChange={setActiveSaveEditor} />}
 
-      {activeTab === 'sniffer' && (
-        <div className="px-2 pb-2">
-          <SnifferSettingsFormFields editor={snifferEditor} />
-        </div>
-      )}
+      {activeTab === 'sniffer' && <SnifferSettingsTab onSaveStateChange={setActiveSaveEditor} />}
     </BasePage>
   )
 }

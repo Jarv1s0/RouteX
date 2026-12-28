@@ -97,6 +97,11 @@ pub(crate) fn write_json_file<T: Serialize>(path: &Path, value: &T) -> Result<()
     atomic_write_file(path, text.as_bytes())
 }
 
+pub(crate) fn write_compact_json_file<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
+    let text = serde_json::to_string(value).map_err(|e| e.to_string())?;
+    atomic_write_file(path, text.as_bytes())
+}
+
 pub(crate) fn atomic_write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let _guard = CONFIG_DIRECTORY_SWAP_LOCK
         .read()

@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
     }
   },
   toggle: vi.fn().mockResolvedValue(undefined),
+  updateRuleProvider: vi.fn().mockResolvedValue(undefined),
   setAllQuickRulesEnabled: vi.fn().mockResolvedValue(2),
   mutate: vi.fn(),
   quickRules: {
@@ -96,7 +97,7 @@ vi.mock('@renderer/api/mihomo', () => ({
   getRuntimeConfig: vi.fn(),
   mihomoRuleProviders: vi.fn(),
   mihomoToggleRuleDisabled: mocks.toggle,
-  mihomoUpdateRuleProviders: vi.fn()
+  mihomoUpdateRuleProviders: mocks.updateRuleProvider
 }))
 vi.mock('@renderer/api/quick-rules', () => ({
   GLOBAL_QUICK_RULES_PROFILE_ID: 'global',
@@ -210,4 +211,56 @@ it('copies local quick rules as YAML snippet and supports batch disable all', as
   await waitFor(() => {
     expect(mocks.setAllQuickRulesEnabled).toHaveBeenCalledWith('global', false)
   })
+})
+
+it('limits concurrent rule provider updates and batches mutate on updateAll', async () => {
+  const originalProviders = mocks.providers
+  mocks.providers = {
+    providers: {
+      p1: { name: 'p1', format: 'mrs', vehicleType: 'HTTP' },
+      p2: { name: 'p2', format: 'mrs', vehicleType: 'HTTP' },
+      p3: { name: 'p3', format: 'mrs', vehicleType: 'HTTP' },
+      p4: { name: 'p4', format: 'mrs', vehicleType: 'HTTP' },
+      p5: { name: 'p5', format: 'mrs', vehicleType: 'HTTP' },
+      p6: { name: 'p6', format: 'mrs', vehicleType: 'HTTP' }
+    }
+  } as unknown as typeof mocks.providers
+
+  let inFlight = 0
+  let maxInFlight = 0
+  const resolvers: Array<() => void> = []
+  mocks.updateRuleProvider.mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        inFlight += 1
+        maxInFlight = Math.max(maxInFlight, inFlight)
+        resolvers.push(() => {
+          inFlight -= 1
+          resolve()
+        })
+      })
+  )
+
+  try {
+    openRemoteRules()
+    fireEvent.click(screen.getByRole('button', { name: 'common.updateAll' }))
+
+    await waitFor(() => expect(resolvers).toHaveLength(4))
+    expect(maxInFlight).toBe(4)
+    expect(mocks.mutate).not.toHaveBeenCalled()
+
+    resolvers.splice(0, 2).forEach((resolve) => resolve())
+    await waitFor(() => expect(mocks.updateRuleProvider).toHaveBeenCalledTimes(6))
+    expect(maxInFlight).toBe(4)
+    expect(mocks.mutate).not.toHaveBeenCalled()
+
+    while (resolvers.length > 0) {
+      resolvers.shift()!()
+    }
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1))
+  } finally {
+    mocks.providers = originalProviders
+    mocks.updateRuleProvider.mockReset()
+    mocks.updateRuleProvider.mockResolvedValue(undefined)
+  }
 })
