@@ -2,6 +2,7 @@ export type TranslationDictionary = Record<keyof typeof zhCN, string>
 
 export const zhCN = {
   'common.cancel': '取消',
+  'common.back': '返回',
   'common.confirm': '确认',
   'common.close': '关闭',
   'common.quit': '退出',
@@ -809,7 +810,6 @@ export const zhCN = {
   'proxyChains.type.loadBalance': '负载均衡',
   'proxyChains.appliedGroups': '应用策略组',
   'proxyChains.nodeCount': '{count} 节点',
-  'proxyChains.totalNodes': '节点总数: {count}',
   'proxyChains.selectChain': '匹配链路选择',
   'proxyChains.user': '用户',
   'proxyChains.localMachine': '本机',

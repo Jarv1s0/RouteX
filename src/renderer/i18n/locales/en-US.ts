@@ -2,6 +2,7 @@ import type { TranslationKey } from '../index'
 
 export const enUS: Record<TranslationKey, string> = {
   'common.cancel': 'Cancel',
+  'common.back': 'Back',
   'common.confirm': 'Confirm',
   'common.close': 'Close',
   'common.quit': 'Quit',
@@ -833,7 +834,6 @@ export const enUS: Record<TranslationKey, string> = {
   'proxyChains.type.loadBalance': 'Load balance',
   'proxyChains.appliedGroups': 'Applied policy groups',
   'proxyChains.nodeCount': '{count} nodes',
-  'proxyChains.totalNodes': 'Total nodes: {count}',
   'proxyChains.selectChain': 'Select matched chain',
   'proxyChains.user': 'User',
   'proxyChains.localMachine': 'Local machine',
