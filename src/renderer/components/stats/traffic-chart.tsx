@@ -64,7 +64,7 @@ const RealtimeSpeedBadges = React.memo(function RealtimeSpeedBadges() {
       <div className="flex items-center gap-1 tabular-nums">
         <ArrowUp className="stats-upload-accent h-3.5 w-3.5" />
         <span className="stats-upload-accent text-sm font-semibold leading-none font-mono">
-          <AnimatedNumber end={numUp} decimals={decUp} duration={1} preserveValue />
+          <AnimatedNumber key={upUnit} end={numUp} decimals={decUp} duration={1} preserveValue />
         </span>
         <span className="stats-upload-accent text-[11px] font-medium uppercase tracking-wider opacity-75 leading-none">
           {upUnit}
@@ -74,7 +74,13 @@ const RealtimeSpeedBadges = React.memo(function RealtimeSpeedBadges() {
       <div className="flex items-center gap-1 tabular-nums">
         <ArrowDown className="stats-download-accent h-3.5 w-3.5" />
         <span className="stats-download-accent text-sm font-semibold leading-none font-mono">
-          <AnimatedNumber end={numDown} decimals={decDown} duration={1} preserveValue />
+          <AnimatedNumber
+            key={downUnit}
+            end={numDown}
+            decimals={decDown}
+            duration={1}
+            preserveValue
+          />
         </span>
         <span className="stats-download-accent text-[11px] font-medium uppercase tracking-wider opacity-75 leading-none">
           {downUnit}

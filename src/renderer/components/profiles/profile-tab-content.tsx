@@ -124,30 +124,35 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
     })
   )
 
-  const handleImport = async (importUrl: string): Promise<void> => {
-    setImporting(true)
-    try {
-      const success = await addProfileItem({
-        name: '',
-        type: 'remote',
-        url: importUrl,
-        useProxy,
-        autoUpdate: true
-      })
-      if (success) {
-        setUrl('')
+  const handleImport = useCallback(
+    async (importUrl: string): Promise<void> => {
+      const trimmedUrl = importUrl.trim()
+      if (importing || !trimmedUrl) return
+      setImporting(true)
+      try {
+        const success = await addProfileItem({
+          name: '',
+          type: 'remote',
+          url: trimmedUrl,
+          useProxy,
+          autoUpdate: true
+        })
+        if (success) {
+          setUrl('')
+        }
+      } finally {
+        setImporting(false)
       }
-    } finally {
-      setImporting(false)
-    }
-  }
+    },
+    [addProfileItem, importing, useProxy]
+  )
 
   const handleProfileInputKeyUp = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
       if (e.key !== 'Enter' || isUrlEmpty) return
       void handleImport((e.currentTarget as HTMLInputElement).value)
     },
-    [isUrlEmpty]
+    [handleImport, isUrlEmpty]
   )
 
   const handleProfileCreateAction = useCallback(
@@ -367,17 +372,23 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
               aria-label={t('page.profiles.updateAllProfiles')}
               title={t('page.profiles.updateAllProfiles')}
               onPress={async () => {
+                if (updating) return
                 setUpdating(true)
-                for (const item of itemsArray) {
-                  if (item.id === current) continue
-                  if (item.type !== 'remote') continue
-                  await addProfileItem(item)
+                try {
+                  for (const item of itemsArray) {
+                    if (item.id === current) continue
+                    if (item.type !== 'remote') continue
+                    await addProfileItem(item)
+                  }
+                  const currentItem = itemsArray.find((item) => item.id === current)
+                  if (currentItem && currentItem.type === 'remote') {
+                    await addProfileItem(currentItem)
+                  }
+                } catch (error) {
+                  notifyError(error)
+                } finally {
+                  setUpdating(false)
                 }
-                const currentItem = itemsArray.find((item) => item.id === current)
-                if (currentItem && currentItem.type === 'remote') {
-                  await addProfileItem(currentItem)
-                }
-                setUpdating(false)
               }}
             >
               <RefreshCw className="text-[14px]" />

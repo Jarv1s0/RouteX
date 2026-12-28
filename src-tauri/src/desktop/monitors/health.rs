@@ -2,9 +2,13 @@ use crate::desktop::common::emit_ipc_event;
 use crate::desktop::constants::{
     NETWORK_HEALTH_MAX_HISTORY, NETWORK_HEALTH_TEST_INTERVAL, NETWORK_HEALTH_TIMEOUT,
 };
-use crate::desktop::foundation::{default_delay_test_url, external_http_client};
+use crate::desktop::foundation::{
+    default_delay_test_url, external_http_client, mihomo_http_client,
+};
 use crate::desktop::models::{CoreState, NetworkHealthMonitorHandle, NetworkHealthState};
 use crate::desktop::*;
+
+const NETWORK_HEALTH_DNS_DOMAIN: &str = "www.bing.com";
 
 pub(crate) fn test_network_latency() -> i64 {
     let client = match external_http_client() {
@@ -22,7 +26,48 @@ pub(crate) fn test_network_latency() -> i64 {
     }
 }
 
-pub(crate) fn test_dns_latency(domain: &str) -> i64 {
+fn is_successful_dns_query_response(value: &Value) -> bool {
+    if let Some(status) = value.get("Status").and_then(Value::as_u64) {
+        if status != 0 {
+            return false;
+        }
+        return value
+            .get("Answer")
+            .and_then(Value::as_array)
+            .is_none_or(|answers| !answers.is_empty());
+    }
+    value
+        .get("Answer")
+        .and_then(Value::as_array)
+        .is_some_and(|answers| !answers.is_empty())
+}
+
+fn test_core_dns_latency(controller_url: &str, secret: &str, domain: &str) -> i64 {
+    let client = match mihomo_http_client() {
+        Ok(client) => client,
+        Err(_) => return 0,
+    };
+    let url = format!("{controller_url}/dns/query");
+    let mut request = client
+        .get(&url)
+        .query(&[("name", domain), ("type", "A")])
+        .timeout(NETWORK_HEALTH_TIMEOUT);
+    if !secret.is_empty() {
+        request = request.bearer_auth(secret);
+    }
+    let started_at = Instant::now();
+    match request.send() {
+        Ok(response) if response.status().is_success() => match response.json::<Value>() {
+            Ok(body) if is_successful_dns_query_response(&body) => {
+                (started_at.elapsed().as_millis() as i64).max(1)
+            }
+            Ok(_) | Err(_) => 0,
+        },
+        Ok(_) | Err(_) => 0,
+    }
+}
+
+fn test_system_dns_latency(domain: &str) -> i64 {
     let started_at = Instant::now();
     match (domain, 80).to_socket_addrs() {
         Ok(mut addrs) => {
@@ -34,6 +79,19 @@ pub(crate) fn test_dns_latency(domain: &str) -> i64 {
             }
         }
         Err(_) => 0,
+    }
+}
+
+pub(crate) fn test_dns_latency(state: &CoreState, domain: &str) -> i64 {
+    let controller = state.runtime.lock().ok().and_then(|runtime| {
+        runtime
+            .controller_url
+            .clone()
+            .map(|url| (url, runtime.controller_secret.clone()))
+    });
+    match controller {
+        Some((controller_url, secret)) => test_core_dns_latency(&controller_url, &secret, domain),
+        None => test_system_dns_latency(domain),
     }
 }
 
@@ -90,9 +148,9 @@ pub(crate) fn calculate_network_health_value(state: &NetworkHealthState) -> Valu
 
 pub(crate) fn run_network_health_test(app: &tauri::AppHandle) {
     let latency = test_network_latency();
-    let dns_latency = test_dns_latency("www.bing.com");
+    let state = app.state::<CoreState>();
+    let dns_latency = test_dns_latency(&state, NETWORK_HEALTH_DNS_DOMAIN);
     let payload = {
-        let state = app.state::<CoreState>();
         let Ok(mut health_state) = state.network_health_state.lock() else {
             return;
         };
@@ -168,4 +226,94 @@ pub(crate) fn get_network_health_stats_value(
         .lock()
         .map_err(|e| e.to_string())?;
     Ok(calculate_network_health_value(&health_state))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        calculate_network_health_value, is_successful_dns_query_response, test_dns_latency,
+    };
+    use crate::desktop::models::{CoreState, NetworkHealthState};
+    use serde_json::json;
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    use std::time::Duration;
+
+    #[test]
+    fn core_dns_latency_uses_mihomo_dns_query_with_auth_and_validates_status() {
+        for (body, expected_positive) in [
+            (r#"{"Status":0,"Answer":[{"data":"204.79.197.200"}]}"#, true),
+            (r#"{"Status":2,"Answer":[]}"#, false),
+            (r#"{"Status":0,"Answer":[]}"#, false),
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let state = CoreState::default();
+            {
+                let mut runtime = state.runtime.lock().unwrap();
+                runtime.controller_url = Some(format!("http://{}", listener.local_addr().unwrap()));
+                runtime.controller_secret = "dns-secret".to_string();
+            }
+
+            let elapsed = std::thread::scope(|scope| {
+                let server = scope.spawn(move || {
+                    let (mut stream, _) = listener.accept().unwrap();
+                    stream
+                        .set_read_timeout(Some(Duration::from_secs(3)))
+                        .unwrap();
+                    let lines = BufReader::new(&stream)
+                        .lines()
+                        .map_while(Result::ok)
+                        .take_while(|line| !line.is_empty())
+                        .collect::<Vec<_>>();
+                    let request_line = lines.first().cloned().unwrap_or_default();
+                    let auth = lines.iter().find_map(|line| {
+                        let (name, value) = line.split_once(':')?;
+                        name.eq_ignore_ascii_case("authorization")
+                            .then(|| value.trim().to_string())
+                    });
+                    assert!(
+                        request_line.starts_with("GET /dns/query?name=www.bing.com&type=A "),
+                        "unexpected request line: {request_line}"
+                    );
+                    assert_eq!(auth.as_deref(), Some("Bearer dns-secret"));
+                    let response = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                        body.len(),
+                        body
+                    );
+                    stream.write_all(response.as_bytes()).unwrap();
+                });
+                let latency = test_dns_latency(&state, "www.bing.com");
+                server.join().unwrap();
+                latency
+            });
+
+            if expected_positive {
+                assert!(elapsed >= 1, "expected positive dns latency, got {elapsed}");
+            } else {
+                assert_eq!(elapsed, 0);
+            }
+        }
+    }
+
+    #[test]
+    fn calculate_network_health_value_computes_avg_jitter_packet_loss_and_uptime() {
+        let state = NetworkHealthState {
+            latency_history: vec![40, 0, 60, 50],
+            dns_latency_history: vec![12, 18, 15, 14],
+            test_count: 4,
+            fail_count: 1,
+        };
+        let value = calculate_network_health_value(&state);
+        assert_eq!(value["currentLatency"], json!(50));
+        assert_eq!(value["currentDnsLatency"], json!(14));
+        assert_eq!(value["avgLatency"], json!(50));
+        assert_eq!(value["minLatency"], json!(40));
+        assert_eq!(value["maxLatency"], json!(60));
+        assert_eq!(value["jitter"], json!(15));
+        assert_eq!(value["packetLoss"], json!(25));
+        assert_eq!(value["uptime"], json!(75.0));
+        assert!(is_successful_dns_query_response(&json!({ "Status": 0 })));
+        assert!(!is_successful_dns_query_response(&json!({ "Status": 3 })));
+    }
 }

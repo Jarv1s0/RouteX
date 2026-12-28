@@ -12,6 +12,7 @@ import { useI18n } from '@renderer/i18n'
 import AnimatedNumber from '@renderer/components/base/animated-number'
 
 const SIDEBAR_TRAFFIC_VISUAL_INTERVAL_MS = 1000
+const SIDEBAR_TRAFFIC_ANIMATION_DURATION_SECONDS = 1
 
 interface Props {
   iconOnly?: boolean
@@ -44,7 +45,7 @@ const TRAFFIC_TONE_STYLES: Record<
 function splitTrafficValue(value: number): { amount: string; unit: string } {
   const text = calcTraffic(value)
   return {
-    amount: text.replace(/[A-Za-z]/g, ''),
+    amount: text.replace(/[A-Za-z]/g, '').trim(),
     unit: text.replace(/[^A-Za-z]/g, '')
   }
 }
@@ -70,9 +71,10 @@ function SidebarTrafficValue({
       </span>
       <div className="flex items-baseline gap-1">
         <AnimatedNumber
+          key={unit}
           end={numericAmount}
           decimals={decimals}
-          duration={1}
+          duration={SIDEBAR_TRAFFIC_ANIMATION_DURATION_SECONDS}
           preserveValue
           className={styles.amount}
         />

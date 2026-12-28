@@ -76,6 +76,8 @@ const ShortcutRecorder: React.FC<{
         sendIpc(SEND.updateTrayMenu)
         setInputValue(nextValue)
         slotRef.current?.blur()
+      } else {
+        notifyError(t('settings.shortcut.registerFailed'))
       }
     } catch (error) {
       notifyError(error)

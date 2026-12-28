@@ -20,6 +20,7 @@ const PROXY_GRADIENT = 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)'
 
 interface FormattedTraffic {
   val: number
+  decimals: number
   unit: string
 }
 
@@ -101,9 +102,11 @@ const TrafficOverview: React.FC<TrafficOverviewProps> = ({
   const formatTraffic = (value: number): FormattedTraffic => {
     const formatted = calcTraffic(value)
     const parts = formatted.split(' ')
-    const val = parseFloat(parts[0]) || 0
+    const rawAmount = (parts[0] || '0').trim()
+    const val = parseFloat(rawAmount) || 0
+    const decimals = rawAmount.includes('.') ? rawAmount.split('.')[1].length : 0
     const unit = parts[1] || 'B'
-    return { val, unit }
+    return { val, decimals, unit }
   }
 
   const sessionTotalFormatted = formatTraffic(sessionTotal)
@@ -122,8 +125,9 @@ const TrafficOverview: React.FC<TrafficOverviewProps> = ({
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-[34px] font-semibold leading-none tracking-tight text-foreground tabular-nums">
               <AnimatedNumber
+                key={sessionTotalFormatted.unit}
                 end={sessionTotalFormatted.val}
-                decimals={sessionTotalFormatted.val % 1 !== 0 ? 1 : 0}
+                decimals={sessionTotalFormatted.decimals}
                 duration={1}
                 preserveValue
               />

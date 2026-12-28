@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Card, CardBody } from '@heroui/react'
+import { Card, CardBody, Tooltip } from '@heroui/react'
 import { ArrowLeftRight, Clock, Globe, Server, Timer } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@renderer/store/use-app-store'
@@ -7,6 +7,7 @@ import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { calcTraffic } from '@renderer/utils/calc'
 import { resolveDelayLevel } from '@renderer/utils/delay-color'
 import { DEFAULT_DELAY_THRESHOLDS } from '@shared/defaults/app'
+import type { NetworkHealthStats } from '@shared/ipc-contract'
 import {
   getAppUptime,
   getNetworkHealthStats,
@@ -80,8 +81,9 @@ const StatusGrid: React.FC = () => {
     useShallow((state) => state.appConfig?.delayThresholds ?? DEFAULT_DELAY_THRESHOLDS)
   )
   const [uptimeSeconds, setUptimeSeconds] = useState<number | null>(null)
-  const [dnsLatency, setDnsLatency] = useState<number>(-1)
-  const [networkLatency, setNetworkLatency] = useState<number>(-1)
+  const [healthStats, setHealthStats] = useState<NetworkHealthStats | null>(null)
+  const networkLatency = healthStats?.currentLatency ?? -1
+  const dnsLatency = healthStats?.currentDnsLatency ?? -1
 
   const connectionCount = useConnectionsStore((state) => state.connectionCount)
   const memory = useConnectionsStore((state) => state.memory)
@@ -120,12 +122,10 @@ const StatusGrid: React.FC = () => {
       try {
         const stats = await getNetworkHealthStats()
         if (cancelled || document.hidden) return
-        setNetworkLatency(stats.currentLatency)
-        setDnsLatency(stats.currentDnsLatency)
+        setHealthStats(stats)
       } catch {
         if (cancelled) return
-        setNetworkLatency(-1)
-        setDnsLatency(-1)
+        setHealthStats(null)
       }
     }
 
@@ -157,10 +157,9 @@ const StatusGrid: React.FC = () => {
     }
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
-    const onNetworkHealthUpdate = (info: { currentLatency: number; currentDnsLatency: number }) => {
+    const onNetworkHealthUpdate = (info: NetworkHealthStats) => {
       if (document.hidden) return
-      setNetworkLatency(info.currentLatency)
-      setDnsLatency(info.currentDnsLatency)
+      setHealthStats(info)
     }
     const offNetworkHealth = onIpc(ON.networkHealth, onNetworkHealthUpdate)
     if (!document.hidden) {
@@ -179,11 +178,38 @@ const StatusGrid: React.FC = () => {
     }
   }, [])
 
+  const latencyDetailsTooltip = useMemo(() => {
+    if (!healthStats || healthStats.testCount <= 0) {
+      return null
+    }
+
+    const avgLabel = healthStats.avgLatency > 0 ? `${healthStats.avgLatency} ms` : '--'
+    const jitterLabel = healthStats.avgLatency > 0 ? `${healthStats.jitter} ms` : '--'
+
+    return (
+      <div className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 py-0.5 text-xs tabular-nums">
+        <span className="text-foreground/65">{t('stats.avgLatency')}</span>
+        <span className="text-right font-mono font-medium text-foreground">{avgLabel}</span>
+        <span className="text-foreground/65">{t('stats.jitter')}</span>
+        <span className="text-right font-mono font-medium text-foreground">{jitterLabel}</span>
+        <span className="text-foreground/65">{t('stats.packetLoss')}</span>
+        <span className="text-right font-mono font-medium text-foreground">
+          {healthStats.packetLoss}%
+        </span>
+        <span className="text-foreground/65">{t('stats.uptimeRate')}</span>
+        <span className="text-right font-mono font-medium text-foreground">
+          {healthStats.uptime}%
+        </span>
+      </div>
+    )
+  }, [healthStats, t])
+
   const stats: Array<{
     label: string
     parts: StatValueParts
     icon: React.ElementType
     valueClass: string
+    tooltip?: React.ReactNode
   }> = [
     {
       label: t('stats.uptime'),
@@ -207,7 +233,8 @@ const StatusGrid: React.FC = () => {
       label: t('stats.networkLatency'),
       parts: formatLatencyParts(networkLatency),
       icon: Globe,
-      valueClass: getLatencyValueClass(networkLatency, delayThresholds)
+      valueClass: getLatencyValueClass(networkLatency, delayThresholds),
+      tooltip: latencyDetailsTooltip
     },
     {
       label: t('stats.dnsLatency'),
@@ -221,33 +248,47 @@ const StatusGrid: React.FC = () => {
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} w-full`}>
       <CardBody className="px-3 py-2.5">
         <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-5 md:gap-0 md:divide-x divide-default-200/55 dark:divide-white/[0.06]">
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="flex items-center justify-start md:justify-center gap-2 min-w-0 md:px-2 last:col-span-2 md:last:col-span-1"
-            >
-              <div className="flex items-center gap-1.5 min-w-0">
-                <stat.icon className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
-                <span className="truncate text-xs font-medium text-foreground/60">
-                  {stat.label}
-                </span>
-              </div>
-              <div className="flex items-baseline gap-0.5 shrink-0">
-                <span
-                  className={`font-semibold leading-none ${
-                    stat.parts.primary === 'TIMEOUT' ? 'text-xs' : 'text-[14px]'
-                  } ${stat.valueClass}`}
-                >
-                  {stat.parts.primary}
-                </span>
-                {stat.parts.unit && (
-                  <span className="shrink-0 text-[10px] font-medium text-foreground/55">
-                    {stat.parts.unit}
+          {stats.map((stat) => {
+            const metricBody = (
+              <div className="flex items-center justify-start md:justify-center gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <stat.icon className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
+                  <span className="truncate text-xs font-medium text-foreground/60">
+                    {stat.label}
                   </span>
+                </div>
+                <div className="flex items-baseline gap-0.5 shrink-0">
+                  <span
+                    className={`font-semibold leading-none ${
+                      stat.parts.primary === 'TIMEOUT' ? 'text-xs' : 'text-[14px]'
+                    } ${stat.valueClass}`}
+                  >
+                    {stat.parts.primary}
+                  </span>
+                  {stat.parts.unit && (
+                    <span className="shrink-0 text-[10px] font-medium text-foreground/55">
+                      {stat.parts.unit}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )
+
+            return (
+              <div
+                key={stat.label}
+                className="flex items-center justify-start md:justify-center min-w-0 md:px-2 last:col-span-2 md:last:col-span-1"
+              >
+                {stat.tooltip ? (
+                  <Tooltip content={stat.tooltip} placement="bottom" delay={150}>
+                    <div className="min-w-0 cursor-default">{metricBody}</div>
+                  </Tooltip>
+                ) : (
+                  metricBody
                 )}
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </CardBody>
     </Card>
