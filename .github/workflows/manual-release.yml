@@ -19,6 +19,13 @@ on:
           - linux
           - macos
 
+concurrency:
+  group: manual-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 env:
   VERSION: ''
   SHORT_COMMIT: ''
@@ -28,23 +35,29 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
+      required_update_platforms: ${{ steps.matrix.outputs.required_update_platforms }}
     steps:
       - name: Build platform matrix
         id: matrix
         shell: bash
         run: |
+          set -euo pipefail
           case "${{ github.event.inputs.platforms }}" in
             all)
               matrix='{"include":[{"os":"windows-latest","platform":"windows"},{"os":"ubuntu-latest","platform":"linux"},{"os":"macos-26-intel","platform":"macos"}]}'
+              required_update_platforms='windows-x86_64-nsis,linux-x86_64-deb,linux-x86_64-rpm,darwin-aarch64-app'
               ;;
             windows)
               matrix='{"include":[{"os":"windows-latest","platform":"windows"}]}'
+              required_update_platforms='windows-x86_64-nsis'
               ;;
             linux)
               matrix='{"include":[{"os":"ubuntu-latest","platform":"linux"}]}'
+              required_update_platforms='linux-x86_64-deb,linux-x86_64-rpm'
               ;;
             macos)
               matrix='{"include":[{"os":"macos-26-intel","platform":"macos"}]}'
+              required_update_platforms='darwin-aarch64-app'
               ;;
             *)
               echo "Unsupported platform selection: ${{ github.event.inputs.platforms }}"
@@ -53,6 +66,7 @@ jobs:
           esac
 
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "required_update_platforms=$required_update_platforms" >> "$GITHUB_OUTPUT"
 
   verify:
     runs-on: ubuntu-latest
@@ -119,23 +133,17 @@ jobs:
       - name: Read Version
         shell: bash
         run: |
+          set -euo pipefail
           VERSION=$(node -p "require('./package.json').version")
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "SHORT_COMMIT=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
           echo "Detected version: $VERSION"
 
-      - name: Generate Release Notes
-        shell: bash
-        run: node scripts/extract-latest-changelog.mjs docs/changelog.md release-notes.md "$VERSION"
-
-      - name: Set SHORT_COMMIT
-        shell: bash
-        run: |
-          echo "SHORT_COMMIT=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
-
-      - name: Build and Publish Windows
+      - name: Build Windows
         if: matrix.platform == 'windows'
         shell: bash
         run: |
+          set -euo pipefail
           pnpm check:release-env
           node scripts/write-release-tauri-config.mjs
           pnpm tauri build --bundles nsis --config src-tauri/tauri.release.conf.json
@@ -147,10 +155,11 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
-      - name: Build and Publish Linux
+      - name: Build Linux
         if: matrix.platform == 'linux'
         shell: bash
         run: |
+          set -euo pipefail
           pnpm check:release-env
           node scripts/write-release-tauri-config.mjs
           pnpm tauri build --bundles deb --config src-tauri/tauri.release.conf.json
@@ -164,7 +173,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
-      - name: Build and Publish macOS
+      - name: Build macOS
         if: matrix.platform == 'macos'
         shell: bash
         run: |
@@ -180,21 +189,16 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
-      - name: Upload Release Artifacts
+      - name: Collect Release Artifacts
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
         run: |
-          RELEASE_TAG="v${VERSION}"
-          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" \
-            --title "RouteX v${VERSION}" \
-            --notes-file release-notes.md \
-            --draft \
-            --target "${GITHUB_SHA}" || true
+          set -euo pipefail
+
+          artifact_dir="release-artifacts"
+          rm -rf "$artifact_dir"
+          mkdir -p "$artifact_dir"
 
           files=()
-
           case "${{ matrix.platform }}" in
             windows)
               if [ ! -d src-tauri/target/release/bundle ]; then
@@ -244,12 +248,27 @@ jobs:
             exit 1
           fi
 
-          gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
+          for file in "${files[@]}"; do
+            cp "$file" "$artifact_dir/$(basename "$file")"
+          done
+
+          find "$artifact_dir" -maxdepth 1 -type f -print | sort
+
+      - name: Stage Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: manual-release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.platform }}
+          path: release-artifacts/*
+          if-no-files-found: error
+          retention-days: 3
 
   release:
-    needs: build
+    needs:
+      - select-platforms
+      - build
     runs-on: ubuntu-latest
-    if: github.event.inputs.create_release == 'true'
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout code
@@ -264,28 +283,68 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Download Staged Release Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: manual-release-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: release-artifacts
+          merge-multiple: true
+
       - name: Read Version
-        id: version
+        shell: bash
         run: |
+          set -euo pipefail
           VERSION=$(node -p "require('./package.json').version")
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=v${VERSION}" >> "$GITHUB_ENV"
 
       - name: Generate Release Notes
         shell: bash
         run: |
-          node scripts/extract-latest-changelog.mjs docs/changelog.md release_notes.md "$VERSION"
+          set -euo pipefail
+          node scripts/extract-latest-changelog.mjs docs/changelog.md release-notes.md "$VERSION"
 
-      - name: Update Release
+      - name: Validate Staged Updater Manifest
+        env:
+          RELEASE_ASSET_DIR: release-artifacts
+          RELEASE_NOTES_FILE: release-notes.md
+          REQUIRED_UPDATE_PLATFORMS: ${{ needs.select-platforms.outputs.required_update_platforms }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/generate-tauri-updater-manifest.mjs "$RELEASE_TAG" latest.json
+
+      - name: Publish Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          SELECTED_PLATFORMS: ${{ github.event.inputs.platforms }}
+          CREATE_RELEASE: ${{ github.event.inputs.create_release }}
+        shell: bash
         run: |
-          gh release delete-asset v${{ env.VERSION }} control.tar.gz --yes || true
-          gh release delete-asset v${{ env.VERSION }} data.tar.gz --yes || true
-          gh release edit v${{ env.VERSION }} \
-            --title "RouteX v${{ env.VERSION }}" \
-            --notes-file release_notes.md
-          node scripts/generate-tauri-updater-manifest.mjs v${{ env.VERSION }} latest.json
-          gh release upload v${{ env.VERSION }} latest.json --clobber
-          gh release edit v${{ env.VERSION }} \
-            --draft=false
+          set -euo pipefail
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" \
+              --title "RouteX ${RELEASE_TAG}" \
+              --notes-file release-notes.md
+          else
+            gh release create "$RELEASE_TAG" \
+              --title "RouteX ${RELEASE_TAG}" \
+              --notes-file release-notes.md \
+              --draft \
+              --target "$GITHUB_SHA"
+          fi
+
+          gh release upload "$RELEASE_TAG" release-artifacts/* --clobber
+
+          if [ "$SELECTED_PLATFORMS" != "all" ]; then
+            node scripts/generate-tauri-updater-manifest.mjs "$RELEASE_TAG" latest.json
+          fi
+
+          gh release upload "$RELEASE_TAG" latest.json --clobber
+
+          if [ "$CREATE_RELEASE" = "true" ]; then
+            gh release edit "$RELEASE_TAG" --draft=false
+          fi

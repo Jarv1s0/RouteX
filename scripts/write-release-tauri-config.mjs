@@ -1,5 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import {
+  UPDATER_PUBLIC_KEY_FORMAT_ERROR,
+  extractUpdaterPublicKey
+} from './updater-public-key.mjs'
 
 function requiredEnv(name) {
   const value = process.env[name]?.replace(/\\n/g, '\n').trim()
@@ -11,22 +15,9 @@ function requiredEnv(name) {
 }
 
 function normalizePublicKey(value) {
-  const candidates = value.split(/\r?\n/).flatMap((line) => {
-    const trimmed = line.trim().replace(/^['"]|['"]$/g, '')
-    if (!trimmed || /comment/i.test(trimmed)) {
-      return []
-    }
-
-    const labeled = trimmed.match(/^(?:public\s*key|routex_updater_public_key)\s*[:=]\s*(.+)$/i)
-    const source = labeled ? labeled[1].trim() : trimmed
-    return source.match(/[A-Za-z0-9+/=]{32,}/g) || []
-  })
-  const publicKey = candidates.at(-1)
-
+  const publicKey = extractUpdaterPublicKey(value)
   if (!publicKey) {
-    throw new Error(
-      'ROUTEX_UPDATER_PUBLIC_KEY must contain the Tauri updater public key value, for example the base64 value after "Public key:"'
-    )
+    throw new Error(UPDATER_PUBLIC_KEY_FORMAT_ERROR)
   }
 
   return publicKey

@@ -42,7 +42,7 @@ runs:
           WEBKIT_PACKAGE="libwebkit2gtk-4.0-dev"
         fi
 
-        sudo apt-get install -y \
+        sudo apt-get install -y --no-install-recommends \
           build-essential \
           curl \
           file \
