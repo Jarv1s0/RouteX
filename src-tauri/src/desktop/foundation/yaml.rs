@@ -10,6 +10,11 @@ fn yaml_parse_options() -> Options {
 
     let mut options = Options::default();
     options.budget = Some(budget);
+    // 保持 serde_yaml 的标量推断，避免未加引号的密码与节点名被转成布尔值或数字。
+    options.strict_booleans = true;
+    options.leading_zero_numbers_as_strings = true;
+    options.allow_numeric_underscores = false;
+    options.lowercase_radix_prefixes_only = true;
     // 对齐原 serde_yaml -> serde_json::Value 的重复键后写覆盖语义。
     options.duplicate_keys = DuplicateKeyPolicy::LastWins;
     options.merge_keys = MergeKeyPolicy::Merge;
@@ -60,6 +65,52 @@ mod tests {
         let value = parse_yaml_value(yaml).expect("duplicate keys should resolve last-wins");
         assert_eq!(value["mixed-port"], 7891);
         assert_eq!(value["mode"], "global");
+    }
+
+    #[test]
+    fn preserves_legacy_plain_strings_in_profiles_and_merge_aliases() {
+        for scalar in [
+            "off", "on", "yes", "no", "Off", "ON", "Yes", "NO", "007", "-007", "+00",
+            "1_000", "0xFF_FF", "0b10_01", "0XFF", "0O77", "0B10",
+        ] {
+            let yaml = format!(
+                "base: &base\n  name: {scalar}\n  password: {scalar}\nproxies:\n  - <<: *base\n"
+            );
+            let value = parse_profile_yaml_value(&yaml).expect("profile should parse");
+            for entry in [&value["base"], &value["proxies"][0]] {
+                assert_eq!(entry["name"], json!(scalar), "node name: {scalar}");
+                assert_eq!(entry["password"], json!(scalar), "password: {scalar}");
+            }
+
+            let serialized = format_yaml_value(&value).expect("profile should serialize");
+            assert_eq!(
+                parse_profile_yaml_value(&serialized).expect("serialized profile should parse"),
+                value,
+                "round trip: {scalar}"
+            );
+        }
+    }
+
+    #[test]
+    fn preserves_yaml_core_scalar_types() {
+        let value = parse_yaml_value(
+            "enabled: true\ndisabled: FALSE\nport: 7890\nzero: 0\nratio: 0.5\nhex: 0xFF\noctal: 0o77\nbinary: 0b10\nempty: null\n",
+        )
+        .expect("core scalar types should parse");
+        assert_eq!(
+            value,
+            json!({
+                "enabled": true,
+                "disabled": false,
+                "port": 7890,
+                "zero": 0,
+                "ratio": 0.5,
+                "hex": 255,
+                "octal": 63,
+                "binary": 2,
+                "empty": null
+            })
+        );
     }
 
     #[test]
