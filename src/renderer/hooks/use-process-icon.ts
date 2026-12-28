@@ -7,40 +7,37 @@ export function useProcessIcon(process?: string, processPath?: string) {
   const useMihomoIcon = isMihomoProcessPath(processPath) || isMihomoProcessPath(process)
   const cachedIcon =
     !useMihomoIcon && processPath ? (readCachedProcessIcon(processPath) ?? '') : ''
-  const [processIconUrl, setProcessIconUrl] = useState(cachedIcon)
+  const [loadedIcon, setLoadedIcon] = useState<{ processPath: string; url: string } | null>(null)
+  const processIconUrl =
+    !processPath || useMihomoIcon
+      ? ''
+      : cachedIcon || (loadedIcon?.processPath === processPath ? loadedIcon.url : '')
 
   useEffect(() => {
     let disposed = false
 
     if (!processPath || useMihomoIcon) {
-      setProcessIconUrl('')
-      return () => {
-        disposed = true
-      }
+      return
     }
 
     const fromCache = readCachedProcessIcon(processPath)
     if (fromCache) {
-      setProcessIconUrl(fromCache)
-      return () => {
-        disposed = true
-      }
+      return
     }
 
-    setProcessIconUrl('')
     void getIconDataURL(processPath)
       .then((iconUrl) => {
         if (disposed) return
         if (!iconUrl) {
-          setProcessIconUrl('')
+          setLoadedIcon({ processPath, url: '' })
           return
         }
         const normalized = writeCachedProcessIcon(processPath, iconUrl)
-        setProcessIconUrl(normalized)
+        setLoadedIcon({ processPath, url: normalized })
       })
       .catch(() => {
         if (!disposed) {
-          setProcessIconUrl('')
+          setLoadedIcon({ processPath, url: '' })
         }
       })
 

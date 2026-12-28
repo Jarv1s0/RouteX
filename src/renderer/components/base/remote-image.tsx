@@ -116,9 +116,18 @@ export function useResolvedImageSrc(
   )
   const [asyncEntry, setAsyncEntry] = useState<{ key: string; dataUrl: string } | null>(null)
   const [failedKey, setFailedKey] = useState<string | null>(null)
+  const [previousSource, setPreviousSource] = useState({ normalizedSrc, resolveRemote, syncSrc })
+
+  if (
+    previousSource.normalizedSrc !== normalizedSrc ||
+    previousSource.resolveRemote !== resolveRemote ||
+    previousSource.syncSrc !== syncSrc
+  ) {
+    setPreviousSource({ normalizedSrc, resolveRemote, syncSrc })
+    setFailedKey(null)
+  }
 
   useEffect(() => {
-    setFailedKey(null)
     if (!resolveRemote || !normalizedSrc || !isRemoteImageUrl(normalizedSrc) || syncSrc) {
       return
     }

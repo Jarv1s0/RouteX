@@ -39,50 +39,47 @@ function renderHighlightedSegment(text: string, keyPrefix: string): React.ReactN
   const parts = text.split(KEYWORD_HIGHLIGHT_REGEX)
   if (parts.length === 1) return text
 
-  return parts.map((part, idx) => {
+  let offset = 0
+  return parts.map((part) => {
+    const key = `${keyPrefix}-${offset}`
+    offset += part.length
     if (!part) return null
     if (part === 'DIRECT') {
       return (
-        <span
-          key={`${keyPrefix}-${idx}`}
-          className="text-success-600 dark:text-success-400 font-semibold"
-        >
+        <span key={key} className="text-success-600 dark:text-success-400 font-semibold">
           {part}
         </span>
       )
     }
     if (part === 'REJECT') {
       return (
-        <span key={`${keyPrefix}-${idx}`} className="text-danger font-semibold">
+        <span key={key} className="text-danger font-semibold">
           {part}
         </span>
       )
     }
     if (part === '-->') {
       return (
-        <span key={`${keyPrefix}-${idx}`} className="text-foreground/55 mx-0.5">
+        <span key={key} className="text-foreground/55 mx-0.5">
           {part}
         </span>
       )
     }
     if (part.startsWith('RuleSet(')) {
       return (
-        <span
-          key={`${keyPrefix}-${idx}`}
-          className="text-purple-600 dark:text-[var(--rt-traffic-down)]"
-        >
+        <span key={key} className="text-purple-600 dark:text-[var(--rt-traffic-down)]">
           {part}
         </span>
       )
     }
     if (DOMAIN_SEGMENT_REGEX.test(part)) {
       return (
-        <span key={`${keyPrefix}-${idx}`} className="text-primary-600 dark:text-primary-400">
+        <span key={key} className="text-primary-600 dark:text-primary-400">
           {part}
         </span>
       )
     }
-    return <React.Fragment key={`${keyPrefix}-${idx}`}>{part}</React.Fragment>
+    return <React.Fragment key={key}>{part}</React.Fragment>
   })
 }
 

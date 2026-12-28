@@ -191,9 +191,11 @@ export function useLogsPageModel() {
     }
   }, [])
 
-  useEffect(() => {
+  const [previousMaxLogDays, setPreviousMaxLogDays] = useState(maxLogDays)
+  if (previousMaxLogDays !== maxLogDays) {
+    setPreviousMaxLogDays(maxLogDays)
     setLogDaysInput(maxLogDays.toString())
-  }, [maxLogDays])
+  }
 
   useEffect(() => {
     const lastLog = logs.length > 0 ? logs[logs.length - 1] : undefined

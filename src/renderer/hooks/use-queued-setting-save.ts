@@ -2,14 +2,14 @@ import { useCallback, useRef } from 'react'
 import { notifyError } from '@renderer/utils/notify'
 
 export function useQueuedSettingSave<T>(saved: T, equal: (a: T, b: T) => boolean = Object.is) {
-  const queue = useRef<{ completion: Promise<void>; value: T } | null>(null)
+  const queueRef = useRef<{ completion: Promise<void>; value: T } | null>(null)
   const savedRef = useRef(saved)
   savedRef.current = saved
 
-  const isSaving = useCallback(() => queue.current !== null, [])
+  const isSaving = useCallback(() => queueRef.current !== null, [])
   const save = useCallback(
     (value: T, persist: (value: T) => Promise<void>) => {
-      const previous = queue.current
+      const previous = queueRef.current
       if (equal(value, previous ? previous.value : savedRef.current)) return
 
       const write = async (): Promise<void> => {
@@ -20,9 +20,9 @@ export function useQueuedSettingSave<T>(saved: T, equal: (a: T, b: T) => boolean
         }
       }
       const completion = (previous ? previous.completion.then(write) : write()).finally(() => {
-        if (queue.current?.completion === completion) queue.current = null
+        if (queueRef.current?.completion === completion) queueRef.current = null
       })
-      queue.current = { completion, value }
+      queueRef.current = { completion, value }
     },
     [equal]
   )

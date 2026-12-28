@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { ModalBody, Button, Card, CardBody, CardHeader, Chip } from '@heroui/react'
 import {
   checkCorePermission,
@@ -28,18 +28,18 @@ const PermissionModal: React.FC<Props> = (props) => {
   >(null)
   const isWindows = platform === 'win32'
 
-  const checkPermissions = async (): Promise<void> => {
+  const checkPermissions = useCallback(async (): Promise<void> => {
     try {
       const result = isWindows ? await checkElevateTask() : await checkCorePermission()
       setHasPermission(result)
     } catch {
       setHasPermission(isWindows ? false : { mihomo: false, 'mihomo-alpha': false })
     }
-  }
+  }, [isWindows])
 
   useEffect(() => {
     checkPermissions()
-  }, [])
+  }, [checkPermissions])
 
   const handleAction = async (action: () => Promise<void>): Promise<void> => {
     setLoading({ mihomo: true, 'mihomo-alpha': true })

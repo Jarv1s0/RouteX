@@ -28,13 +28,12 @@ export default function ProfileMergePanel(): React.JSX.Element {
   const [saving, setSaving] = useState(false)
   const [targetsExpanded, setTargetsExpanded] = useState<boolean | null>(null)
 
-  useEffect(() => {
+  const [previousSource, setPreviousSource] = useState({ current, savedTargets })
+  if (previousSource.current !== current || previousSource.savedTargets !== savedTargets) {
+    setPreviousSource({ current, savedTargets })
     setTargets(savedTargets)
-  }, [current, savedTargets])
-
-  useEffect(() => {
-    setTargetsExpanded(null)
-  }, [current])
+    if (previousSource.current !== current) setTargetsExpanded(null)
+  }
 
   useEffect(() => {
     void mutate()
@@ -306,8 +305,8 @@ export default function ProfileMergePanel(): React.JSX.Element {
 
                       {member.renamed.length > 0 && (
                         <div className="space-y-1 text-foreground/75 [overflow-wrap:anywhere]">
-                          {member.renamed.map((rename, index) => (
-                            <p key={index}>
+                          {member.renamed.map((rename) => (
+                            <p key={JSON.stringify([rename.kind, rename.from, rename.to])}>
                               {rename.kind === 'provider' ? 'Provider: ' : ''}
                               {rename.from} → {rename.to}
                             </p>
@@ -315,9 +314,9 @@ export default function ProfileMergePanel(): React.JSX.Element {
                         </div>
                       )}
 
-                      {member.discarded.map((node, index) => (
+                      {member.discarded.map((node) => (
                         <p
-                          key={index}
+                          key={JSON.stringify([node.name, node.dialerProxy])}
                           className="flex items-start gap-1.5 text-warning [overflow-wrap:anywhere]"
                         >
                           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -330,9 +329,9 @@ export default function ProfileMergePanel(): React.JSX.Element {
                         </p>
                       ))}
 
-                      {member.discardedProviders.map((provider, index) => (
+                      {member.discardedProviders.map((provider) => (
                         <p
-                          key={`provider-${index}`}
+                          key={JSON.stringify([provider.name, provider.dialerProxy])}
                           className="flex items-start gap-1.5 text-warning [overflow-wrap:anywhere]"
                         >
                           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />

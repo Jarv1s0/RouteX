@@ -130,6 +130,8 @@ const ConnectionSettingModal: React.FC<Props> = (props) => {
       ...selected,
       ...ALL_COLUMNS.filter((column) => !selected.includes(column.key)).map((column) => column.key)
     ]
+    // Table getters read mutable state; the table object itself keeps its identity.
+    // eslint-disable-next-line @eslint-react/exhaustive-deps
   }, [table, table.state.columnOrder, table.state.columnVisibility, table.state.columnPinning])
 
   const isDefaultColumns =

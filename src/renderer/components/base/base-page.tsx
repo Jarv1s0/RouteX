@@ -1,7 +1,7 @@
 import { Button, cn } from '@heroui/react'
 import { platform } from '@renderer/utils/init'
 import { closeMainWindow, windowMax, windowMin } from '@renderer/api/window'
-import React, { forwardRef, useImperativeHandle, useRef } from 'react'
+import React, { useImperativeHandle, useRef } from 'react'
 import { Minus, Square, X } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
@@ -10,6 +10,7 @@ import SysproxySwitcher from '@renderer/components/sider/sysproxy-switcher'
 import TunSwitcher from '@renderer/components/sider/tun-switcher'
 
 interface Props {
+  ref?: React.Ref<HTMLDivElement>
   title?: React.ReactNode
   header?: React.ReactNode
   footer?: React.ReactNode
@@ -22,7 +23,7 @@ interface Props {
 export const FLOATING_ACTION_BUTTON_CLASS =
   'app-nodrag h-8 min-w-[72px] rounded-lg px-3 text-sm font-medium shadow-sm shadow-primary/25'
 
-const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
+const BasePage = ({ ref, ...props }: Props) => {
   const { t } = useI18n()
 
   const contentRef = useRef<HTMLDivElement>(null)
@@ -109,7 +110,7 @@ const BasePage = forwardRef<HTMLDivElement, Props>((props, ref) => {
       </div>
     </div>
   )
-})
+}
 
 BasePage.displayName = 'BasePage'
 export default BasePage

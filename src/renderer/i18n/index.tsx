@@ -1,11 +1,4 @@
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode
-} from 'react'
+import React, { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
@@ -103,11 +96,9 @@ export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     dayjs.locale(dayjsLocale)
   }
 
-  useEffect(() => {
-    if (configuredLanguage) {
-      setLocalLanguage(configuredLanguage)
-    }
-  }, [configuredLanguage])
+  if (configuredLanguage && configuredLanguage !== localLanguage) {
+    setLocalLanguage(configuredLanguage)
+  }
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -148,11 +139,11 @@ export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, [language, loadedRevision, locale, patchAppConfig])
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+  return <I18nContext value={value}>{children}</I18nContext>
 }
 
 export function useI18n(): I18nContextValue {
-  const context = useContext(I18nContext)
+  const context = use(I18nContext)
   if (!context) {
     throw new Error('useI18n must be used inside I18nProvider')
   }

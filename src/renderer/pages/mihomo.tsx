@@ -196,7 +196,7 @@ const Mihomo: React.FC = () => {
   const latestVersion = useMihomoLatestVersion(core)
   const [upgrading, setUpgrading] = useState(false)
   const [switchingCore, setSwitchingCore] = useState(false)
-  const coreOperationInProgress = useRef(false)
+  const coreOperationInProgressRef = useRef(false)
   const [showGrantConfirm, setShowGrantConfirm] = useState(false)
   const [showUnGrantConfirm, setShowUnGrantConfirm] = useState(false)
   const [showPermissionModal, setShowPermissionModal] = useState(false)
@@ -223,8 +223,8 @@ const Mihomo: React.FC = () => {
   }
 
   const handleCoreUpgrade = async (): Promise<void> => {
-    if (coreOperationInProgress.current) return
-    coreOperationInProgress.current = true
+    if (coreOperationInProgressRef.current) return
+    coreOperationInProgressRef.current = true
     try {
       setUpgrading(true)
       await mihomoUpgrade()
@@ -236,15 +236,15 @@ const Mihomo: React.FC = () => {
         notifyError(e)
       }
     } finally {
-      coreOperationInProgress.current = false
+      coreOperationInProgressRef.current = false
       setUpgrading(false)
     }
   }
 
   const handleCoreChange = async (newCore: 'mihomo' | 'mihomo-alpha'): Promise<void> => {
     if (!['mihomo', 'mihomo-alpha'].includes(newCore) || newCore === core) return
-    if (coreOperationInProgress.current) return
-    coreOperationInProgress.current = true
+    if (coreOperationInProgressRef.current) return
+    coreOperationInProgressRef.current = true
     setSwitchingCore(true)
     try {
       await switchMihomoCore(core, newCore, {
@@ -257,7 +257,7 @@ const Mihomo: React.FC = () => {
       emitMihomoCoreChanged()
       notifyError(e)
     } finally {
-      coreOperationInProgress.current = false
+      coreOperationInProgressRef.current = false
       setSwitchingCore(false)
     }
   }

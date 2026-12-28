@@ -91,6 +91,8 @@ const ConnectionItemComponent: React.FC<Props> = ({
 
   const timeAgo = useMemo(() => {
     return formatCompactDurationFromStartMs(getConnectionItemStartTime(info))
+    // The clock token refreshes elapsed time even when the connection object is unchanged.
+    // eslint-disable-next-line @eslint-react/exhaustive-deps
   }, [info, timeRefreshTrigger])
 
   const uploadSpeed = useMemo(() => calcTraffic(info.uploadSpeed || 0), [info.uploadSpeed])

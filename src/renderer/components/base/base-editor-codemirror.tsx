@@ -353,6 +353,8 @@ const CodeMirrorEditorView: React.FC<CodeMirrorEditorViewProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | undefined>(undefined)
+  const valueRef = useRef(value)
+  valueRef.current = value
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -360,7 +362,7 @@ const CodeMirrorEditorView: React.FC<CodeMirrorEditorViewProps> = ({
     const view = new EditorView({
       parent: containerRef.current,
       state: EditorState.create({
-        doc: value,
+        doc: valueRef.current,
         extensions:
           unifiedOriginalValue === undefined
             ? extensions
@@ -407,6 +409,8 @@ const CodeMirrorSideBySideDiffView: React.FC<CodeMirrorViewProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const mergeViewRef = useRef<MergeView | undefined>(undefined)
+  const valueRef = useRef(value)
+  valueRef.current = value
   const { isLight } = useEditorSettings()
   const originalExtensions = useMemo(
     () =>
@@ -428,7 +432,7 @@ const CodeMirrorSideBySideDiffView: React.FC<CodeMirrorViewProps> = ({
         extensions: originalExtensions
       },
       b: {
-        doc: value,
+        doc: valueRef.current,
         extensions
       },
       gutter: true,

@@ -15,14 +15,14 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('@renderer/hooks/use-app-config', () => ({
   useAppConfig: () => {
-    const [appConfig, setConfig] = useState<Partial<AppConfig>>({
+    const [appConfig, setAppConfig] = useState<Partial<AppConfig>>({
       connectionOrderBy: 'download',
       connectionDirection: 'asc',
       connectionTableColumns: ['host', 'download', 'close']
     })
     const patchAppConfig = useCallback(async (patch: Partial<AppConfig>) => {
       mocks.patch(patch)
-      setConfig((previous) => ({ ...previous, ...patch }))
+      setAppConfig((previous) => ({ ...previous, ...patch }))
     }, [])
     return { appConfig, patchAppConfig }
   }
@@ -57,7 +57,7 @@ function Harness() {
   const table = useConnectionTable(data)
   return (
     <HeroUIProvider>
-      <VirtuosoMockContext.Provider value={{ viewportHeight: 400, itemHeight: 40 }}>
+      <VirtuosoMockContext value={{ viewportHeight: 400, itemHeight: 40 }}>
         <ConnectionTable
           table={table}
           connections={table.getRowModel().rows.map((row) => row.original)}
@@ -71,7 +71,7 @@ function Harness() {
           displayAppName={false}
           onContextMenu={mocks.context}
         />
-      </VirtuosoMockContext.Provider>
+      </VirtuosoMockContext>
     </HeroUIProvider>
   )
 }

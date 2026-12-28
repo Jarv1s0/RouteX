@@ -148,6 +148,7 @@ vi.mock('react-virtuoso', () => ({
   }) => (
     <>
       {data.map((item, index) => (
+        // eslint-disable-next-line @eslint-react/no-array-index-key -- This stateless virtualizer mock exposes the production index callback.
         <React.Fragment key={index}>{itemContent(index, item)}</React.Fragment>
       ))}
     </>

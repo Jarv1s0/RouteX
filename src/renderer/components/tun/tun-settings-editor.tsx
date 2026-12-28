@@ -81,19 +81,19 @@ export function useTunSettingsEditor(): TunSettingsEditorState {
   const [changed, setChanged] = useState(false)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
-  const [values, originSetValues] = useState<TunEditorValues>(initialValues)
+  const [valuesState, setValuesState] = useState<TunEditorValues>(initialValues)
   const [mtuInput, setMtuInput] = useState(() => String(initialValues.mtu))
 
   useEffect(() => {
     if (!changed && !savingRef.current) {
-      originSetValues(initialValues)
+      setValuesState(initialValues)
       setMtuInput(String(initialValues.mtu))
     }
   }, [changed, initialValues])
 
   const setValues = (next: TunEditorValues): void => {
     if (savingRef.current) return
-    originSetValues(next)
+    setValuesState(next)
     setChanged(true)
   }
 
@@ -103,7 +103,7 @@ export function useTunSettingsEditor(): TunSettingsEditorState {
     setChanged(true)
     const trimmed = value.trim()
     if (/^\d+$/.test(trimmed)) {
-      originSetValues((prev) => ({ ...prev, mtu: Number.parseInt(trimmed, 10) }))
+      setValuesState((prev) => ({ ...prev, mtu: Number.parseInt(trimmed, 10) }))
     }
   }
 
@@ -122,15 +122,15 @@ export function useTunSettingsEditor(): TunSettingsEditorState {
       await applyConfigChange({
         core: {
           tun: {
-            device: values.device,
-            stack: values.stack,
-            'auto-route': values.autoRoute,
-            'auto-redirect': values.autoRedirect,
-            'auto-detect-interface': values.autoDetectInterface,
-            'dns-hijack': values.dnsHijack,
-            'strict-route': values.strictRoute,
-            'route-exclude-address': values.routeExcludeAddress,
-            'disable-icmp-forwarding': values.disableIcmpForwarding,
+            device: valuesState.device,
+            stack: valuesState.stack,
+            'auto-route': valuesState.autoRoute,
+            'auto-redirect': valuesState.autoRedirect,
+            'auto-detect-interface': valuesState.autoDetectInterface,
+            'dns-hijack': valuesState.dnsHijack,
+            'strict-route': valuesState.strictRoute,
+            'route-exclude-address': valuesState.routeExcludeAddress,
+            'disable-icmp-forwarding': valuesState.disableIcmpForwarding,
             mtu: parsedMtu
           }
         },
@@ -146,7 +146,7 @@ export function useTunSettingsEditor(): TunSettingsEditorState {
   }
 
   return {
-    values,
+    values: valuesState,
     mtuInput,
     autoSetDNSMode,
     saving,

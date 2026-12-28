@@ -14,7 +14,7 @@ const InterfaceSelect: React.FC<{
     const fetchInterfaces = async (): Promise<void> => {
       try {
         const names = Object.keys(await getInterfaces())
-        setIfaces(names.filter((name) => !exclude.includes(name)))
+        setIfaces(names)
       } catch {
         // 忽略网络接口读取失败，保留默认禁用选项
       }
@@ -34,9 +34,11 @@ const InterfaceSelect: React.FC<{
     >
       <SelectItem key="">{t('common.disable')}</SelectItem>
       <>
-        {ifaces.map((name) => (
-          <SelectItem key={name}>{name}</SelectItem>
-        ))}
+        {ifaces
+          .filter((name) => !exclude.includes(name))
+          .map((name) => (
+            <SelectItem key={name}>{name}</SelectItem>
+          ))}
       </>
     </Select>
   )

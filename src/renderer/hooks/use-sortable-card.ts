@@ -41,6 +41,9 @@ export function useSortableCard({
   const [suppressPress, setSuppressPress] = useState(false)
   const dragReleaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const wasDraggingRef = useRef(false)
+  if (isDragging && !suppressPress) {
+    setSuppressPress(true)
+  }
 
   useEffect(() => {
     if (dragReleaseTimerRef.current) {
@@ -50,7 +53,6 @@ export function useSortableCard({
 
     if (isDragging) {
       wasDraggingRef.current = true
-      setSuppressPress(true)
       return
     }
 

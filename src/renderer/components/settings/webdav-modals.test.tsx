@@ -88,6 +88,8 @@ vi.mock('@heroui/react', () => ({
     'aria-label'?: string
   }) => (
     <div role="tablist" aria-label={ariaLabel}>
+      {/* The HeroUI Tabs mock reads React child keys to emulate selection. */}
+      {/* eslint-disable-next-line @eslint-react/no-children-map */}
       {React.Children.map(children, (child) => {
         if (!React.isValidElement<{ title?: React.ReactNode }>(child)) return child
         const rawKey = child.key ?? ''

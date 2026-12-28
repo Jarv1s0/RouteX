@@ -5,7 +5,7 @@ import OverrideEditInfoModal from '@renderer/components/override/edit-info-modal
 import { useOverrideConfig } from '@renderer/hooks/use-override-config'
 import { getFilePath, readTextFile } from '@renderer/api/file'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Key, KeyboardEvent } from 'react'
 import { FileText, Plus, RefreshCw } from 'lucide-react'
@@ -52,7 +52,7 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
     mutateOverrideConfig
   } = useOverrideConfig()
   const { items: overrideItems } = overrideConfig || {}
-  const overrideItemsArray = overrideItems ?? []
+  const overrideItemsArray = useMemo(() => overrideItems ?? [], [overrideItems])
 
   const [sortedOverrideItems, setSortedOverrideItems] = useState(overrideItemsArray)
   const [overrideImporting, setOverrideImporting] = useState(false)
@@ -224,9 +224,11 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
     }
   })
 
-  useEffect(() => {
+  const [previousOverrideItems, setPreviousOverrideItems] = useState(overrideItemsArray)
+  if (previousOverrideItems !== overrideItemsArray) {
+    setPreviousOverrideItems(overrideItemsArray)
     setSortedOverrideItems(overrideItemsArray)
-  }, [overrideItemsArray])
+  }
 
   return (
     <div ref={pageRef} className="min-h-full w-full relative pb-4">

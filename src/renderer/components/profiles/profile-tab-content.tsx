@@ -297,9 +297,11 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
     }
   })
 
-  useEffect(() => {
+  const [previousItems, setPreviousItems] = useState(itemsArray)
+  if (previousItems !== itemsArray) {
+    setPreviousItems(itemsArray)
     setSortedItems(itemsArray)
-  }, [itemsArray])
+  }
 
   return (
     <div ref={pageRef} className="min-h-full w-full relative pb-4">

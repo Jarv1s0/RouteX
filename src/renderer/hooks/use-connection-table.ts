@@ -26,40 +26,44 @@ export function useConnectionTable(data: ControllerConnectionDetail[]) {
   const config: Partial<AppConfig> = appConfig || {}
   const savedWidths = config.connectionTableColumnWidths || EMPTY_WIDTHS
   const [sizing, setSizing] = useState<ColumnSizingState>(savedWidths)
-  const persistedSizing = useRef<string | null>(null)
-  const sizingChangedByUser = useRef(false)
-  const latestSizing = useRef(sizing)
-  latestSizing.current = sizing
-  const saveWidths = useRef<() => void>(() => undefined)
-  const writingWidths = useRef(false)
-  const widthsQueued = useRef(false)
-  const widthsMounted = useRef(true)
+  const persistedSizingRef = useRef<string | null>(null)
+  const sizingChangedByUserRef = useRef(false)
+  const latestSizingRef = useRef(sizing)
+  latestSizingRef.current = sizing
+  const saveWidthsRef = useRef<() => void>(() => undefined)
+  const writingWidthsRef = useRef(false)
+  const widthsQueuedRef = useRef(false)
+  const widthsMountedRef = useRef(true)
   useEffect(() => {
-    widthsMounted.current = true
+    widthsMountedRef.current = true
     return () => {
-      widthsMounted.current = false
+      widthsMountedRef.current = false
     }
   }, [])
-  saveWidths.current = () => {
-    if (writingWidths.current) {
-      widthsQueued.current = true
+  saveWidthsRef.current = () => {
+    if (writingWidthsRef.current) {
+      widthsQueuedRef.current = true
       return
     }
-    writingWidths.current = true
-    const next = latestSizing.current
-    persistedSizing.current = JSON.stringify(next)
+    writingWidthsRef.current = true
+    const next = latestSizingRef.current
+    persistedSizingRef.current = JSON.stringify(next)
     void patchAppConfig({ connectionTableColumnWidths: next })
       .catch((error) => {
-        persistedSizing.current = JSON.stringify(savedWidths)
-        if (!widthsQueued.current && widthsMounted.current && latestSizing.current === next)
+        persistedSizingRef.current = JSON.stringify(savedWidths)
+        if (
+          !widthsQueuedRef.current &&
+          widthsMountedRef.current &&
+          latestSizingRef.current === next
+        )
           setSizing(savedWidths)
         notifyError(error)
       })
       .finally(() => {
-        writingWidths.current = false
-        if (widthsQueued.current) {
-          widthsQueued.current = false
-          saveWidths.current()
+        writingWidthsRef.current = false
+        if (widthsQueuedRef.current) {
+          widthsQueuedRef.current = false
+          saveWidthsRef.current()
         }
       })
   }
@@ -75,7 +79,12 @@ export function useConnectionTable(data: ControllerConnectionDetail[]) {
     [order]
   )
   const sorting = useMemo(
-    () => normalizeConnectionSorting(config),
+    () =>
+      normalizeConnectionSorting({
+        connectionTableSorting: config.connectionTableSorting,
+        connectionOrderBy: config.connectionOrderBy,
+        connectionDirection: config.connectionDirection
+      }),
     [config.connectionTableSorting, config.connectionOrderBy, config.connectionDirection]
   )
   const pinning = useMemo(() => {
@@ -108,7 +117,7 @@ export function useConnectionTable(data: ControllerConnectionDetail[]) {
     maxMultiSortColCount: 8,
     columnResizeMode: 'onChange',
     onColumnSizingChange: (updater) => {
-      sizingChangedByUser.current = true
+      sizingChangedByUserRef.current = true
       setSizing((previous) => {
         const next = { ...functionalUpdate(updater, previous) }
         // Configuration patches merge maps recursively; explicitly save default
@@ -152,24 +161,24 @@ export function useConnectionTable(data: ControllerConnectionDetail[]) {
   const resizing = table.state.columnResizing.isResizingColumn
   useEffect(() => {
     const encoded = JSON.stringify(savedWidths)
-    if (persistedSizing.current === null) {
-      persistedSizing.current = encoded
+    if (persistedSizingRef.current === null) {
+      persistedSizingRef.current = encoded
       return
     }
-    if (persistedSizing.current !== encoded) {
-      persistedSizing.current = encoded
-      if (!resizing && !writingWidths.current) setSizing(savedWidths)
+    if (persistedSizingRef.current !== encoded) {
+      persistedSizingRef.current = encoded
+      if (!resizing && !writingWidthsRef.current) setSizing(savedWidths)
     }
-  }, [savedWidths])
+  }, [resizing, savedWidths])
   useEffect(() => {
-    if (resizing || !sizingChangedByUser.current) return
-    sizingChangedByUser.current = false
-    if (persistedSizing.current === null) {
-      persistedSizing.current = JSON.stringify(savedWidths)
+    if (resizing || !sizingChangedByUserRef.current) return
+    sizingChangedByUserRef.current = false
+    if (persistedSizingRef.current === null) {
+      persistedSizingRef.current = JSON.stringify(savedWidths)
     }
     const encoded = JSON.stringify(sizing)
-    if (encoded === persistedSizing.current) return
-    saveWidths.current()
+    if (encoded === persistedSizingRef.current) return
+    saveWidthsRef.current()
   }, [resizing, sizing, patchAppConfig, savedWidths])
   return table
 }

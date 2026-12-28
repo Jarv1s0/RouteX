@@ -123,10 +123,20 @@ const App: React.FC = () => {
     }
   }, [])
 
-  useEffect(() => {
+  const [previousSiderSettings, setPreviousSiderSettings] = useState({
+    collapseSidebar,
+    narrowWidth,
+    siderWidth
+  })
+  if (
+    previousSiderSettings.collapseSidebar !== collapseSidebar ||
+    previousSiderSettings.narrowWidth !== narrowWidth ||
+    previousSiderSettings.siderWidth !== siderWidth
+  ) {
+    setPreviousSiderSettings({ collapseSidebar, narrowWidth, siderWidth })
     const nextWidth = collapseSidebar ? narrowWidth : Math.min(siderWidth, DEFAULT_SIDER_WIDTH)
     setSiderWidthValue(nextWidth)
-  }, [collapseSidebar, narrowWidth, siderWidth])
+  }
 
   useEffect(() => {
     retainLogsListeners()

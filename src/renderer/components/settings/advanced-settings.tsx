@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
 import SettingButton from '../base/setting-button'
@@ -47,9 +47,11 @@ const AdvancedSettings: React.FC = () => {
   const displayVersion = isAutobuild ? version.replace(/-autobuild\.\d+$/, '') : version
   const buildDetails = ROUTEX_BUILD_COMMIT ? `Commit: ${ROUTEX_BUILD_COMMIT}` : 'Autobuild'
 
-  useEffect(() => {
+  const [previousDisableGPU, setPreviousDisableGPU] = useState(disableGPU)
+  if (previousDisableGPU !== disableGPU) {
+    setPreviousDisableGPU(disableGPU)
     setPendingDisableGPU(disableGPU)
-  }, [disableGPU])
+  }
 
   return (
     <div className="flex flex-col gap-2">

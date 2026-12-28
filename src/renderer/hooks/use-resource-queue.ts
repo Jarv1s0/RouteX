@@ -144,26 +144,26 @@ export function useResourceQueue(
   const [appNameCache, setAppNameCache] = useState<Record<string, string>>({})
   const [firstItemRefreshTrigger, setFirstItemRefreshTrigger] = useState(0)
 
-  const visibleIconRequestQueue = useRef(new Set<string>())
-  const preloadIconRequestQueue = useRef(new Set<string>())
-  const processingIcons = useRef(new Set<string>())
-  const processIconTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const visibleIconRequestQueueRef = useRef(new Set<string>())
+  const preloadIconRequestQueueRef = useRef(new Set<string>())
+  const processingIconsRef = useRef(new Set<string>())
+  const processIconTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const disposedRef = useRef(false)
 
-  const appNameRequestQueue = useRef(new Set<string>())
-  const processingAppNames = useRef(new Set<string>())
-  const processAppNameTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const appNameRequestQueueRef = useRef(new Set<string>())
+  const processingAppNamesRef = useRef(new Set<string>())
+  const processAppNameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const processAppNameQueue = useCallback(async () => {
-    if (processingAppNames.current.size >= 3 || appNameRequestQueue.current.size === 0) return
+    if (processingAppNamesRef.current.size >= 3 || appNameRequestQueueRef.current.size === 0) return
 
-    const pathsToProcess = Array.from(appNameRequestQueue.current).slice(0, 3)
-    pathsToProcess.forEach((path) => appNameRequestQueue.current.delete(path))
+    const pathsToProcess = Array.from(appNameRequestQueueRef.current).slice(0, 3)
+    pathsToProcess.forEach((path) => appNameRequestQueueRef.current.delete(path))
     const nextAppNames: Record<string, string> = {}
 
     const promises = pathsToProcess.map(async (path) => {
-      if (processingAppNames.current.has(path)) return
-      processingAppNames.current.add(path)
+      if (processingAppNamesRef.current.has(path)) return
+      processingAppNamesRef.current.add(path)
 
       try {
         const appName = await getAppName(path)
@@ -177,7 +177,7 @@ export function useResourceQueue(
       } catch {
         rememberResourceFailure(sharedAppNameFailureCache, path)
       } finally {
-        processingAppNames.current.delete(path)
+        processingAppNamesRef.current.delete(path)
       }
     })
 
@@ -187,25 +187,25 @@ export function useResourceQueue(
       setAppNameCache((prev) => mergeCappedRecord(prev, nextAppNames, SHARED_APP_NAME_CACHE_LIMIT))
     }
 
-    if (appNameRequestQueue.current.size > 0) {
-      setQueuedTimer(processAppNameTimer, 100, processAppNameQueue)
+    if (appNameRequestQueueRef.current.size > 0) {
+      setQueuedTimer(processAppNameTimerRef, 100, processAppNameQueue)
     }
   }, [])
 
   const processIconQueue = useCallback(async () => {
-    if (processingIcons.current.size > 0) return
+    if (processingIconsRef.current.size > 0) return
 
     const activeQueue =
-      visibleIconRequestQueue.current.size > 0
-        ? visibleIconRequestQueue.current
-        : preloadIconRequestQueue.current.size > 0
-          ? preloadIconRequestQueue.current
+      visibleIconRequestQueueRef.current.size > 0
+        ? visibleIconRequestQueueRef.current
+        : preloadIconRequestQueueRef.current.size > 0
+          ? preloadIconRequestQueueRef.current
           : null
 
     if (!activeQueue) return
 
     const batchSize =
-      activeQueue === visibleIconRequestQueue.current
+      activeQueue === visibleIconRequestQueueRef.current
         ? VISIBLE_ICON_BATCH_SIZE
         : PRELOAD_ICON_BATCH_SIZE
     const pathsToProcess = Array.from(activeQueue).slice(0, batchSize)
@@ -213,7 +213,7 @@ export function useResourceQueue(
     const nextIcons: Record<string, string> = {}
     let shouldRefreshFirstItem = false
 
-    pathsToProcess.forEach((path) => processingIcons.current.add(path))
+    pathsToProcess.forEach((path) => processingIconsRef.current.add(path))
 
     try {
       const batchedIcons = await getIconDataURLs(pathsToProcess)
@@ -248,7 +248,7 @@ export function useResourceQueue(
         rememberResourceFailure(sharedIconFailureCache, path)
       })
     } finally {
-      pathsToProcess.forEach((path) => processingIcons.current.delete(path))
+      pathsToProcess.forEach((path) => processingIconsRef.current.delete(path))
     }
 
     if (!disposedRef.current && Object.keys(nextIcons).length > 0) {
@@ -258,10 +258,10 @@ export function useResourceQueue(
       }
     }
 
-    if (hasQueuedIconRequests(visibleIconRequestQueue.current, preloadIconRequestQueue.current)) {
+    if (hasQueuedIconRequests(visibleIconRequestQueueRef.current, preloadIconRequestQueueRef.current)) {
       setQueuedTimer(
-        processIconTimer,
-        visibleIconRequestQueue.current.size > 0 ? 20 : 60,
+        processIconTimerRef,
+        visibleIconRequestQueueRef.current.size > 0 ? 20 : 60,
         processIconQueue
       )
     }
@@ -270,61 +270,68 @@ export function useResourceQueue(
   // Queue consumers
   useEffect(() => {
     disposedRef.current = false
+    const visibleQueue = visibleIconRequestQueueRef.current
+    const preloadQueue = preloadIconRequestQueueRef.current
+    const appNameQueue = appNameRequestQueueRef.current
+    const activeIcons = processingIconsRef.current
+    const activeAppNames = processingAppNamesRef.current
 
     return () => {
       disposedRef.current = true
-      visibleIconRequestQueue.current.clear()
-      preloadIconRequestQueue.current.clear()
-      appNameRequestQueue.current.clear()
-      processingIcons.current.clear()
-      processingAppNames.current.clear()
-      clearQueuedTimer(processIconTimer)
-      clearQueuedTimer(processAppNameTimer)
+      visibleQueue.clear()
+      preloadQueue.clear()
+      appNameQueue.clear()
+      activeIcons.clear()
+      activeAppNames.clear()
+      clearQueuedTimer(processIconTimerRef)
+      clearQueuedTimer(processAppNameTimerRef)
     }
   }, [])
 
   useEffect(() => {
     if (!displayIcon || findProcessMode === 'off') {
-      clearQueuedTimer(processIconTimer)
-      visibleIconRequestQueue.current.clear()
-      preloadIconRequestQueue.current.clear()
+      clearQueuedTimer(processIconTimerRef)
+      visibleIconRequestQueueRef.current.clear()
+      preloadIconRequestQueueRef.current.clear()
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- Disabling IPC icon loading must also discard the displayed cache.
       setIconMap({})
       return
     }
 
     // Start processing immediately if queue is not empty, otherwise ensure timer is cleared
-    if (hasQueuedIconRequests(visibleIconRequestQueue.current, preloadIconRequestQueue.current)) {
-      clearQueuedTimer(processIconTimer)
-      setQueuedTimer(processIconTimer, 10, processIconQueue)
+    if (hasQueuedIconRequests(visibleIconRequestQueueRef.current, preloadIconRequestQueueRef.current)) {
+      clearQueuedTimer(processIconTimerRef)
+      setQueuedTimer(processIconTimerRef, 10, processIconQueue)
     }
 
     return () => {
-      clearQueuedTimer(processIconTimer)
+      clearQueuedTimer(processIconTimerRef)
     }
   }, [displayIcon, findProcessMode, processIconQueue])
 
   useEffect(() => {
     if (!displayAppName) {
-      clearQueuedTimer(processAppNameTimer)
-      appNameRequestQueue.current.clear()
+      clearQueuedTimer(processAppNameTimerRef)
+      appNameRequestQueueRef.current.clear()
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- Disabling app-name loading must discard the displayed cache along with its queue.
       setAppNameCache({})
       return
     }
 
-    if (appNameRequestQueue.current.size > 0) {
-      clearQueuedTimer(processAppNameTimer)
-      setQueuedTimer(processAppNameTimer, 10, processAppNameQueue)
+    if (appNameRequestQueueRef.current.size > 0) {
+      clearQueuedTimer(processAppNameTimerRef)
+      setQueuedTimer(processAppNameTimerRef, 10, processAppNameQueue)
     }
 
     return () => {
-      clearQueuedTimer(processAppNameTimer)
+      clearQueuedTimer(processAppNameTimerRef)
     }
   }, [displayAppName, processAppNameQueue])
 
   const loadIcon = useCallback(
     (path: string, isVisible: boolean = false): void => {
       if (
-        processingIcons.current.has(path) ||
+        processingIconsRef.current.has(path) ||
         hasRecentResourceFailure(sharedIconFailureCache, path)
       )
         return
@@ -344,20 +351,20 @@ export function useResourceQueue(
       }
 
       if (isVisible) {
-        preloadIconRequestQueue.current.delete(path)
-        visibleIconRequestQueue.current.add(path)
-      } else if (!visibleIconRequestQueue.current.has(path)) {
-        preloadIconRequestQueue.current.add(path)
+        preloadIconRequestQueueRef.current.delete(path)
+        visibleIconRequestQueueRef.current.add(path)
+      } else if (!visibleIconRequestQueueRef.current.has(path)) {
+        preloadIconRequestQueueRef.current.add(path)
       }
 
       // Queue refs do not trigger effects, so start the consumer here when needed.
       if (
-        !processIconTimer.current &&
-        processingIcons.current.size === 0 &&
+        !processIconTimerRef.current &&
+        processingIconsRef.current.size === 0 &&
         displayIcon &&
         findProcessMode !== 'off'
       ) {
-        setQueuedTimer(processIconTimer, 10, processIconQueue)
+        setQueuedTimer(processIconTimerRef, 10, processIconQueue)
       }
     },
     [filteredConnectionsFirstPath, displayIcon, findProcessMode, processIconQueue]
@@ -366,7 +373,7 @@ export function useResourceQueue(
   const loadAppName = useCallback(
     (path: string): void => {
       if (
-        processingAppNames.current.has(path) ||
+        processingAppNamesRef.current.has(path) ||
         hasRecentResourceFailure(sharedAppNameFailureCache, path)
       )
         return
@@ -386,9 +393,9 @@ export function useResourceQueue(
         return
       }
 
-      appNameRequestQueue.current.add(path)
-      if (!processAppNameTimer.current && processingAppNames.current.size === 0 && displayAppName) {
-        setQueuedTimer(processAppNameTimer, 10, processAppNameQueue)
+      appNameRequestQueueRef.current.add(path)
+      if (!processAppNameTimerRef.current && processingAppNamesRef.current.size === 0 && displayAppName) {
+        setQueuedTimer(processAppNameTimerRef, 10, processAppNameQueue)
       }
     },
     [displayAppName, processAppNameQueue]

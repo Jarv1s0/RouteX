@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { Button, Divider, Input } from '@heroui/react'
 import { Trash2 } from 'lucide-react'
 import type { ValidationResult } from '@renderer/utils/validate'
@@ -79,21 +79,21 @@ const EditableList: React.FC<EditableListProps> = ({
   const extra = isDual || objectMode ? { part1: '', part2: '' } : { part1: '' }
   const displayed = [...processedItems, extra]
 
-  const nextRowIdRef = useRef(0)
-  const [rowIds, setRowIds] = useState<number[]>(() =>
-    Array.from({ length: displayed.length }, () => ++nextRowIdRef.current)
-  )
-
-  useEffect(() => {
-    setRowIds((prev) => {
-      if (prev.length === displayed.length) return prev
-      if (prev.length > displayed.length) return prev.slice(0, displayed.length)
-      return [
-        ...prev,
-        ...Array.from({ length: displayed.length - prev.length }, () => ++nextRowIdRef.current)
-      ]
+  const [rowState, setRowState] = useState(() => ({
+    ids: Array.from({ length: displayed.length }, (_, index) => index + 1),
+    nextId: displayed.length
+  }))
+  const rowIds = rowState.ids
+  if (rowIds.length !== displayed.length) {
+    const addedCount = Math.max(0, displayed.length - rowIds.length)
+    setRowState({
+      ids: [
+        ...rowIds.slice(0, displayed.length),
+        ...Array.from({ length: addedCount }, (_, index) => rowState.nextId + index + 1)
+      ],
+      nextId: rowState.nextId + addedCount
     })
-  }, [displayed.length])
+  }
 
   const handleUpdate = (idx: number, part1: string, part2?: string): void => {
     const isEmpty = !part1.trim() && (!part2 || !part2.trim())
@@ -101,11 +101,11 @@ const EditableList: React.FC<EditableListProps> = ({
 
     if (idx < nextItems.length && isEmpty) {
       nextItems.splice(idx, 1)
-      setRowIds((prev) => prev.filter((_, i) => i !== idx))
+      setRowState((prev) => ({ ...prev, ids: prev.ids.filter((_, i) => i !== idx) }))
     } else if (idx === nextItems.length) {
       if (isEmpty) return
       nextItems.push({ part1, part2 })
-      setRowIds((prev) => [...prev, ++nextRowIdRef.current])
+      setRowState((prev) => ({ ids: [...prev.ids, prev.nextId + 1], nextId: prev.nextId + 1 }))
     } else {
       nextItems[idx] = { part1, part2 }
     }

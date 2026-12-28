@@ -44,11 +44,11 @@ const FIT_VIEW_PADDING = '3%' as const
 function ViewportHelper({ fitKey, options }: { fitKey: string; options: FitViewOptions }) {
   const { fitView, viewportInitialized } = useReactFlow()
   const initialized = useNodesInitialized()
-  const fittedRequest = useRef<string | null>(null)
+  const fittedRequestRef = useRef<string | null>(null)
   useEffect(() => {
-    if (!initialized || !viewportInitialized || fittedRequest.current === fitKey) return
+    if (!initialized || !viewportInitialized || fittedRequestRef.current === fitKey) return
     const frame = requestAnimationFrame(() => {
-      fittedRequest.current = fitKey
+      fittedRequestRef.current = fitKey
       void fitView(options)
     })
     return () => cancelAnimationFrame(frame)
@@ -70,15 +70,15 @@ function TopologyMapInner() {
   )
   const [graph, setGraph] = useState<TopologyGraph>(EMPTY_GRAPH)
   const graphRef = useRef(EMPTY_GRAPH)
-  const latestConnections = useRef(filtered)
-  const pending = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const lastCommit = useRef(0)
-  const previousQuery = useRef(deferredQuery)
+  const latestConnectionsRef = useRef(filtered)
+  const pendingRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastCommitRef = useRef(0)
+  const previousQueryRef = useRef(deferredQuery)
   const [fitRequest, setFitRequest] = useState(0)
   const canvasRef = useRef<HTMLDivElement>(null)
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 })
   const canvasSizeRef = useRef(canvasSize)
-  const layoutAppliedWithCanvas = useRef(false)
+  const layoutAppliedWithCanvasRef = useRef(false)
 
   const onNodesChange = useCallback((changes: NodeChangeset<TopologyNode>) => {
     // Controlled nodes must retain React Flow's measured dimensions.
@@ -132,32 +132,32 @@ function TopologyMapInner() {
   }, [])
 
   const commitGraph = useCallback(() => {
-    pending.current = null
-    const next = buildTopologyGraph(latestConnections.current)
+    pendingRef.current = null
+    const next = buildTopologyGraph(latestConnectionsRef.current)
     const previous = graphRef.current
     const aspectRatio = getAspectRatio()
     if (aspectRatio && next.nodes.length) {
-      layoutAppliedWithCanvas.current = true
+      layoutAppliedWithCanvasRef.current = true
     }
     const updated =
       next.structureKey === previous.structureKey
         ? mergeTopologyGraph(previous, next)
         : layoutTopologyGraph(next, previous, aspectRatio)
     graphRef.current = updated
-    lastCommit.current = Date.now()
+    lastCommitRef.current = Date.now()
     setGraph(updated)
   }, [getAspectRatio])
 
   useEffect(() => {
     if (
-      layoutAppliedWithCanvas.current ||
+      layoutAppliedWithCanvasRef.current ||
       !canvasSize.width ||
       !canvasSize.height ||
       !graphRef.current.nodes.length
     ) {
       return
     }
-    layoutAppliedWithCanvas.current = true
+    layoutAppliedWithCanvasRef.current = true
     const next = layoutTopologyGraph(
       graphRef.current,
       EMPTY_GRAPH,
@@ -168,36 +168,36 @@ function TopologyMapInner() {
   }, [canvasSize.height, canvasSize.width])
 
   useEffect(() => {
-    latestConnections.current = filtered
-    const searchChanged = previousQuery.current !== deferredQuery
-    previousQuery.current = deferredQuery
-    const elapsed = Date.now() - lastCommit.current
+    latestConnectionsRef.current = filtered
+    const searchChanged = previousQueryRef.current !== deferredQuery
+    previousQueryRef.current = deferredQuery
+    const elapsed = Date.now() - lastCommitRef.current
     if (searchChanged || !filtered.length || elapsed >= REFRESH_INTERVAL) {
-      if (pending.current !== null) clearTimeout(pending.current)
+      if (pendingRef.current !== null) clearTimeout(pendingRef.current)
       commitGraph()
       if (searchChanged) setFitRequest((value) => value + 1)
-    } else if (pending.current === null) {
-      pending.current = setTimeout(commitGraph, REFRESH_INTERVAL - elapsed)
+    } else if (pendingRef.current === null) {
+      pendingRef.current = setTimeout(commitGraph, REFRESH_INTERVAL - elapsed)
     }
   }, [commitGraph, deferredQuery, filtered])
 
   useEffect(
     () => () => {
-      if (pending.current !== null) clearTimeout(pending.current)
+      if (pendingRef.current !== null) clearTimeout(pendingRef.current)
     },
     []
   )
 
   const rearrange = () => {
-    if (pending.current !== null) clearTimeout(pending.current)
-    pending.current = null
+    if (pendingRef.current !== null) clearTimeout(pendingRef.current)
+    pendingRef.current = null
     const next = layoutTopologyGraph(
-      mergeTopologyGraph(graphRef.current, buildTopologyGraph(latestConnections.current)),
+      mergeTopologyGraph(graphRef.current, buildTopologyGraph(latestConnectionsRef.current)),
       EMPTY_GRAPH,
       getAspectRatio()
     )
     graphRef.current = next
-    lastCommit.current = Date.now()
+    lastCommitRef.current = Date.now()
     setGraph(next)
     setFitRequest((value) => value + 1)
   }

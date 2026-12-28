@@ -209,6 +209,7 @@ const ReleaseNotesMarkdown: React.FC<Props> = ({ children }) => {
             return (
               <ul key={key} className="space-y-1 pl-4 list-disc">
                 {block.items.map((item, itemIndex) => (
+                  // eslint-disable-next-line @eslint-react/no-array-index-key -- Parsed release-note lines are immutable, stateless text and may repeat.
                   <li key={`${key}-${itemIndex}`} className="leading-6">
                     {renderInlineMarkdown(item, `${key}-${itemIndex}`)}
                   </li>
@@ -219,6 +220,7 @@ const ReleaseNotesMarkdown: React.FC<Props> = ({ children }) => {
             return (
               <ol key={key} className="space-y-1 pl-4 list-decimal">
                 {block.items.map((item, itemIndex) => (
+                  // eslint-disable-next-line @eslint-react/no-array-index-key -- Parsed release-note lines are immutable, stateless text and may repeat.
                   <li key={`${key}-${itemIndex}`} className="leading-6">
                     {renderInlineMarkdown(item, `${key}-${itemIndex}`)}
                   </li>

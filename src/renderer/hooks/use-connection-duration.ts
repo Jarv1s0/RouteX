@@ -16,6 +16,7 @@ export function useConnectionDuration(start: string, completedAt?: string) {
       )
     }
 
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- Synchronize the external clock immediately when the connection changes, before subscribing to ticks.
     updateDuration()
 
     // 如果已经有结束时间，则不需要定时器刷新

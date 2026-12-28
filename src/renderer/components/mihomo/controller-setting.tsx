@@ -1,6 +1,6 @@
 import { notifyError, notifySuccess } from '@renderer/utils/notify'
 import { applyConfigChange } from '@renderer/utils/core-restart'
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import SettingCard from '../base/base-setting-card'
 import SettingItem from '../base/base-setting-item'
 import SettingButton from '../base/setting-button'
@@ -205,7 +205,16 @@ const ControllerSetting: React.FC = () => {
         )
       : null
 
-  useEffect(() => {
+  const inputSourceKey = JSON.stringify([
+    allowOrigins,
+    externalController,
+    externalUi,
+    externalUiUrl,
+    secret
+  ])
+  const [previousInputSource, setPreviousInputSource] = useState({ key: inputSourceKey, t })
+  if (previousInputSource.key !== inputSourceKey || previousInputSource.t !== t) {
+    setPreviousInputSource({ key: inputSourceKey, t })
     setAllowOriginsInput(allowOrigins.length == 1 && allowOrigins[0] == '*' ? [] : allowOrigins)
     setExternalControllerInput(externalController)
     setExternalUiUrlInput(externalUiUrl)
@@ -214,7 +223,7 @@ const ControllerSetting: React.FC = () => {
 
     const result = isValidListenAddress(externalController)
     setExternalControllerError(result.ok ? null : (result.error ?? t('common.formatError')))
-  }, [allowOrigins, externalController, externalUi, externalUiUrl, secret, t])
+  }
 
   const upgradeUI = async (): Promise<void> => {
     try {

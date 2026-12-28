@@ -48,7 +48,7 @@ export function useSysproxySettingsEditor(): SysproxySettingsEditorState {
   const [changed, setChanged] = useState(false)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
-  const [values, originSetValues] = useState<SysproxyEditorValues>({
+  const [valuesState, setValuesState] = useState<SysproxyEditorValues>({
     enable: sysProxy.enable,
     host: sysProxy.host ?? '',
     bypass: sysProxy.bypass ?? defaultBypass,
@@ -59,7 +59,7 @@ export function useSysproxySettingsEditor(): SysproxySettingsEditorState {
 
   useEffect(() => {
     if (savingRef.current) return
-    originSetValues((prev) =>
+    setValuesState((prev) =>
       changed
         ? { ...prev, enable: sysProxy.enable }
         : {
@@ -85,19 +85,19 @@ export function useSysproxySettingsEditor(): SysproxySettingsEditorState {
 
   const setValues = (next: SysproxyEditorValues): void => {
     if (savingRef.current) return
-    originSetValues(next)
+    setValuesState(next)
     setChanged(true)
   }
 
   const save = async (): Promise<void> => {
     if (savingRef.current) return
-    const trimmedHost = values.host.trim()
+    const trimmedHost = valuesState.host.trim()
     const hostCheck = isValidProxyHost(trimmedHost)
     if (!hostCheck.ok) {
       notifyError(hostCheck.error || t('sysproxy.invalidHost'))
       return
     }
-    if (values.mode === 'auto' && !values.pacScript.trim()) {
+    if (valuesState.mode === 'auto' && !valuesState.pacScript.trim()) {
       notifyError(t('sysproxy.pacRequired'))
       return
     }
@@ -105,8 +105,8 @@ export function useSysproxySettingsEditor(): SysproxySettingsEditorState {
     savingRef.current = true
     setSaving(true)
     try {
-      const nextValues = { ...values, host: trimmedHost }
-      originSetValues(nextValues)
+      const nextValues = { ...valuesState, host: trimmedHost }
+      setValuesState(nextValues)
       await patchAppConfig({ sysProxy: nextValues })
       setChanged(false)
       if (nextValues.enable) {
@@ -126,7 +126,7 @@ export function useSysproxySettingsEditor(): SysproxySettingsEditorState {
   }
 
   return {
-    values,
+    values: valuesState,
     onlyActiveDevice,
     defaultPacScript,
     saving,

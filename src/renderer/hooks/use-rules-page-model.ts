@@ -61,12 +61,12 @@ export function useRulesPageModel() {
   const toggleRuleDisabled = useRulesStore((state) => state.toggleRuleDisabled)
 
   const initializedRef = useRef(false)
-  const prevRulesLength = useRef(0)
+  const prevRulesLengthRef = useRef(0)
 
   useEffect(() => {
     if (!rules?.rules) return
 
-    if (initializedRef.current && rules.rules.length === prevRulesLength.current) {
+    if (initializedRef.current && rules.rules.length === prevRulesLengthRef.current) {
       return
     }
 
@@ -85,8 +85,8 @@ export function useRulesPageModel() {
     }
 
     initializedRef.current = true
-    prevRulesLength.current = rules.rules.length
-  }, [rules, setRuleDisabledBatch])
+    prevRulesLengthRef.current = rules.rules.length
+  }, [disabledRules, rules, setRuleDisabledBatch])
 
   const toggleRule = useCallback(
     async (index: number) => {

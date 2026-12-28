@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Divider } from '@heroui/react'
 import { ChevronRight } from 'lucide-react'
 
@@ -33,14 +33,14 @@ const CollapsibleSettingList: React.FC<CollapsibleSettingListProps> = ({
   isDisabled = false,
   hasError = false
 }) => {
-  const [expanded, setExpanded] = useState(false)
   const showError = !isDisabled && hasError
+  const [expanded, setExpanded] = useState(showError)
+  const [previousShowError, setPreviousShowError] = useState(showError)
 
-  useEffect(() => {
-    if (showError) {
-      setExpanded(true)
-    }
-  }, [showError])
+  if (showError !== previousShowError) {
+    setPreviousShowError(showError)
+    if (showError) setExpanded(true)
+  }
 
   return (
     <>

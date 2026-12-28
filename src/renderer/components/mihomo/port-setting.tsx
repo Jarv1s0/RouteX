@@ -41,9 +41,11 @@ const PortInput: React.FC<{
 }> = ({ label, value, current, hasConflict, onSave, onChange, confirmText, divider = true }) => {
   const [draft, setDraft] = useState(() => value.toString())
 
-  useEffect(() => {
+  const [previousValue, setPreviousValue] = useState(value)
+  if (previousValue !== value) {
+    setPreviousValue(value)
     setDraft(value.toString())
-  }, [value])
+  }
 
   return (
     <SettingItem title={label} divider={divider}>

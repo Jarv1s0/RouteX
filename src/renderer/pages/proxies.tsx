@@ -278,15 +278,13 @@ const Proxies: React.FC = () => {
     })
   )
 
-  useEffect(() => {
-    if (!optimisticGroupOrder) return
-    if (
+  if (
+    optimisticGroupOrder &&
       groupOrder.length === optimisticGroupOrder.length &&
       groupOrder.every((name, index) => name === optimisticGroupOrder[index])
-    ) {
-      setOptimisticGroupOrder(null)
-    }
-  }, [groupOrder, optimisticGroupOrder])
+  ) {
+    setOptimisticGroupOrder(null)
+  }
 
   const effectiveGroupOrder = optimisticGroupOrder ?? groupOrder
 
@@ -380,6 +378,7 @@ const Proxies: React.FC = () => {
 
   useEffect(() => {
     if (isSingleGroupMode || !activeGroup) {
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- Reset the CSS entry state before retaining the drawer snapshot for its exit animation.
       setDrawerEntered(false)
       const timer = window.setTimeout(() => {
         lastDrawerSnapshotRef.current = null
@@ -388,6 +387,7 @@ const Proxies: React.FC = () => {
       return () => window.clearTimeout(timer)
     }
 
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- Preserve the current group throughout the double-RAF entry and timed exit.
     setClosingGroup(activeGroup)
     let frame2 = 0
     const frame1 = window.requestAnimationFrame(() => {
@@ -401,11 +401,9 @@ const Proxies: React.FC = () => {
     }
   }, [activeGroup, isSingleGroupMode])
 
-  useEffect(() => {
-    if (activeGroupName && !activeGroup && !isSingleGroupMode) {
-      setActiveGroupName(null)
-    }
-  }, [activeGroupName, activeGroup, isSingleGroupMode])
+  if (activeGroupName && !activeGroup && !isSingleGroupMode) {
+    setActiveGroupName(null)
+  }
 
   useEffect(() => {
     pageActiveRef.current = true
@@ -647,8 +645,8 @@ const Proxies: React.FC = () => {
       ) : isLoading && (!allGroups || allGroups.length === 0) ? (
         <div className="flex-1 min-h-0 overflow-y-auto">
           <div className="grid gap-2 px-2 pt-2 pb-4 grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <ProxyCardSkeleton key={i} />
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((slot) => (
+              <ProxyCardSkeleton key={slot} />
             ))}
           </div>
         </div>

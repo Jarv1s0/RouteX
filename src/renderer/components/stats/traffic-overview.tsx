@@ -93,7 +93,8 @@ const TrafficOverview: React.FC<TrafficOverviewProps> = ({
   const [mounted, setMounted] = React.useState(false)
 
   React.useEffect(() => {
-    setMounted(true)
+    const frame = requestAnimationFrame(() => setMounted(true))
+    return () => cancelAnimationFrame(frame)
   }, [])
 
   const sessionTotal = sessionUpload + sessionDownload

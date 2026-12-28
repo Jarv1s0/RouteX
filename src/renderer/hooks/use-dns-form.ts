@@ -120,15 +120,15 @@ export function useDnsSettingsEditor(): DnsSettingsEditorState {
   )
 
   const [baseline, setBaseline] = useState<DnsEditorValues>(initialValues)
-  const [values, setValuesState] = useState<DnsEditorValues>(initialValues)
+  const [valuesState, setValuesState] = useState<DnsEditorValues>(initialValues)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const [fakeIPRangeError, setFakeIPRangeError] = useState<string | null>(null)
   const [fakeIPRange6Error, setFakeIPRange6Error] = useState<string | null>(null)
   const [advancedDnsError, setAdvancedDnsError] = useState(false)
 
-  const changed = useMemo(() => !areDnsValuesEqual(values, baseline), [values, baseline])
-  const isValid = useMemo(() => isDnsEditorValuesValid(values), [values])
+  const changed = useMemo(() => !areDnsValuesEqual(valuesState, baseline), [valuesState, baseline])
+  const isValid = useMemo(() => isDnsEditorValuesValid(valuesState), [valuesState])
 
   useEffect(() => {
     // Background refreshes must never replace an unsaved draft.
@@ -146,7 +146,7 @@ export function useDnsSettingsEditor(): DnsSettingsEditorState {
     setValuesState(next)
   }
 
-  const saveDisabled = saving || !isValid || (values.controlDns && advancedDnsError)
+  const saveDisabled = saving || !isValid || (valuesState.controlDns && advancedDnsError)
 
   const submit = async (draft: DnsEditorValues): Promise<void> => {
     if (!draft.controlDns) {
@@ -210,7 +210,7 @@ export function useDnsSettingsEditor(): DnsSettingsEditorState {
     savingRef.current = true
     setSaving(true)
     try {
-      await submit(values)
+      await submit(valuesState)
     } catch (error) {
       notifyError(error, { title: t('dns.applyFailed') })
     } finally {
@@ -220,7 +220,7 @@ export function useDnsSettingsEditor(): DnsSettingsEditorState {
   }
 
   return {
-    values,
+    values: valuesState,
     saving,
     changed,
     saveDisabled,

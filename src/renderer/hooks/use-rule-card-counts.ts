@@ -143,6 +143,7 @@ export function useRuleCardCounts(match: boolean) {
     }
 
     if (match) {
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- Entering the rules page must enable its external data subscriptions immediately.
       setRuleCardFetchReady(true)
       return
     }
@@ -205,6 +206,7 @@ export function useRuleCardCounts(match: boolean) {
       }
 
       clearTimerRef(refreshTimerRef)
+      // eslint-disable-next-line @eslint-react/web-api-no-leaked-timeout -- clearTimerRef cancels this debounce on replacement and effect cleanup.
       refreshTimerRef.current = window.setTimeout(() => {
         refreshTimerRef.current = null
         if (!ruleCardFetchReady) {
@@ -280,6 +282,7 @@ export function useRuleCardCounts(match: boolean) {
       return
     }
 
+    // eslint-disable-next-line @eslint-react/web-api-no-leaked-timeout -- clearTimerRef cancels this retry at effect start and cleanup.
     retryTimerRef.current = window.setTimeout(() => {
       retryTimerRef.current = null
       void mutateProviders()
@@ -299,8 +302,8 @@ export function useRuleCardCounts(match: boolean) {
     runtimeConfigError
   ])
 
+  const hasAllSources = Boolean(providerMap && runtimeConfig && rulesData && quickRulesData)
   useEffect(() => {
-    const hasAllSources = Boolean(providerMap && runtimeConfig && rulesData && quickRulesData)
     const decision = evaluateStartupPollStep({
       hasAllSources,
       providerMap,
@@ -315,6 +318,7 @@ export function useRuleCardCounts(match: boolean) {
     startupPollStateRef.current = decision.nextState
 
     if (!hasAllSources) {
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- Readiness follows the external source snapshot used by the startup poller.
       setStartupCountsReady(false)
       clearTimerRef(startupPollTimerRef)
       return
@@ -337,6 +341,7 @@ export function useRuleCardCounts(match: boolean) {
     }
 
     clearTimerRef(startupPollTimerRef)
+    // eslint-disable-next-line @eslint-react/web-api-no-leaked-timeout -- clearTimerRef cancels the startup poll on reschedule and cleanup.
     startupPollTimerRef.current = window.setTimeout(() => {
       startupPollTimerRef.current = null
       startupPollStateRef.current = {
@@ -352,6 +357,7 @@ export function useRuleCardCounts(match: boolean) {
   }, [
     cachedCounts,
     commitRuleCardCounts,
+    hasAllSources,
     metrics,
     mutateProviders,
     mutateRules,

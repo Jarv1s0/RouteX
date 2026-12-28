@@ -142,7 +142,8 @@ const QuickRuleEditorModal: React.FC<Props> = ({
     ruleType,
     ruleValue,
     supportsNoResolve,
-    initialRule?.source
+    initialRule?.source,
+    t
   ])
 
   return (

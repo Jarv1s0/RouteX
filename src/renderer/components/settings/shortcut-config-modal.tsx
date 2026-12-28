@@ -1,5 +1,5 @@
 import { notifyError } from '@renderer/utils/notify'
-import React, { useState, useEffect, useRef, KeyboardEvent } from 'react'
+import React, { useState, useRef, KeyboardEvent } from 'react'
 import { ModalBody, Button } from '@heroui/react'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
@@ -64,9 +64,11 @@ const ShortcutRecorder: React.FC<{
   const [saving, setSaving] = useState(false)
   const slotRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  const [previousValue, setPreviousValue] = useState(value)
+  if (previousValue !== value) {
+    setPreviousValue(value)
     setInputValue(value)
-  }, [value])
+  }
 
   const commitShortcut = async (nextValue: string): Promise<void> => {
     setSaving(true)
@@ -145,7 +147,7 @@ const ShortcutRecorder: React.FC<{
         {keys.length > 0 ? (
           <span className="flex items-center gap-1">
             {keys.map((k, idx) => (
-              <React.Fragment key={`${k}-${idx}`}>
+              <React.Fragment key={keys.slice(0, idx + 1).join('+')}>
                 {idx > 0 && <span className="text-[10px] text-foreground/35">+</span>}
                 <kbd
                   className={`inline-flex h-[19px] min-w-[20px] items-center justify-center rounded border px-1.5 font-mono text-[11px] font-semibold leading-none ${

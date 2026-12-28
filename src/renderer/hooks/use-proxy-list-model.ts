@@ -123,7 +123,7 @@ export function useProxyListModel({
       })
     })
     return metrics
-  }, [delayVersion, renderGroups])
+  }, [renderGroups])
 
   const autoDelayGroupSignature = useMemo(
     () => getAutoDelayGroupSignature(renderGroups),

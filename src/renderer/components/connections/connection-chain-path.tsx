@@ -264,7 +264,10 @@ export const ConnectionChainPath: React.FC<Props> = ({
 
             return (
               <TimelineNode
-                key={index}
+                key={chainGroups
+                  .slice(0, index + 1)
+                  .map((entry) => entry.name)
+                  .join('\0')}
                 type={'proxy'}
                 title={name}
                 subtitle={

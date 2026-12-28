@@ -29,7 +29,7 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
 
   const [ua, setUa] = useState(userAgent ?? '')
   const [defaultUserAgent, setDefaultUserAgent] = useState<string>('')
-  const userAgentFetched = useRef(false)
+  const userAgentFetchedRef = useRef(false)
 
   const uaRef = useRef(ua)
   uaRef.current = ua
@@ -58,8 +58,8 @@ const ProfileSettingModal: React.FC<Props> = (props) => {
   )
 
   useEffect(() => {
-    if (!userAgentFetched.current) {
-      userAgentFetched.current = true
+    if (!userAgentFetchedRef.current) {
+      userAgentFetchedRef.current = true
       getUserAgent()
         .then((resolved) => {
           setDefaultUserAgent(resolved)

@@ -71,9 +71,11 @@ const GeneralConfig: React.FC = () => {
 
   const [isWebdavModalOpen, setIsWebdavModalOpen] = useState(false)
 
-  useEffect(() => {
+  const [previousPauseSSID, setPreviousPauseSSID] = useState(pauseSSIDArray)
+  if (previousPauseSSID !== pauseSSIDArray) {
+    setPreviousPauseSSID(pauseSSIDArray)
     setPauseSSIDInput(pauseSSIDArray)
-  }, [pauseSSIDArray])
+  }
 
   const [newVersion, setNewVersion] = useState('')
   const [releaseNotes, setReleaseNotes] = useState('')

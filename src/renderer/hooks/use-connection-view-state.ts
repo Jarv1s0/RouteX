@@ -198,17 +198,19 @@ export function useConnectionViewState(): ConnectionViewState {
     }
   }, [connectionDirection, connectionOrderBy, appConfig?.connectionTableSorting, patchAppConfig])
 
-  useEffect(() => {
-    resetVisibleRange()
-  }, [
+  const rangeSource = JSON.stringify([
     tab,
     viewMode,
     filter,
     connectionOrderBy,
     connectionDirection,
-    appConfig?.connectionTableSorting,
-    resetVisibleRange
+    appConfig?.connectionTableSorting
   ])
+  const [previousRangeSource, setPreviousRangeSource] = useState(rangeSource)
+  if (previousRangeSource !== rangeSource) {
+    setPreviousRangeSource(rangeSource)
+    setVisibleRange(INITIAL_VISIBLE_RANGE)
+  }
 
   return {
     findProcessMode,

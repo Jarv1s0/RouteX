@@ -50,9 +50,11 @@ const AppearanceConfig: React.FC = () => {
     })
   }, [])
 
-  useEffect(() => {
+  const [previousShowFloating, setPreviousShowFloating] = useState(showFloating)
+  if (previousShowFloating !== showFloating) {
+    setPreviousShowFloating(showFloating)
     setLocalShowFloating(showFloating)
-  }, [showFloating])
+  }
 
   return (
     <>

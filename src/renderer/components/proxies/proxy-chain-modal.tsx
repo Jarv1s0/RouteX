@@ -44,7 +44,7 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
   const [chainName, setChainName] = useState('')
   const [dialerProxy, setDialerProxy] = useState('')
   const [targetProxy, setTargetProxy] = useState('')
-  const [targetGroups, setTargetGroups] = useState<Set<string>>(new Set())
+  const [targetGroups, setTargetGroups] = useState<Set<string>>(() => new Set())
 
   // 加载链列表
   const loadChains = useCallback(async () => {

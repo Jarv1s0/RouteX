@@ -100,6 +100,8 @@ function ConnectionTableComponent({
       }
     }
     return { ids: columns.map((column) => column.id), widths, styles, pinnedColumns }
+    // Column getters read widths and pinning from the stable table instance.
+    // eslint-disable-next-line @eslint-react/exhaustive-deps
   }, [columns, table.state.columnSizing, table.state.columnPinning])
   const handleRowClick = useCallback(
     (connection: ControllerConnectionDetail) => {

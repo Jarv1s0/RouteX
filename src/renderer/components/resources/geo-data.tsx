@@ -75,9 +75,11 @@ const GeoData: React.FC = () => {
   const [editing, setEditing] = useState<Partial<Record<GeoDataKey, boolean>>>({})
   const [intervalInput, setIntervalInput] = useState(() => geoUpdateInterval.toString())
 
-  useEffect(() => {
+  const [previousInterval, setPreviousInterval] = useState(geoUpdateInterval)
+  if (previousInterval !== geoUpdateInterval) {
+    setPreviousInterval(geoUpdateInterval)
     setIntervalInput(geoUpdateInterval.toString())
-  }, [geoUpdateInterval])
+  }
   const [saving, setSaving] = useState<Partial<Record<GeoDataKey, boolean>>>({})
   const [downloading, setDownloading] = useState<Partial<Record<GeoDataKey, boolean>>>({})
   const [importingKey, setImportingKey] = useState<Partial<Record<GeoDataKey, boolean>>>({})
@@ -108,19 +110,21 @@ const GeoData: React.FC = () => {
     setEditing(next)
   }
 
-  useEffect(() => {
+  const [previousGeoxUrl, setPreviousGeoxUrl] = useState(geoxUrl)
+  if (previousGeoxUrl !== geoxUrl) {
+    setPreviousGeoxUrl(geoxUrl)
     setInputs((prev) => {
       let changed = false
       const next = { ...prev }
       for (const { key } of geoDataKeys) {
-        if (!editingRef.current[key] && prev[key] !== geoxUrl[key]) {
+        if (!editing[key] && prev[key] !== geoxUrl[key]) {
           next[key] = geoxUrl[key]
           changed = true
         }
       }
       return changed ? next : prev
     })
-  }, [geoxUrl])
+  }
 
   useEffect(() => {
     void refreshStatus()

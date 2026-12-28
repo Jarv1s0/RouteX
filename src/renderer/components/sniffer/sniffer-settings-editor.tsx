@@ -98,11 +98,11 @@ export function useSnifferSettingsEditor(): SnifferSettingsEditorState {
     [appConfig, controledMihomoConfig]
   )
 
-  const [values, setValuesState] = useState<SnifferEditorValues>(initialValues)
+  const [valuesState, setValuesState] = useState<SnifferEditorValues>(initialValues)
   const [baseline, setBaseline] = useState(initialValues)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
-  const changed = JSON.stringify(values) !== JSON.stringify(baseline)
+  const changed = JSON.stringify(valuesState) !== JSON.stringify(baseline)
 
   useEffect(() => {
     if (!changed && !savingRef.current) {
@@ -116,11 +116,11 @@ export function useSnifferSettingsEditor(): SnifferSettingsEditorState {
   }
 
   const saveDisabled = useMemo(() => {
-    if (!values.controlSniff) return false
-    return [...values.skipDomain, ...values.forceDomain].some(
+    if (!valuesState.controlSniff) return false
+    return [...valuesState.skipDomain, ...valuesState.forceDomain].some(
       (domain) => !isValidDomainWildcard(domain).ok
     )
-  }, [values.controlSniff, values.forceDomain, values.skipDomain])
+  }, [valuesState.controlSniff, valuesState.forceDomain, valuesState.skipDomain])
 
   const save = async (): Promise<void> => {
     if (saveDisabled || savingRef.current) return
@@ -128,24 +128,24 @@ export function useSnifferSettingsEditor(): SnifferSettingsEditorState {
     setSaving(true)
     try {
       await applyConfigChange({
-        app: { controlSniff: values.controlSniff },
-        core: values.controlSniff
+        app: { controlSniff: valuesState.controlSniff },
+        core: valuesState.controlSniff
           ? {
               sniffer: {
                 enable: true,
-                'parse-pure-ip': values.parsePureIP,
-                'force-dns-mapping': values.forceDNSMapping,
-                'override-destination': values.overrideDestination,
-                sniff: values.sniff,
-                'skip-domain': values.skipDomain,
-                'force-domain': values.forceDomain,
-                'skip-dst-address': values.skipDstAddress,
-                'skip-src-address': values.skipSrcAddress
+                'parse-pure-ip': valuesState.parsePureIP,
+                'force-dns-mapping': valuesState.forceDNSMapping,
+                'override-destination': valuesState.overrideDestination,
+                sniff: valuesState.sniff,
+                'skip-domain': valuesState.skipDomain,
+                'force-domain': valuesState.forceDomain,
+                'skip-dst-address': valuesState.skipDstAddress,
+                'skip-src-address': valuesState.skipSrcAddress
               }
             }
           : {}
       })
-      setBaseline(values)
+      setBaseline(valuesState)
     } catch (error) {
       notifyError(error, { title: t('sniffer.applyFailed') })
     } finally {
@@ -159,11 +159,11 @@ export function useSnifferSettingsEditor(): SnifferSettingsEditorState {
     value: string
   ): void => {
     setValues({
-      ...values,
+      ...valuesState,
       sniff: {
-        ...values.sniff,
+        ...valuesState.sniff,
         [protocol]: {
-          ...values.sniff[protocol],
+          ...valuesState.sniff[protocol],
           ports: value.split(',').map((port) => port.trim())
         }
       }
@@ -171,7 +171,7 @@ export function useSnifferSettingsEditor(): SnifferSettingsEditorState {
   }
 
   return {
-    values,
+    values: valuesState,
     saving,
     changed,
     saveDisabled: saving || saveDisabled,

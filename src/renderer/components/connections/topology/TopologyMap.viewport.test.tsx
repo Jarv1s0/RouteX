@@ -47,11 +47,11 @@ vi.mock('@xyflow/react', async (importOriginal) => {
     defaultViewport
   }: PropsWithChildren<ReactFlowProps>) {
     const store = actual.useReactFlowStoreApi()
-    const mounted = useRef(false)
+    const mountedRef = useRef(false)
     state.store = store
     useLayoutEffect(() => {
-      if (mounted.current) return
-      mounted.current = true
+      if (mountedRef.current) return
+      mountedRef.current = true
       store.viewportStore.setState({
         width: 800,
         height: 480,

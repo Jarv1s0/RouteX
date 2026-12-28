@@ -220,14 +220,10 @@ const ConnectionsListContainer = React.memo(function ConnectionsListContainer() 
     setIsCreateRuleModalOpen(true)
   }, [])
 
-  useEffect(() => {
-    if (!selected) return
-
-    const latestSelected = getConnectionById(selected.id)
-    if (latestSelected && latestSelected !== selected) {
-      setSelected(latestSelected)
-    }
-  }, [getConnectionById, selected, sourceConnections])
+  const latestSelected = selected ? getConnectionById(selected.id) : undefined
+  if (latestSelected && latestSelected !== selected) {
+    setSelected(latestSelected)
+  }
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">

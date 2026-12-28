@@ -1,7 +1,7 @@
 import React, {
   createContext,
   useCallback,
-  useContext,
+  use,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -154,6 +154,8 @@ export function CustomContextMenu({ children, items, onOpenChange }: Props): Rea
     }
   }
 
+  // The single trigger keeps its own ref and handlers while receiving the menu handler.
+  // eslint-disable-next-line @eslint-react/no-clone-element
   const trigger = React.cloneElement(children, {
     onContextMenu: handleContextMenu
   })
@@ -166,7 +168,7 @@ export function CustomContextMenu({ children, items, onOpenChange }: Props): Rea
       {open &&
         portalTarget &&
         createPortal(
-          <ContextMenuContext.Provider value={{ close, focusMenu }}>
+          <ContextMenuContext value={{ close, focusMenu }}>
             <div
               ref={contentRef}
               role="menu"
@@ -183,7 +185,7 @@ export function CustomContextMenu({ children, items, onOpenChange }: Props): Rea
             >
               {items}
             </div>
-          </ContextMenuContext.Provider>,
+          </ContextMenuContext>,
           portalTarget
         )}
     </>
@@ -205,7 +207,7 @@ export function ContextMenuItem({
   onMouseLeave,
   ...props
 }: ContextMenuItemProps): ReactNode {
-  const menuContext = useContext(ContextMenuContext)
+  const menuContext = use(ContextMenuContext)
 
   const activate = (event: React.SyntheticEvent): void => {
     if (disabled) return

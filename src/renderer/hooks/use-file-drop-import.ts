@@ -23,7 +23,7 @@ export function useFileDropImport<T extends HTMLElement = HTMLDivElement>({
 } {
   const containerRef = useRef<T | null>(null)
   const [fileOver, setFileOver] = useState(false)
-  const isProcessingDrop = useRef(false)
+  const isProcessingDropRef = useRef(false)
   const latestRef = useRef({ extensions, onImportFile, onError, onUnsupportedFile })
 
   useEffect(() => {
@@ -49,8 +49,8 @@ export function useFileDropImport<T extends HTMLElement = HTMLDivElement>({
     const handleDrop = async (event: DragEvent): Promise<void> => {
       event.preventDefault()
       event.stopPropagation()
-      if (isProcessingDrop.current) return
-      isProcessingDrop.current = true
+      if (isProcessingDropRef.current) return
+      isProcessingDropRef.current = true
       try {
         const file = event.dataTransfer?.files?.[0]
         if (!file) return
@@ -75,7 +75,7 @@ export function useFileDropImport<T extends HTMLElement = HTMLDivElement>({
           handleUnsupported()
         }
       } finally {
-        isProcessingDrop.current = false
+        isProcessingDropRef.current = false
         setFileOver(false)
       }
     }
