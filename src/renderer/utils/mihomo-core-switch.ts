@@ -24,7 +24,11 @@ export async function switchMihomoCore(
       await actions.saveCore(previousCore)
       await actions.restart()
     } catch (recoveryError) {
-      throw new AggregateError([error, recoveryError], `${String(error)}\n${String(recoveryError)}`)
+      throw new AggregateError(
+        [error, recoveryError],
+        `${String(error)}\n${String(recoveryError)}`,
+        { cause: recoveryError }
+      )
     }
     throw error
   }

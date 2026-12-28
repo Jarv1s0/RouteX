@@ -19,7 +19,7 @@ function buildHighlightRegex(searchQuery?: string, isRegexSearch?: boolean): Reg
     return cachedHighlightRegex
   }
 
-  let compiled: RegExp | null = null
+  let compiled: RegExp | null
   try {
     if (isRegexSearch) {
       compiled = new RegExp(`(${trimmed})`, 'gi')

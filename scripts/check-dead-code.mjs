@@ -241,7 +241,7 @@ function checkPackageDependencies() {
     ...Object.keys(packageJson.devDependencies ?? {})
   ])
   const sourceFiles = [
-    path.join(repoRoot, 'eslint.config.cjs'),
+    path.join(repoRoot, 'eslint.config.mjs'),
     path.join(repoRoot, 'config', 'vite.tauri.config.ts'),
     ...walkFiles(path.join(repoRoot, 'scripts')),
     ...walkFiles(path.join(repoRoot, 'src'))

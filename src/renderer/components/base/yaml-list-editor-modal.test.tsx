@@ -17,8 +17,8 @@ vi.mock('@renderer/utils/notify', () => ({
   notifyError: mocks.notifyError
 }))
 
-vi.mock('@renderer/components/base/base-editor-modal', () => ({
-  default: ({
+vi.mock('@renderer/components/base/base-editor-modal', () => {
+  function MockBaseEditorModal({
     title,
     initialValue,
     onSave
@@ -26,7 +26,7 @@ vi.mock('@renderer/components/base/base-editor-modal', () => ({
     title: string
     initialValue: string
     onSave: (value: string) => boolean
-  }) => {
+  }) {
     const [val, setVal] = React.useState(initialValue)
     return (
       <div>
@@ -38,7 +38,9 @@ vi.mock('@renderer/components/base/base-editor-modal', () => ({
       </div>
     )
   }
-}))
+
+  return { default: MockBaseEditorModal }
+})
 
 describe('YamlListEditorModal', () => {
   beforeEach(() => {

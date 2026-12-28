@@ -238,7 +238,7 @@ async function getLatestVersion(url, label) {
     console.log(`Latest ${label} version: ${version}`)
     return version
   } catch (error) {
-    throw new Error(`Error fetching latest ${label} version: ${error.message}`)
+    throw new Error(`Error fetching latest ${label} version: ${error.message}`, { cause: error })
   }
 }
 
@@ -491,7 +491,8 @@ function verifyRoutexServiceCommands(binaryPath) {
         .filter(Boolean)
         .join('\n')
       throw new Error(
-        `routex-service must support "${check.label}"; refresh the routex-service pre-release asset. ${output}`
+        `routex-service must support "${check.label}"; refresh the routex-service pre-release asset. ${output}`,
+        { cause: error }
       )
     }
   }

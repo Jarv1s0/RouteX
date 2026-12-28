@@ -1,8 +1,36 @@
-const js = require('@eslint/js')
-const react = require('eslint-plugin-react')
-const tseslint = require('@typescript-eslint/eslint-plugin')
-const tsParser = require('@typescript-eslint/parser')
-const reactLanguageOptions = react.configs.recommended.languageOptions ?? {}
+import js from '@eslint/js'
+import eslintReact from '@eslint-react/eslint-plugin'
+import tseslint from '@typescript-eslint/eslint-plugin'
+import tsParser from '@typescript-eslint/parser'
+
+const reactJsPreset = eslintReact.configs.recommended
+const reactTsPreset = eslintReact.configs['recommended-typescript']
+
+const browserAndWorkerGlobals = {
+  AbortController: 'readonly',
+  CustomEvent: 'readonly',
+  FormData: 'readonly',
+  Image: 'readonly',
+  MutationObserver: 'readonly',
+  Notification: 'readonly',
+  URL: 'readonly',
+  WebSocket: 'readonly',
+  cancelAnimationFrame: 'readonly',
+  clearInterval: 'readonly',
+  clearTimeout: 'readonly',
+  crypto: 'readonly',
+  document: 'readonly',
+  fetch: 'readonly',
+  getComputedStyle: 'readonly',
+  navigator: 'readonly',
+  performance: 'readonly',
+  queueMicrotask: 'readonly',
+  requestAnimationFrame: 'readonly',
+  setInterval: 'readonly',
+  setTimeout: 'readonly',
+  structuredClone: 'readonly',
+  window: 'readonly'
+}
 
 const legacyIpcRestrictedImportPaths = [
   {
@@ -51,7 +79,7 @@ const ipcCoreRestrictedSyntax = [
   }
 ]
 
-module.exports = [
+export default [
   {
     ignores: [
       '**/node_modules/**',
@@ -70,87 +98,37 @@ module.exports = [
       ecmaVersion: 'latest',
       sourceType: 'module',
       globals: {
-        AbortController: 'readonly',
-        CustomEvent: 'readonly',
+        ...browserAndWorkerGlobals,
         Event: 'readonly',
-        FormData: 'readonly',
-        Image: 'readonly',
-        MutationObserver: 'readonly',
-        Notification: 'readonly',
-        URL: 'readonly',
-        WebSocket: 'readonly',
         __dirname: 'readonly',
-        cancelAnimationFrame: 'readonly',
-        clearInterval: 'readonly',
-        clearTimeout: 'readonly',
         console: 'readonly',
-        crypto: 'readonly',
-        document: 'readonly',
-        fetch: 'readonly',
-        getComputedStyle: 'readonly',
         module: 'readonly',
-        navigator: 'readonly',
-        performance: 'readonly',
         process: 'readonly',
-        queueMicrotask: 'readonly',
         require: 'readonly',
-        requestAnimationFrame: 'readonly',
-        setImmediate: 'readonly',
-        setInterval: 'readonly',
-        setTimeout: 'readonly',
-        structuredClone: 'readonly',
-        window: 'readonly'
+        setImmediate: 'readonly'
       }
     }
   },
 
   {
-    files: ['**/*.{js,jsx,ts,tsx}'],
-    plugins: {
-      react: react
-    },
-    rules: {
-      ...react.configs.recommended.rules,
-      ...react.configs['jsx-runtime'].rules
-    },
-    settings: {
-      react: {
-        version: 'detect'
-      }
-    },
+    files: ['**/*.{js,jsx}'],
+    ...reactJsPreset,
     languageOptions: {
-      ...reactLanguageOptions,
+      ...(reactJsPreset.languageOptions ?? {}),
       globals: {
-        ...(reactLanguageOptions.globals ?? {}),
-        AbortController: 'readonly',
-        CustomEvent: 'readonly',
-        FormData: 'readonly',
-        Image: 'readonly',
-        MutationObserver: 'readonly',
-        Notification: 'readonly',
-        URL: 'readonly',
-        WebSocket: 'readonly',
-        cancelAnimationFrame: 'readonly',
-        clearInterval: 'readonly',
-        clearTimeout: 'readonly',
-        crypto: 'readonly',
-        document: 'readonly',
-        fetch: 'readonly',
-        getComputedStyle: 'readonly',
-        navigator: 'readonly',
-        performance: 'readonly',
-        queueMicrotask: 'readonly',
-        requestAnimationFrame: 'readonly',
-        setInterval: 'readonly',
-        setTimeout: 'readonly',
-        structuredClone: 'readonly',
-        window: 'readonly'
+        ...(reactJsPreset.languageOptions?.globals ?? {}),
+        ...browserAndWorkerGlobals
       }
     }
   },
 
   {
     files: ['**/*.{ts,tsx}'],
+    plugins: {
+      ...(reactTsPreset.plugins ?? {}),
+      '@typescript-eslint': tseslint
+    },
+    settings: reactTsPreset.settings,
     languageOptions: {
       parser: tsParser,
       parserOptions: {
@@ -159,12 +137,14 @@ module.exports = [
         ecmaFeatures: {
           jsx: true
         }
+      },
+      globals: {
+        ...(reactTsPreset.languageOptions?.globals ?? {}),
+        ...browserAndWorkerGlobals
       }
     },
-    plugins: {
-      '@typescript-eslint': tseslint
-    },
     rules: {
+      ...(reactTsPreset.rules ?? {}),
       ...tseslint.configs.recommended.rules,
       'no-undef': 'off'
     }
@@ -189,7 +169,6 @@ module.exports = [
   {
     files: ['**/*.{ts,tsx}'],
     rules: {
-      'react/prop-types': 'off',
       '@typescript-eslint/no-unused-vars': [
         'warn',
         {
@@ -256,10 +235,7 @@ module.exports = [
 
   {
     files: ['src/renderer/api/**/*.{ts,tsx}'],
-    ignores: [
-      'src/renderer/api/desktop.ts',
-      'src/renderer/api/**/*.test.{ts,tsx}'
-    ],
+    ignores: ['src/renderer/api/desktop.ts', 'src/renderer/api/**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': [
         'error',

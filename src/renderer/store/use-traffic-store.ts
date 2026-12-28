@@ -265,14 +265,13 @@ export const useTrafficStore = create<TrafficState>((set, get) => ({
 
             const ruleName = conn.rulePayload ? `${conn.rule},${conn.rulePayload}` : conn.rule
 
-            let existing = (newStats ?? state.ruleStats).get(ruleName)
-            if (!existing) {
-              existing = getMutableRuleStats(ruleName)
+            if (!(newStats ?? state.ruleStats).has(ruleName)) {
+              getMutableRuleStats(ruleName)
               hasChanges = true
             }
 
             if (isNewConnection) {
-              existing = getMutableRuleStats(ruleName)
+              const existing = getMutableRuleStats(ruleName)
               existing.hits += 1
               hasChanges = true
               hasDetailsChanges = true
@@ -307,7 +306,7 @@ export const useTrafficStore = create<TrafficState>((set, get) => ({
 
             // Accumulate per-connection byte deltas so multi-connection rules reflect total traffic
             if (uploadDelta > 0 || downloadDelta > 0) {
-              existing = getMutableRuleStats(ruleName)
+              const existing = getMutableRuleStats(ruleName)
               existing.upload += uploadDelta
               existing.download += downloadDelta
               hasChanges = true
