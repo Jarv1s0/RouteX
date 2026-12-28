@@ -258,7 +258,7 @@ const App: React.FC = () => {
 
   return (
     <>
-      <WindowThemeBridge syncNativeTheme />
+      <WindowThemeBridge />
       <GlobalConfirmModals />
       <GlobalDialogModal />
 

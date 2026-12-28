@@ -94,7 +94,6 @@ pub(super) fn register_mihomo_handlers(
     map.insert("mihomoVersion", mihomo_get!("/version"));
     map.insert("mihomoConnections", mihomo_get!("/connections"));
     map.insert("mihomoRules", mihomo_get!("/rules"));
-    map.insert("mihomoProxies", mihomo_get!("/proxies"));
     map.insert("mihomoGroups", ipc_handler!(|app, _, state, _| {
         load_mihomo_groups_value(app, state)
     }));
@@ -200,21 +199,6 @@ pub(super) fn register_mihomo_handlers(
             None,
         )
     }));
-    map.insert("mihomoDnsQuery", ipc_handler!(|_, _, state, args| {
-        let name = arg_str(args, 0, "mihomoDnsQuery requires name")?.to_string();
-        let record_type = args
-            .get(1)
-            .and_then(Value::as_str)
-            .unwrap_or("A")
-            .to_string();
-        core_request(
-            state,
-            reqwest::Method::GET,
-            "/dns/query",
-            Some(&[("name", name), ("type", record_type)]),
-            None,
-        )
-    }));
     map.insert("mihomoToggleRuleDisabled", ipc_handler!(|app, _, state, args| {
         core_request(
             state,
@@ -302,7 +286,6 @@ pub(super) fn register_mihomo_handlers(
             emit_ipc_event(app, "rulesUpdated", Value::Null);
         })
     }));
-    map.insert("setNativeTheme", ipc_handler!(|| Ok(Value::Null)));
     map.insert("relaunchApp", ipc_handler!(|app, _, state, _| {
         relaunch_current_app(app, state)?;
         Ok(Value::Null)

@@ -22,7 +22,6 @@ use crate::desktop::models::{CoreState, GeoDownloadTaskState, OverrideConfigData
 use crate::desktop::monitors::{TrafficSampler, traffic_delta, traffic_rate};
 use crate::desktop::network_control::{apply_sysproxy_signature, should_stop_network_detection};
 use crate::desktop::profiles::{ProfileMergeMember, ProfileMergeReport, ProfileStorageSnapshot, active_profile_ids, attach_merged_profile_nodes, build_profile_item, default_remote_profile_name, effective_override_items, effective_profile_only_override_items, is_profile_auto_update_enabled, is_profile_mutation_channel, merge_profile_nodes, override_config_runtime_changed, parse_profile_yaml_value, profile_matches_update_attempt, profile_update_delay_ms, read_bounded_response_text, remove_profile_from_config, rewrite_provider_path, run_override_script, value_name};
-use crate::desktop::traffic_monitor::is_valid_windows_pe_file;
 use crate::desktop::resources::{fallback_mihomo_asset, format_proxy_env_command, mihomo_asset_matches, write_mihomo_zip_entry};
 use crate::desktop::service::client::service_command_args;
 use crate::desktop::service::lifecycle::{classify_service_status_text, generate_service_auth_key, parse_service_auth_key};

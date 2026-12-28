@@ -13,7 +13,7 @@ use crate::desktop::service::lifecycle::{init_service, install_service, restart_
 use crate::desktop::service::permissions::{check_core_permission_value, manual_grant_core_permission, revoke_core_permission};
 use crate::desktop::service::tasks::{check_auto_run_enabled, check_elevate_task, delete_elevate_task, disable_auto_run, enable_auto_run};
 use crate::desktop::shell::surfaces::sync_shell_surfaces;
-use crate::desktop::traffic_monitor::get_interfaces_value;
+use crate::desktop::network_control::get_interfaces_value;
 use crate::desktop::updater::{cancel_update_download, check_update_manifest, download_and_install_update};
 use crate::desktop::webdav::{list_webdav_backup_names, webdav_backup, webdav_delete, webdav_restore};
 use crate::desktop::*;

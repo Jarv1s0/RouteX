@@ -7,11 +7,6 @@ let checkUpdatePromise: Promise<AppVersion | undefined> | null = null
 let lastCheckUpdateAt = 0
 let lastCheckUpdateResult: AppVersion | undefined
 let updateCheckGeneration = 0
-let lastAppliedNativeTheme: 'system' | 'light' | 'dark' | null = null
-let pendingNativeTheme: {
-  theme: 'system' | 'light' | 'dark'
-  promise: Promise<void>
-} | null = null
 
 const CHECK_UPDATE_CACHE_MS = 60 * 1000
 export const UPDATE_CHECK_RESULT_EVENT = 'routex:update-check-result'
@@ -152,33 +147,6 @@ export async function resetAppConfig(): Promise<void> {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(APP_CONFIG_RESET_EVENT))
   }
-}
-
-export async function setNativeTheme(theme: 'system' | 'light' | 'dark'): Promise<void> {
-  if (lastAppliedNativeTheme === theme) {
-    return
-  }
-
-  if (pendingNativeTheme?.theme === theme) {
-    return pendingNativeTheme.promise
-  }
-
-  lastAppliedNativeTheme = null
-
-  const request = invokeTyped(C.setNativeTheme, theme)
-    .then(() => {
-      if (pendingNativeTheme?.promise === request) {
-        lastAppliedNativeTheme = theme
-      }
-    })
-    .finally(() => {
-      if (pendingNativeTheme?.promise === request) {
-        pendingNativeTheme = null
-      }
-    })
-
-  pendingNativeTheme = { theme, promise: request }
-  return request
 }
 
 export async function getUserAgent(): Promise<string> {

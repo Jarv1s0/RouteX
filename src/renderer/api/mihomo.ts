@@ -123,10 +123,6 @@ export async function mihomoRules(): Promise<ControllerRules> {
   return mihomoConfigCache.dedupeRequest(C.mihomoRules, () => invokeTyped(C.mihomoRules))
 }
 
-export async function mihomoProxies(): Promise<ControllerProxies> {
-  return mihomoConfigCache.dedupeRequest(C.mihomoProxies, () => invokeTyped(C.mihomoProxies))
-}
-
 export async function mihomoConnections(): Promise<ControllerConnections> {
   return invokeTyped(C.mihomoConnections)
 }
@@ -169,13 +165,13 @@ export async function mihomoChangeProxy(
   proxy: string
 ): Promise<ControllerProxiesDetail> {
   const result = await invokeTyped(C.mihomoChangeProxy, group, proxy)
-  mihomoConfigCache.clearInFlightRequests(C.mihomoProxies)
+  mihomoConfigCache.clearInFlightRequests(C.mihomoGroups)
   return result
 }
 
 export async function mihomoUnfixedProxy(group: string): Promise<ControllerProxiesDetail> {
   const result = await invokeTyped(C.mihomoUnfixedProxy, group)
-  mihomoConfigCache.clearInFlightRequests(C.mihomoProxies)
+  mihomoConfigCache.clearInFlightRequests(C.mihomoGroups)
   return result
 }
 
@@ -184,7 +180,7 @@ export async function mihomoGroupDelay(group: string, url?: string): Promise<Con
   const result = await mihomoConfigCache.dedupeRequest(requestKey, () =>
     invokeTyped(C.mihomoGroupDelay, group, url)
   )
-  mihomoConfigCache.clearInFlightRequests(C.mihomoProxies)
+  mihomoConfigCache.clearInFlightRequests(C.mihomoGroups)
   return result
 }
 
@@ -235,7 +231,6 @@ export async function restartCore(): Promise<void> {
   mihomoConfigCache.clearInFlightRequests(
     C.getRuntimeConfig,
     C.mihomoGroups,
-    C.mihomoProxies,
     C.mihomoRules,
     C.mihomoRuleProviders
   )
@@ -253,7 +248,6 @@ export function syncAppliedCoreConfig(result?: { controller?: string; secret?: s
   mihomoConfigCache.clearInFlightRequests(
     C.getRuntimeConfig,
     C.mihomoGroups,
-    C.mihomoProxies,
     C.mihomoRules,
     C.mihomoRuleProviders
   )
@@ -268,7 +262,7 @@ export function syncAppliedCoreConfig(result?: { controller?: string; secret?: s
 
 export async function mihomoUpdateProxyProviders(name: string): Promise<void> {
   await invokeTyped(C.mihomoUpdateProxyProviders, name)
-  mihomoConfigCache.clearInFlightRequests(C.mihomoProxies)
+  mihomoConfigCache.clearInFlightRequests(C.mihomoGroups)
 }
 
 export async function mihomoUpdateRuleProviders(name: string): Promise<void> {
@@ -285,7 +279,7 @@ export async function mihomoProxyDelay(
   const result = await mihomoConfigCache.dedupeRequest(requestKey, () =>
     invokeTyped(C.mihomoProxyDelay, proxy, url)
   )
-  mihomoConfigCache.clearInFlightRequests(C.mihomoProxies)
+  mihomoConfigCache.clearInFlightRequests(C.mihomoGroups)
   return result
 }
 
@@ -395,13 +389,6 @@ export async function triggerSysProxy(enable: boolean, onlyActiveDevice: boolean
   return invokeTyped(C.triggerSysProxy, enable, onlyActiveDevice)
 }
 
-export async function mihomoDnsQuery(
-  name: string,
-  type: string
-): Promise<{ Answer?: { data: string }[] }> {
-  return invokeTyped(C.mihomoDnsQuery, name, type)
-}
-
 export async function mihomoUpgradeGeoFile(
   file: 'geoip' | 'geosite' | 'mmdb' | 'asn',
   url: string
@@ -432,10 +419,6 @@ export async function mihomoUpgradeUI(): Promise<void> {
 
 export async function mihomoUpgrade(): Promise<void> {
   return invokeTyped(C.mihomoUpgrade)
-}
-
-export async function restartMihomoConnections(): Promise<void> {
-  startTauriMihomoEventBridge()
 }
 
 export async function setupFirewall(): Promise<void> {

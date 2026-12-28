@@ -180,7 +180,7 @@ function checkInvokeChannels() {
     ...walkFiles(path.join(repoRoot, 'src', 'shared')).filter(
       (filePath) => !normalizePath(filePath).includes('/src/shared/ipc/')
     )
-  ]
+  ].filter((filePath) => !isTestFile(filePath))
   const used = new Set()
   for (const filePath of usageFiles) {
     const source = fs.readFileSync(filePath, 'utf8')
@@ -190,6 +190,48 @@ function checkInvokeChannels() {
   }
 
   return [...declared].filter((channel) => !used.has(channel)).sort()
+}
+
+function checkUnusedApiExports() {
+  const apiRoot = path.join(rendererRoot, 'api')
+  const apiFiles = walkFiles(apiRoot).filter(
+    (filePath) => !isTestFile(filePath) && /\.(ts|tsx)$/.test(filePath)
+  )
+  const nonApiFiles = [
+    ...walkFiles(rendererRoot).filter(
+      (filePath) => !normalizePath(filePath).includes('/src/renderer/api/')
+    ),
+    ...walkFiles(path.join(repoRoot, 'src', 'tauri-web'))
+  ].filter((filePath) => !isTestFile(filePath) && /\.(ts|tsx)$/.test(filePath))
+
+  const nonApiCorpus = nonApiFiles.map((filePath) => fs.readFileSync(filePath, 'utf8')).join('\n')
+  const apiSources = new Map(apiFiles.map((filePath) => [filePath, fs.readFileSync(filePath, 'utf8')]))
+  const unused = []
+
+  for (const filePath of apiFiles) {
+    const source = apiSources.get(filePath)
+    const otherApiCorpus = apiFiles
+      .filter((otherPath) => otherPath !== filePath)
+      .map((otherPath) => apiSources.get(otherPath))
+      .join('\n')
+    const externalCorpus = `${nonApiCorpus}\n${otherApiCorpus}`
+
+    for (const match of source.matchAll(
+      /^export\s+(?:async\s+)?(?:function|const)\s+([A-Za-z][A-Za-z0-9_]*)\b/gm
+    )) {
+      const exportName = match[1]
+      const identifierRe = new RegExp(`\\b${exportName}\\b`, 'g')
+      if (identifierRe.test(externalCorpus)) {
+        continue
+      }
+      const selfMatches = source.match(identifierRe) ?? []
+      if (selfMatches.length <= 1) {
+        unused.push(`${normalizePath(path.relative(repoRoot, filePath))} -> ${exportName}`)
+      }
+    }
+  }
+
+  return unused.sort()
 }
 
 function checkPackageDependencies() {
@@ -238,6 +280,7 @@ function checkUnusedI18nKeys() {
 const failures = []
 const unreachableRendererFiles = checkRendererReachability()
 const unusedInvokeChannels = checkInvokeChannels()
+const unusedApiExports = checkUnusedApiExports()
 const unusedDependencies = checkPackageDependencies()
 const unusedI18nKeys = checkUnusedI18nKeys()
 
@@ -246,6 +289,9 @@ if (unreachableRendererFiles.length > 0) {
 }
 if (unusedInvokeChannels.length > 0) {
   failures.push(['Unused invoke channels', unusedInvokeChannels])
+}
+if (unusedApiExports.length > 0) {
+  failures.push(['Unused api exports', unusedApiExports])
 }
 if (unusedDependencies.length > 0) {
   failures.push(['Unused package dependencies', unusedDependencies])

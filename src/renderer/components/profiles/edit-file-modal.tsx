@@ -30,7 +30,7 @@ const EditFileModal: React.FC<Props> = ({ id, isRemote, onClose }) => {
               className="app-nodrag"
               onPress={() => {
                 onClose()
-                navigate('/override')
+                navigate('/profiles?tab=overrides')
               }}
             >
               {t('profiles.overrides')}

@@ -1,14 +1,14 @@
 use crate::desktop::ipc::{arg_str, ipc_handler, IpcHandler};
 use crate::desktop::common::emit_ipc_event;
 use crate::desktop::config_store::patch_app_config_store;
-use crate::desktop::constants::{FLOATING_WINDOW_LABEL, TRAY_ICON_ID};
+use crate::desktop::constants::FLOATING_WINDOW_LABEL;
 use crate::desktop::shell::open_external_url;
 use crate::desktop::network_control::{start_network_detection, stop_network_detection, trigger_sys_proxy};
 #[cfg(target_os = "windows")]
 use crate::desktop::resources::resolve_core_binary;
 use crate::desktop::shell::icons::update_tray_icon_for_state;
 use crate::desktop::shell::shortcuts::register_global_shortcut;
-use crate::desktop::shell::surfaces::{ensure_floating_window, ensure_tray_icon, show_traymenu_window, sync_shell_surfaces};
+use crate::desktop::shell::surfaces::{ensure_floating_window, show_traymenu_window, sync_shell_surfaces};
 use crate::desktop::shell::tray_menu::{hide_traymenu_window, refresh_native_tray_menu};
 use crate::desktop::shell::window::{exit_app, exit_app_without_core, hide_main_window, request_quit_confirmation, resolve_quit_confirmation, show_main_window, trigger_main_window};
 use crate::desktop::startup::should_show_main_window_after_renderer_ready;
@@ -114,17 +114,6 @@ pub(super) fn register_shell_handlers(map: &mut HashMap<&'static str, IpcHandler
         )?;
         sync_shell_surfaces(app)?;
         emit_ipc_event(app, "appConfigUpdated", Value::Null);
-        Ok(Value::Null)
-    }));
-    map.insert("showTrayIcon", ipc_handler!(|app, _, _, _| {
-        ensure_tray_icon(app)?;
-        Ok(Value::Null)
-    }));
-    map.insert("closeTrayIcon", ipc_handler!(|app, _, _, _| {
-        hide_traymenu_window(app);
-        if let Some(tray) = app.remove_tray_by_id(TRAY_ICON_ID) {
-            let _ = tray.set_visible(false);
-        }
         Ok(Value::Null)
     }));
     map.insert("closeTrayMenuWindow", ipc_handler!(|app, _, _, _| {

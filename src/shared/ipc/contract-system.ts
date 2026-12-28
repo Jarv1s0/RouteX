@@ -13,7 +13,6 @@ export interface SystemIpcInvokeContract {
   clearTrafficStats: { args: []; result: void }
   closeFloatingWindow: { args: []; result: void }
   closeMainWindow: { args: []; result: void }
-  closeTrayIcon: { args: []; result: void }
   copyEnv: { args: [type: 'bash' | 'cmd' | 'powershell' | 'nushell']; result: void }
   deleteElevateTask: { args: []; result: void }
   downloadAndInstallUpdate: { args: [version: string]; result: void }
@@ -57,12 +56,10 @@ export interface SystemIpcInvokeContract {
   saveFile: { args: [content: string, defaultName: string, ext: string]; result: boolean }
   serviceStatus: { args: []; result: ServiceStatusValue }
   setDockVisible: { args: [visible: boolean]; result: void }
-  setNativeTheme: { args: [theme: 'system' | 'light' | 'dark']; result: void }
   setupFirewall: { args: []; result: void }
   showContextMenu: { args: []; result: void }
   showFloatingWindow: { args: []; result: void }
   showMainWindow: { args: []; result: void }
-  showTrayIcon: { args: []; result: void }
   startNetworkDetection: { args: []; result: void }
   startNetworkHealthMonitor: { args: []; result: void }
   startService: { args: []; result: void }

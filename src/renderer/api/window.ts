@@ -24,14 +24,6 @@ export async function windowMax(): Promise<void> {
   return invokeTyped(C.windowMax)
 }
 
-export async function showTrayIcon(): Promise<void> {
-  return invokeTyped(C.showTrayIcon)
-}
-
-export async function closeTrayIcon(): Promise<void> {
-  return invokeTyped(C.closeTrayIcon)
-}
-
 export async function setDockVisible(visible: boolean): Promise<void> {
   return invokeTyped(C.setDockVisible, visible)
 }

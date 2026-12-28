@@ -126,10 +126,6 @@ interface ControllerMemory {
 }
 
 // ${api}/proxies
-interface ControllerProxies {
-  proxies: Record<string, ControllerProxiesDetail | ControllerGroupDetail>
-}
-
 interface ControllerProxiesHistory {
   time: string
   delay: number

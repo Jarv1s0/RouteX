@@ -1,6 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { notDialogQuit, openDevTools, quitApp, setNativeTheme } from '@renderer/api/app'
+import { notDialogQuit, openDevTools, quitApp } from '@renderer/api/app'
 import { useAppStore } from '@renderer/store/use-app-store'
 import { init, platform } from '@renderer/utils/init'
 import { traceBootStep } from '@renderer/utils/boot-renderer'
@@ -56,10 +56,7 @@ async function preloadStartupConfig(): Promise<void> {
       return
     }
 
-    await Promise.all([
-      setNativeTheme(appConfig.appTheme || 'system'),
-      applyTheme(appConfig.customTheme || DEFAULT_CUSTOM_THEME)
-    ])
+    await applyTheme(appConfig.customTheme || DEFAULT_CUSTOM_THEME)
 
     traceBootStep(BOOT_TRACE_ENTRY, 'preload-config:done', {
       theme: appConfig.appTheme || 'system',

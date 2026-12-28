@@ -10,10 +10,8 @@ export interface MihomoIpcInvokeContract {
   mihomoCloseAllConnections: { args: [group?: string]; result: void }
   mihomoCloseConnection: { args: [id: string]; result: void }
   mihomoConnections: { args: []; result: ControllerConnections }
-  mihomoDnsQuery: { args: [name: string, type: string]; result: { Answer?: { data: string }[] } }
   mihomoGroupDelay: { args: [group: string, url?: string]; result: ControllerGroupDelay }
   mihomoGroups: { args: []; result: ControllerMixedGroup[] }
-  mihomoProxies: { args: []; result: ControllerProxies }
   mihomoProxyDelay: { args: [proxy: string, url?: string]; result: ControllerProxiesDelay }
   mihomoProxyProviders: { args: []; result: ControllerProxyProviders }
   mihomoRuleProviders: { args: []; result: ControllerRuleProviders }

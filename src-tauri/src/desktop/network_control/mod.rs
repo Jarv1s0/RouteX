@@ -69,3 +69,58 @@ pub(crate) fn install_process_signal_handlers(app: &tauri::AppHandle) -> Result<
     })
     .map_err(|e| e.to_string())
 }
+
+pub(crate) fn get_interfaces_value() -> Value {
+    use std::net::IpAddr;
+
+    let mut interfaces = serde_json::Map::new();
+
+    let Ok(addrs) = get_if_addrs::get_if_addrs() else {
+        return Value::Object(interfaces);
+    };
+
+    for iface in addrs {
+        let name = iface.name;
+        let (ip, family) = match iface.addr {
+            get_if_addrs::IfAddr::V4(v4) => (IpAddr::V4(v4.ip), "IPv4"),
+            get_if_addrs::IfAddr::V6(v6) => (IpAddr::V6(v6.ip), "IPv6"),
+        };
+
+        if ip.is_loopback() {
+            continue;
+        }
+
+        // Filter out link-local and APIPA (169.254.* and fe80::*)
+        match ip {
+            IpAddr::V4(ipv4) => {
+                if ipv4.is_link_local() {
+                    continue;
+                }
+            }
+            IpAddr::V6(ipv6) => {
+                if (ipv6.segments()[0] & 0xffc0) == 0xfe80 {
+                    continue;
+                }
+            }
+        }
+
+        let address = ip.to_string();
+
+        let entry = interfaces
+            .entry(name)
+            .or_insert_with(|| Value::Array(Vec::new()));
+
+        if let Some(items) = entry.as_array_mut() {
+            items.push(json!({
+                "address": address,
+                "family": family,
+                "internal": false,
+                "cidr": Value::Null,
+                "mac": Value::Null,
+                "netmask": Value::Null,
+            }));
+        }
+    }
+
+    Value::Object(interfaces)
+}

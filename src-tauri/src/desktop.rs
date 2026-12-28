@@ -88,7 +88,6 @@ pub(crate) mod runtime_dir;
 pub(crate) mod runtime_logs;
 pub(crate) mod service;
 pub(crate) mod shell;
-pub(crate) mod traffic_monitor;
 pub(crate) mod webdav;
 
 pub use app::run;

@@ -199,23 +199,3 @@ fn network_detection_stop_check_detects_shutdown_and_channel_signals() {
     assert!(should_stop_network_detection(&state, &rx3));
     drop(tx3);
 }
-
-#[test]
-fn windows_pe_check_accepts_minimal_pe_header_and_rejects_html_or_truncated_files() {
-    let dir = tempfile::tempdir().unwrap();
-    let valid_pe = dir.path().join("enableLoopback.exe");
-    let mut bytes = vec![0_u8; 128];
-    bytes[0..2].copy_from_slice(b"MZ");
-    bytes[60..64].copy_from_slice(&64_u32.to_le_bytes());
-    bytes[64..68].copy_from_slice(b"PE\0\0");
-    fs::write(&valid_pe, &bytes).unwrap();
-    assert!(is_valid_windows_pe_file(&valid_pe));
-
-    let html_fake = dir.path().join("bad.exe");
-    fs::write(&html_fake, b"<html>404 Not Found</html>").unwrap();
-    assert!(!is_valid_windows_pe_file(&html_fake));
-
-    let truncated = dir.path().join("short.exe");
-    fs::write(&truncated, b"MZ").unwrap();
-    assert!(!is_valid_windows_pe_file(&truncated));
-}

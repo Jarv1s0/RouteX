@@ -46,33 +46,6 @@ export function preloadSidebarRoute(path: string): void {
   })
 }
 
-export function preloadSidebarRoutes(): void {
-  const preloadQueue = ['/proxies', '/connections', '/profiles', '/rules', '/settings']
-
-  const scheduleIdle = (callback: () => void): void => {
-    if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(callback, { timeout: 2000 })
-      return
-    }
-    window.setTimeout(callback, 600)
-  }
-
-  const scheduleNext = (): void => {
-    const path = preloadQueue.shift()
-    if (!path || document.hidden) {
-      return
-    }
-
-    preloadSidebarRoute(path)
-
-    if (preloadQueue.length > 0) {
-      scheduleIdle(scheduleNext)
-    }
-  }
-
-  scheduleIdle(scheduleNext)
-}
-
 // ─── 模块级 navigate 引用，供 navigateSidebarRoute 使用 ───
 let _navigate: NavigateFunction | null = null
 
@@ -161,29 +134,12 @@ const routes = [
     element: lazyElement('/mihomo')
   },
   {
-    path: '/sysproxy',
-    element: <Navigate to="/mihomo?tab=sysproxy" replace />
-  },
-  {
-    path: '/tun',
-    element: <Navigate to="/mihomo?tab=tun" replace />
-  },
-  {
     path: '/proxies',
     element: lazyElement('/proxies')
   },
   {
     path: '/rules',
     element: <RulesRoute />
-  },
-
-  {
-    path: '/dns',
-    element: <Navigate to="/mihomo?tab=dns" replace />
-  },
-  {
-    path: '/sniffer',
-    element: <Navigate to="/mihomo?tab=sniffer" replace />
   },
   {
     path: '/logs',
@@ -192,10 +148,6 @@ const routes = [
   {
     path: '/connections',
     element: lazyElement('/connections')
-  },
-  {
-    path: '/override',
-    element: <Navigate to="/profiles?tab=overrides" replace />
   },
   {
     path: '/profiles',

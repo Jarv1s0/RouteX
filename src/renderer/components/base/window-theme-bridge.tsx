@@ -1,21 +1,14 @@
 import React, { useEffect, useLayoutEffect } from 'react'
 import { useTheme } from 'next-themes'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { setNativeTheme } from '@renderer/api/app'
 import { applyReduceTransparencyClass, applyTheme } from '@renderer/api/theme'
 import { platform } from '@renderer/utils/init'
 import { DEFAULT_CUSTOM_THEME } from '@shared/defaults/app'
 
-interface WindowThemeBridgeProps {
-  syncNativeTheme?: boolean
-}
-
 /**
- * 同步应用主题、自定义样式表与减弱透明类名到当前窗口，主窗口可开启原生窗口主题同步。
+ * 同步应用主题、自定义样式表与减弱透明类名到当前窗口。
  */
-export const WindowThemeBridge: React.FC<WindowThemeBridgeProps> = ({
-  syncNativeTheme = false
-}) => {
+export const WindowThemeBridge: React.FC = () => {
   const { appConfig } = useAppConfig()
   const { setTheme } = useTheme()
   const hasAppConfig = Boolean(appConfig)
@@ -31,11 +24,8 @@ export const WindowThemeBridge: React.FC<WindowThemeBridgeProps> = ({
     if (!hasAppConfig) {
       return
     }
-    if (syncNativeTheme) {
-      void setNativeTheme(appTheme)
-    }
     setTheme(appTheme)
-  }, [appTheme, hasAppConfig, setTheme, syncNativeTheme])
+  }, [appTheme, hasAppConfig, setTheme])
 
   useEffect(() => {
     if (!hasAppConfig) {
