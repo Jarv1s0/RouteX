@@ -4,7 +4,6 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { mihomoSchemaPlugin } from '../scripts/mihomo-schema-plugin'
 import tailwindcss from '@tailwindcss/vite'
-import { visualizer } from 'rollup-plugin-visualizer'
 import { DEV_RENDERER_META_CSP, PROD_RENDERER_META_CSP } from '../src/shared/csp'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -84,11 +83,8 @@ function createManualChunks(id: string): string | undefined {
   )?.[0]
 }
 
-export default defineConfig({
-  worker: { plugins: () => [mihomoSchemaPlugin()] },
-  root: resolve(repoRoot, 'src/tauri-web'),
-  define: routexBuildDefines,
-  plugins: [
+export default defineConfig(async () => {
+  const plugins = [
     mihomoSchemaPlugin(),
     react(),
     tailwindcss(),
@@ -106,47 +102,60 @@ export default defineConfig({
           }
         ]
       }
-    },
-    process.env.ANALYZE === 'true' &&
+    }
+  ]
+
+  // rollup-plugin-visualizer 仅导出 ESM，改为按需动态导入以兼容 Vite 默认 bundle 配置加载器
+  if (process.env.ANALYZE === 'true') {
+    const { visualizer } = await import('rollup-plugin-visualizer')
+    plugins.push(
       visualizer({
         filename: 'dist-tauri/stats.html',
         open: true,
         gzipSize: true,
         brotliSize: true
       })
-  ],
-  resolve: {
-    alias: {
-      '@renderer': resolve(repoRoot, 'src/renderer'),
-      '@shared': resolve(repoRoot, 'src/shared')
-    }
-  },
-  server: {
-    host: '127.0.0.1',
-    port: 1420,
-    strictPort: true,
-    fs: {
-      allow: [resolve(repoRoot, 'src')]
-    }
-  },
-  preview: {
-    host: '127.0.0.1',
-    port: 1420,
-    strictPort: true
-  },
-  build: {
-    modulePreload: false,
-    outDir: resolve(repoRoot, 'dist-tauri'),
-    emptyOutDir: true,
-    chunkSizeWarningLimit: 1500,
-    rollupOptions: {
-      input: {
-        index: resolve(repoRoot, 'src/tauri-web/index.html'),
-        floating: resolve(repoRoot, 'src/tauri-web/floating.html'),
-        traymenu: resolve(repoRoot, 'src/tauri-web/traymenu.html')
-      },
-      output: {
-        manualChunks: createManualChunks
+    )
+  }
+
+  return {
+    worker: { plugins: () => [mihomoSchemaPlugin()] },
+    root: resolve(repoRoot, 'src/tauri-web'),
+    define: routexBuildDefines,
+    plugins,
+    resolve: {
+      alias: {
+        '@renderer': resolve(repoRoot, 'src/renderer'),
+        '@shared': resolve(repoRoot, 'src/shared')
+      }
+    },
+    server: {
+      host: '127.0.0.1',
+      port: 1420,
+      strictPort: true,
+      fs: {
+        allow: [resolve(repoRoot, 'src')]
+      }
+    },
+    preview: {
+      host: '127.0.0.1',
+      port: 1420,
+      strictPort: true
+    },
+    build: {
+      modulePreload: false,
+      outDir: resolve(repoRoot, 'dist-tauri'),
+      emptyOutDir: true,
+      chunkSizeWarningLimit: 1500,
+      rollupOptions: {
+        input: {
+          index: resolve(repoRoot, 'src/tauri-web/index.html'),
+          floating: resolve(repoRoot, 'src/tauri-web/floating.html'),
+          traymenu: resolve(repoRoot, 'src/tauri-web/traymenu.html')
+        },
+        output: {
+          manualChunks: createManualChunks
+        }
       }
     }
   }
