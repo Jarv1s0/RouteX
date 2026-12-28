@@ -27,13 +27,8 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/preview-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/preview-light.png">
-    <img alt="RouteX 主界面预览" src="docs/screenshots/preview-light.png" width="880">
+    <img alt="RouteX 主界面预览" src="docs/screenshots/preview-light.png" width="100%">
   </picture>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/stats.png" width="436" alt="统计中心">&nbsp;
-  <img src="docs/screenshots/topology.png" width="436" alt="网络拓扑">
 </p>
 
 ---
