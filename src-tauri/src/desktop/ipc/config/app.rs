@@ -2,7 +2,7 @@ use crate::desktop::ipc::{arg_str, ipc_handler, IpcHandler};
 use crate::desktop::common::{emit_ipc_event, get_app_name_value};
 use crate::desktop::config_store::{apply_configuration_change, patch_app_config_store, patch_controlled_config_store, patch_requires_shell_surface_sync, read_app_config_store, read_controlled_config_store};
 use crate::desktop::diagnostics::{read_authorized_text, read_runtime_text, write_runtime_text};
-use crate::desktop::foundation::{fetch_theme_archive, override_file_path, profile_file_path, read_theme_text, resolve_theme_entries, write_theme_text};
+use crate::desktop::foundation::{fetch_theme_archive, format_yaml_value, override_file_path, profile_file_path, read_theme_text, resolve_theme_entries, write_theme_text};
 use crate::desktop::monitors::current_controller_url;
 use crate::desktop::resources::convert_mrs_ruleset;
 use crate::desktop::shell::open_path_in_shell;
@@ -120,6 +120,6 @@ pub(super) fn register_app_config_handlers(map: &mut HashMap<&'static str, IpcHa
     }));
     map.insert("getRuntimeConfigStr", ipc_handler!(|app, _, state, _| {
         let value = current_runtime_value_for_renderer(app, state)?;
-        Ok(json!(serde_yaml::to_string(&value).map_err(|e| e.to_string())?))
+        Ok(json!(format_yaml_value(&value)?))
     }));
 }

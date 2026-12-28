@@ -1,5 +1,5 @@
 use crate::desktop::common::apply_background_command;
-use crate::desktop::foundation::default_mixed_port;
+use crate::desktop::foundation::{default_mixed_port, parse_yaml_value};
 use crate::desktop::geo_detection::{detect_missing_geo_keys_from_error, format_missing_geo_files_list, is_missing_geo_data_error};
 use crate::desktop::runtime_config::path_delimiter;
 use crate::desktop::runtime_dir::cleanup_runtime_check_cache;
@@ -47,10 +47,9 @@ pub(crate) fn check_runtime_profile(
 
     if !error_lines.is_empty() {
         let err_msg = error_lines.join("\n");
-        let runtime_config = serde_yaml::from_str::<Value>(
+        let runtime_config = parse_yaml_value(
             &fs::read_to_string(config_path).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
+        )?;
         if is_missing_geo_data_error(&err_msg, &runtime_config) {
             let missing_keys = detect_missing_geo_keys_from_error(&err_msg, &runtime_config);
             let missing_files = format_missing_geo_files_list(&missing_keys);

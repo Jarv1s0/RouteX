@@ -9,6 +9,7 @@ pub(crate) use runtime::{
     current_runtime_value_for_renderer, preview_candidate_runtime_config,
 };
 
+use crate::desktop::foundation::parse_yaml_value;
 use crate::desktop::*;
 
 pub(crate) const JS_OVERRIDE_LOOP_ITERATION_LIMIT: u64 = 1_000_000;
@@ -67,7 +68,7 @@ pub(crate) fn parse_profile_yaml_value(text: &str) -> Result<Value, String> {
         return Ok(json!({}));
     }
 
-    let value = serde_yaml::from_str::<Value>(trimmed).map_err(|e| e.to_string())?;
+    let value = parse_yaml_value(trimmed)?;
     if value.is_object() {
         Ok(value)
     } else {

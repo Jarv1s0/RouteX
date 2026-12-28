@@ -187,7 +187,8 @@ pub(crate) fn render_ai_diagnostic_bundle(inputs: &AiDiagnosticInputs) -> AiDiag
         ));
     } else if let Some(runtime) = inputs.runtime_config.as_ref() {
         let skeleton = build_redacted_config_skeleton(runtime, &mut stats);
-        let yaml = serde_yaml::to_string(&skeleton).unwrap_or_else(|_| "{}".to_string());
+        let yaml = crate::desktop::foundation::format_yaml_value(&skeleton)
+            .unwrap_or_else(|_| "{}".to_string());
         md.push_str("```yaml\n");
         md.push_str(yaml.trim_end());
         md.push_str("\n```\n\n");

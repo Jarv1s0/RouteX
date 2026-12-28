@@ -3,7 +3,7 @@ use crate::desktop::config_store::{read_app_config_store, read_controlled_config
 use crate::desktop::constants::PROFILE_CHECK_CACHE;
 use crate::desktop::core_process::{check_runtime_profile, core_request, normalize_runtime_config, refine_core_start_error, validate_runtime_start_log, wait_for_core_ready, wait_for_renderer_data_ready};
 use crate::desktop::dns::{recover_dns, set_public_dns};
-use crate::desktop::foundation::{apply_quick_rules_disabled_state, create_id, current_timestamp_ms, merge_json, runtime_config_modified_at_ms, runtime_tun_enabled};
+use crate::desktop::foundation::{apply_quick_rules_disabled_state, create_id, current_timestamp_ms, format_yaml_value, merge_json, runtime_config_modified_at_ms, runtime_tun_enabled};
 use crate::desktop::fs_utils::{app_geodata_dir, atomic_write_file};
 use crate::desktop::models::{CachedRuntimeConfig, CoreState};
 use crate::desktop::monitors::{start_core_events_monitor, stop_core_events_monitor};
@@ -142,7 +142,7 @@ pub(crate) fn reload_core_config_process(
     {
         return Err("外部控制器密钥变更需要重启内核".to_string());
     }
-    let config_yaml = serde_yaml::to_string(&runtime_config).map_err(|e| e.to_string())?;
+    let config_yaml = format_yaml_value(&runtime_config)?;
     let check_dir = runtime_check_dir_for_work_dir(&work_dir);
 
     let geodata_dir = app_geodata_dir(app)?;
@@ -281,7 +281,7 @@ pub(crate) fn restart_core_process(
         .unwrap_or_default()
         .to_string();
     let config_path = work_dir.join("config.yaml");
-    let config_yaml = serde_yaml::to_string(&runtime_config).map_err(|e| e.to_string())?;
+    let config_yaml = format_yaml_value(&runtime_config)?;
     let check_cache_key = runtime_profile_check_cache_key(&binary_path, &config_yaml)?;
     let geodata_dir = app_geodata_dir(app)?;
     prepare_runtime_data_dir(app, &work_dir)?;

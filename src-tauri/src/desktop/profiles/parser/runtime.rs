@@ -5,7 +5,7 @@ use crate::desktop::config_store::{
     read_app_config_store, read_controlled_config_store, read_profile_config,
 };
 use crate::desktop::foundation::{
-    current_profile_runtime_config_revision, inject_quick_rules, merge_json,
+    current_profile_runtime_config_revision, inject_quick_rules, merge_json, parse_yaml_value,
     read_cached_profile_runtime_config, read_profile_text, runtime_config_modified_at_ms,
     write_cached_profile_runtime_config,
 };
@@ -273,7 +273,7 @@ pub(crate) fn current_runtime_value(
 
         if config_path.exists() {
             let text = fs::read_to_string(&config_path).map_err(|e| e.to_string())?;
-            let yaml = serde_yaml::from_str::<Value>(&text).map_err(|e| e.to_string())?;
+            let yaml = parse_yaml_value(&text)?;
 
             let mut runtime = state.runtime.lock().map_err(|e| e.to_string())?;
             if runtime.config_path.as_ref() == Some(&config_path) {

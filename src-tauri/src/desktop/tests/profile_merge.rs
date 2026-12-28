@@ -1,4 +1,5 @@
 use super::*;
+use crate::desktop::foundation::format_yaml_value;
 
 #[test]
 fn merge_profile_nodes_keeps_secondary_groups_out_of_runtime_profile() {
@@ -462,7 +463,7 @@ fn profile_merge_targets_generate_mihomo_valid_configuration() {
     assert!(profile["proxy-providers"].get("broken").is_none());
     fs::create_dir_all(&root).unwrap();
     let path = root.join("config.yaml");
-    fs::write(&path, serde_yaml::to_string(&profile).unwrap()).unwrap();
+    fs::write(&path, format_yaml_value(&profile).unwrap()).unwrap();
     let output = Command::new(binary)
         .arg("-t")
         .arg("-d")
