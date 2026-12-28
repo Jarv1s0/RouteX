@@ -15,8 +15,7 @@ import {
   useNodesInitialized,
   getNodesBounds,
   getViewportForBounds,
-  applyNodeChanges,
-  type NodeChange,
+  type NodeChangeset,
   type FitViewOptions
 } from '@xyflow/react'
 import { Button, Input, Spinner } from '@heroui/react'
@@ -39,7 +38,7 @@ import {
 } from './graph'
 
 const REFRESH_INTERVAL = 250
-const FIT_VIEW_PADDING = 0.03
+const FIT_VIEW_PADDING = '3%' as const
 
 // Refit on canvas resize or explicit requests, preserving the view during traffic updates.
 function ViewportHelper({ fitKey, options }: { fitKey: string; options: FitViewOptions }) {
@@ -81,9 +80,9 @@ function TopologyMapInner() {
   const canvasSizeRef = useRef(canvasSize)
   const layoutAppliedWithCanvas = useRef(false)
 
-  const onNodesChange = useCallback((changes: NodeChange<TopologyNode>[]) => {
+  const onNodesChange = useCallback((changes: NodeChangeset<TopologyNode>) => {
     // Controlled nodes must retain React Flow's measured dimensions.
-    const next = { ...graphRef.current, nodes: applyNodeChanges(changes, graphRef.current.nodes) }
+    const next = { ...graphRef.current, nodes: changes.applyTo(graphRef.current.nodes) }
     graphRef.current = next
     setGraph(next)
   }, [])

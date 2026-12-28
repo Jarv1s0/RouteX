@@ -70,7 +70,7 @@
     "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.77.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "@xyflow/react": "^12.12.0",
+    "@xyflow/react": "^13.1.0",
     "adm-zip": "^0.6.1",
     "ajv": "^8.21.0",
     "cross-env": "^10.1.0",
