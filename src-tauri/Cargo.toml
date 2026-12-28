@@ -8,38 +8,36 @@ rust-version = "1.95"
 default-run = "routex"
 
 [build-dependencies]
-tauri-build = { version = "2.7.4", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
 base64 = "0.23.1"
 boa_engine = "0.22.0"
-ctrlc = "3.5.2"
+ctrlc = "3.5.4"
 get_if_addrs = "0.5.3"
-quick-xml = "0.42.0"
+quick-xml = "0.43.0"
 png = "0.18.1"
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "query", "rustls"] }
 ring = "0.17.14"
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 serde_yaml = "0.9"
-tauri = { version = "2.12.5", features = ["tray-icon", "image-png", "image-ico"] }
+tauri = { version = "2.13.1", features = ["tray-icon", "image-png", "image-ico"] }
 tauri-plugin-global-shortcut = "2.4.1"
 time = { version = "0.3.55", features = ["formatting", "local-offset", "macros"] }
 urlencoding = "2.1.3"
-walkdir = "2.5.0"
-zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2"] }
+walkdir = "3.1.1"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }
 arboard = "3.7.0"
-flate2 = "1.1.10"
+flate2 = "1.2.0"
 open = "5.4.5"
-rfd = "0.17.2"
-lru = "0.19.0"
+rfd = "0.18.0"
+lru = "0.19.2"
 tempfile = "3"
 
 [target."cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))".dependencies]
-# 2.6.2 fails to compile on Linux with rust-ini 0.21.3 (incomplete ParseOption).
-# Pin until upstream fixes the Linux desktop-entry parser.
-tauri-plugin-deep-link = "=2.6.1"
-tauri-plugin-single-instance = "2.5.4"
+tauri-plugin-deep-link = "2.6.3"
+tauri-plugin-single-instance = "2.5.5"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows-sys = { version = "0.61.2", features = [
@@ -55,7 +53,7 @@ windows-sys = { version = "0.61.2", features = [
 # Tauri v2 releases use native installers (Windows EXE/MSI, Linux DEB/RPM,
 # macOS .app.tar.gz). Disable legacy Tauri v1 ZIP/AppImage archive support,
 # which otherwise pulls in the vulnerable zip 4.x dependency on Windows.
-tauri-plugin-updater = { version = "2.14.0", default-features = false, features = ["rustls-tls", "system-proxy"] }
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls", "system-proxy"] }
 
 [profile.release]
 opt-level = "z"

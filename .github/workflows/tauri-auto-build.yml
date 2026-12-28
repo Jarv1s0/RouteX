@@ -27,13 +27,13 @@ jobs:
       autobuild_version: ${{ steps.build-meta.outputs.autobuild_version }}
       mihomo_version: ${{ steps.build-meta.outputs.mihomo_version }}
     steps:
-      - uses: actions/checkout@v6.0.1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           fetch-tags: true
 
-      - uses: actions/setup-node@v6.1.0
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -64,7 +64,7 @@ jobs:
     needs: update-tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -101,7 +101,7 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v6.0.1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -296,7 +296,7 @@ jobs:
           find "$artifact_dir" -maxdepth 1 -type f -print | sort
 
       - name: Stage Release Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: autobuild-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.platform }}
           path: release-artifacts/*
@@ -319,16 +319,16 @@ jobs:
       RELEASE_ASSET_VERSION: ${{ needs.update-tag.outputs.autobuild_version }}
       REQUIRED_UPDATE_PLATFORMS: windows-x86_64-nsis,linux-x86_64-deb,linux-x86_64-rpm,darwin-aarch64-app
     steps:
-      - uses: actions/checkout@v6.0.1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
 
-      - uses: actions/setup-node@v6.1.0
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
       - name: Download Staged Release Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: autobuild-${{ github.run_id }}-${{ github.run_attempt }}-*
           path: release-artifacts

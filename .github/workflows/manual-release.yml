@@ -74,7 +74,7 @@ jobs:
       mihomo_version: ${{ steps.mihomo-version.outputs.version }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6.0.1
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -116,7 +116,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6.0.1
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -255,7 +255,7 @@ jobs:
           find "$artifact_dir" -maxdepth 1 -type f -print | sort
 
       - name: Stage Release Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: manual-release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.platform }}
           path: release-artifacts/*
@@ -272,19 +272,19 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6.0.1
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           fetch-tags: true
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6.1.0
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
 
       - name: Download Staged Release Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: manual-release-${{ github.run_id }}-${{ github.run_attempt }}-*
           path: release-artifacts

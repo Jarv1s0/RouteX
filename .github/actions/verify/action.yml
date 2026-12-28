@@ -5,7 +5,7 @@ inputs:
   cargo-audit-version:
     description: cargo-audit version to install when it is not cached.
     required: false
-    default: '0.22.1'
+    default: '0.23.0'
 
 runs:
   using: composite
@@ -39,7 +39,7 @@ runs:
       run: pnpm audit:node
 
     - name: Setup cargo-audit cache
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: ~/.cargo/bin/cargo-audit*
         key: ${{ runner.os }}-cargo-audit-${{ inputs.cargo-audit-version }}
@@ -58,7 +58,7 @@ runs:
         CARGO_AUDIT_VERSION: ${{ inputs.cargo-audit-version }}
 
     - name: Setup Rust advisory cache
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: ~/.cargo/advisory-db
         key: ${{ runner.os }}-cargo-advisory-db-${{ hashFiles('src-tauri/Cargo.lock') }}
