@@ -4,8 +4,16 @@ const auditLevel = process.env.ROUTEX_NODE_AUDIT_LEVEL || 'moderate'
 const maxAttempts = Number.parseInt(process.env.ROUTEX_NODE_AUDIT_ATTEMPTS || '3', 10)
 const retryDelayMs = Number.parseInt(process.env.ROUTEX_NODE_AUDIT_RETRY_DELAY_MS || '10000', 10)
 const pnpmCli = process.env.npm_execpath
+// pnpm 12+ 为原生二进制可执行文件，不能交给 node 解释执行；仅在脚本后缀时使用 process.execPath。
+const isJsPnpmCli = Boolean(pnpmCli && /\.[cm]?js$/i.test(pnpmCli))
 const auditArgs = ['audit', '--json', '--audit-level', auditLevel]
-const pnpmCommand = pnpmCli ? process.execPath : process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
+const pnpmCommand = pnpmCli
+  ? isJsPnpmCli
+    ? process.execPath
+    : pnpmCli
+  : process.platform === 'win32'
+    ? 'pnpm.cmd'
+    : 'pnpm'
 
 function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
@@ -65,7 +73,7 @@ function severityCounts(report, advisories) {
 
 function runAudit(extraArgs = []) {
   const args = [...auditArgs, ...extraArgs]
-  const commandArgs = pnpmCli ? [pnpmCli, ...args] : args
+  const commandArgs = isJsPnpmCli ? [pnpmCli, ...args] : args
   let result
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     result = spawnSync(pnpmCommand, commandArgs, {
