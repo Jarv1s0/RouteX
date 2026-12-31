@@ -56,26 +56,28 @@ const Viewer: React.FC<Props> = ({
         setLanguage(!format || format === 'YamlRule' ? 'yaml' : 'text')
       }
 
-      let parsedYaml: unknown
-      try {
-        parsedYaml = yaml.parse(fileContent)
-      } catch {
-        parsedYaml = null
-      }
-      if (parsedYaml && typeof parsedYaml === 'object') {
-        const yamlObj = parsedYaml as Record<string, unknown>
-        const providerMap = yamlObj[providerType]
-        const targetObj =
-          providerMap && typeof providerMap === 'object'
-            ? (providerMap as Record<string, ResourceYamlEntry>)[title]
-            : undefined
-        const payload = targetObj?.payload
-        if (payload) {
-          const payloadKey = providerType === 'proxy-providers' ? 'proxies' : 'rules'
-          return yaml.stringify({ [payloadKey]: payload })
+      if (type === 'Inline') {
+        let parsedYaml: unknown
+        try {
+          parsedYaml = yaml.parse(fileContent)
+        } catch {
+          parsedYaml = null
         }
-        if (targetObj) {
-          return yaml.stringify(targetObj)
+        if (parsedYaml && typeof parsedYaml === 'object') {
+          const yamlObj = parsedYaml as Record<string, unknown>
+          const providerMap = yamlObj[providerType]
+          const targetObj =
+            providerMap && typeof providerMap === 'object'
+              ? (providerMap as Record<string, ResourceYamlEntry>)[title]
+              : undefined
+          const payload = targetObj?.payload
+          if (payload) {
+            const payloadKey = providerType === 'proxy-providers' ? 'proxies' : 'rules'
+            return yaml.stringify({ [payloadKey]: payload })
+          }
+          if (targetObj) {
+            return yaml.stringify(targetObj)
+          }
         }
       }
       return fileContent

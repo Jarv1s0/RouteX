@@ -109,14 +109,28 @@ const useEditorSettings = (): EditorSettings => {
   }
 }
 
-const languageExtensions = (language: Language): Extension[] => {
+const LARGE_DOCUMENT_CHAR_THRESHOLD = 120_000
+const LARGE_DOCUMENT_LINE_THRESHOLD = 3_000
+
+const isLargeEditorDocument = (value: string): boolean => {
+  if (value.length >= LARGE_DOCUMENT_CHAR_THRESHOLD) return true
+  let lines = 1
+  let index = -1
+  while ((index = value.indexOf('\n', index + 1)) !== -1) {
+    lines += 1
+    if (lines >= LARGE_DOCUMENT_LINE_THRESHOLD) return true
+  }
+  return false
+}
+
+const languageExtensions = (language: Language, enableLinter: boolean): Extension[] => {
   switch (language) {
     case 'css':
       return [css()]
     case 'javascript':
       return [javascript()]
     case 'json':
-      return [json(), linter(jsonParseLinter())]
+      return enableLinter ? [json(), linter(jsonParseLinter())] : [json()]
     case 'yaml':
       return [yaml()]
     case 'text':
@@ -138,8 +152,7 @@ const createTheme = (isLight: boolean): Extension =>
       },
       '.cm-scroller': {
         fontFamily: EDITOR_MONO_FONT_FAMILY,
-        lineHeight: '1.5',
-        scrollBehavior: 'smooth'
+        lineHeight: '1.5'
       },
       '.cm-content': {
         minHeight: '100%',
@@ -255,6 +268,7 @@ const createExtensions = ({
   language,
   readOnly,
   isLight,
+  isLargeDocument = false,
   compactPadding,
   suppressNativeContextMenu,
   onNativeContextMenu,
@@ -265,63 +279,83 @@ const createExtensions = ({
   language: Language
   readOnly: boolean
   isLight: boolean
+  isLargeDocument?: boolean
   compactPadding?: boolean
   suppressNativeContextMenu?: boolean
   onNativeContextMenu?: (event: MouseEvent) => void
   onChangeRef?: RefObject<((value: string) => void) | undefined>
   suppressChangeRef?: RefObject<boolean>
   yamlOptionsRef?: RefObject<MihomoYamlOptions>
-}): Extension[] => [
-  lineNumbers(),
-  highlightActiveLineGutter(),
-  foldGutter({
-    markerDOM: createFoldMarker
-  }),
-  history(),
-  drawSelection(),
-  dropCursor(),
-  EditorState.allowMultipleSelections.of(true),
-  indentOnInput(),
-  bracketMatching(),
-  closeBrackets(),
-  language === 'yaml'
-    ? createMihomoYamlSupport(() => yamlOptionsRef?.current || {})
-    : autocompletion(),
-  rectangularSelection(),
-  crosshairCursor(),
-  highlightActiveLine(),
-  highlightSelectionMatches(),
-  lintGutter(),
-  syntaxHighlighting(isLight ? defaultHighlightStyle : darkHighlightStyle, { fallback: true }),
-  ...languageExtensions(language),
-  EditorView.lineWrapping,
-  EditorState.tabSize.of(['yaml', 'javascript', 'json'].includes(language) ? 2 : 4),
-  EditorState.readOnly.of(readOnly),
-  EditorView.editable.of(true),
-  EditorView.domEventHandlers({
-    contextmenu: (event) => {
-      onNativeContextMenu?.(event)
-      if (!suppressNativeContextMenu) return false
-      event.preventDefault()
-      return true
-    }
-  }),
-  createTheme(isLight),
-  compactPadding ? compactPaddingTheme : [],
-  keymap.of([
-    indentWithTab,
-    ...closeBracketsKeymap,
-    ...defaultKeymap,
-    ...searchKeymap,
-    ...historyKeymap,
-    ...foldKeymap
-  ]),
-  EditorView.updateListener.of((update) => {
-    if (update.docChanged && !suppressChangeRef?.current) {
-      onChangeRef?.current?.(update.state.doc.toString())
-    }
-  })
-]
+}): Extension[] => {
+  const enableRichLanguage = !(readOnly && isLargeDocument)
+  const enableLinterAndCompletion = !readOnly && !isLargeDocument
+  const enableFolding = !isLargeDocument && language !== 'text'
+
+  return [
+    lineNumbers(),
+    highlightActiveLineGutter(),
+    ...(enableFolding
+      ? [
+          foldGutter({
+            markerDOM: createFoldMarker
+          }),
+          bracketMatching()
+        ]
+      : []),
+    ...(!readOnly ? [history(), dropCursor(), indentOnInput(), closeBrackets()] : []),
+    drawSelection(),
+    EditorState.allowMultipleSelections.of(true),
+    ...(enableLinterAndCompletion
+      ? [
+          language === 'yaml'
+            ? createMihomoYamlSupport(() => yamlOptionsRef?.current || {})
+            : autocompletion(),
+          lintGutter()
+        ]
+      : []),
+    rectangularSelection(),
+    crosshairCursor(),
+    highlightActiveLine(),
+    ...(!isLargeDocument ? [highlightSelectionMatches()] : []),
+    ...(enableRichLanguage
+      ? [
+          syntaxHighlighting(isLight ? defaultHighlightStyle : darkHighlightStyle, {
+            fallback: true
+          }),
+          ...languageExtensions(language, enableLinterAndCompletion)
+        ]
+      : []),
+    ...(!isLargeDocument ? [EditorView.lineWrapping] : []),
+    EditorState.tabSize.of(['yaml', 'javascript', 'json'].includes(language) ? 2 : 4),
+    EditorState.readOnly.of(readOnly),
+    EditorView.editable.of(true),
+    EditorView.domEventHandlers({
+      contextmenu: (event) => {
+        onNativeContextMenu?.(event)
+        if (!suppressNativeContextMenu) return false
+        event.preventDefault()
+        return true
+      }
+    }),
+    createTheme(isLight),
+    compactPadding ? compactPaddingTheme : [],
+    keymap.of([
+      ...(!readOnly ? [indentWithTab, ...closeBracketsKeymap, ...historyKeymap] : []),
+      ...defaultKeymap,
+      ...searchKeymap,
+      ...(enableFolding ? foldKeymap : [])
+    ]),
+    ...(!readOnly
+      ? [
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged && !suppressChangeRef?.current) {
+              onChangeRef?.current?.(update.state.doc.toString())
+            }
+          })
+        ]
+      : [])
+  ]
+}
 
 const replaceDocument = (
   view: EditorView,
@@ -412,14 +446,16 @@ const CodeMirrorSideBySideDiffView: React.FC<CodeMirrorViewProps> = ({
   const valueRef = useRef(value)
   valueRef.current = value
   const { isLight } = useEditorSettings()
+  const isLargeOriginal = useMemo(() => isLargeEditorDocument(originalValue), [originalValue])
   const originalExtensions = useMemo(
     () =>
       createExtensions({
         language,
         readOnly: true,
-        isLight
+        isLight,
+        isLargeDocument: isLargeOriginal
       }),
-    [isLight, language]
+    [isLargeOriginal, isLight, language]
   )
 
   useEffect(() => {
@@ -513,12 +549,15 @@ export const BaseEditorCodeMirror: React.FC<BaseEditorProps> = (props) => {
     onChangeRef.current = onChange
   }, [onChange])
 
+  const isLargeDocument = useMemo(() => isLargeEditorDocument(props.value), [props.value])
+
   const extensions = useMemo(
     () =>
       createExtensions({
         language,
         readOnly,
         isLight,
+        isLargeDocument,
         compactPadding,
         suppressNativeContextMenu,
         onNativeContextMenu,
@@ -526,7 +565,15 @@ export const BaseEditorCodeMirror: React.FC<BaseEditorProps> = (props) => {
         suppressChangeRef,
         yamlOptionsRef
       }),
-    [compactPadding, isLight, language, onNativeContextMenu, readOnly, suppressNativeContextMenu]
+    [
+      compactPadding,
+      isLargeDocument,
+      isLight,
+      language,
+      onNativeContextMenu,
+      readOnly,
+      suppressNativeContextMenu
+    ]
   )
 
   const runtimeProps = {
