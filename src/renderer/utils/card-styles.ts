@@ -150,9 +150,13 @@ export const CARD_STYLES = {
   // Sidebar active state: Match the lightweight TUN capsule highlight
   SIDEBAR_ACTIVE: SIDEBAR_SELECTION,
 
-  // Glass card style (used for tooltips, context menus etc)
+  // Glass card style (used for tooltips, popovers etc)
   GLASS_CARD:
     'rt-glass-popover bg-background/78 dark:bg-[#1A1E26]/92 border border-default-200/45 dark:border-white/[0.09] shadow-lg dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_48px_-8px_rgba(0,0,0,0.68)] backdrop-blur-2xl backdrop-saturate-150',
+
+  // Compact desktop context menu surface
+  GLASS_CONTEXT_MENU:
+    'rt-glass-popover bg-white/92 dark:bg-[#1B1F27]/94 border border-default-200/80 dark:border-white/[0.1] shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_-2px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_16px_36px_-8px_rgba(0,0,0,0.65)] backdrop-blur-2xl backdrop-saturate-150',
 
   // Management card typography
   MANAGEMENT_TITLE:

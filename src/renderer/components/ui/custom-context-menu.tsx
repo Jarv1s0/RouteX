@@ -181,7 +181,7 @@ export function CustomContextMenu({ children, items, onOpenChange }: Props): Rea
                 top: `${coords.y}px`,
                 maxHeight: `calc(100vh - ${VIEWPORT_PADDING * 2}px)`
               }}
-              className={`z-[9999] min-w-[140px] overflow-y-auto rounded-2xl p-1 animate-pop-in outline-none ${CARD_STYLES.GLASS_CARD}`}
+              className={`z-[9999] min-w-[116px] overflow-y-auto rounded-xl p-1 animate-pop-in outline-none ${CARD_STYLES.GLASS_CONTEXT_MENU}`}
             >
               {items}
             </div>
@@ -247,7 +247,7 @@ export function ContextMenuItem({
           menuContext?.focusMenu()
         }
       }}
-      className={`flex h-9 min-w-[120px] cursor-default select-none items-center gap-2 rounded-xl px-3 text-sm font-medium text-foreground/90 outline-none transition-colors focus:bg-default-100 dark:focus:bg-white/[0.08] data-[disabled]:opacity-50 ${className}`}
+      className={`flex h-8 min-w-0 cursor-pointer select-none items-center gap-2 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium leading-none text-foreground/90 outline-none transition-[background-color,color,transform] duration-100 hover:bg-default-100/90 focus:bg-default-100/90 active:scale-[0.99] dark:hover:bg-white/[0.08] dark:focus:bg-white/[0.08] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 [&_svg]:shrink-0 ${className}`}
       {...props}
     />
   )
