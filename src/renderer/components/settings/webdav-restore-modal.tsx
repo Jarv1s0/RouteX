@@ -55,9 +55,7 @@ const WebdavRestoreModal: React.FC<Props> = (props) => {
         <BaseModalHeader title={t('settings.webdav.restoreTitle')} onClose={onClose} />
         <ModalBody className="py-2 px-6 pb-4 gap-1.5">
           {filenames.length === 0 ? (
-            <div className="py-6">
-              <EmptyState icon={<CloudDownload />} title={t('settings.webdav.empty')} />
-            </div>
+            <EmptyState compact icon={<CloudDownload />} title={t('settings.webdav.empty')} />
           ) : (
             filenames.map((filename) => {
               const isRestoringRow =

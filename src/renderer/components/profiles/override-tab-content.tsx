@@ -231,7 +231,7 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
   }
 
   return (
-    <div ref={pageRef} className="min-h-full w-full relative pb-4">
+    <div ref={pageRef} className="min-h-full w-full relative pb-4 flex flex-col">
       {showOverrideEditModal && editingOverrideItem && (
         <OverrideEditInfoModal
           item={editingOverrideItem}
@@ -317,7 +317,7 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
         )}
 
       {sortedOverrideItems.length === 0 ? (
-        <div className="min-h-[260px] flex items-center justify-center">
+        <div className="flex-1 min-h-[260px] flex flex-col">
           <EmptyState icon={<FileText />} title={t('common.noData')} />
         </div>
       ) : (

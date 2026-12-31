@@ -153,6 +153,7 @@ const RulesPage: React.FC = () => {
             deferredFilter={deferredFilter}
             isQuickRuleModalOpen={isQuickRuleModalOpen}
             editingQuickRule={editingQuickRule}
+            onOpenCreateQuickRule={openCreateQuickRule}
             onOpenEditQuickRule={openEditQuickRule}
             onCloseQuickRuleModal={closeQuickRuleModal}
             mutateQuickRules={mutateQuickRules}

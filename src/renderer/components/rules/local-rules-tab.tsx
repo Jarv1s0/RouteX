@@ -15,14 +15,15 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
-import { Chip } from '@heroui/react'
-import { List } from 'lucide-react'
+import { Button, Chip } from '@heroui/react'
+import { List, Plus } from 'lucide-react'
 import EmptyState from '@renderer/components/base/empty-state'
 import ConfirmModal from '@renderer/components/base/base-confirm'
 import QuickRuleEditorModal from '@renderer/components/rules/quick-rule-editor-modal'
 import LocalRuleItem from '@renderer/components/rules/local-rule-item'
 import { mihomoToggleRuleDisabled } from '@renderer/api/mihomo'
 import { removeQuickRule, reorderQuickRules, updateQuickRule } from '@renderer/api/quick-rules'
+import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
 import { resolveFinalProxyNode } from '@renderer/utils/proxy-groups'
 import { useI18n } from '@renderer/i18n'
@@ -50,6 +51,7 @@ interface LocalRulesTabProps {
   deferredFilter: string
   isQuickRuleModalOpen: boolean
   editingQuickRule: QuickRule | null
+  onOpenCreateQuickRule: () => void
   onOpenEditQuickRule: (rule: QuickRule) => void
   onCloseQuickRuleModal: () => void
   mutateQuickRules: KeyedMutator<QuickRuleProfileConfig>
@@ -66,6 +68,7 @@ const LocalRulesTab: React.FC<LocalRulesTabProps> = ({
   deferredFilter,
   isQuickRuleModalOpen,
   editingQuickRule,
+  onOpenCreateQuickRule,
   onOpenEditQuickRule,
   onCloseQuickRuleModal,
   mutateQuickRules,
@@ -289,10 +292,24 @@ const LocalRulesTab: React.FC<LocalRulesTabProps> = ({
             </SortableContext>
           </DndContext>
         ) : (
-          <div className="flex-1 min-h-0">
+          <div className="flex-1 min-h-0 flex flex-col">
             <EmptyState
               icon={<List />}
               title={deferredFilter ? t('rules.noMatchedLocal') : t('rules.emptyLocal')}
+              description={deferredFilter ? undefined : t('rules.emptyLocalDescription')}
+              action={
+                deferredFilter ? undefined : (
+                  <Button
+                    size="sm"
+                    variant="flat"
+                    className={`gap-1.5 px-3.5 ${CARD_STYLES.TOOLBAR_PRIMARY_ACCENT}`}
+                    startContent={<Plus className="text-[14px]" />}
+                    onPress={onOpenCreateQuickRule}
+                  >
+                    {t('page.rules.create')}
+                  </Button>
+                )
+              }
             />
           </div>
         )}

@@ -88,7 +88,7 @@ const RemoteRulesTab: React.FC<RemoteRulesTabProps> = ({
   }, [showDetails.title])
 
   return (
-    <div className="flex-1 min-h-0">
+    <div className="flex-1 min-h-0 flex flex-col">
       {showDetails.show && (
         <Viewer
           path={showDetails.path}
@@ -110,8 +110,11 @@ const RemoteRulesTab: React.FC<RemoteRulesTabProps> = ({
           }
         />
       )}
-      {remoteItems.length === 0 && deferredFilter ? (
-        <EmptyState icon={<Box />} title={t('rules.noMatchedRemote')} />
+      {remoteItems.length === 0 ? (
+        <EmptyState
+          icon={<Box />}
+          title={deferredFilter ? t('rules.noMatchedRemote') : t('common.noData')}
+        />
       ) : (
         <Virtuoso
           data={remoteItems}

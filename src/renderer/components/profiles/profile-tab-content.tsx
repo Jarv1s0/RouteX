@@ -304,7 +304,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
   }
 
   return (
-    <div ref={pageRef} className="min-h-full w-full relative pb-4">
+    <div ref={pageRef} className="min-h-full w-full relative pb-4 flex flex-col">
       {showEditModal && editingItem && (
         <EditInfoModal
           item={editingItem}
@@ -433,7 +433,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
       )}
 
       {sortedItems.length === 0 ? (
-        <div className="min-h-[260px] flex items-center justify-center">
+        <div className="flex-1 min-h-[260px] flex flex-col">
           <EmptyState icon={<FileText />} title={t('common.noData')} />
         </div>
       ) : (

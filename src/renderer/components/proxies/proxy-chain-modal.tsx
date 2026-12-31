@@ -389,24 +389,24 @@ const ProxyChainModal: React.FC<Props> = ({ onClose }) => {
           ) : (
             <div className="flex flex-col gap-2 py-0.5">
               {chains.length === 0 ? (
-                <div className="flex flex-col items-center gap-3.5 py-4">
-                  <EmptyState
-                    compact
-                    icon={<Unlink className="w-6 h-6" />}
-                    title={t('proxyChains.emptyTitle')}
-                    description={t('proxyChains.emptyDescription')}
-                  />
-                  <Button
-                    size="sm"
-                    color="primary"
-                    radius="lg"
-                    className={SECONDARY_MODAL_ACTION_CLASSNAMES.confirm}
-                    startContent={<Plus className="w-4 h-4" />}
-                    onPress={() => openEditor()}
-                  >
-                    {t('proxyChains.create')}
-                  </Button>
-                </div>
+                <EmptyState
+                  compact
+                  icon={<Unlink />}
+                  title={t('proxyChains.emptyTitle')}
+                  description={t('proxyChains.emptyDescription')}
+                  action={
+                    <Button
+                      size="sm"
+                      color="primary"
+                      radius="lg"
+                      className={SECONDARY_MODAL_ACTION_CLASSNAMES.confirm}
+                      startContent={<Plus className="w-4 h-4" />}
+                      onPress={() => openEditor()}
+                    >
+                      {t('proxyChains.create')}
+                    </Button>
+                  }
+                />
               ) : (
                 chains.map((chain) => {
                   const isEnabled = chain.enabled !== false

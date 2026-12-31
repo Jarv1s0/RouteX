@@ -5,6 +5,7 @@
 ### 优化
 
 - 构建准备脚本改为从 `routex-service` 正式 Release 拉取服务与提权启动器，支持通过 `ROUTEX_SERVICE_VERSION` 锁定版本，并将 `routex-run.exe` 的本地 PE 头改写简化为 Windows GUI 子系统只读校验。
+- 统一全站空状态视觉与居中布局，精简图标容器与层级排版，并在本地规则空状态补充快捷新建入口。
 
 ### 修复
 

@@ -181,7 +181,9 @@ export const enUS: Record<TranslationKey, string> = {
     'Policy group {target} does not exist. Runtime injection will skip this rule.',
   'rules.noMatchedLocal': 'No matching local rules.',
   'rules.noMatchedRemote': 'No matching remote rules.',
-  'rules.emptyLocal': 'No local rules. Use the top-right button to create one.',
+  'rules.emptyLocal': 'No local rules',
+  'rules.emptyLocalDescription':
+    'Add domain, IP, or process rules with priority over subscriptions and overrides',
   'rules.localEditTitle': 'Edit local rule',
   'rules.localCreateTitle': 'Create local rule',
   'rules.localHelp': 'Write a high-priority global local rule into the current runtime config.',
