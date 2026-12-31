@@ -96,7 +96,7 @@ export const ProviderTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
         }
         return true
       } catch (e) {
-        notifyError(t('profiles.providerUpdateFailed', { name, error: String(e) }))
+        notifyError(e, { title: t('profiles.providerUpdateFailed', { name }) })
         return false
       } finally {
         updatingProvidersRef.current.delete(name)

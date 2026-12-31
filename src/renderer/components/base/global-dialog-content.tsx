@@ -19,25 +19,25 @@ const DIALOG_UI: Record<
   error: {
     buttonColor: 'danger',
     borderClass: 'border-danger/20',
-    icon: <CircleAlert className="w-6 h-6" />,
+    icon: <CircleAlert className="w-6 h-6 shrink-0" />,
     titleClass: 'text-danger'
   },
   warning: {
     buttonColor: 'warning',
     borderClass: 'border-warning/20',
-    icon: <TriangleAlert className="w-6 h-6" />,
+    icon: <TriangleAlert className="w-6 h-6 shrink-0" />,
     titleClass: 'text-warning'
   },
   success: {
     buttonColor: 'primary',
     borderClass: 'border-success/20',
-    icon: <CircleCheck className="w-6 h-6" />,
+    icon: <CircleCheck className="w-6 h-6 shrink-0" />,
     titleClass: 'text-success'
   },
   info: {
     buttonColor: 'primary',
     borderClass: 'border-primary/20',
-    icon: <Info className="w-6 h-6" />,
+    icon: <Info className="w-6 h-6 shrink-0" />,
     titleClass: 'text-primary'
   }
 }
@@ -82,13 +82,13 @@ const GlobalDialogContent: React.FC<GlobalDialogContentProps> = ({ isOpen, detai
         }
       }}
     >
-      <ModalHeader className={`flex gap-2 items-center ${dialogUi.titleClass}`}>
+      <ModalHeader className={`flex gap-2 items-center min-w-0 ${dialogUi.titleClass}`}>
         {dialogUi.icon}
-        <span>{details.title}</span>
+        <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{details.title}</span>
       </ModalHeader>
       <ModalBody className="py-6">
-        <div className="max-h-[300px] overflow-y-auto p-2 bg-default-100/50 dark:bg-[#171A21]/85 rounded-xl border border-default-200/60 dark:border-white/[0.065]">
-          <Code className="whitespace-pre-wrap break-all bg-transparent shadow-none text-foreground/85">
+        <div className="max-h-[300px] min-w-0 overflow-y-auto overflow-x-hidden p-2 bg-default-100/50 dark:bg-[#171A21]/85 rounded-xl border border-default-200/60 dark:border-white/[0.065]">
+          <Code className="block w-full max-w-full whitespace-pre-wrap break-all bg-transparent shadow-none text-foreground/85">
             {details.content}
           </Code>
         </div>

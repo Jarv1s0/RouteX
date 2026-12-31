@@ -48,6 +48,19 @@ describe('notify', () => {
     })
   })
 
+  it('preserves title as toast heading when description is omitted for short messages', () => {
+    notifyError(new Error('timeout'), { title: 'Proxy 更新失败' })
+    expect(mocks.toastError).toHaveBeenCalledWith('Proxy 更新失败', {
+      description: 'timeout'
+    })
+
+    notifyError('Proxy 更新失败', { title: 'Proxy 更新失败' })
+    expect(mocks.toastError).toHaveBeenCalledWith('Proxy 更新失败')
+
+    notifyInfo('', { title: 'Notice Only' })
+    expect(mocks.toastInfo).toHaveBeenCalledWith('Notice Only')
+  })
+
   it('routes multiline or long messages to the global dialog event', () => {
     const listener = vi.fn()
     window.addEventListener('show-global-dialog', listener)

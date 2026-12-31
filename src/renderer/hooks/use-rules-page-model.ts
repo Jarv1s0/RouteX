@@ -142,7 +142,7 @@ export function useRulesPageModel() {
         }
         return true
       } catch (e) {
-        notifyError(e, { title: t('rules.updateProviderFailed', { name, error: String(e) }) })
+        notifyError(e, { title: t('rules.updateProviderFailed', { name }) })
         return false
       } finally {
         updatingProvidersRef.current.delete(name)
@@ -259,21 +259,7 @@ export function useRulesPageModel() {
       firstSeenItems.set(providerName, { rule, provider, originalIndex: index })
     })
 
-    const items = Array.from(firstSeenItems.values())
-
-    const allProviders = Object.values(providersData.providers)
-    const unusedProviders = allProviders.filter((p) => !firstSeenItems.has(p.name))
-
-    unusedProviders.sort((a, b) => {
-      const order: Record<string, number> = { File: 1, Inline: 2, HTTP: 3 }
-      return (order[a.vehicleType] || 4) - (order[b.vehicleType] || 4)
-    })
-
-    unusedProviders.forEach((provider) => {
-      items.push({ provider })
-    })
-
-    return items
+    return Array.from(firstSeenItems.values())
   }, [remoteRuleIndices, rules, providersData])
 
   const isRemoteItemDisabled = useCallback(

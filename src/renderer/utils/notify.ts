@@ -67,6 +67,15 @@ function dispatchNotification(
     return
   }
 
+  if (options?.title) {
+    if (message && message !== options.title) {
+      notifyFn(options.title, { description: message })
+      return
+    }
+    notifyFn(options.title)
+    return
+  }
+
   notifyFn(message)
 }
 

@@ -168,16 +168,17 @@ function openRemoteRules() {
   return screen.getByRole('textbox', { name: 'common.filter' })
 }
 
-it('keeps a used provider associated with its rule when searching by provider format', () => {
+it('hides non-routing providers and keeps used providers searchable by format', () => {
   const input = openRemoteRules()
-  expect(screen.getAllByTestId('remote-rule')).toHaveLength(2)
+  expect(screen.getAllByTestId('remote-rule')).toHaveLength(1)
+  expect(screen.getByText('shared-provider')).toBeTruthy()
+  expect(screen.queryByText('unused')).toBeNull()
   fireEvent.change(input, { target: { value: 'mrs' } })
   expect(screen.getAllByTestId('remote-rule')).toHaveLength(1)
   expect(screen.getByText('FirstGroup')).toBeTruthy()
-  expect(screen.queryByText('unused')).toBeNull()
   fireEvent.change(input, { target: { value: 'yaml' } })
-  expect(screen.getByText('unused')).toBeTruthy()
-  expect(screen.queryByText('shared-provider')).toBeNull()
+  expect(screen.queryAllByTestId('remote-rule')).toHaveLength(0)
+  expect(screen.getByText('rules.noMatchedRemote')).toBeTruthy()
 })
 
 it('finds later rules using the same provider and toggles the matched runtime index', async () => {
