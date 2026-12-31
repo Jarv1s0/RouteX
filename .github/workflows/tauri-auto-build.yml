@@ -301,7 +301,7 @@ jobs:
           name: autobuild-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.platform }}
           path: release-artifacts/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
 
   publish-updater-manifest:
     needs:
