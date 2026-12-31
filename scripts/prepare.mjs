@@ -6,8 +6,16 @@ import { execFileSync, execSync } from 'child_process'
 
 const cwd = process.cwd()
 const TEMP_DIR = path.join(cwd, 'node_modules/.temp')
-const ROUTEX_SERVICE_RELEASE_PREFIX =
-  'https://github.com/Jarv1s0/routex-service/releases/download/pre-release'
+const pinnedRoutexServiceVersion = process.env.ROUTEX_SERVICE_VERSION?.trim()
+if (
+  pinnedRoutexServiceVersion &&
+  !/^v\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(pinnedRoutexServiceVersion)
+) {
+  throw new Error(`invalid ROUTEX_SERVICE_VERSION: ${pinnedRoutexServiceVersion}`)
+}
+const ROUTEX_SERVICE_RELEASE_PREFIX = pinnedRoutexServiceVersion
+  ? `https://github.com/Jarv1s0/routex-service/releases/download/${pinnedRoutexServiceVersion}`
+  : 'https://github.com/Jarv1s0/routex-service/releases/latest/download'
 const ROUTEX_SERVICE_ASSETS = {
   'win32-x64': 'routex-service-windows-amd64-v3',
   'win32-ia32': 'routex-service-windows-386',
@@ -404,23 +412,16 @@ async function resolveResource(binInfo) {
   console.log(`[INFO]: ${file} finished`)
 }
 
-function patchRunnerGuiSubsystem(filePath) {
+function verifyRunnerGuiSubsystem(filePath) {
   const data = fs.readFileSync(filePath)
   const peHeaderOffset = data.readUInt32LE(0x3c)
-  const subsystemOffset = peHeaderOffset + 0x5c
-  const subsystem = data.readUInt16LE(subsystemOffset)
+  const subsystem = data.readUInt16LE(peHeaderOffset + 0x5c)
 
-  if (subsystem === 2) {
-    return
+  if (subsystem !== 2) {
+    throw new Error(
+      `routex-run.exe must use Windows GUI subsystem (2), got ${subsystem}; refresh the routex-service release asset.`
+    )
   }
-
-  if (subsystem !== 3) {
-    throw new Error(`routex-run.exe has unsupported PE subsystem ${subsystem}`)
-  }
-
-  data.writeUInt16LE(2, subsystemOffset)
-  fs.writeFileSync(filePath, data)
-  console.log('[INFO]: routex-run.exe patched to Windows GUI subsystem')
 }
 
 /**
@@ -491,7 +492,7 @@ function verifyRoutexServiceCommands(binaryPath) {
         .filter(Boolean)
         .join('\n')
       throw new Error(
-        `routex-service must support "${check.label}"; refresh the routex-service pre-release asset. ${output}`,
+        `routex-service must support "${check.label}"; refresh the routex-service release asset. ${output}`,
         { cause: error }
       )
     }
@@ -503,7 +504,7 @@ const resolveRunner = () => {
   return resolveResource({
     file: 'routex-run.exe',
     downloadURL: `${ROUTEX_SERVICE_RELEASE_PREFIX}/${asset}`
-  }).then(() => patchRunnerGuiSubsystem(targetPath))
+  }).then(() => verifyRunnerGuiSubsystem(targetPath))
 }
 const resolveGeoData = async () => {
   for (const stale of ['country.mmdb', 'ASN.mmdb']) {
