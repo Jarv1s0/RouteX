@@ -87,31 +87,6 @@ function isTrackedWaylandScannerQuickXml(item) {
   )
 }
 
-function isTrackedSingleInstanceZbus(item) {
-  const advisoryId = item.advisory?.id
-  const packageName = item.package?.name
-  const packageVersion = item.package?.version
-  if (packageName !== 'zbus' || advisoryId !== 'RUSTSEC-2026-0724') {
-    return false
-  }
-
-  const zbusPackages = packageBlocks.filter((block) => /^name = "zbus"$/m.test(block))
-  if (
-    zbusPackages.length !== 1 ||
-    !new RegExp(`^version = "${packageVersion.replace(/\./g, '\\.')}"$`, 'm').test(zbusPackages[0])
-  ) {
-    return false
-  }
-
-  const directDepPattern = new RegExp(`^\\s*"zbus(?: ${packageVersion.replace(/\./g, '\\.')})?",?$`, 'm')
-  const referrers = packageBlocks.filter(
-    (block) => !/^name = "zbus"$/m.test(block) && directDepPattern.test(block)
-  )
-  return (
-    referrers.length === 1 && /^name = "tauri-plugin-single-instance"$/m.test(referrers[0])
-  )
-}
-
 function readLockedVersion(packageName) {
   return lockedPackageVersions.get(packageName) ?? 'unknown'
 }
@@ -150,11 +125,8 @@ console.log(`[rust-audit] advisory database updated: ${databaseUpdated}`)
 console.log(`[rust-audit] lockfile dependencies: ${dependencyCount}`)
 
 const trackedBuildTimeVulnerabilities = vulnerabilities.filter(isTrackedWaylandScannerQuickXml)
-const trackedSingleInstanceVulnerabilities = vulnerabilities.filter(isTrackedSingleInstanceZbus)
 const blockingVulnerabilities = vulnerabilities.filter(
-  (item) =>
-    !trackedBuildTimeVulnerabilities.includes(item) &&
-    !trackedSingleInstanceVulnerabilities.includes(item)
+  (item) => !trackedBuildTimeVulnerabilities.includes(item)
 )
 
 if (blockingVulnerabilities.length > 0) {
@@ -174,17 +146,6 @@ if (trackedBuildTimeVulnerabilities.length > 0) {
   for (const item of trackedBuildTimeVulnerabilities) {
     console.log(
       `  - ${item.advisory.id} ${formatPackage(item)}: limited to trusted Wayland protocol XML at build time`
-    )
-  }
-}
-
-if (trackedSingleInstanceVulnerabilities.length > 0) {
-  console.log(
-    `[rust-audit] tracked upstream follow-up: tauri-plugin-single-instance@${readLockedVersion('tauri-plugin-single-instance')} Linux D-Bus dependency`
-  )
-  for (const item of trackedSingleInstanceVulnerabilities) {
-    console.log(
-      `  - ${item.advisory.id} ${formatPackage(item)}: fix requires zbus >= 6.9.0; waiting for upstream tauri-plugin-single-instance to migrate from zbus 5.x`
     )
   }
 }

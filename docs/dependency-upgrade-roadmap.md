@@ -32,7 +32,6 @@
 | 项目 | 位置 | 说明与建议 |
 | --- | --- | --- |
 | `macos-26-intel` runner | `.github/workflows/manual-release.yml`、`tauri-auto-build.yml` | macOS 26 为最后一代支持 Intel 的系统（预计维护至 2028 年）；长期规划切回 Apple Silicon 原生 runner（`macos-26` / `macos-latest`） |
-| `zbus@5.19.0`（`RUSTSEC-2026-0724`） | `scripts/check-rust-audit.mjs` 跟踪项 | 修复需 `zbus >= 6.9.0`，等待上游 `tauri-plugin-single-instance` 迁离 `zbus 5.x` |
 | `rustix@1.1.5`（`RUSTSEC-2026-0486`） | `Cargo.lock` 传递依赖 | `cargo audit` 信息性 `unsound` 告警（xattr 零长度缓冲区），随上游依赖更新跟踪 |
 | `quick-xml@0.41.0`（传递依赖） | `Cargo.lock`（`wayland-scanner` 依赖） | 本项目直接依赖已升至 `0.43.0`，传递依赖等待 `wayland-scanner` 上游升级 |
 | `configLoader: 'native'` 提示（已处理） | `config/*.ts`、`scripts/mihomo-schema-plugin.ts`、`src/shared/*.ts` | 已声明 ESM、补齐配置链中的文件扩展名与 JSON 导入属性；`bundle` 和 `native` 配置加载均已验证 |
