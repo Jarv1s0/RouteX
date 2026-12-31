@@ -15,10 +15,6 @@ inputs:
     description: Whether this run is an auto-build.
     required: false
     default: 'false'
-  install-macos-arm64-target:
-    description: Install the aarch64-apple-darwin Rust target on macOS.
-    required: false
-    default: 'false'
 
 runs:
   using: composite
@@ -92,11 +88,6 @@ runs:
         rustup component add rust-src
         "$cargo_path" --version
         "$rustc_path" -vV
-
-    - name: Install macOS ARM64 Rust Target
-      if: inputs.platform == 'macos' && inputs.install-macos-arm64-target == 'true'
-      shell: bash
-      run: rustup target add aarch64-apple-darwin
 
     - name: Setup Rust cache
       uses: Swatinem/rust-cache@v2

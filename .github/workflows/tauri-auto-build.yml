@@ -94,7 +94,7 @@ jobs:
             platform: windows
           - os: ubuntu-latest
             platform: linux
-          - os: macos-26-intel
+          - os: macos-latest
             platform: macos
 
     permissions:
@@ -114,7 +114,6 @@ jobs:
           mihomo-version: ${{ needs.update-tag.outputs.mihomo_version }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           auto-build: 'true'
-          install-macos-arm64-target: 'true'
 
       - name: Verify Bundled Resources
         shell: bash

@@ -1,6 +1,6 @@
 # 依赖与工具链升级路线图
 
-> 更新日期：2026-12-28  
+> 更新日期：2026-12-31  
 > 用途：记录本轮依赖与工具链升级的已完成基线，以及仍暂缓的高风险大版本升级与长期维护跟踪项。
 
 ## 1. 已完成升级（6 个独立提交）
@@ -31,7 +31,7 @@
 
 | 项目 | 位置 | 说明与建议 |
 | --- | --- | --- |
-| `macos-26-intel` runner | `.github/workflows/manual-release.yml`、`tauri-auto-build.yml` | macOS 26 为最后一代支持 Intel 的系统（预计维护至 2028 年）；长期规划切回 Apple Silicon 原生 runner（`macos-26` / `macos-latest`） |
+| `macos-26-intel` runner（已处理） | `.github/workflows/manual-release.yml`、`tauri-auto-build.yml` | 已切回 Apple Silicon 原生 runner（`macos-latest`） |
 | `rustix@1.1.5`（`RUSTSEC-2026-0486`） | `Cargo.lock` 传递依赖 | `cargo audit` 信息性 `unsound` 告警（xattr 零长度缓冲区），随上游依赖更新跟踪 |
 | `quick-xml@0.41.0`（传递依赖） | `Cargo.lock`（`wayland-scanner` 依赖） | 本项目直接依赖已升至 `0.43.0`，传递依赖等待 `wayland-scanner` 上游升级 |
 | `configLoader: 'native'` 提示（已处理） | `config/*.ts`、`scripts/mihomo-schema-plugin.ts`、`src/shared/*.ts` | 已声明 ESM、补齐配置链中的文件扩展名与 JSON 导入属性；`bundle` 和 `native` 配置加载均已验证 |

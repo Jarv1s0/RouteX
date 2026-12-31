@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           case "${{ github.event.inputs.platforms }}" in
             all)
-              matrix='{"include":[{"os":"windows-latest","platform":"windows"},{"os":"ubuntu-latest","platform":"linux"},{"os":"macos-26-intel","platform":"macos"}]}'
+              matrix='{"include":[{"os":"windows-latest","platform":"windows"},{"os":"ubuntu-latest","platform":"linux"},{"os":"macos-latest","platform":"macos"}]}'
               required_update_platforms='windows-x86_64-nsis,linux-x86_64-deb,linux-x86_64-rpm,darwin-aarch64-app'
               ;;
             windows)
@@ -56,7 +56,7 @@ jobs:
               required_update_platforms='linux-x86_64-deb,linux-x86_64-rpm'
               ;;
             macos)
-              matrix='{"include":[{"os":"macos-26-intel","platform":"macos"}]}'
+              matrix='{"include":[{"os":"macos-latest","platform":"macos"}]}'
               required_update_platforms='darwin-aarch64-app'
               ;;
             *)
@@ -128,7 +128,6 @@ jobs:
           platform: ${{ matrix.platform }}
           mihomo-version: ${{ needs.verify.outputs.mihomo_version }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          install-macos-arm64-target: 'true'
 
       - name: Read Version
         shell: bash
