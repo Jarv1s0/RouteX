@@ -247,17 +247,20 @@ const StatusGrid: React.FC = () => {
   return (
     <Card className={`${CARD_STYLES.BASE} ${CARD_STYLES.INACTIVE} w-full`}>
       <CardBody className="px-3 py-2.5">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-5 md:gap-0 md:divide-x divide-default-200/55 dark:divide-white/[0.06]">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:flex md:items-stretch md:gap-0 md:divide-x divide-default-200/55 dark:divide-white/[0.06]">
           {stats.map((stat) => {
             const metricBody = (
-              <div className="flex items-center justify-start md:justify-center gap-2 min-w-0">
+              <div className="flex items-center justify-start md:justify-center gap-1.5 min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <stat.icon className="h-3.5 w-3.5 shrink-0 text-foreground/45" />
-                  <span className="truncate text-xs font-medium text-foreground/60">
+                  <span
+                    className="truncate text-xs font-medium text-foreground/60"
+                    title={stat.label}
+                  >
                     {stat.label}
                   </span>
                 </div>
-                <div className="flex items-baseline gap-0.5 shrink-0">
+                <div className="flex items-baseline gap-0.5 shrink-0 whitespace-nowrap">
                   <span
                     className={`font-semibold leading-none ${
                       stat.parts.primary === 'TIMEOUT' ? 'text-xs' : 'text-[14px]'
@@ -277,7 +280,7 @@ const StatusGrid: React.FC = () => {
             return (
               <div
                 key={stat.label}
-                className="flex items-center justify-start md:justify-center min-w-0 md:px-2 last:col-span-2 md:last:col-span-1"
+                className="flex items-center justify-start md:flex-auto md:justify-center min-w-0 md:px-2 md:first:pl-0 md:last:pr-0 last:col-span-2"
               >
                 {stat.tooltip ? (
                   <Tooltip content={stat.tooltip} placement="bottom" delay={150}>
