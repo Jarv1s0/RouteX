@@ -14,6 +14,13 @@ use crate::desktop::models::{CoreState, OverrideConfigData, ProfileConfigData};
 use crate::desktop::profiles::parse_profile_yaml_value;
 use crate::desktop::*;
 
+const WEBDAV_LOCAL_PRESERVED_KEYS: &[&str] = &[
+    "webdavPassword",
+    "githubToken",
+    "serviceAuthKey",
+    "corePermissionMode",
+];
+
 pub(crate) fn sanitize_webdav_backup_entry(
     relative: &Path,
     bytes: Vec<u8>,
@@ -27,16 +34,52 @@ pub(crate) fn sanitize_webdav_backup_entry(
 
     let mut value = serde_json::from_slice::<Value>(&bytes).map_err(|e| e.to_string())?;
     if let Some(object) = value.as_object_mut() {
-        object.remove("webdavPassword");
-        object.remove("githubToken");
-        object.remove("serviceAuthKey");
-        object.remove("corePermissionMode");
+        for key in WEBDAV_LOCAL_PRESERVED_KEYS {
+            object.remove(*key);
+        }
         for key in WEBDAV_INTERNAL_METADATA_KEYS {
             object.remove(*key);
         }
     }
 
     serde_json::to_vec_pretty(&value).map_err(|e| e.to_string())
+}
+
+fn merge_local_preserved_app_config(
+    root: &Path,
+    staged_app_config_path: &Path,
+    staged_app_config: &mut Value,
+) -> Result<(), String> {
+    // 调用方已持有 CONFIG_DIRECTORY_SWAP_LOCK 写锁，此处直接读写文件避免重入锁死锁
+    let Ok(raw_local) = fs::read(root.join(APP_CONFIG_FILE)) else {
+        return Ok(());
+    };
+    let Ok(local_app_config) = serde_json::from_slice::<Value>(&raw_local) else {
+        return Ok(());
+    };
+    let Some(local_object) = local_app_config.as_object() else {
+        return Ok(());
+    };
+    let Some(staged_object) = staged_app_config.as_object_mut() else {
+        return Ok(());
+    };
+
+    let mut merged = false;
+    for key in WEBDAV_LOCAL_PRESERVED_KEYS {
+        if let Some(value) = local_object.get(*key) {
+            if !value.is_null() {
+                staged_object.insert((*key).to_string(), value.clone());
+                merged = true;
+            }
+        }
+    }
+
+    if merged {
+        let bytes = serde_json::to_vec_pretty(staged_app_config).map_err(|e| e.to_string())?;
+        fs::write(staged_app_config_path, &bytes).map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
 }
 
 pub(crate) fn should_include_in_webdav_backup(relative: &Path) -> bool {
@@ -233,7 +276,8 @@ pub(crate) fn restore_webdav_backup_reader_to_root<R: std::io::Read + std::io::S
         }
         atomic_write_file(&output_path, &bytes)?;
     }
-    let app_config = read_json_file::<Value>(&staging.path().join(APP_CONFIG_FILE))?
+    let staged_app_config_path = staging.path().join(APP_CONFIG_FILE);
+    let mut app_config = read_json_file::<Value>(&staged_app_config_path)?
         .ok_or("备份缺少应用配置")?;
     if !app_config.is_object() {
         return Err("备份应用配置必须是对象".to_string());
@@ -245,6 +289,7 @@ pub(crate) fn restore_webdav_backup_reader_to_root<R: std::io::Read + std::io::S
         .map_err(|e| e.to_string())?;
     let had_original = root.exists();
     if had_original {
+        merge_local_preserved_app_config(root, &staged_app_config_path, &mut app_config)?;
         fs::rename(root, &backup).map_err(|e| format!("无法保留原配置: {e}"))?;
     }
     if let Err(error) = fs::rename(staging.path(), root) {

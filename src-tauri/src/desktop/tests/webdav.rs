@@ -74,6 +74,51 @@ fn valid_webdav_backup_replaces_directory_after_validation_and_removes_secrets()
 }
 
 #[test]
+fn webdav_restore_preserves_local_credentials_and_permission_mode() {
+    let parent = tempfile::tempdir().unwrap();
+    let root = parent.path().join("config");
+    fs::create_dir(&root).unwrap();
+    fs::write(
+        root.join(APP_CONFIG_FILE),
+        br#"{
+            "language": "en-US",
+            "webdavPassword": "local-webdav-password",
+            "githubToken": "local-github-token",
+            "serviceAuthKey": "local-service-key",
+            "corePermissionMode": "service"
+        }"#,
+    )
+    .unwrap();
+
+    let bytes = test_backup_archive(&[(
+        APP_CONFIG_FILE,
+        r#"{
+            "language": "zh-CN",
+            "webdavUrl": "https://dav.jianguoyun.com/dav/",
+            "webdavUsername": "user@example.com",
+            "webdavPassword": "remote-password-should-be-ignored",
+            "serviceAuthKey": "remote-service-key-should-be-ignored",
+            "corePermissionMode": "elevated"
+        }"#,
+    )]);
+
+    restore_webdav_backup_to_root(&root, &bytes).unwrap();
+
+    assert_eq!(
+        read_json_file::<Value>(&root.join(APP_CONFIG_FILE)).unwrap(),
+        Some(json!({
+            "language": "zh-CN",
+            "webdavUrl": "https://dav.jianguoyun.com/dav/",
+            "webdavUsername": "user@example.com",
+            "webdavPassword": "local-webdav-password",
+            "githubToken": "local-github-token",
+            "serviceAuthKey": "local-service-key",
+            "corePermissionMode": "service"
+        }))
+    );
+}
+
+#[test]
 fn webdav_backup_sanitizes_local_machine_state_from_app_config() {
     let app_config = br#"{
   "webdavUrl": "https://example.com/dav",
