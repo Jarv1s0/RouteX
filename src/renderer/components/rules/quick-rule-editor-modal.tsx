@@ -154,7 +154,7 @@ const QuickRuleEditorModal: React.FC<Props> = ({
         onClose={onClose}
       />
 
-      <ModalBody className="px-6 pt-3 pb-2">
+      <ModalBody className="px-6 pt-1 pb-2">
         <div className="flex flex-col">
           <ModalFormField
             label={

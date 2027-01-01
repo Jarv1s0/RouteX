@@ -52,7 +52,7 @@ const EditInfoModal: React.FC<Props> = (props) => {
         title={item.id ? t('override.editTitle') : t('override.importRemote')}
         onClose={onClose}
       />
-      <ModalBody className="gap-4 px-6 py-3 overflow-y-auto">
+      <ModalBody className="gap-4 px-6 pt-1 pb-3 overflow-y-auto">
         <SettingItem title={t('override.name')}>
           <Input
             size="sm"

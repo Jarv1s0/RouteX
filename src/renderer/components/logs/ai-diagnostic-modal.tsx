@@ -60,7 +60,7 @@ export const AiDiagnosticModal: React.FC<AiDiagnosticModalProps> = ({ viewLogs =
         onClose={onClose}
       />
 
-      <ModalBody className="px-6 py-3 gap-2.5">
+      <ModalBody className="px-6 pt-1 pb-3 gap-2.5">
         {hasViewLogs && (
           <div className="flex items-center justify-between gap-3 rounded-xl bg-default-100/65 dark:bg-white/[0.045] px-3 py-2 text-xs text-foreground/80">
             <span>

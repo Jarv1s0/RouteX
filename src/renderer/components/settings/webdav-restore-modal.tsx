@@ -53,7 +53,7 @@ const WebdavRestoreModal: React.FC<Props> = (props) => {
     <>
       <BaseModal maxWidthPx={480} isDismissable={busyAction === null} onClose={onClose}>
         <BaseModalHeader title={t('settings.webdav.restoreTitle')} onClose={onClose} />
-        <ModalBody className="py-2 px-6 pb-4 gap-1.5">
+        <ModalBody className="px-6 pt-1 pb-4 gap-1.5">
           {filenames.length === 0 ? (
             <EmptyState compact icon={<CloudDownload />} title={t('settings.webdav.empty')} />
           ) : (

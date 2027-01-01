@@ -202,7 +202,11 @@ const BaseEditorModal: React.FC<BaseEditorModalProps> = ({
         onClose={handleClose}
         className="pb-2"
       />
-      <ModalBody className={['flex-1 min-h-0 overflow-hidden', bodyClassName].filter(Boolean).join(' ')}>
+      <ModalBody
+        className={['flex-1 min-h-0 overflow-hidden px-6 pt-1 pb-2', bodyClassName]
+          .filter(Boolean)
+          .join(' ')}
+      >
         {bodyWrapper ? bodyWrapper(editorNode, currData, isLoading) : editorNode}
       </ModalBody>
       <SecondaryModalFooter

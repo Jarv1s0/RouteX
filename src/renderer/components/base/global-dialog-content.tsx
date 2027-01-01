@@ -82,18 +82,18 @@ const GlobalDialogContent: React.FC<GlobalDialogContentProps> = ({ isOpen, detai
         }
       }}
     >
-      <ModalHeader className={`flex gap-2 items-center min-w-0 ${dialogUi.titleClass}`}>
+      <ModalHeader className={`flex gap-2 items-center min-w-0 px-6 pt-4 pb-2 ${dialogUi.titleClass}`}>
         {dialogUi.icon}
         <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{details.title}</span>
       </ModalHeader>
-      <ModalBody className="py-6">
+      <ModalBody className="px-6 pt-1 pb-2">
         <div className="max-h-[300px] min-w-0 overflow-y-auto overflow-x-hidden p-2 bg-default-100/50 dark:bg-[#171A21]/85 rounded-xl border border-default-200/60 dark:border-white/[0.065]">
           <Code className="block w-full max-w-full whitespace-pre-wrap break-all bg-transparent shadow-none text-foreground/85">
             {details.content}
           </Code>
         </div>
       </ModalBody>
-      <ModalFooter className="gap-2">
+      <ModalFooter className="px-6 pt-2 pb-3 gap-2">
         <Button
           size="sm"
           radius="lg"

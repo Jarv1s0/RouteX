@@ -56,8 +56,8 @@ const ConfirmModal: React.FC<Props> = (props) => {
       classNames={{ base: 'max-w-none w-full' }}
       contentClassName={className}
     >
-      <ModalHeader>{title}</ModalHeader>
-      <ModalBody>
+      <ModalHeader className="px-6 pt-4 pb-2">{title}</ModalHeader>
+      <ModalBody className="px-6 pt-1 pb-2">
         <div className="leading-relaxed">{description}</div>
       </ModalBody>
       {buttons && buttons.length > 0 ? (

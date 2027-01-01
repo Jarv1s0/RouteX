@@ -3,10 +3,7 @@ import React, { useState, useRef, KeyboardEvent } from 'react'
 import { ModalBody, Button } from '@heroui/react'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
-import {
-  MODAL_SETTING_BODY_CLASSNAME,
-  ModalSettingSection
-} from '@renderer/components/base/modal-setting-section'
+import { ModalSettingSection } from '@renderer/components/base/modal-setting-section'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { platform } from '@renderer/utils/init'
@@ -299,7 +296,7 @@ const ShortcutConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
             subtitle={t('settings.shortcut.description')}
             onClose={onClose}
           />
-          <ModalBody className={MODAL_SETTING_BODY_CLASSNAME}>
+          <ModalBody className="flex flex-col gap-2.5 px-6 pt-1 pb-2">
             {groups.map((group) => (
               <ModalSettingSection key={group.title} title={group.title}>
                 {group.items.map((item) => (

@@ -82,7 +82,7 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
         title={item.id ? t('profiles.editInfo') : t('page.profiles.importRemote')}
         onClose={onClose}
       />
-      <ModalBody className="flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-4">
+      <ModalBody className="flex-1 min-h-0 overflow-y-auto px-6 pt-1 pb-4">
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-4">
               <SettingItem title={t('confirm.name')}>

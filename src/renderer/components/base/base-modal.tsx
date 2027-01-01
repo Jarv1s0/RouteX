@@ -106,10 +106,26 @@ export const BaseModalHeader: React.FC<BaseModalHeaderProps> = ({
 
   return (
     <ModalHeader className={[baseHeaderClass, className].filter(Boolean).join(' ')}>
-      <div className="min-w-0 flex-1">
-        <div className={typeof title === 'string' ? 'truncate' : 'min-w-0'}>{title}</div>
+      <div
+        className={
+          subtitle
+            ? 'min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5'
+            : 'min-w-0 flex-1'
+        }
+      >
+        <div
+          className={
+            typeof title === 'string'
+              ? subtitle
+                ? 'max-w-full shrink-0 truncate'
+                : 'truncate'
+              : 'min-w-0'
+          }
+        >
+          {title}
+        </div>
         {subtitle && (
-          <div className="mt-0.5 text-xs font-normal text-foreground/70">{subtitle}</div>
+          <div className="min-w-0 text-xs font-normal text-foreground/65">{subtitle}</div>
         )}
       </div>
       {(actions || onClose) && (

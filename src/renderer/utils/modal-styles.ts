@@ -30,7 +30,7 @@ export const SECONDARY_MODAL_ICON_CLOSE_BUTTON_CLASSNAME =
   'app-nodrag h-7 w-7 min-w-7 rounded-full bg-transparent text-foreground/60 transition-all duration-150 hover:bg-danger/12 hover:text-danger active:scale-95 active:bg-danger/18'
 
 export const SECONDARY_MODAL_HEADER_CLASSNAME =
-  'flex items-center justify-between gap-3 app-drag px-6 pt-5 pb-3'
+  'flex items-center justify-between gap-3 app-drag px-6 pt-4 pb-2'
 
 interface SecondaryModalClassNameOptions {
   fullViewport?: boolean

@@ -54,16 +54,16 @@ const UpdaterModal: React.FC<Props> = (props) => {
       }}
       contentClassName="w-full max-h-[min(720px,calc(100vh-96px))]"
     >
-        <ModalHeader className="flex items-center justify-between gap-4 app-drag px-5 py-4">
-          <div className="flex min-w-0 items-center gap-3">
+        <ModalHeader className="flex items-center justify-between gap-4 app-drag px-6 pt-4 pb-2">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Download className="text-lg" />
             </div>
-            <div className="min-w-0">
-              <div className="truncate text-xl font-semibold">
+            <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <div className="max-w-full shrink-0 truncate text-xl font-semibold">
                 {t('updater.versionReady', { version })}
               </div>
-              <div className="text-xs font-normal text-foreground/75">
+              <div className="min-w-0 text-xs font-normal text-foreground/65">
                 {t('updater.releaseNotes')}
               </div>
             </div>
@@ -86,7 +86,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
           )}
         </ModalHeader>
         <ModalBody className="p-0">
-          <div className="flex-1 max-h-[520px] overflow-y-auto px-5 py-4 text-sm leading-6 select-text">
+          <div className="flex-1 max-h-[520px] overflow-y-auto px-6 pt-2 pb-3 text-sm leading-6 select-text">
             <Suspense
               fallback={
                 <div className="text-sm text-foreground/75">{t('updater.loadingReleaseNotes')}</div>

@@ -131,7 +131,7 @@ const ServiceModal: React.FC<Props> = (props) => {
       classNames={{ base: 'max-w-none w-full' }}
     >
       <BaseModalHeader title={t('mihomo.service.title')} onClose={() => onChange(false)} />
-      <ModalBody>
+      <ModalBody className="px-6 pt-1 pb-2">
           <div className="space-y-4">
             <Card shadow="none" className={CARD_STYLES.MODAL_ITEM_CARD}>
               <CardBody className="py-4">

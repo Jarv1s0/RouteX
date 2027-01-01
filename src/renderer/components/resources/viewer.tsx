@@ -108,7 +108,6 @@ const Viewer: React.FC<Props> = ({
       confirmText={t('common.save')}
       isDismissable={!contextMenuOpen}
       isKeyboardDismissDisabled={contextMenuOpen}
-      bodyClassName="!px-6 !pt-1 !pb-3"
       onSave={type === 'File' ? (value) => setFileStr(path, value) : undefined}
       onClose={onClose}
       bodyWrapper={(editor, currentValue, isLoading) => (

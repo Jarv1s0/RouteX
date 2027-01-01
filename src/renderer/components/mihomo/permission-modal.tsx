@@ -115,7 +115,7 @@ const PermissionModal: React.FC<Props> = (props) => {
         title={isWindows ? t('mihomo.permission.taskTitle') : t('mihomo.permission.coreTitle')}
         onClose={() => onChange(false)}
       />
-      <ModalBody>
+      <ModalBody className="px-6 pt-1 pb-2">
           <div className="space-y-4">
             {isWindows ? (
               <>
