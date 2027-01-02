@@ -59,10 +59,16 @@ interface LatestVersion {
 interface AppSidebarProps {
   width: number
   narrowWidth: number
+  isResizing?: boolean
   latest?: LatestVersion
 }
 
-const AppSidebar: React.FC<AppSidebarProps> = ({ width, narrowWidth, latest }) => {
+const AppSidebar: React.FC<AppSidebarProps> = ({
+  width,
+  narrowWidth,
+  isResizing = false,
+  latest
+}) => {
   const fillCardClassName = 'flex-1'
   const location = useLocation()
   const { t } = useI18n()
@@ -75,12 +81,13 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ width, narrowWidth, latest }) =
   }
 
   const isNarrow = width === narrowWidth
+  const widthTransitionClass = isResizing ? '' : 'transition-[width] duration-300'
 
   if (isNarrow) {
     return (
       <div
         style={{ width: 'var(--sider-width)' }}
-        className="side relative z-[80] h-full shrink-0 pointer-events-auto flex flex-col bg-default-100/50 dark:bg-[#15181E]/92 backdrop-blur-xl border-r border-default-200/50 dark:border-white/[0.06] shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_0_0_rgba(255,255,255,0.03)] transition-[width] duration-300"
+        className={`side relative z-[80] h-full shrink-0 pointer-events-auto flex flex-col bg-default-100/50 dark:bg-[#15181E]/92 backdrop-blur-xl border-r border-default-200/50 dark:border-white/[0.06] shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_0_0_rgba(255,255,255,0.03)] ${widthTransitionClass}`}
       >
         <div className="app-drag flex justify-center items-center z-40 bg-transparent h-[calc(3rem+1px)] shrink-0">
           {platform !== 'darwin' && <MihomoIcon className="h-[32px] leading-[32px] text-lg" />}
@@ -127,7 +134,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ width, narrowWidth, latest }) =
   return (
     <div
       style={{ width: 'var(--sider-width)' }}
-      className="side relative z-[80] h-full shrink-0 overflow-y-auto pointer-events-auto bg-default-100/50 dark:bg-[#15181E]/92 backdrop-blur-xl border-r border-default-200/50 dark:border-white/[0.06] shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_0_0_rgba(255,255,255,0.03)] transition-[width] duration-300 flex flex-col"
+      className={`side relative z-[80] h-full shrink-0 overflow-y-auto pointer-events-auto bg-default-100/50 dark:bg-[#15181E]/92 backdrop-blur-xl border-r border-default-200/50 dark:border-white/[0.06] shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] dark:shadow-[inset_1px_0_0_rgba(255,255,255,0.03)] ${widthTransitionClass} flex flex-col`}
     >
       {/* 保留顶部拖拽条与 macOS 无边框红绿灯安全区，去除重复的品牌/设置顶栏 */}
       <div className={`app-drag shrink-0 ${platform === 'darwin' ? 'h-[38px]' : 'h-2'}`} />

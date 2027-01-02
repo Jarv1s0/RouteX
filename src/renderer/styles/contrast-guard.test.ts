@@ -161,4 +161,11 @@ describe('UI contrast guard', () => {
     expect(getBoundedDelayColor(200, 200, 500)).toBe('warning')
     expect(getDelayColorClass(200, { good: 200, fair: 500 })).toBe('text-warning')
   })
+
+  it('scopes twemoji unicode-range to flag glyphs so CJK text does not trigger font fallback', () => {
+    const mainCss = fs.readFileSync(path.join(RENDERER_SRC_DIR, 'assets/main.css'), 'utf8')
+
+    expect(mainCss).toContain('unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+200D, U+2620, U+FE0F, U+E0061-E007F;')
+    expect(mainCss).not.toContain('unicode-range: U+0080-10FFFF;')
+  })
 })

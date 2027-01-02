@@ -246,10 +246,51 @@ const App: React.FC = () => {
   }, [narrowWidth, patchAppConfig])
 
   useEffect(() => {
+    if (!resizing) {
+      return
+    }
+
+    const handleMouseMove = (e: MouseEvent): void => {
+      if (!resizingRef.current) {
+        return
+      }
+
+      e.preventDefault()
+      const newWidth = e.clientX <= 150 ? narrowWidth : DEFAULT_SIDER_WIDTH
+      if (pendingWidthRef.current === newWidth) {
+        return
+      }
+
+      pendingWidthRef.current = newWidth
+      siderWidthValueRef.current = newWidth
+
+      if (resizeFrameRef.current === null) {
+        resizeFrameRef.current = window.requestAnimationFrame(() => {
+          const widthPx = `${pendingWidthRef.current}px`
+          layoutRef.current?.style.setProperty(SIDER_WIDTH_CSS_VAR, widthPx)
+          document.documentElement.style.setProperty(SIDER_WIDTH_CSS_VAR, widthPx)
+          resizeFrameRef.current = null
+        })
+      }
+    }
+
+    window.addEventListener('mousemove', handleMouseMove)
     window.addEventListener('mouseup', onResizeEnd)
+    window.addEventListener('blur', onResizeEnd)
 
     return (): void => {
+      window.removeEventListener('mousemove', handleMouseMove)
       window.removeEventListener('mouseup', onResizeEnd)
+      window.removeEventListener('blur', onResizeEnd)
+      if (resizeFrameRef.current !== null) {
+        window.cancelAnimationFrame(resizeFrameRef.current)
+        resizeFrameRef.current = null
+      }
+    }
+  }, [narrowWidth, onResizeEnd, resizing])
+
+  useEffect(() => {
+    return (): void => {
       if (resizeFrameRef.current !== null) {
         window.cancelAnimationFrame(resizeFrameRef.current)
         resizeFrameRef.current = null
@@ -263,7 +304,7 @@ const App: React.FC = () => {
         trafficListenerActiveRef.current = false
       }
     }
-  }, [onResizeEnd])
+  }, [])
 
   useLayoutEffect(() => {
     syncStoreListeners()
@@ -278,30 +319,14 @@ const App: React.FC = () => {
       <div
         ref={layoutRef}
         style={{ [SIDER_WIDTH_CSS_VAR]: `${siderWidthValue}px` } as React.CSSProperties}
-        onMouseMove={(e) => {
-          if (!resizing) {
-            return
-          }
-
-          e.preventDefault()
-          const newWidth = e.clientX <= 150 ? narrowWidth : DEFAULT_SIDER_WIDTH
-
-          pendingWidthRef.current = newWidth
-          siderWidthValueRef.current = newWidth
-
-          if (resizeFrameRef.current === null) {
-            resizeFrameRef.current = window.requestAnimationFrame(() => {
-              layoutRef.current?.style.setProperty(
-                SIDER_WIDTH_CSS_VAR,
-                `${pendingWidthRef.current}px`
-              )
-              resizeFrameRef.current = null
-            })
-          }
-        }}
         className={`flex h-screen w-full ${resizing ? 'cursor-ew-resize select-none' : ''}`}
       >
-        <AppSidebar width={siderWidthValue} narrowWidth={narrowWidth} latest={latest} />
+        <AppSidebar
+          width={siderWidthValue}
+          narrowWidth={narrowWidth}
+          isResizing={resizing}
+          latest={latest}
+        />
 
         <div
           onMouseDown={() => {

@@ -232,4 +232,29 @@ describe('topology interaction state', () => {
     unmount()
     expect(vi.getTimerCount()).toBe(0)
   })
+
+  it('pauses edge animations when paused or when document is hidden', () => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    render(<TopologyMap />)
+    const canvas = screen.getByLabelText('拓扑')
+    expect(canvas.className).not.toContain('topology-animations-paused')
+
+    fireEvent.click(screen.getByRole('button', { name: '暂停刷新' }))
+    expect(canvas.className).toContain('topology-animations-paused')
+
+    fireEvent.click(screen.getByRole('button', { name: '继续刷新' }))
+    expect(canvas.className).not.toContain('topology-animations-paused')
+
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(canvas.className).toContain('topology-animations-paused')
+
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(canvas.className).not.toContain('topology-animations-paused')
+  })
 })

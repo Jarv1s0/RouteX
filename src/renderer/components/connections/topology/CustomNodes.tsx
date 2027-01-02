@@ -258,13 +258,13 @@ export const SourceNode = memo(function SourceNode({ data }: NodeProps) {
           <div className="flex gap-4 mt-1.5 justify-center w-full">
             <span
               className="text-[11px] font-medium tracking-wide tabular-nums"
-              style={{ color: 'var(--rt-traffic-up, #0ea5e9)' }}
+              style={{ color: 'var(--rt-traffic-down, #9333ea)' }}
             >
               ↓ {formatBytes(downloadSpeed)}/s
             </span>
             <span
               className="text-[11px] font-medium tracking-wide tabular-nums"
-              style={{ color: 'var(--rt-traffic-down, #c084fc)' }}
+              style={{ color: 'var(--rt-traffic-up, #0891b2)' }}
             >
               ↑ {formatBytes(uploadSpeed)}/s
             </span>

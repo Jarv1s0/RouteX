@@ -267,7 +267,7 @@ const ConnectionItemComponent: React.FC<Props> = ({
               <div className="flex items-center gap-2 text-[11px] font-data-numeric tabular-nums">
                 <span
                   className={`inline-flex items-center gap-0.5 ${
-                    hasSpeed ? 'text-sky-500 dark:text-[var(--rt-traffic-up)] font-medium' : 'text-foreground/75'
+                    hasSpeed ? 'text-[var(--rt-traffic-up)] font-medium' : 'text-foreground/75'
                   }`}
                 >
                   <ArrowUp className="text-[10px] opacity-80" />
@@ -275,7 +275,7 @@ const ConnectionItemComponent: React.FC<Props> = ({
                 </span>
                 <span
                   className={`inline-flex items-center gap-0.5 ${
-                    hasSpeed ? 'text-purple-500 dark:text-[var(--rt-traffic-down)] font-medium' : 'text-foreground/75'
+                    hasSpeed ? 'text-[var(--rt-traffic-down)] font-medium' : 'text-foreground/75'
                   }`}
                 >
                   <ArrowDown className="text-[10px] opacity-80" />

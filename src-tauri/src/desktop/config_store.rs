@@ -88,11 +88,20 @@ pub(crate) struct TrafficStatsBuffer {
 }
 
 impl TrafficStatsBuffer {
+    pub(crate) fn is_dirty(&self) -> bool {
+        self.dirty
+    }
+
     pub(crate) fn load(&mut self, path: &Path) -> Result<&mut TrafficStatsStore, String> {
         if self.stats.is_none() {
             self.stats = Some(read_traffic_stats_file(path)?.unwrap_or_default());
         }
         Ok(self.stats.as_mut().expect("traffic stats loaded"))
+    }
+
+    pub(crate) fn session_totals(&mut self, path: &Path) -> Result<(u64, u64), String> {
+        let stats = self.load(path)?;
+        Ok((stats.session_upload, stats.session_download))
     }
 
     pub(crate) fn record(

@@ -281,7 +281,9 @@ fn has_visible_traffic_consumer_window(app: &tauri::AppHandle) -> bool {
         .into_iter()
         .any(|label| {
             app.get_webview_window(label)
-                .and_then(|window| window.is_visible().ok())
+                .map(|window| {
+                    window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
+                })
                 .unwrap_or(false)
         })
 }
@@ -324,33 +326,70 @@ pub(crate) fn start_core_events_monitor(
         let mut cached_traffic_path = storage_file(&app_handle, TRAFFIC_STATS_FILE);
         let mut stream: Option<HttpTrafficStream> = None;
         let mut last_tick_at = Instant::now();
+        let mut has_unflushed_stats = false;
 
         let record_and_emit = |app_handle: &tauri::AppHandle,
                                traffic_path: &Result<PathBuf, String>,
                                sampler: &mut TrafficSampler,
+                               has_unflushed: &mut bool,
                                up: u64,
                                down: u64| {
             let (upload, download) = sampler.pending_delta();
-            let totals = (|| -> Result<(u64, u64), String> {
-                let path = traffic_path.as_ref().map_err(Clone::clone)?;
-                let state = app_handle.state::<CoreState>();
-                let mut buffer = state.traffic_stats.lock().map_err(|e| e.to_string())?;
-                let local_now =
-                    OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
-                let totals = buffer.record(path, upload, download, local_now)?;
-                Ok(totals)
-            })();
-            let session_totals = match totals {
-                Ok(session_totals) => {
-                    sampler.commit_recording();
-                    Some(session_totals)
+            let has_delta = upload > 0 || download > 0;
+            let has_visible_window = has_visible_traffic_consumer_window(app_handle);
+
+            if !has_delta && !has_visible_window && !*has_unflushed {
+                return;
+            }
+
+            let session_totals = match traffic_path {
+                Ok(path) => {
+                    let state = app_handle.state::<CoreState>();
+                    let lock_result = state.traffic_stats.lock();
+                    match lock_result {
+                        Ok(mut buffer) => {
+                            let totals_result = if has_delta {
+                                let local_now = OffsetDateTime::now_local()
+                                    .unwrap_or_else(|_| OffsetDateTime::now_utc());
+                                buffer.record(path, upload, download, local_now)
+                            } else if has_visible_window {
+                                buffer.session_totals(path)
+                            } else {
+                                Ok((0, 0))
+                            };
+
+                            let session_totals = match totals_result {
+                                Ok(totals) => {
+                                    if has_delta {
+                                        sampler.commit_recording();
+                                    }
+                                    has_visible_window.then_some(totals)
+                                }
+                                Err(error) => {
+                                    eprintln!("[desktop.traffic] 统计失败: {error}");
+                                    None
+                                }
+                            };
+
+                            if let Err(error) = buffer.flush(path, false) {
+                                eprintln!("[desktop.traffic] 保存统计失败，将重试: {error}");
+                            }
+                            *has_unflushed = buffer.is_dirty();
+                            session_totals
+                        }
+                        Err(error) => {
+                            eprintln!("[desktop.traffic] 统计失败: {error}");
+                            None
+                        }
+                    }
                 }
                 Err(error) => {
                     eprintln!("[desktop.traffic] 统计失败: {error}");
                     None
                 }
             };
-            if !has_visible_traffic_consumer_window(app_handle) {
+
+            if !has_visible_window {
                 return;
             }
             let mut payload = json!({
@@ -365,21 +404,28 @@ pub(crate) fn start_core_events_monitor(
             emit_ipc_event(app_handle, "mihomoTraffic", payload);
         };
 
-        let flush_pending =
-            |app_handle: &tauri::AppHandle, traffic_path: &Result<PathBuf, String>| {
-                let persist = (|| -> Result<(), String> {
-                    let path = traffic_path.as_ref().map_err(Clone::clone)?;
-                    app_handle
-                        .state::<CoreState>()
-                        .traffic_stats
-                        .lock()
-                        .map_err(|e| e.to_string())?
-                        .flush(path, false)
-                })();
-                if let Err(error) = persist {
+        let flush_pending = |app_handle: &tauri::AppHandle,
+                             traffic_path: &Result<PathBuf, String>,
+                             has_unflushed: &mut bool| {
+            if !*has_unflushed {
+                return;
+            }
+            let persist = (|| -> Result<bool, String> {
+                let path = traffic_path.as_ref().map_err(Clone::clone)?;
+                let state = app_handle.state::<CoreState>();
+                let mut buffer = state.traffic_stats.lock().map_err(|e| e.to_string())?;
+                buffer.flush(path, false)?;
+                Ok(buffer.is_dirty())
+            })();
+            match persist {
+                Ok(still_dirty) => {
+                    *has_unflushed = still_dirty;
+                }
+                Err(error) => {
                     eprintln!("[desktop.traffic] 保存统计失败，将重试: {error}");
                 }
-            };
+            }
+        };
 
         loop {
             if !matches!(shutdown_rx.try_recv(), Err(mpsc::TryRecvError::Empty)) {
@@ -401,12 +447,22 @@ pub(crate) fn start_core_events_monitor(
                     TrafficStreamRead::Tick(up, down) => {
                         last_tick_at = Instant::now();
                         sampler.record_delta(up, down);
-                        record_and_emit(&app_handle, &cached_traffic_path, &mut sampler, up, down);
-                        flush_pending(&app_handle, &cached_traffic_path);
+                        record_and_emit(
+                            &app_handle,
+                            &cached_traffic_path,
+                            &mut sampler,
+                            &mut has_unflushed_stats,
+                            up,
+                            down,
+                        );
                         continue;
                     }
                     TrafficStreamRead::Timeout => {
-                        flush_pending(&app_handle, &cached_traffic_path);
+                        flush_pending(
+                            &app_handle,
+                            &cached_traffic_path,
+                            &mut has_unflushed_stats,
+                        );
                         if last_tick_at.elapsed() >= TRAFFIC_STREAM_IDLE_RECONNECT {
                             stream = None;
                         }
@@ -419,6 +475,7 @@ pub(crate) fn start_core_events_monitor(
             }
 
             // Fallback when /traffic stream is temporarily unavailable or non-HTTP.
+            let mut recorded_in_fallback = false;
             if let Ok(client) = mihomo_http_client() {
                 let mut request = client
                     .get(&connections_url)
@@ -437,15 +494,23 @@ pub(crate) fn start_core_events_monitor(
                                 &app_handle,
                                 &cached_traffic_path,
                                 &mut sampler,
+                                &mut has_unflushed_stats,
                                 up,
                                 down,
                             );
+                            recorded_in_fallback = true;
                         }
                     }
                 }
             }
 
-            flush_pending(&app_handle, &cached_traffic_path);
+            if !recorded_in_fallback {
+                flush_pending(
+                    &app_handle,
+                    &cached_traffic_path,
+                    &mut has_unflushed_stats,
+                );
+            }
 
             match shutdown_rx.recv_timeout(connection_interval) {
                 Ok(_) | Err(mpsc::RecvTimeoutError::Disconnected) => break,

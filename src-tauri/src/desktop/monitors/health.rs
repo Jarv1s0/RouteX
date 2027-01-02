@@ -146,10 +146,32 @@ pub(crate) fn calculate_network_health_value(state: &NetworkHealthState) -> Valu
     })
 }
 
+fn is_main_window_visible(app: &tauri::AppHandle) -> bool {
+    app.get_webview_window("main")
+        .map(|window| {
+            window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
+        })
+        .unwrap_or(false)
+}
+
+fn measure_probes_in_parallel<A, B>(probe_a: A, probe_b: B) -> (i64, i64)
+where
+    A: FnOnce() -> i64 + Send,
+    B: FnOnce() -> i64,
+{
+    std::thread::scope(|scope| {
+        let handle_a = scope.spawn(probe_a);
+        let result_b = probe_b();
+        let result_a = handle_a.join().unwrap_or(0);
+        (result_a, result_b)
+    })
+}
+
 pub(crate) fn run_network_health_test(app: &tauri::AppHandle) {
-    let latency = test_network_latency();
     let state = app.state::<CoreState>();
-    let dns_latency = test_dns_latency(&state, NETWORK_HEALTH_DNS_DOMAIN);
+    let (latency, dns_latency) = measure_probes_in_parallel(test_network_latency, || {
+        test_dns_latency(&state, NETWORK_HEALTH_DNS_DOMAIN)
+    });
     let payload = {
         let Ok(mut health_state) = state.network_health_state.lock() else {
             return;
@@ -190,12 +212,16 @@ pub(crate) fn start_network_health_monitor(
     let app_handle = app.clone();
     thread::spawn(move || {
         let app_handle = app_handle.clone();
-        run_network_health_test(&app_handle);
+        if is_main_window_visible(&app_handle) {
+            run_network_health_test(&app_handle);
+        }
         loop {
             match shutdown_rx.recv_timeout(NETWORK_HEALTH_TEST_INTERVAL) {
                 Ok(_) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
                 Err(mpsc::RecvTimeoutError::Timeout) => {
-                    run_network_health_test(&app_handle);
+                    if is_main_window_visible(&app_handle) {
+                        run_network_health_test(&app_handle);
+                    }
                 }
             }
         }
@@ -231,7 +257,8 @@ pub(crate) fn get_network_health_stats_value(
 #[cfg(test)]
 mod tests {
     use super::{
-        calculate_network_health_value, is_successful_dns_query_response, test_dns_latency,
+        calculate_network_health_value, is_successful_dns_query_response,
+        measure_probes_in_parallel, test_dns_latency,
     };
     use crate::desktop::models::{CoreState, NetworkHealthState};
     use serde_json::json;
@@ -315,5 +342,21 @@ mod tests {
         assert_eq!(value["uptime"], json!(75.0));
         assert!(is_successful_dns_query_response(&json!({ "Status": 0 })));
         assert!(!is_successful_dns_query_response(&json!({ "Status": 3 })));
+    }
+
+    #[test]
+    fn measure_probes_in_parallel_runs_both_probes_concurrently() {
+        let barrier = std::sync::Barrier::new(2);
+        let (http_latency, dns_latency) = measure_probes_in_parallel(
+            || {
+                barrier.wait();
+                42
+            },
+            || {
+                barrier.wait();
+                17
+            },
+        );
+        assert_eq!((http_latency, dns_latency), (42, 17));
     }
 }

@@ -62,7 +62,11 @@ function TopologyMapInner() {
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
   const [pausedSnapshot, setPausedSnapshot] = useState<ControllerConnectionDetail[] | null>(null)
+  const [isDocumentHidden, setIsDocumentHidden] = useState(
+    () => typeof document !== 'undefined' && document.hidden
+  )
   const paused = pausedSnapshot !== null
+  const animationsPaused = paused || isDocumentHidden
   const source = pausedSnapshot ?? connections
   const filtered = useMemo(
     () => filterTopologyConnections(source, deferredQuery),
@@ -181,6 +185,16 @@ function TopologyMapInner() {
     }
   }, [commitGraph, deferredQuery, filtered])
 
+  useEffect(() => {
+    const handleVisibilityChange = (): void => {
+      setIsDocumentHidden(document.hidden)
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [])
+
   useEffect(
     () => () => {
       if (pendingRef.current !== null) clearTimeout(pendingRef.current)
@@ -297,7 +311,11 @@ function TopologyMapInner() {
           </div>
         </div>
       </div>
-      <div ref={canvasRef} className="relative min-h-0 flex-1" aria-label={t('page.map.title')}>
+      <div
+        ref={canvasRef}
+        className={`relative min-h-0 flex-1${animationsPaused ? ' topology-animations-paused' : ''}`}
+        aria-label={t('page.map.title')}
+      >
         {waiting ? (
           <div
             className="flex h-full items-center justify-center gap-2 text-sm text-foreground/75"

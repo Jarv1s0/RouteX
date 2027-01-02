@@ -20,7 +20,7 @@
 @font-face {
   font-family: 'twemoji';
   src: url('./twemoji.woff2') format('woff2');
-  unicode-range: U+0080-10FFFF;
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+200D, U+2620, U+FE0F, U+E0061-E007F;
 }
 
 :root,
@@ -326,8 +326,6 @@ html.dark {
   --heroui-primary-700: 214 92% 73%;
   --heroui-primary-800: 214 95% 83%;
   --heroui-primary-900: 214 98% 92%;
-  --heroui-primary: 214 82% 53%;
-  --heroui-primary-foreground: 210 40% 98%;
   --heroui-secondary-50: 258 32% 14%;
   --heroui-secondary-100: 258 34% 19%;
   --heroui-secondary-200: 258 38% 26%;
@@ -335,7 +333,6 @@ html.dark {
   --heroui-secondary-400: 258 52% 52%;
   --heroui-secondary-500: 258 60% 64%;
   --heroui-secondary-600: 258 66% 72%;
-  --heroui-secondary: 258 60% 64%;
   --heroui-secondary-foreground: 0 0% 98%;
   --heroui-success-50: 154 32% 12%;
   --heroui-success-100: 154 36% 16%;
@@ -344,7 +341,6 @@ html.dark {
   --heroui-success-400: 154 48% 39%;
   --heroui-success-500: 154 52% 46%;
   --heroui-success-600: 154 56% 56%;
-  --heroui-success: 154 52% 46%;
   --heroui-success-foreground: 0 0% 98%;
   --heroui-warning-50: 37 36% 12%;
   --heroui-warning-100: 37 42% 17%;
@@ -353,7 +349,6 @@ html.dark {
   --heroui-warning-400: 37 70% 45%;
   --heroui-warning-500: 37 78% 54%;
   --heroui-warning-600: 37 84% 63%;
-  --heroui-warning: 37 78% 54%;
   --heroui-warning-foreground: 222 14% 8%;
   /* 降低危险色在深色背景下的亮度和饱和度 */
   --heroui-danger-50: 2 30% 14%;
@@ -366,7 +361,6 @@ html.dark {
   --heroui-danger-700: 2 44% 68%;
   --heroui-danger-800: 2 48% 74%;
   --heroui-danger-900: 2 54% 82%;
-  --heroui-danger: 2 36% 55%;
   --heroui-danger-foreground: 0 0% 98%;
   --app-danger-text: #d69a94;
   --app-danger-fill: #9f5653;
@@ -475,10 +469,9 @@ html.dark {
   fill: none;
   pointer-events: none;
   stroke: var(--topology-bolt-color);
-  stroke-width: 5;
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-dasharray: 30 2000;
-  filter: drop-shadow(0 0 5px var(--topology-bolt-color));
   animation: topology-flow 6.5s linear infinite;
 }
 
@@ -488,7 +481,10 @@ html.dark {
 
 .dark .topology-edge-traffic {
   --topology-bolt-color: #a799e2;
-  filter: drop-shadow(0 0 3px rgba(167, 153, 226, 0.55));
+}
+
+.topology-animations-paused .topology-edge-traffic {
+  animation-play-state: paused;
 }
 
 @keyframes topology-flow {
@@ -620,11 +616,9 @@ html.dark {
 @keyframes page-enter {
   0% {
     opacity: 0;
-    transform: scale(0.99) translateY(8px);
   }
   100% {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -679,7 +673,7 @@ html.dark {
 }
 
 .animate-page-enter {
-  animation: page-enter 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: page-enter 0.16s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
