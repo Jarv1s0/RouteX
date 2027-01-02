@@ -28,7 +28,7 @@ use crate::desktop::service::lifecycle::{classify_service_status_text, generate_
 use crate::desktop::service::permissions::validate_core_permission_targets;
 use crate::desktop::service::startup::{WindowsUnelevatedStartupAction, choose_windows_unelevated_startup_action};
 use crate::desktop::service::tasks::{build_routex_autorun_task_xml_for_paths, build_routex_run_task_xml_for_paths, task_xml_matches_current_exec};
-use crate::desktop::shell::icons::embedded_app_icon_bytes;
+use crate::desktop::shell::icons::{embedded_app_icon_bytes, resolve_tray_icon_image};
 use crate::desktop::updater::{default_update_manifest_url, normalize_update_channel};
 use crate::desktop::webdav::{
     app_config_patch_triggers_webdav_backup, apply_auto_backup_signal,

@@ -133,6 +133,12 @@ fn runtime_tray_icons_are_embedded() {
             !bytes.is_empty(),
             "embedded icon should not be empty: {file_name}"
         );
+        let image = resolve_tray_icon_image(file_name)
+            .unwrap_or_else(|error| panic!("expected decodable embedded icon {file_name}: {error}"));
+        assert!(
+            image.width() > 0 && image.height() > 0,
+            "decoded icon should have non-zero dimensions: {file_name}"
+        );
     }
 }
 

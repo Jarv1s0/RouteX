@@ -35,7 +35,7 @@ const GEODATA_RELEASE_PREFIX =
   'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest'
 const GEODATA_RESOURCES = [
   { file: 'geoip.dat', asset: 'geoip-lite.dat' },
-  { file: 'geoip.metadb', asset: 'geoip.metadb' },
+  { file: 'geoip.metadb', asset: 'geoip-lite.metadb' },
   { file: 'geosite.dat', asset: 'geosite.dat' }
 ]
 const DEFAULT_TASK_RETRY = 5
