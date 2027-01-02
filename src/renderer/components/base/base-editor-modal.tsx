@@ -20,11 +20,12 @@ export interface EditorDiffSource {
 interface BaseEditorModalProps {
   title: React.ReactNode
   subtitle?: React.ReactNode
-  headerExtra?: React.ReactNode
+  headerActions?: React.ReactNode
   language: Language
   yamlMode?: 'auto' | 'config' | 'merge'
   initialValue?: string
   loadContent?: () => Promise<string>
+  reloadKey?: number
   readOnly?: boolean
   enableDiff?: boolean
   diffSources?: EditorDiffSource[]
@@ -49,11 +50,12 @@ interface BaseEditorModalProps {
 const BaseEditorModal: React.FC<BaseEditorModalProps> = ({
   title,
   subtitle,
-  headerExtra,
+  headerActions,
   language,
   yamlMode,
   initialValue = '',
   loadContent,
+  reloadKey = 0,
   readOnly = false,
   enableDiff = false,
   diffSources,
@@ -117,7 +119,7 @@ const BaseEditorModal: React.FC<BaseEditorModalProps> = ({
     return () => {
       cancelled = true
     }
-  }, [hasLoader, initialValue])
+  }, [hasLoader, initialValue, reloadKey])
 
   const handleClose = (): void => {
     if (!readOnly && confirmUnsaved && isModified) {
@@ -192,13 +194,9 @@ const BaseEditorModal: React.FC<BaseEditorModalProps> = ({
         />
       )}
       <BaseModalHeader
-        title={
-          <div className="flex flex-wrap items-center gap-2">
-            <span>{title}</span>
-            {headerExtra}
-          </div>
-        }
+        title={title}
         subtitle={subtitle}
+        actions={headerActions}
         onClose={handleClose}
         className="pb-2"
       />

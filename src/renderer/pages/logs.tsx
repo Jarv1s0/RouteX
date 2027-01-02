@@ -241,6 +241,9 @@ const Logs: React.FC = () => {
                   </Button>
                 </DropdownTrigger>
                 <DropdownMenu
+                  variant="flat"
+                  classNames={CARD_STYLES.GLASS_DROPDOWN_MENU}
+                  itemClasses={CARD_STYLES.GLASS_DROPDOWN_ITEM}
                   aria-label={t('page.logs.export')}
                   disabledKeys={filteredLogs.length === 0 ? ['export-logs'] : []}
                   onAction={(key) => {

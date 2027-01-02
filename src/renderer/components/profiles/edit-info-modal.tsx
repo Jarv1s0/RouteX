@@ -7,27 +7,27 @@ import {
   DropdownMenu,
   DropdownItem
 } from '@heroui/react'
-import React, { useState } from 'react'
-import SettingItem from '../base/base-setting-item'
+import React, { useMemo, useState } from 'react'
 import { useOverrideConfig } from '@renderer/hooks/use-override-config'
 import { Plus, Trash2 } from 'lucide-react'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
-
 import AppSwitch from '@renderer/components/base/app-switch'
 import BaseModal, { BaseModalHeader } from '@renderer/components/base/base-modal'
 import HelpTooltip from '@renderer/components/base/help-tooltip'
+import ModalFormField from '@renderer/components/base/modal-form-field'
+import {
+  MODAL_SECTION_INPUT_CLASSNAMES,
+  ModalSettingRow,
+  ModalSettingSection
+} from '@renderer/components/base/modal-setting-section'
 import SecondaryModalFooter from '@renderer/components/base/secondary-modal-footer'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 
 const overrideDropdownClassNames = {
   ...CARD_STYLES.GLASS_DROPDOWN,
-  content: `${CARD_STYLES.GLASS_DROPDOWN.content} min-w-[160px] w-[160px]`
+  content: `${CARD_STYLES.GLASS_DROPDOWN.content} min-w-[168px]`
 }
-
-const overrideDropdownItemClasses = { base: 'rounded-xl' }
-const inputClassName = 'w-[80%] sm:w-[85%]'
-const overrideRowClassName = `flex items-center justify-between px-3 py-2 ${CARD_STYLES.SUB_PANEL}`
 
 interface Props {
   item: ProfileItem
@@ -44,6 +44,29 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
 
   const getOverrideItem = (id: string): OverrideItem | undefined =>
     overrideItems.find((overrideItem) => overrideItem.id === id)
+
+  const globalOverrides = useMemo(
+    () => overrideItems.filter((overrideItem) => overrideItem.global),
+    [overrideItems]
+  )
+
+  const boundOverrides = useMemo(
+    () =>
+      (values.override ?? [])
+        .map((id) => overrideItems.find((overrideItem) => overrideItem.id === id))
+        .filter((overrideItem): overrideItem is OverrideItem =>
+          Boolean(overrideItem && !overrideItem.global)
+        ),
+    [overrideItems, values.override]
+  )
+
+  const availableOverrides = useMemo(
+    () =>
+      overrideItems.filter(
+        (overrideItem) => !values.override?.includes(overrideItem.id) && !overrideItem.global
+      ),
+    [overrideItems, values.override]
+  )
 
   const onSave = async (): Promise<void> => {
     setSaving(true)
@@ -73,8 +96,8 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
 
   return (
     <BaseModal
-      size="2xl"
-      maxWidthPx={760}
+      size="lg"
+      maxWidthPx={560}
       contentClassName="flex max-h-[calc(100vh-4rem)] flex-col overflow-hidden"
       onClose={onClose}
     >
@@ -82,132 +105,215 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
         title={item.id ? t('profiles.editInfo') : t('page.profiles.importRemote')}
         onClose={onClose}
       />
-      <ModalBody className="flex-1 min-h-0 overflow-y-auto px-6 pt-1 pb-4">
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-4">
-              <SettingItem title={t('confirm.name')}>
+      <ModalBody className="flex-1 min-h-0 overflow-y-auto px-6 pt-0 pb-3">
+        <div className="flex flex-col gap-4">
+          {values.type === 'remote' ? (
+            <div className="flex flex-col gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <ModalFormField label={t('confirm.name')}>
+                  <Input
+                    size="sm"
+                    aria-label={t('confirm.name')}
+                    classNames={CARD_STYLES.FORM_INPUT}
+                    placeholder={t('profiles.newProfileName')}
+                    value={values.name}
+                    onValueChange={(v) => {
+                      setValues({ ...values, name: v })
+                    }}
+                  />
+                </ModalFormField>
+                <ModalFormField label={t('profiles.customUa')}>
+                  <Input
+                    size="sm"
+                    aria-label={t('profiles.customUa')}
+                    classNames={CARD_STYLES.FORM_INPUT}
+                    placeholder={t('profiles.customUaPlaceholder')}
+                    value={values.ua ?? ''}
+                    onValueChange={(v) => {
+                      setValues({ ...values, ua: v.trim() || undefined })
+                    }}
+                  />
+                </ModalFormField>
+              </div>
+              <ModalFormField label={t('profiles.url')}>
                 <Input
                   size="sm"
-                  aria-label={t('confirm.name')}
-                  className={inputClassName}
-                  value={values.name}
+                  aria-label={t('profiles.url')}
+                  isClearable
+                  classNames={CARD_STYLES.FORM_INPUT}
+                  placeholder="https://..."
+                  value={values.url}
                   onValueChange={(v) => {
-                    setValues({ ...values, name: v })
+                    setValues({ ...values, url: v })
                   }}
                 />
-              </SettingItem>
-              {values.type === 'remote' && (
-                <>
-                  <SettingItem title={t('profiles.url')}>
-                    <Input
-                      size="sm"
-                      aria-label={t('profiles.url')}
-                      isClearable
-                      className={inputClassName}
-                      value={values.url}
-                      onValueChange={(v) => {
-                        setValues({ ...values, url: v })
-                      }}
-                    />
-                  </SettingItem>
-                  <SettingItem title={t('profiles.customUa')}>
-                    <Input
-                      size="sm"
-                      aria-label={t('profiles.customUa')}
-                      className={inputClassName}
-                      value={values.ua ?? ''}
-                      onValueChange={(v) => {
-                        setValues({ ...values, ua: v.trim() || undefined })
-                      }}
-                    />
-                  </SettingItem>
-                </>
-              )}
+              </ModalFormField>
             </div>
+          ) : (
+            <ModalFormField label={t('confirm.name')}>
+              <Input
+                size="sm"
+                aria-label={t('confirm.name')}
+                classNames={CARD_STYLES.FORM_INPUT}
+                placeholder={t('profiles.newProfileName')}
+                value={values.name}
+                onValueChange={(v) => {
+                  setValues({ ...values, name: v })
+                }}
+              />
+            </ModalFormField>
+          )}
 
-            {values.type === 'remote' && (
-              <div className={`flex flex-col px-4 py-2 ${CARD_STYLES.MODAL_ITEM_CARD}`}>
-                <SettingItem title={t('profiles.verifyFormat')} divider>
-                  <AppSwitch
+          {values.type === 'remote' && (
+            <ModalSettingSection title={t('profiles.updateOptions')}>
+              <ModalSettingRow title={t('profiles.verifyFormat')}>
+                <AppSwitch
+                  size="sm"
+                  aria-label={t('profiles.verifyFormat')}
+                  isSelected={values.verify ?? false}
+                  onValueChange={(v) => {
+                    setValues({ ...values, verify: v })
+                  }}
+                />
+              </ModalSettingRow>
+              <ModalSettingRow title={t('profiles.useProxyUpdate')}>
+                <AppSwitch
+                  size="sm"
+                  aria-label={t('profiles.useProxyUpdate')}
+                  isSelected={values.useProxy ?? false}
+                  onValueChange={(v) => {
+                    setValues({ ...values, useProxy: v })
+                  }}
+                />
+              </ModalSettingRow>
+              <ModalSettingRow title={t('profiles.autoUpdate')}>
+                <AppSwitch
+                  size="sm"
+                  aria-label={t('profiles.autoUpdate')}
+                  isSelected={values.autoUpdate ?? false}
+                  onValueChange={(v) => {
+                    setValues({
+                      ...values,
+                      autoUpdate: v,
+                      interval: v && !values.interval ? 1440 : values.interval
+                    })
+                  }}
+                />
+              </ModalSettingRow>
+              {values.autoUpdate && (
+                <ModalSettingRow
+                  title={t('profiles.updateInterval')}
+                  titleActions={
+                    values.locked ? (
+                      <HelpTooltip
+                        content={t('profiles.remoteManagedInterval')}
+                        className="h-5 w-5 min-w-5"
+                      />
+                    ) : undefined
+                  }
+                >
+                  <Input
                     size="sm"
-                    isSelected={values.verify ?? false}
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={t('profiles.updateIntervalMinutes')}
+                    className="w-[132px]"
+                    classNames={MODAL_SECTION_INPUT_CLASSNAMES}
+                    placeholder={t('profiles.defaultIntervalPlaceholder')}
+                    value={values.interval === undefined ? '' : values.interval.toString()}
+                    endContent={
+                      <span className="text-xs text-foreground/55 whitespace-nowrap select-none">
+                        {t('common.minutes')}
+                      </span>
+                    }
                     onValueChange={(v) => {
-                      setValues({ ...values, verify: v })
+                      if (!/^\d*$/.test(v)) return
+                      const parsed = parseInt(v)
+                      setValues({ ...values, interval: isNaN(parsed) ? undefined : parsed })
                     }}
+                    isDisabled={values.locked}
                   />
-                </SettingItem>
-                <SettingItem title={t('profiles.useProxyUpdate')} divider>
-                  <AppSwitch
-                    size="sm"
-                    isSelected={values.useProxy ?? false}
-                    onValueChange={(v) => {
-                      setValues({ ...values, useProxy: v })
-                    }}
-                  />
-                </SettingItem>
-                <SettingItem title={t('profiles.autoUpdate')}>
-                  <div className="flex items-center gap-4">
-                    {values.autoUpdate && (
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-foreground/75 whitespace-nowrap">
-                          {t('profiles.updateIntervalMinutes')}
-                        </span>
-                        <Input
-                          size="sm"
-                          type="text"
-                          aria-label={t('profiles.updateIntervalMinutes')}
-                          className="w-[100px]"
-                          placeholder={t('profiles.defaultIntervalPlaceholder')}
-                          value={values.interval === undefined ? '' : values.interval.toString()}
-                          onValueChange={(v) => {
-                            if (!/^\d*$/.test(v)) return
-                            const parsed = parseInt(v)
-                            setValues({ ...values, interval: isNaN(parsed) ? undefined : parsed })
-                          }}
-                          isDisabled={values.locked}
-                        />
-                        {values.locked && (
-                          <HelpTooltip content={t('profiles.remoteManagedInterval')} />
-                        )}
-                      </div>
-                    )}
-                    <AppSwitch
-                      size="sm"
-                      isSelected={values.autoUpdate ?? false}
-                      onValueChange={(v) => {
-                        setValues({
-                          ...values,
-                          autoUpdate: v,
-                          interval: v && !values.interval ? 1440 : values.interval
-                        })
-                      }}
-                    />
-                  </div>
-                </SettingItem>
-              </div>
-            )}
+                </ModalSettingRow>
+              )}
+            </ModalSettingSection>
+          )}
 
-            <div className="flex flex-col gap-3">
-              <span className="text-sm font-medium">{t('profiles.overrides')}</span>
-              <div className="flex flex-col gap-2">
-                {overrideItems
-                  .filter((i) => i.global)
-                  .map((i) => (
-                    <div className={overrideRowClassName} key={i.id}>
-                      <div className="flex items-center gap-2 overflow-hidden" title={i.name}>
-                        <span className="text-sm truncate">{i.name}</span>
-                        <span className="text-[10px] font-medium bg-default-200/60 dark:border dark:border-white/[0.06] dark:bg-white/[0.07] text-foreground/80 px-1.5 py-0.5 rounded-md cursor-default shrink-0">
-                          {t('profiles.globalSuffix')}
-                        </span>
-                      </div>
+          <section className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2 px-1.5">
+              <h3 className="text-xs font-semibold tracking-wide text-foreground/80">
+                {t('profiles.overrides')}
+              </h3>
+              <Dropdown placement="bottom-end" classNames={overrideDropdownClassNames}>
+                <DropdownTrigger>
+                  <Button
+                    size="sm"
+                    variant="flat"
+                    color="primary"
+                    radius="full"
+                    aria-label={t('common.add')}
+                    startContent={<Plus className="text-[13px]" />}
+                    className="h-6 min-w-0 px-2.5 text-xs font-medium"
+                  >
+                    {t('common.add')}
+                  </Button>
+                </DropdownTrigger>
+                <DropdownMenu
+                  variant="flat"
+                  aria-label={t('profiles.overrides')}
+                  classNames={CARD_STYLES.GLASS_DROPDOWN_MENU}
+                  itemClasses={CARD_STYLES.GLASS_DROPDOWN_ITEM}
+                  emptyContent={t('profiles.noOverrides')}
+                  onAction={(key) => {
+                    setValues({
+                      ...values,
+                      override: Array.from(values.override || []).concat(key.toString())
+                    })
+                  }}
+                >
+                  {availableOverrides.map((overrideItem) => (
+                    <DropdownItem key={overrideItem.id} className="truncate">
+                      <span className="block truncate" title={overrideItem.name}>
+                        {overrideItem.name}
+                      </span>
+                    </DropdownItem>
+                  ))}
+                </DropdownMenu>
+              </Dropdown>
+            </div>
+            <div
+              className={`${CARD_STYLES.DETAIL_SURFACE} divide-y divide-default-200/70 dark:divide-white/[0.06]`}
+            >
+              {globalOverrides.length === 0 && boundOverrides.length === 0 ? (
+                <div className="px-3.5 py-3 text-center text-xs text-foreground/55">
+                  {t('profiles.noOverridesSelected')}
+                </div>
+              ) : (
+                <>
+                  {globalOverrides.map((overrideItem) => (
+                    <div
+                      className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                      key={overrideItem.id}
+                    >
+                      <span
+                        className="min-w-0 truncate text-sm font-medium text-foreground"
+                        title={overrideItem.name}
+                      >
+                        {overrideItem.name}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-default-200/60 px-2 py-0.5 text-[11px] font-medium text-foreground/75 dark:border dark:border-white/[0.06] dark:bg-white/[0.07]">
+                        {t('profiles.globalSuffix')}
+                      </span>
                     </div>
                   ))}
-                {values.override?.map((i) => {
-                  const overrideItem = getOverrideItem(i)
-                  if (!overrideItem || overrideItem.global) return null
-                  return (
-                    <div className={overrideRowClassName} key={i}>
-                      <span className="text-sm truncate" title={overrideItem.name}>
+                  {boundOverrides.map((overrideItem) => (
+                    <div
+                      className="flex items-center justify-between gap-3 px-3.5 py-2"
+                      key={overrideItem.id}
+                    >
+                      <span
+                        className="min-w-0 truncate text-sm font-medium text-foreground"
+                        title={overrideItem.name}
+                      >
                         {overrideItem.name}
                       </span>
                       <Button
@@ -215,60 +321,27 @@ const EditInfoModal: React.FC<Props> = ({ item, updateProfileItem, onClose }) =>
                         color="danger"
                         variant="light"
                         size="sm"
+                        radius="full"
                         aria-label={t('common.delete')}
                         title={t('common.delete')}
-                        className="min-w-0 w-7 h-7 ml-2"
+                        className="h-7 w-7 min-w-7 shrink-0 text-foreground/55 hover:text-danger"
                         onPress={() => {
                           setValues({
                             ...values,
-                            override: values.override?.filter((t) => t !== i)
+                            override: values.override?.filter((id) => id !== overrideItem.id)
                           })
                         }}
                       >
                         <Trash2 className="text-[14px]" />
                       </Button>
                     </div>
-                  )
-                })}
-                <Dropdown classNames={overrideDropdownClassNames}>
-                  <DropdownTrigger>
-                    <Button
-                      fullWidth
-                      size="sm"
-                      variant="bordered"
-                      color="primary"
-                      aria-label={t('common.create')}
-                      className="border-dashed border-2 border-primary/30 text-primary hover:border-primary/60 hover:bg-primary/5 rounded-xl"
-                    >
-                      <Plus className="text-[14px]" />
-                    </Button>
-                  </DropdownTrigger>
-                  <DropdownMenu
-                    aria-label={t('profiles.overrides')}
-                    itemClasses={overrideDropdownItemClasses}
-                    emptyContent={t('profiles.noOverrides')}
-                    onAction={(key) => {
-                      setValues({
-                        ...values,
-                        override: Array.from(values.override || []).concat(key.toString())
-                      })
-                    }}
-                  >
-                    {overrideItems
-                      .filter((i) => !values.override?.includes(i.id) && !i.global)
-                      .map((i) => (
-                        <DropdownItem key={i.id} className="truncate">
-                          <span className="block truncate" title={i.name}>
-                            {i.name}
-                          </span>
-                        </DropdownItem>
-                      ))}
-                  </DropdownMenu>
-                </Dropdown>
-              </div>
+                  ))}
+                </>
+              )}
             </div>
-          </div>
-        </ModalBody>
+          </section>
+        </div>
+      </ModalBody>
       <SecondaryModalFooter
         cancelText={t('common.cancel')}
         onCancel={onClose}

@@ -3,16 +3,14 @@ import SortableManagementCard, {
   type ManagementCardMenuItem
 } from '@renderer/components/base/sortable-management-card'
 import dayjs from '@renderer/utils/dayjs'
-import { Key, useEffect, useMemo, useState } from 'react'
+import { Key, useMemo, useState } from 'react'
 import EditInfoModal from './edit-info-modal'
 import EditFileModal from './edit-file-modal'
-import { openFile } from '@renderer/api/file'
-import { canRollbackOverride, rollbackOverride } from '@renderer/api/override'
 import ConfirmModal from '../base/base-confirm'
-import ExecLogModal from './exec-log-modal'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { notifyError } from '@renderer/utils/notify'
 import { useI18n } from '@renderer/i18n'
+import { FileCode2, SlidersHorizontal, Trash2 } from 'lucide-react'
 
 interface Props {
   info: OverrideItem
@@ -38,66 +36,37 @@ const OverrideItem: React.FC<Props> = (props) => {
   const [updating, setUpdating] = useState(false)
   const [openInfoEditor, setOpenInfoEditor] = useState(false)
   const [openFileEditor, setOpenFileEditor] = useState(false)
-  const [openLog, setOpenLog] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [rollbackAvailable, setRollbackAvailable] = useState(false)
-  const [rollingBack, setRollingBack] = useState(false)
 
-  const menuItems: ManagementCardMenuItem[] = useMemo(() => {
-    const list: ManagementCardMenuItem[] = [
+  const menuItems: ManagementCardMenuItem[] = useMemo(
+    () => [
       {
         key: 'edit-info',
         label: t('override.editInfo'),
+        icon: <SlidersHorizontal className="text-[14px] text-foreground/65" />,
         showDivider: false,
         color: 'default',
         className: ''
       },
       {
         key: 'edit-file',
-        label: t('override.editContent'),
-        showDivider: false,
-        color: 'default',
-        className: ''
-      },
-      {
-        key: 'open-file',
-        label: t('override.openExternal'),
-        showDivider: false,
-        color: 'default',
-        className: ''
-      },
-      {
-        key: 'exec-log',
-        label: t('override.execLog'),
+        label: t('profiles.editContent'),
+        icon: <FileCode2 className="text-[14px] text-foreground/65" />,
         showDivider: true,
         color: 'default',
         className: ''
-      },
-      {
-        key: 'rollback',
-        label: t('override.rollback'),
-        showDivider: true,
-        color: 'warning',
-        className: 'text-warning'
       },
       {
         key: 'delete',
         label: t('common.delete'),
+        icon: <Trash2 className="text-[14px]" />,
         showDivider: false,
         color: 'danger',
         className: 'text-danger'
       }
-    ]
-    if (info.ext === 'yaml') {
-      const execLogIndex = list.findIndex((i) => i.key === 'exec-log')
-      if (execLogIndex !== -1) list.splice(execLogIndex, 1)
-    }
-    if (!rollbackAvailable) {
-      const rollbackIndex = list.findIndex((item) => item.key === 'rollback')
-      if (rollbackIndex !== -1) list.splice(rollbackIndex, 1)
-    }
-    return list
-  }, [info.ext, rollbackAvailable, t])
+    ],
+    [t]
+  )
 
   const statusLabel = info.global
     ? t('override.status.global')
@@ -160,56 +129,12 @@ const OverrideItem: React.FC<Props> = (props) => {
         setOpenFileEditor(true)
         break
       }
-      case 'open-file': {
-        openFile('override', info.id, info.ext)
-        break
-      }
-      case 'exec-log': {
-        setOpenLog(true)
-        break
-      }
-      case 'rollback': {
-        try {
-          setRollingBack(true)
-          await rollbackOverride(info.id, info.ext)
-          mutateOverrideConfig()
-          setRollbackAvailable(await canRollbackOverride(info.id, info.ext))
-        } catch (e) {
-          notifyError(e)
-        } finally {
-          setRollingBack(false)
-        }
-        break
-      }
       case 'delete': {
         setConfirmOpen(true)
         break
       }
     }
   }
-
-  useEffect(() => {
-    let mounted = true
-
-    const syncRollbackState = async (): Promise<void> => {
-      try {
-        const available = await canRollbackOverride(info.id, info.ext)
-        if (mounted) {
-          setRollbackAvailable(available)
-        }
-      } catch {
-        if (mounted) {
-          setRollbackAvailable(false)
-        }
-      }
-    }
-
-    syncRollbackState()
-
-    return (): void => {
-      mounted = false
-    }
-  }, [info.ext, info.id, openFileEditor])
 
   return (
     <SortableManagementCard
@@ -221,14 +146,11 @@ const OverrideItem: React.FC<Props> = (props) => {
       onPress={() => setOpenFileEditor(true)}
       showUpdateButton={info.type === 'remote'}
       updating={updating}
-      updateDisabled={rollingBack}
+      updateHoverReveal
       onUpdate={async () => {
         setUpdating(true)
         try {
-          const success = await addOverrideItem(info)
-          if (success) {
-            setRollbackAvailable(await canRollbackOverride(info.id, info.ext))
-          }
+          await addOverrideItem(info)
         } catch (e) {
           notifyError(e)
         } finally {
@@ -237,12 +159,23 @@ const OverrideItem: React.FC<Props> = (props) => {
       }}
       menuItems={menuItems}
       onMenuAction={onMenuAction}
+      headerExtra={
+        info.type === 'remote' ? (
+          <span
+            className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-foreground/50"
+            title={dayjs(info.updated).format('YYYY-MM-DD HH:mm:ss')}
+          >
+            {dayjs(info.updated).fromNow()}
+          </span>
+        ) : null
+      }
       modals={
         <>
           {openFileEditor && (
             <EditFileModal
               id={info.id}
               language={info.ext === 'yaml' ? 'yaml' : 'javascript'}
+              onRollbackSuccess={mutateOverrideConfig}
               onClose={() => setOpenFileEditor(false)}
             />
           )}
@@ -268,7 +201,6 @@ const OverrideItem: React.FC<Props> = (props) => {
               }}
             />
           )}
-          {openLog && <ExecLogModal id={info.id} onClose={() => setOpenLog(false)} />}
         </>
       }
       footerContent={
@@ -284,12 +216,15 @@ const OverrideItem: React.FC<Props> = (props) => {
                   radius="full"
                   variant={info.global || isActive ? 'solid' : 'bordered'}
                   className={`${CARD_STYLES.MANAGEMENT_STATUS_BUTTON} ${statusClassName}`}
-                  isDisabled={updating || rollingBack}
+                  isDisabled={updating}
                 >
                   {statusLabel}
                 </Button>
               </DropdownTrigger>
               <DropdownMenu
+                variant="flat"
+                classNames={CARD_STYLES.GLASS_DROPDOWN_MENU}
+                itemClasses={CARD_STYLES.GLASS_DROPDOWN_ITEM}
                 onAction={onStatusAction}
                 selectedKeys={[info.global ? 'global' : isActive ? 'enabled' : 'disabled']}
               >
@@ -299,11 +234,6 @@ const OverrideItem: React.FC<Props> = (props) => {
               </DropdownMenu>
             </Dropdown>
           </div>
-          {info.type === 'remote' && (
-            <div className="flex justify-end">
-              <small>{dayjs(info.updated).fromNow()}</small>
-            </div>
-          )}
         </div>
       }
     />

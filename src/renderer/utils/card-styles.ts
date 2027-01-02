@@ -1,5 +1,7 @@
 const GLASS_POPOVER_CONTENT =
   'rt-glass-popover backdrop-blur-2xl backdrop-saturate-150 bg-white/88 dark:bg-[#1A1E26]/92 rounded-2xl border border-default-200/70 dark:border-white/[0.09] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_48px_-8px_rgba(0,0,0,0.68)] animate-pop-in justify-start max-h-[300px] overflow-y-auto'
+const GLASS_DROPDOWN_CONTENT =
+  'rt-glass-popover backdrop-blur-2xl backdrop-saturate-150 bg-white/92 dark:bg-[#1B1F27]/94 rounded-xl border border-default-200/80 dark:border-white/[0.1] shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_-2px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_16px_36px_-8px_rgba(0,0,0,0.65)] animate-pop-in justify-start min-w-[132px] p-1 max-h-[300px] overflow-y-auto'
 const GLASS_CONTROL_BASE =
   'rt-glass-control bg-white/40 dark:bg-white/[0.045] backdrop-blur-md border border-white/60 dark:border-white/[0.075] shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_1px_2px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045),0_1px_2px_rgba(0,0,0,0.22)]'
 const GLASS_INPUT_STATE =
@@ -189,10 +191,19 @@ export const CARD_STYLES = {
     popoverContent: GLASS_POPOVER_CONTENT
   },
 
-  // Dropdown / Popover style: Matches GLASS_SELECT popover
+  // Dropdown / Popover style: Compact desktop menu surface aligned with context menus
   GLASS_POPOVER: GLASS_POPOVER_CONTENT,
   GLASS_DROPDOWN: {
-    content: GLASS_POPOVER_CONTENT
+    content: GLASS_DROPDOWN_CONTENT
+  },
+  GLASS_DROPDOWN_MENU: {
+    base: 'p-0',
+    list: 'gap-0.5'
+  },
+  GLASS_DROPDOWN_ITEM: {
+    base: 'min-h-[30px] rounded-lg px-2.5 py-1.5 gap-2 transition-colors duration-100 after:bg-default-200/80 dark:after:bg-white/[0.08]',
+    title: 'text-[13px] font-medium leading-tight',
+    description: 'text-[11px] text-foreground/60'
   },
 
   // Data Grid Style

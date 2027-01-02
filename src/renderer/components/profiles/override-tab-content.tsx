@@ -305,7 +305,12 @@ export const OverrideTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | 
                   <Plus className="text-[14px]" />
                 </Button>
               </DropdownTrigger>
-              <DropdownMenu onAction={handleOverrideCreateAction}>
+              <DropdownMenu
+                variant="flat"
+                classNames={CARD_STYLES.GLASS_DROPDOWN_MENU}
+                itemClasses={CARD_STYLES.GLASS_DROPDOWN_ITEM}
+                onAction={handleOverrideCreateAction}
+              >
                 <DropdownItem key="open">{t('profiles.openLocalOverride')}</DropdownItem>
                 <DropdownItem key="new-yaml">{t('profiles.newYamlOverride')}</DropdownItem>
                 <DropdownItem key="new-js">{t('profiles.newJsOverride')}</DropdownItem>

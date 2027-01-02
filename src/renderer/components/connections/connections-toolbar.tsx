@@ -261,6 +261,9 @@ export default function ConnectionsToolbar({
             </Button>
           </DropdownTrigger>
           <DropdownMenu
+            variant="flat"
+            classNames={CARD_STYLES.GLASS_DROPDOWN_MENU}
+            itemClasses={CARD_STYLES.GLASS_DROPDOWN_ITEM}
             aria-label={t('connections.sort')}
             onAction={(key) => {
               const actionKey = String(key)
@@ -331,6 +334,9 @@ export default function ConnectionsToolbar({
             </Button>
           </DropdownTrigger>
           <DropdownMenu
+            variant="flat"
+            classNames={CARD_STYLES.GLASS_DROPDOWN_MENU}
+            itemClasses={CARD_STYLES.GLASS_DROPDOWN_ITEM}
             aria-label={t('connections.viewSwitch')}
             selectionMode="single"
             selectedKeys={new Set([viewMode])}

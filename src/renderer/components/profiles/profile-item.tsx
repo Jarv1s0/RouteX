@@ -8,10 +8,10 @@ import dayjs from '@renderer/utils/dayjs'
 import React, { Key, useMemo, useState } from 'react'
 import EditFileModal from './edit-file-modal'
 import EditInfoModal from './edit-info-modal'
-import { openFile } from '@renderer/api/file'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import ConfirmModal from '../base/base-confirm'
 import { useI18n } from '@renderer/i18n'
+import { FileCode2, Home, SlidersHorizontal, Trash2 } from 'lucide-react'
 
 interface Props {
   info: ProfileItem
@@ -81,6 +81,7 @@ const ProfileItem: React.FC<Props> = (props) => {
       {
         key: 'edit-info',
         label: t('profiles.editInfo'),
+        icon: <SlidersHorizontal className="text-[14px] text-foreground/65" />,
         showDivider: false,
         color: 'default',
         className: ''
@@ -88,13 +89,7 @@ const ProfileItem: React.FC<Props> = (props) => {
       {
         key: 'edit-file',
         label: t('profiles.editContent'),
-        showDivider: false,
-        color: 'default',
-        className: ''
-      },
-      {
-        key: 'open-file',
-        label: t('profiles.openExternal'),
+        icon: <FileCode2 className="text-[14px] text-foreground/65" />,
         showDivider: true,
         color: 'default',
         className: ''
@@ -102,6 +97,7 @@ const ProfileItem: React.FC<Props> = (props) => {
       {
         key: 'delete',
         label: t('common.delete'),
+        icon: <Trash2 className="text-[14px]" />,
         showDivider: false,
         color: 'danger',
         className: 'text-danger'
@@ -111,6 +107,7 @@ const ProfileItem: React.FC<Props> = (props) => {
       list.unshift({
         key: 'home',
         label: t('profiles.home'),
+        icon: <Home className="text-[14px] text-foreground/65" />,
         showDivider: false,
         color: 'default',
         className: ''
@@ -128,10 +125,6 @@ const ProfileItem: React.FC<Props> = (props) => {
       }
       case 'edit-file': {
         setOpenFileEditor(true)
-        break
-      }
-      case 'open-file': {
-        openFile('profile', info.id)
         break
       }
       case 'delete': {
@@ -181,6 +174,9 @@ const ProfileItem: React.FC<Props> = (props) => {
         </Button>
       </DropdownTrigger>
       <DropdownMenu
+        variant="flat"
+        classNames={CARD_STYLES.GLASS_DROPDOWN_MENU}
+        itemClasses={CARD_STYLES.GLASS_DROPDOWN_ITEM}
         onAction={(key) => void onStatusAction(key)}
         selectedKeys={[isCurrent ? 'primary' : isEnabled ? 'enabled' : 'disabled']}
         disabledKeys={[

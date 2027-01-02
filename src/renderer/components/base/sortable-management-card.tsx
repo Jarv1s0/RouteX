@@ -18,6 +18,7 @@ import React, { type Key, type ReactNode } from 'react'
 export interface ManagementCardMenuItem {
   key: string
   label: string
+  icon?: ReactNode
   showDivider: boolean
   color: 'default' | 'danger' | 'warning'
   className: string
@@ -132,7 +133,7 @@ const SortableManagementCard: React.FC<SortableManagementCardProps> = ({
                   </Button>
                 )}
 
-                <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN}>
+                <Dropdown placement="bottom-end" classNames={CARD_STYLES.GLASS_DROPDOWN}>
                   <DropdownTrigger>
                     <Button
                       isIconOnly
@@ -145,12 +146,18 @@ const SortableManagementCard: React.FC<SortableManagementCardProps> = ({
                       <EllipsisVertical className={CARD_STYLES.MANAGEMENT_ACTION_ICON} />
                     </Button>
                   </DropdownTrigger>
-                  <DropdownMenu onAction={(key) => void onMenuAction(key)}>
+                  <DropdownMenu
+                    variant="flat"
+                    classNames={CARD_STYLES.GLASS_DROPDOWN_MENU}
+                    itemClasses={CARD_STYLES.GLASS_DROPDOWN_ITEM}
+                    onAction={(key) => void onMenuAction(key)}
+                  >
                     {menuItems.map((item) => (
                       <DropdownItem
                         showDivider={item.showDivider}
                         key={item.key}
                         color={item.color}
+                        startContent={item.icon}
                         className={item.className}
                       >
                         {item.label}

@@ -396,7 +396,7 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
               <RefreshCw className="text-[14px]" />
             </Button>
 
-            <Dropdown classNames={CARD_STYLES.GLASS_DROPDOWN}>
+            <Dropdown placement="bottom-end" classNames={CARD_STYLES.GLASS_DROPDOWN}>
               <DropdownTrigger>
                 <Button
                   size="sm"
@@ -409,7 +409,12 @@ export const ProfileTabContent: React.FC<{ toolbarContainer?: HTMLDivElement | n
                   <Plus className="text-[14px]" />
                 </Button>
               </DropdownTrigger>
-              <DropdownMenu onAction={handleProfileCreateAction}>
+              <DropdownMenu
+                variant="flat"
+                classNames={CARD_STYLES.GLASS_DROPDOWN_MENU}
+                itemClasses={CARD_STYLES.GLASS_DROPDOWN_ITEM}
+                onAction={handleProfileCreateAction}
+              >
                 <DropdownItem key="open">{t('page.profiles.openLocal')}</DropdownItem>
                 <DropdownItem key="new">{t('page.profiles.newLocal')}</DropdownItem>
                 <DropdownItem key="import">{t('page.profiles.importRemote')}</DropdownItem>
