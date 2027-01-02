@@ -22,8 +22,9 @@ pub(crate) use auto_backup::{
 };
 #[cfg(test)]
 pub(crate) use auto_backup::{
-    app_config_patch_triggers_webdav_backup, apply_auto_backup_signal, next_auto_backup_wait,
-    select_webdav_backups_to_prune, should_notify_webdav_auto_backup_failure,
+    app_config_patch_triggers_webdav_backup, apply_auto_backup_signal,
+    has_usable_webdav_auto_backup_config, next_auto_backup_wait, select_webdav_backups_to_prune,
+    should_notify_webdav_auto_backup_failure,
 };
 
 pub(super) const MAX_WEBDAV_BACKUP_BYTES: u64 = 512 * 1024 * 1024;

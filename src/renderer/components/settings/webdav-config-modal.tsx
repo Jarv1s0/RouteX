@@ -71,6 +71,7 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
   const [autoBackup, setAutoBackup] = useState<boolean>(webdavAutoBackup)
   const [maxBackups, setMaxBackups] = useState<number>(webdavMaxBackups)
   const [backuping, setBackuping] = useState(false)
+  const [loadingBackups, setLoadingBackups] = useState(false)
   const [filenames, setFilenames] = useState<string[]>([])
   const [restoreOpen, setRestoreOpen] = useState(false)
   const pendingPatchRef = useRef<Partial<AppConfig>>({})
@@ -179,6 +180,7 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
   }
 
   const handleBackup = async () => {
+    if (backuping || loadingBackups) return
     setBackuping(true)
     try {
       debouncedPatch.cancel()
@@ -193,6 +195,8 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
   }
 
   const handleOpenRestore = async () => {
+    if (backuping || loadingBackups) return
+    setLoadingBackups(true)
     try {
       debouncedPatch.cancel()
       await flushPendingPatch()
@@ -201,6 +205,8 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
       setRestoreOpen(true)
     } catch (e) {
       notifyError(t('settings.webdav.listFailed', { error: formatErrorMessage(e) }))
+    } finally {
+      setLoadingBackups(false)
     }
   }
 
@@ -334,6 +340,7 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
                       variant="flat"
                       radius="lg"
                       isLoading={backuping}
+                      isDisabled={loadingBackups}
                       startContent={!backuping ? <CloudUpload className="text-base" /> : undefined}
                       onPress={handleBackup}
                       className="h-9 font-medium"
@@ -345,7 +352,11 @@ const WebdavConfigModal: React.FC<Props> = ({ isOpen, onOpenChange }) => {
                       color="secondary"
                       variant="flat"
                       radius="lg"
-                      startContent={<CloudDownload className="text-base" />}
+                      isLoading={loadingBackups}
+                      isDisabled={backuping}
+                      startContent={
+                        !loadingBackups ? <CloudDownload className="text-base" /> : undefined
+                      }
                       onPress={handleOpenRestore}
                       className="h-9 font-medium"
                     >

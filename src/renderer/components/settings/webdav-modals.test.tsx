@@ -32,7 +32,7 @@ vi.mock('@heroui/react', () => ({
   Button: ({
     children,
     onPress,
-    isLoading: _isLoading,
+    isLoading,
     isDisabled,
     isIconOnly: _isIconOnly,
     fullWidth: _fullWidth,
@@ -54,7 +54,13 @@ vi.mock('@heroui/react', () => ({
     color?: string
     size?: string
   }) => (
-    <button type="button" disabled={Boolean(isDisabled)} onClick={onPress} {...props}>
+    <button
+      type="button"
+      disabled={Boolean(isDisabled || isLoading)}
+      aria-busy={Boolean(isLoading) || undefined}
+      onClick={onPress}
+      {...props}
+    >
       {children}
     </button>
   ),
@@ -459,5 +465,41 @@ describe('WebDAV modals', () => {
       screen.queryByText('settings.webdav.lastBackupError:503 Service Unavailable')
     ).toBeNull()
     expect(screen.getByText(/settings\.webdav\.lastBackup:/)).toBeTruthy()
+  })
+
+  it('disables restore button while listing backups and prevents duplicate concurrent requests', async () => {
+    let resolveList!: (files: string[]) => void
+    const listPromise = new Promise<string[]>((resolve) => {
+      resolveList = resolve
+    })
+    mocks.listWebdavBackups.mockReturnValueOnce(listPromise)
+
+    render(<WebdavConfigModal isOpen onOpenChange={vi.fn()} />)
+
+    const restoreBtn = screen.getByRole('button', {
+      name: 'settings.webdav.restore'
+    }) as HTMLButtonElement
+    const backupBtn = screen.getByRole('button', {
+      name: 'settings.webdav.backupNow'
+    }) as HTMLButtonElement
+
+    fireEvent.click(restoreBtn)
+    await waitFor(() => {
+      expect(mocks.listWebdavBackups).toHaveBeenCalledTimes(1)
+    })
+    expect(restoreBtn.disabled).toBe(true)
+    expect(backupBtn.disabled).toBe(true)
+
+    fireEvent.click(restoreBtn)
+    expect(mocks.listWebdavBackups).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolveList(['routex-2027-01-01.zip'])
+      await listPromise
+    })
+
+    expect(restoreBtn.disabled).toBe(false)
+    expect(backupBtn.disabled).toBe(false)
+    expect(screen.getByRole('button', { name: 'routex-2027-01-01.zip' })).toBeTruthy()
   })
 })

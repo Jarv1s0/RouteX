@@ -18,7 +18,7 @@ use crate::desktop::fs_utils::{CONFIG_DIRECTORY_SWAP_LOCK, atomic_write_file, ca
 use crate::desktop::geo_detection::{detect_missing_geo_keys_from_error, detect_required_geo_keys, is_missing_geo_data_error};
 use crate::desktop::geodata::{build_geo_download_candidates, compute_file_sha256_and_len, download_url_to_validated_part_with_clients, is_shared_geodata_valid, parse_content_range_header, record_manifest_entry, validate_geo_data_file};
 use crate::desktop::runtime_dir::{RUNTIME_CHECK_DIR_NAME, link_or_copy_runtime_data_file_with, migrate_legacy_geodata_to_shared, migrate_legacy_runtime_check_dir, prepare_runtime_check_dir, prepare_runtime_check_dir_with_shared, runtime_check_dir_for_work_dir, sync_runtime_data_dir_with_shared};
-use crate::desktop::models::{CoreState, GeoDownloadTaskState, OverrideConfigData, ProfileConfigData, ProfileItemData, ProfileItemInput, QuickRule, QuickRuleProfileConfig, QuickRulesConfigData, TrafficStatsStore, WebdavAutoBackupSignal};
+use crate::desktop::models::{CoreState, GeoDownloadTaskState, OverrideConfigData, ProfileConfigData, ProfileItemData, ProfileItemInput, QuickRule, QuickRuleProfileConfig, QuickRulesConfigData, TrafficStatsStore, WebdavAutoBackupSignal, WebdavConfig};
 use crate::desktop::monitors::{TrafficSampler, traffic_delta, traffic_rate};
 use crate::desktop::network_control::{apply_sysproxy_signature, should_stop_network_detection};
 use crate::desktop::profiles::{ProfileMergeMember, ProfileMergeReport, ProfileStorageSnapshot, active_profile_ids, attach_merged_profile_nodes, build_profile_item, default_remote_profile_name, effective_override_items, effective_profile_only_override_items, is_profile_auto_update_enabled, is_profile_mutation_channel, merge_profile_nodes, override_config_runtime_changed, parse_profile_yaml_value, profile_matches_update_attempt, profile_update_delay_ms, read_bounded_response_text, remove_profile_from_config, rewrite_provider_path, run_override_script, value_name};
@@ -31,7 +31,8 @@ use crate::desktop::service::tasks::{build_routex_autorun_task_xml_for_paths, bu
 use crate::desktop::shell::icons::embedded_app_icon_bytes;
 use crate::desktop::updater::{default_update_manifest_url, normalize_update_channel};
 use crate::desktop::webdav::{
-    app_config_patch_triggers_webdav_backup, apply_auto_backup_signal, next_auto_backup_wait,
+    app_config_patch_triggers_webdav_backup, apply_auto_backup_signal,
+    has_usable_webdav_auto_backup_config, next_auto_backup_wait,
     profile_submission_triggers_webdav_backup, restore_webdav_backup_reader_to_root,
     restore_webdav_backup_to_root, sanitize_webdav_backup_entry, select_webdav_backups_to_prune,
     should_include_in_webdav_backup, should_notify_webdav_auto_backup_failure,

@@ -226,9 +226,15 @@ fn record_webdav_backup_failure(app: &tauri::AppHandle, error_message: &str) {
     }
 }
 
+pub(crate) fn has_usable_webdav_auto_backup_config(config: &WebdavConfig) -> bool {
+    config.auto_backup
+        && !config.url.trim().is_empty()
+        && (config.username.trim().is_empty() || !config.password.trim().is_empty())
+}
+
 fn run_webdav_auto_backup_attempt(app: &tauri::AppHandle) -> Result<bool, String> {
     let config = read_webdav_config(app)?;
-    if !config.auto_backup || !config.backup_pending || config.url.trim().is_empty() {
+    if !has_usable_webdav_auto_backup_config(&config) || !config.backup_pending {
         return Ok(false);
     }
     webdav_backup(app)
@@ -271,7 +277,7 @@ pub(crate) fn start_webdav_auto_backup(app: &tauri::AppHandle) -> Result<(), Str
 
         if pending_deadline.is_none() {
             if let Ok(config) = read_webdav_config(&app_handle) {
-                if config.auto_backup && config.backup_pending && !config.url.trim().is_empty() {
+                if has_usable_webdav_auto_backup_config(&config) && config.backup_pending {
                     pending_deadline = Some(Instant::now());
                 }
             }
@@ -389,7 +395,7 @@ pub(crate) fn notify_webdav_config_changed(app: &tauri::AppHandle) {
     let Ok(config) = read_webdav_config(app) else {
         return;
     };
-    if !config.auto_backup || config.url.trim().is_empty() {
+    if !has_usable_webdav_auto_backup_config(&config) {
         return;
     }
 

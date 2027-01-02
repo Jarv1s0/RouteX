@@ -380,3 +380,39 @@ fn webdav_streaming_reader_restores_from_temp_file_and_rejects_oversized_archive
     );
     assert!(oversized.is_err());
 }
+
+#[test]
+fn webdav_auto_backup_config_requires_password_when_username_is_present() {
+    let base = WebdavConfig {
+        url: "https://dav.jianguoyun.com/dav/".to_string(),
+        username: "alice@example.com".to_string(),
+        password: "app-password".to_string(),
+        dir: "routex".to_string(),
+        auto_backup: true,
+        max_backups: 10,
+        backup_pending: true,
+    };
+
+    assert!(has_usable_webdav_auto_backup_config(&base));
+    assert!(!has_usable_webdav_auto_backup_config(&WebdavConfig {
+        auto_backup: false,
+        ..base.clone()
+    }));
+    assert!(!has_usable_webdav_auto_backup_config(&WebdavConfig {
+        url: "   ".to_string(),
+        ..base.clone()
+    }));
+    assert!(!has_usable_webdav_auto_backup_config(&WebdavConfig {
+        password: String::new(),
+        ..base.clone()
+    }));
+    assert!(!has_usable_webdav_auto_backup_config(&WebdavConfig {
+        password: "   ".to_string(),
+        ..base.clone()
+    }));
+    assert!(has_usable_webdav_auto_backup_config(&WebdavConfig {
+        username: String::new(),
+        password: String::new(),
+        ..base
+    }));
+}
