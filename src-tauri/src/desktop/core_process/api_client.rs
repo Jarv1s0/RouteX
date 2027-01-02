@@ -1,14 +1,9 @@
-use crate::desktop::foundation::mihomo_http_client;
+use crate::desktop::foundation::{diagnostics_enabled, mihomo_http_client};
 use crate::desktop::models::CoreState;
 use crate::desktop::*;
 use std::sync::atomic::AtomicUsize;
 
 const CLOSE_CONNECTIONS_CONCURRENCY: usize = 6;
-
-fn core_request_diagnostics_enabled() -> bool {
-    static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| cfg!(debug_assertions) || std::env::var_os("ROUTEX_DIAGNOSTICS").is_some())
-}
 
 pub(crate) fn core_request(
     state: &CoreState,
@@ -76,7 +71,7 @@ pub(crate) fn core_request(
         return Ok(Value::Null);
     }
     let result = serde_json::from_str::<Value>(&body).map_err(|e| e.to_string());
-    if core_request_diagnostics_enabled() {
+    if diagnostics_enabled() {
         let elapsed_ms = started_at.elapsed().as_millis();
         if elapsed_ms >= 80 || path == "/rules" || path == "/providers/rules" || path == "/proxies" {
             eprintln!(

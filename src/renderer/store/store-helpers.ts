@@ -1,5 +1,3 @@
-import { notifyError } from '@renderer/utils/notify'
-
 export function createLatestFetcher<T>(fetcher: (force?: boolean) => Promise<T>): {
   run: (force?: boolean, onSuccess?: (value: T) => void) => Promise<T | undefined>
 } {
@@ -33,23 +31,5 @@ export function createLatestFetcher<T>(fetcher: (force?: boolean) => Promise<T>)
       pending = request
       return await request
     }
-  }
-}
-
-export async function runConfigMutation(
-  action: () => Promise<void>,
-  options: {
-    errorTitle: string
-    onAfter?: () => void | Promise<void>
-  }
-): Promise<boolean> {
-  try {
-    await action()
-    return true
-  } catch (error) {
-    notifyError(error, { title: options.errorTitle })
-    return false
-  } finally {
-    await options.onAfter?.()
   }
 }

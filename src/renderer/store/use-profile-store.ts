@@ -10,7 +10,8 @@ import {
 } from '@renderer/api/profile'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
 import { translate } from '@renderer/i18n'
-import { createLatestFetcher, runConfigMutation } from './store-helpers'
+import { createLatestFetcher } from './store-helpers'
+import { runConfigMutation } from './config-mutation'
 
 interface ProfileState {
   profileConfig: ProfileConfig | undefined

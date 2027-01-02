@@ -57,6 +57,7 @@ const manualChunkRules: Array<[string, string[]]> = [
       '/node_modules/swr/'
     ]
   ],
+  ['vendor-icons', ['/node_modules/lucide-react/']],
   [
     'vendor-ui',
     [
@@ -66,13 +67,18 @@ const manualChunkRules: Array<[string, string[]]> = [
       '/node_modules/@internationalized/',
       '/node_modules/framer-motion/',
       '/node_modules/motion-dom/',
-      '/node_modules/motion-utils/'
+      '/node_modules/motion-utils/',
+      '/node_modules/sonner/'
     ]
   ]
 ]
 
 function createManualChunks(id: string): string | undefined {
   const normalizedId = id.split('\\').join('/')
+
+  if (normalizedId.includes('vite/preload-helper')) {
+    return 'vendor-core'
+  }
 
   if (!normalizedId.includes('/node_modules/')) {
     return undefined

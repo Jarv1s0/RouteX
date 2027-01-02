@@ -7,7 +7,8 @@ import {
   updateOverrideItem as updateItem
 } from '@renderer/api/override'
 import { translate } from '@renderer/i18n'
-import { createLatestFetcher, runConfigMutation } from './store-helpers'
+import { createLatestFetcher } from './store-helpers'
+import { runConfigMutation } from './config-mutation'
 
 interface OverrideState {
   overrideConfig: OverrideConfig | undefined

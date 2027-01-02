@@ -1,4 +1,4 @@
-use crate::desktop::foundation::read_quick_rules;
+use crate::desktop::foundation::{diagnostics_enabled, read_quick_rules};
 use crate::desktop::geodata::{preflight_geo_data_for_active_profiles, preflight_geo_data_for_controlled_patch, preflight_geo_data_for_profile_change, preflight_geo_data_for_profile_text, preflight_geo_data_for_quick_rule_type, preflight_geo_data_for_restart};
 use crate::desktop::icons::resolve_icon_data_urls;
 use crate::desktop::models::CoreState;
@@ -58,7 +58,10 @@ pub(crate) async fn desktop_check_update(app: tauri::AppHandle) -> Result<Value,
 
     let elapsed_ms = started_at.elapsed().as_millis();
     match &result {
-        Ok(_) => eprintln!("[desktop.invoke] checkUpdate {}ms", elapsed_ms),
+        Ok(_) if diagnostics_enabled() => {
+            eprintln!("[desktop.invoke] checkUpdate {}ms", elapsed_ms)
+        }
+        Ok(_) => {}
         Err(error) if !should_suppress_update_check_error_log(error) => eprintln!(
             "[desktop.invoke] checkUpdate failed in {}ms: {}",
             elapsed_ms, error
@@ -132,6 +135,28 @@ fn init_log_channels() -> HashSet<&'static str> {
         "mihomoRuleProviders",
         "mihomoProxyProviders",
     ])
+}
+
+fn should_log_desktop_invoke_ok(channel: &str, elapsed_ms: u128, diagnostics: bool) -> bool {
+    elapsed_ms >= 80
+        || (diagnostics
+            && LOG_CHANNELS
+                .get_or_init(init_log_channels)
+                .contains(channel))
+}
+
+fn should_log_desktop_invoke_err(
+    channel: &str,
+    elapsed_ms: u128,
+    error: &str,
+    diagnostics: bool,
+) -> bool {
+    !should_suppress_desktop_invoke_error_log(channel, error)
+        && (elapsed_ms >= 80
+            || diagnostics
+            || LOG_CHANNELS
+                .get_or_init(init_log_channels)
+                .contains(channel))
 }
 
 fn patch_touches_geo_keys(value: &Value) -> bool {
@@ -324,21 +349,18 @@ pub(crate) fn desktop_invoke_sync(
     };
 
     let elapsed_ms = started_at.elapsed().as_millis();
-    if elapsed_ms >= 80
-        || LOG_CHANNELS
-            .get_or_init(init_log_channels)
-            .contains(channel.as_str())
-    {
-        match &result {
-            Ok(_) => eprintln!("[desktop.invoke] {} {}ms", channel, elapsed_ms),
-            Err(error) if !should_suppress_desktop_invoke_error_log(&channel, error) => {
-                eprintln!(
-                    "[desktop.invoke] {} failed in {}ms: {}",
-                    channel, elapsed_ms, error
-                )
-            }
-            Err(_) => {}
+    let diagnostics = diagnostics_enabled();
+    match &result {
+        Ok(_) if should_log_desktop_invoke_ok(&channel, elapsed_ms, diagnostics) => {
+            eprintln!("[desktop.invoke] {} {}ms", channel, elapsed_ms)
         }
+        Err(error) if should_log_desktop_invoke_err(&channel, elapsed_ms, error, diagnostics) => {
+            eprintln!(
+                "[desktop.invoke] {} failed in {}ms: {}",
+                channel, elapsed_ms, error
+            )
+        }
+        _ => {}
     }
 
     result
@@ -371,8 +393,33 @@ pub(crate) async fn desktop_invoke(
 
 #[cfg(test)]
 mod tests {
-    use super::quick_rule_preflight_type_from_args;
+    use super::{
+        quick_rule_preflight_type_from_args, should_log_desktop_invoke_err,
+        should_log_desktop_invoke_ok,
+    };
     use serde_json::json;
+
+    #[test]
+    fn desktop_invoke_logging_gates_routine_channel_logs_by_diagnostics_flag() {
+        assert!(!should_log_desktop_invoke_ok("mihomoRules", 12, false));
+        assert!(should_log_desktop_invoke_ok("mihomoRules", 12, true));
+        assert!(should_log_desktop_invoke_ok("mihomoRules", 80, false));
+        assert!(!should_log_desktop_invoke_ok("mihomoVersion", 12, true));
+        assert!(should_log_desktop_invoke_ok("mihomoVersion", 95, false));
+
+        assert!(should_log_desktop_invoke_err(
+            "mihomoRules",
+            12,
+            "failed to read rules",
+            false
+        ));
+        assert!(!should_log_desktop_invoke_err(
+            "mihomoProxyDelay",
+            200,
+            "Mihomo API request failed: 504 Gateway Timeout",
+            true
+        ));
+    }
 
     #[test]
     fn quick_rule_preflight_reads_rule_type_at_actual_ipc_arg_positions() {

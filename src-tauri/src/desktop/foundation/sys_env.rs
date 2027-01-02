@@ -5,6 +5,11 @@ use crate::desktop::constants::{ROUTEX_AUTORUN_TASK_NAME, ROUTEX_RUN_TASK_NAME};
 use crate::desktop::data_migration::ensure_windows_app_data_root_migrated;
 use crate::desktop::*;
 
+pub(crate) fn diagnostics_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| cfg!(debug_assertions) || std::env::var_os("ROUTEX_DIAGNOSTICS").is_some())
+}
+
 pub(crate) fn tauri_build_variant() -> &'static str {
     match option_env!("ROUTEX_TAURI_BUILD_VARIANT") {
         Some("dev") => "dev",
