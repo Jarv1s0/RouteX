@@ -1,5 +1,5 @@
-import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
+import { useAppConfigSelector } from '@renderer/hooks/use-app-config'
+import { useControledMihomoConfigSelector } from '@renderer/hooks/use-controled-mihomo-config'
 import { Network } from 'lucide-react'
 import React from 'react'
 import { toggleTunMode, TunPermissionError } from '@renderer/utils/core-toggles'
@@ -20,11 +20,10 @@ function isLikelyPermissionError(message: string): boolean {
 
 const TunSwitcher: React.FC = () => {
   const { t } = useI18n()
-  const { appConfig } = useAppConfig()
-  const { corePermissionMode = 'elevated' } = appConfig || {}
-  const { controledMihomoConfig } = useControledMihomoConfig()
-  const { tun } = controledMihomoConfig || {}
-  const { enable } = tun || {}
+  const corePermissionMode = useAppConfigSelector(
+    (appConfig) => appConfig?.corePermissionMode ?? 'elevated'
+  )
+  const enable = useControledMihomoConfigSelector((config) => config?.tun?.enable)
 
   const onChange = async (enable: boolean): Promise<void> => {
     try {

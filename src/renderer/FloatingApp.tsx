@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import MihomoIcon from './components/base/mihomo-icon'
 import { calcTraffic } from './utils/calc'
 import { showContextMenu, triggerMainWindow } from './api/window'
-import { useAppConfig } from './hooks/use-app-config'
-import { useControledMihomoConfig } from './hooks/use-controled-mihomo-config'
+import { useAppConfigShallowSelector } from './hooks/use-app-config'
+import { useControledMihomoConfigSelector } from './hooks/use-controled-mihomo-config'
 import { useI18n } from './i18n'
 import { subscribeDesktopTraffic } from './api/mihomo'
 import { handleKeyboardActivate } from './utils/keyboard'
@@ -55,12 +55,11 @@ export function getSpinDurationSeconds(totalTraffic: number): number {
 
 const FloatingApp: React.FC = () => {
   const { t } = useI18n()
-  const { appConfig } = useAppConfig()
-  const { controledMihomoConfig } = useControledMihomoConfig()
-  const { sysProxy, spinFloatingIcon = false } = appConfig || {}
-  const { tun } = controledMihomoConfig || {}
-  const sysProxyEnabled = sysProxy?.enable
-  const tunEnabled = tun?.enable
+  const { sysProxyEnabled, spinFloatingIcon } = useAppConfigShallowSelector((appConfig) => ({
+    sysProxyEnabled: appConfig?.sysProxy?.enable,
+    spinFloatingIcon: appConfig?.spinFloatingIcon ?? false
+  }))
+  const tunEnabled = useControledMihomoConfigSelector((config) => config?.tun?.enable)
 
   const [traffic, setTraffic] = useState({ upload: 0, download: 0 })
   const lastVisualUpdateAtRef = useRef(0)

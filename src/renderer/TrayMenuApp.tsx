@@ -3,8 +3,8 @@ import { Accordion, AccordionItem, Button, Chip, ScrollShadow } from '@heroui/re
 import { CircleCheck, Layers, RefreshCw, X } from 'lucide-react'
 import EmptyState from '@renderer/components/base/empty-state'
 import { DEFAULT_DELAY_THRESHOLDS } from '@shared/defaults/app'
-import { useAppConfig } from './hooks/use-app-config'
-import { useControledMihomoConfig } from './hooks/use-controled-mihomo-config'
+import { useAppConfigShallowSelector } from './hooks/use-app-config'
+import { useControledMihomoConfigShallowSelector } from './hooks/use-controled-mihomo-config'
 import { useGroups } from './hooks/use-groups'
 import { subscribeDesktopTraffic } from './api/mihomo'
 import { calcTraffic } from './utils/calc'
@@ -54,13 +54,14 @@ TrayTrafficBar.displayName = 'TrayTrafficBar'
 const TrayMenuApp: React.FC = () => {
   const { t } = useI18n()
   const { groups } = useGroups()
-  const { appConfig } = useAppConfig()
-  const { controledMihomoConfig } = useControledMihomoConfig()
-  const { sysProxy, delayThresholds = DEFAULT_DELAY_THRESHOLDS } = appConfig || {}
-  const { tun, mode } = controledMihomoConfig || {}
-
-  const sysProxyEnabled = sysProxy?.enable ?? false
-  const tunEnabled = tun?.enable ?? false
+  const { sysProxyEnabled, delayThresholds } = useAppConfigShallowSelector((appConfig) => ({
+    sysProxyEnabled: appConfig?.sysProxy?.enable ?? false,
+    delayThresholds: appConfig?.delayThresholds ?? DEFAULT_DELAY_THRESHOLDS
+  }))
+  const { tunEnabled, mode } = useControledMihomoConfigShallowSelector((config) => ({
+    tunEnabled: config?.tun?.enable ?? false,
+    mode: config?.mode
+  }))
   const modeOptions = useMemo(
     () =>
       [

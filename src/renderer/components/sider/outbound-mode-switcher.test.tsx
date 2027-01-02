@@ -13,12 +13,20 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@renderer/hooks/use-app-config', () => ({
-  useAppConfig: () => ({ appConfig: { autoCloseConnection: true } })
+  useAppConfig: () => ({ appConfig: { autoCloseConnection: true } }),
+  useAppConfigSelector: (selector: (appConfig: { autoCloseConnection: boolean }) => unknown) =>
+    selector({ autoCloseConnection: true })
 }))
 
 vi.mock('@renderer/hooks/use-controled-mihomo-config', () => ({
   useControledMihomoConfig: () => ({
     controledMihomoConfig: { mode: 'rule' },
+    patchControledMihomoConfig: mocks.patchControledMihomoConfig
+  }),
+  useControledMihomoConfigSelector: (selector: (config: { mode: string }) => unknown) =>
+    selector({ mode: 'rule' }),
+  useControledMihomoConfigActions: () => ({
+    mutateControledMihomoConfig: vi.fn(),
     patchControledMihomoConfig: mocks.patchControledMihomoConfig
   })
 }))

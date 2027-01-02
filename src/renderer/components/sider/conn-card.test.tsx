@@ -85,24 +85,24 @@ describe('ConnCard speed animation', () => {
     }
   }
 
-  it('animates smoothly within the same unit over 1s and switches immediately across unit boundaries', () => {
+  it('animates smoothly within the same unit over 350ms and switches immediately across unit boundaries', () => {
     const { container } = render(<ConnCard />)
 
-    // First sample: 200 B/s download (stays in B unit -> animates 0 -> 200 over 1000ms)
+    // First sample: 200 B/s download (stays in B unit -> animates 0 -> 200 over 350ms)
     act(() => {
       mocks.trafficHandler?.({ up: 0, down: 200 })
     })
     expect(rafQueue.length).toBe(1)
 
-    // Midpoint at 500ms -> ~100 B/s
+    // Midpoint at 175ms -> ~100 B/s
     act(() => {
-      flushFramesAt(1500)
+      flushFramesAt(1175)
     })
     expect(container.textContent).toContain('100.0')
 
-    // End at 1000ms -> exact 200.0 B/s and no more frames queued
+    // End at 350ms -> exact 200.0 B/s and no more frames queued
     act(() => {
-      flushFramesAt(2000)
+      flushFramesAt(1350)
     })
     expect(container.textContent).toContain('200.0')
     expect(rafQueue).toHaveLength(0)

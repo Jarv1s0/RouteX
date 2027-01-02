@@ -218,7 +218,7 @@ const ConnectionItemComponent: React.FC<Props> = ({
               </span>
 
               <div
-                className={`absolute right-0 top-0 flex items-center justify-end gap-1 transition-all duration-200 ${isHidden ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-1.5 group-hover:opacity-100 group-hover:translate-x-0'}`}
+                className={`absolute right-0 top-0 flex items-center justify-end gap-1 transition-[opacity,transform] duration-200 ${isHidden ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-1.5 group-hover:opacity-100 group-hover:translate-x-0'}`}
               >
                 {(hide || unhide) && (
                   <Button
@@ -226,7 +226,7 @@ const ConnectionItemComponent: React.FC<Props> = ({
                     variant={isHidden ? 'solid' : 'flat'}
                     isIconOnly
                     size="sm"
-                    className={`h-6 w-6 min-w-[24px] transition-all ${isHidden ? 'shadow-lg shadow-primary/40' : 'bg-default-100 hover:bg-default-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.11] text-foreground/75 hover:text-foreground'}`}
+                    className={`h-6 w-6 min-w-[24px] transition-colors ${isHidden ? 'shadow-lg shadow-primary/40' : 'bg-default-100 hover:bg-default-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.11] text-foreground/75 hover:text-foreground'}`}
                     onPress={handleHide}
                     aria-label={
                       isHidden ? t('connections.unhideConnection') : t('connections.hideConnection')

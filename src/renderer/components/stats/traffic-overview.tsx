@@ -129,7 +129,7 @@ const TrafficOverview: React.FC<TrafficOverviewProps> = ({
                 key={sessionTotalFormatted.unit}
                 end={sessionTotalFormatted.val}
                 decimals={sessionTotalFormatted.decimals}
-                duration={1}
+                duration={0.35}
                 preserveValue
               />
             </span>

@@ -1,5 +1,5 @@
-import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
+import { useAppConfigActions, useAppConfigShallowSelector } from '@renderer/hooks/use-app-config'
+import { useControledMihomoConfigSelector } from '@renderer/hooks/use-controled-mihomo-config'
 import { Globe } from 'lucide-react'
 import React from 'react'
 import { useI18n } from '@renderer/i18n'
@@ -9,11 +9,13 @@ import SidebarStatusCapsule from './sidebar-status-capsule'
 
 const SysproxySwitcher: React.FC = () => {
   const { t } = useI18n()
-  const { appConfig, patchAppConfig } = useAppConfig()
-  const { sysProxy, onlyActiveDevice = false } = appConfig || {}
-  const { enable, mode } = sysProxy || {}
-  const { controledMihomoConfig } = useControledMihomoConfig()
-  const { 'mixed-port': mixedPort } = controledMihomoConfig || {}
+  const { patchAppConfig } = useAppConfigActions()
+  const { enable, mode, onlyActiveDevice } = useAppConfigShallowSelector((appConfig) => ({
+    enable: appConfig?.sysProxy?.enable,
+    mode: appConfig?.sysProxy?.mode,
+    onlyActiveDevice: appConfig?.onlyActiveDevice ?? false
+  }))
+  const mixedPort = useControledMihomoConfigSelector((config) => config?.['mixed-port'])
 
   const disabled = mixedPort == 0
   const onChange = async (enable: boolean): Promise<void> => {

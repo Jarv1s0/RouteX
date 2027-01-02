@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect } from 'react'
 import { useTheme } from 'next-themes'
-import { useAppConfig } from '@renderer/hooks/use-app-config'
+import { useAppConfigShallowSelector } from '@renderer/hooks/use-app-config'
 import { applyReduceTransparencyClass, applyTheme } from '@renderer/api/theme'
 import { platform } from '@renderer/utils/init'
 import { DEFAULT_CUSTOM_THEME } from '@shared/defaults/app'
@@ -9,12 +9,15 @@ import { DEFAULT_CUSTOM_THEME } from '@shared/defaults/app'
  * 同步应用主题、自定义样式表与减弱透明类名到当前窗口。
  */
 export const WindowThemeBridge: React.FC = () => {
-  const { appConfig } = useAppConfig()
+  const { hasAppConfig, appTheme, customTheme, reduceTransparency } = useAppConfigShallowSelector(
+    (appConfig) => ({
+      hasAppConfig: Boolean(appConfig),
+      appTheme: appConfig?.appTheme || 'system',
+      customTheme: appConfig?.customTheme || DEFAULT_CUSTOM_THEME,
+      reduceTransparency: appConfig?.reduceTransparency ?? false
+    })
+  )
   const { setTheme } = useTheme()
-  const hasAppConfig = Boolean(appConfig)
-  const appTheme = appConfig?.appTheme || 'system'
-  const customTheme = appConfig?.customTheme || DEFAULT_CUSTOM_THEME
-  const reduceTransparency = appConfig?.reduceTransparency ?? false
 
   useLayoutEffect(() => {
     document.documentElement.dataset.platform = platform

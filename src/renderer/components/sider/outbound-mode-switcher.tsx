@@ -1,6 +1,9 @@
 import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from '@heroui/react'
-import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
+import { useAppConfigSelector } from '@renderer/hooks/use-app-config'
+import {
+  useControledMihomoConfigActions,
+  useControledMihomoConfigSelector
+} from '@renderer/hooks/use-controled-mihomo-config'
 import { useGroupsStore } from '@renderer/store/use-groups-store'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { SEND, sendIpc } from '@renderer/utils/ipc-channels'
@@ -34,10 +37,11 @@ const OUTBOUND_MODES = [
 
 const OutboundModeSwitcher: React.FC = () => {
   const { t } = useI18n()
-  const { controledMihomoConfig, patchControledMihomoConfig } = useControledMihomoConfig()
-  const { appConfig } = useAppConfig()
-  const { autoCloseConnection = true } = appConfig || {}
-  const { mode } = controledMihomoConfig || {}
+  const mode = useControledMihomoConfigSelector((config) => config?.mode)
+  const { patchControledMihomoConfig } = useControledMihomoConfigActions()
+  const autoCloseConnection = useAppConfigSelector(
+    (appConfig) => appConfig?.autoCloseConnection ?? true
+  )
   const [switching, setSwitching] = useState(false)
 
   const onChangeMode = async (newMode: OutboundMode): Promise<void> => {

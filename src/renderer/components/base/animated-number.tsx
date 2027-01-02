@@ -12,34 +12,63 @@ function formatAnimatedValue(value: number, decimals: number): string {
   return decimals > 0 ? value.toFixed(decimals) : Math.round(value).toString()
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
 const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   end,
   decimals = 0,
-  duration = 1,
+  duration = 0.35,
   preserveValue = false,
   className
 }) => {
-  const [displayValue, setDisplayValue] = React.useState(end)
+  const spanRef = React.useRef<HTMLSpanElement>(null)
   const latestValueRef = React.useRef(end)
+  const initialContentRef = React.useRef(formatAnimatedValue(end, decimals))
 
   React.useEffect(() => {
     const startValue = preserveValue ? latestValueRef.current : 0
+    const writeText = (value: number): void => {
+      const node = spanRef.current
+      if (!node) return
+      const nextText = formatAnimatedValue(value, decimals)
+      if (node.textContent !== nextText) {
+        node.textContent = nextText
+      }
+    }
 
-    if (duration <= 0 || startValue === end) {
+    if (
+      duration <= 0 ||
+      startValue === end ||
+      (typeof document !== 'undefined' && document.hidden) ||
+      prefersReducedMotion()
+    ) {
       latestValueRef.current = end
-      setDisplayValue(end)
+      writeText(end)
       return
     }
 
     const startTime = performance.now()
+    const durationMs = duration * 1000
     let frameId = 0
 
     const tick = (now: number): void => {
-      const progress = Math.min((now - startTime) / (duration * 1000), 1)
+      if (typeof document !== 'undefined' && document.hidden) {
+        latestValueRef.current = end
+        writeText(end)
+        return
+      }
+
+      const progress = Math.min((now - startTime) / durationMs, 1)
       const nextValue = startValue + (end - startValue) * progress
 
       latestValueRef.current = nextValue
-      setDisplayValue(nextValue)
+      writeText(nextValue)
 
       if (progress < 1) {
         frameId = window.requestAnimationFrame(tick)
@@ -47,7 +76,7 @@ const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
       }
 
       latestValueRef.current = end
-      setDisplayValue(end)
+      writeText(end)
     }
 
     frameId = window.requestAnimationFrame(tick)
@@ -55,16 +84,14 @@ const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
     return () => {
       window.cancelAnimationFrame(frameId)
     }
-  }, [duration, end, preserveValue])
+  }, [decimals, duration, end, preserveValue])
 
-  const content = formatAnimatedValue(displayValue, decimals)
-
-  if (className) {
-    return <span className={className}>{content}</span>
-  }
-
-  return <>{content}</>
+  return (
+    <span ref={spanRef} className={className}>
+      {initialContentRef.current}
+    </span>
+  )
 }
 
-export default AnimatedNumber
+export default React.memo(AnimatedNumber)
 

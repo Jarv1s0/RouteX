@@ -12,7 +12,7 @@ import { useI18n } from '@renderer/i18n'
 import AnimatedNumber from '@renderer/components/base/animated-number'
 
 const SIDEBAR_TRAFFIC_VISUAL_INTERVAL_MS = 1000
-const SIDEBAR_TRAFFIC_ANIMATION_DURATION_SECONDS = 1
+const SIDEBAR_TRAFFIC_ANIMATION_DURATION_SECONDS = 0.35
 
 interface Props {
   iconOnly?: boolean

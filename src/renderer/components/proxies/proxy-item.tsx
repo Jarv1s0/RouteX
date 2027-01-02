@@ -184,7 +184,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                     isDisabled={isLoading}
                     onPress={onDelay}
                     variant="light"
-                    className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 dark:hover:bg-white/[0.08] transition-all"
+                    className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 dark:hover:bg-white/[0.08] transition-colors"
                   >
                     {isLoading ? (
                       <Spinner size="sm" color="current" classNames={{ wrapper: 'w-3.5 h-3.5' }} />
@@ -296,7 +296,7 @@ const ProxyItemComponent: React.FC<Props> = (props) => {
                     isDisabled={isLoading}
                     onPress={onDelay}
                     variant="light"
-                    className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 dark:hover:bg-white/[0.08] transition-all"
+                    className="h-[26px] min-w-[48px] px-2 p-0 text-[11.5px] font-mono font-bold tracking-tight hover:bg-default-100/50 dark:hover:bg-white/[0.08] transition-colors"
                   >
                     {isLoading ? (
                       <Spinner size="sm" color="current" classNames={{ wrapper: 'w-3.5 h-3.5' }} />

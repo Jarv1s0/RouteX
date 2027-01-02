@@ -1,7 +1,7 @@
 import React, { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
-import { useAppConfig } from '@renderer/hooks/use-app-config'
+import { useAppConfigActions, useAppConfigSelector } from '@renderer/hooks/use-app-config'
 import { zhCN, type TranslationDictionary } from './locales/zh-CN'
 
 export type Locale = 'zh-CN' | 'en-US'
@@ -84,10 +84,11 @@ export function translate(key: TranslationKey, values?: Record<string, string | 
 }
 
 export const I18nProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { appConfig, patchAppConfig } = useAppConfig()
+  const configuredLanguageRaw = useAppConfigSelector((appConfig) => appConfig?.language)
+  const { patchAppConfig } = useAppConfigActions()
   const [localLanguage, setLocalLanguage] = useState<LanguagePreference>('system')
   const [loadedRevision, setLoadedRevision] = useState(0)
-  const configuredLanguage = normalizeLanguage(appConfig?.language)
+  const configuredLanguage = normalizeLanguage(configuredLanguageRaw)
   const language = configuredLanguage || localLanguage
   const locale = resolveLocale(language)
   const dayjsLocale = locale === 'zh-CN' ? 'zh-cn' : 'en'

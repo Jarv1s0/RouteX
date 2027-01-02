@@ -9,7 +9,7 @@ import {
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { RotateCw, Cpu } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
-import { useAppConfig } from '@renderer/hooks/use-app-config'
+import { useAppConfigSelector } from '@renderer/hooks/use-app-config'
 import { ON, onIpc } from '@renderer/utils/ipc-channels'
 import { CARD_STYLES } from '@renderer/utils/card-styles'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
@@ -27,10 +27,9 @@ interface Props {
 }
 
 const MihomoCoreCard: React.FC<Props> = (props) => {
-  const { appConfig } = useAppConfig()
+  const core = useAppConfigSelector((appConfig) => appConfig?.core ?? 'mihomo')
   const { t } = useI18n()
   const { iconOnly, compact, className = '' } = props
-  const { core = 'mihomo' } = appConfig || {}
   const [version, setVersion] = useState<ControllerVersion | null>(null)
 
   const location = useLocation()
@@ -158,7 +157,7 @@ const MihomoCoreCard: React.FC<Props> = (props) => {
         <div className="flex items-center gap-1.5 flex-1 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none">
           <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
             <Cpu
-              className={`text-[16px] transition-all duration-150 group-hover:scale-110 ${
+              className={`text-[16px] transition-[transform,color] duration-150 group-hover:scale-110 ${
                 match ? 'text-primary' : 'text-foreground/85 group-hover:text-primary'
               }`}
             />

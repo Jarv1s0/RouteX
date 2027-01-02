@@ -25,13 +25,21 @@ vi.mock('./use-app-config', () => ({
   useAppConfig: () => ({
     appConfig: mocks.appConfig,
     patchAppConfig: mocks.patchAppConfig
+  }),
+  useAppConfigShallowSelector: (selector: (appConfig: typeof mocks.appConfig) => unknown) =>
+    selector(mocks.appConfig),
+  useAppConfigActions: () => ({
+    mutateAppConfig: vi.fn(),
+    patchAppConfig: mocks.patchAppConfig
   })
 }))
 
 vi.mock('./use-controled-mihomo-config', () => ({
   useControledMihomoConfig: () => ({
     controledMihomoConfig: { mode: 'rule' }
-  })
+  }),
+  useControledMihomoConfigSelector: (selector: (config: { mode: string }) => unknown) =>
+    selector({ mode: 'rule' })
 }))
 
 vi.mock('./use-groups', () => ({

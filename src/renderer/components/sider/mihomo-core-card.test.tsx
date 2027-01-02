@@ -44,7 +44,9 @@ vi.mock('@renderer/routes', () => ({
 }))
 
 vi.mock('@renderer/hooks/use-app-config', () => ({
-  useAppConfig: () => ({ appConfig: { core: 'mihomo' } })
+  useAppConfig: () => ({ appConfig: { core: 'mihomo' } }),
+  useAppConfigSelector: (selector: (appConfig: { core: string }) => unknown) =>
+    selector({ core: 'mihomo' })
 }))
 
 vi.mock('@renderer/hooks/use-mihomo-latest-version', () => ({

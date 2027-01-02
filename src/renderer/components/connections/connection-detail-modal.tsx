@@ -1,7 +1,7 @@
 import React from 'react'
 import { ModalBody, Tooltip, Chip, Button } from '@heroui/react'
 import { CirclePlus, Globe, Unlink } from 'lucide-react'
-import { useAppConfig } from '@renderer/hooks/use-app-config'
+import { useAppConfigShallowSelector } from '@renderer/hooks/use-app-config'
 import { useGroups } from '@renderer/hooks/use-groups'
 import BaseModal from '@renderer/components/base/base-modal'
 import DetailModalHeroHeader from '@renderer/components/base/detail-modal-hero-header'
@@ -23,7 +23,9 @@ interface Props {
 const ConnectionDetailModal: React.FC<Props> = (props) => {
   const { connection, onClose, onDisconnect, onCreateRule } = props
   const { t } = useI18n()
-  const { appConfig: { delayThresholds = DEFAULT_DELAY_THRESHOLDS } = {} } = useAppConfig()
+  const delayThresholds = useAppConfigShallowSelector(
+    (appConfig) => appConfig?.delayThresholds ?? DEFAULT_DELAY_THRESHOLDS
+  )
   const { groups = [] } = useGroups()
 
   // 格式化 IP 和 端口

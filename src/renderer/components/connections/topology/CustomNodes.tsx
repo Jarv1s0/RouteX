@@ -4,7 +4,7 @@ import { Card, Avatar } from '@heroui/react'
 import { useI18n } from '@renderer/i18n'
 
 const TOPOLOGY_NODE_SURFACE =
-  'bg-white/85 dark:bg-[#1A1E26]/92 backdrop-blur-md hover:bg-white dark:hover:bg-[#222730]/96'
+  'bg-white/92 dark:bg-[#1A1E26]/95 hover:bg-white dark:hover:bg-[#222730]/98'
 
 interface ThemeClasses {
   hex: string

@@ -8,7 +8,7 @@ import CountryFlag from '@renderer/components/base/country-flag'
 import FlaggedName from '@renderer/components/base/flagged-name'
 import { useResolvedImageSrc } from '@renderer/components/base/remote-image'
 import React, { useMemo } from 'react'
-import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
+import { useControledMihomoConfigSelector } from '@renderer/hooks/use-controled-mihomo-config'
 import { navigateSidebarRoute, preloadSidebarRoute } from '@renderer/routes'
 import { useI18n } from '@renderer/i18n'
 
@@ -26,8 +26,7 @@ type ProxyLookupItem = {
 const ProxyCard: React.FC<Props> = (props) => {
   const { iconOnly } = props
   const { t } = useI18n()
-  const { controledMihomoConfig } = useControledMihomoConfig()
-  const { mode } = controledMihomoConfig || {}
+  const mode = useControledMihomoConfigSelector((config) => config?.mode)
   const location = useLocation()
   const match = location.pathname.includes('/proxies')
   const { groups = [] } = useGroups()
@@ -137,7 +136,7 @@ const ProxyCard: React.FC<Props> = (props) => {
           <div className="flex items-center gap-1.5">
             <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
               <Rocket
-                className={`text-[16px] transition-all duration-150 group-hover:scale-110 group-hover:text-primary ${
+                className={`text-[16px] transition-[transform,color] duration-150 group-hover:scale-110 group-hover:text-primary ${
                   match ? 'text-primary' : 'text-foreground/85'
                 }`}
               />

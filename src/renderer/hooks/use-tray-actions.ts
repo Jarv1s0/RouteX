@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useAppConfig } from './use-app-config'
-import { useControledMihomoConfig } from './use-controled-mihomo-config'
+import { useAppConfigActions, useAppConfigShallowSelector } from './use-app-config'
+import { useControledMihomoConfigSelector } from './use-controled-mihomo-config'
 import { useGroups } from './use-groups'
 import { quitApp } from '@renderer/api/app'
 import {
@@ -23,16 +23,15 @@ import { applyOutboundModeChange } from '@renderer/utils/outbound-mode'
 export function useTrayActions() {
   const { t } = useI18n()
   const { mutate } = useGroups()
-  const { appConfig, patchAppConfig } = useAppConfig()
-  const { controledMihomoConfig } = useControledMihomoConfig()
-
-  const {
-    autoCloseConnection = true,
-    onlyActiveDevice = false,
-    showFloatingWindow: showFloating = false,
-    corePermissionMode = 'elevated'
-  } = appConfig || {}
-  const { mode } = controledMihomoConfig || {}
+  const { patchAppConfig } = useAppConfigActions()
+  const { autoCloseConnection, onlyActiveDevice, showFloating, corePermissionMode } =
+    useAppConfigShallowSelector((appConfig) => ({
+      autoCloseConnection: appConfig?.autoCloseConnection ?? true,
+      onlyActiveDevice: appConfig?.onlyActiveDevice ?? false,
+      showFloating: appConfig?.showFloatingWindow ?? false,
+      corePermissionMode: appConfig?.corePermissionMode ?? 'elevated'
+    }))
+  const mode = useControledMihomoConfigSelector((config) => config?.mode)
 
   const [testingGroup, setTestingGroup] = useState<string | null>(null)
   const [busyAction, setBusyAction] = useState<string | null>(null)

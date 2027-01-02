@@ -59,6 +59,7 @@ export default function ConnectionsContent({
   handleVisibleRangeChange
 }: ConnectionsContentProps): React.ReactNode {
   const { t } = useI18n()
+  const selectedId = selected?.id
   const renderConnectionItem = useCallback(
     (index: number, connection: ControllerConnectionDetail) => {
       const processPath = connection.metadata.processPath || ''
@@ -73,7 +74,7 @@ export default function ConnectionsContent({
         <ConnectionItem
           setSelected={setSelected}
           setIsDetailModalOpen={setIsDetailModalOpen}
-          selectedId={selected?.id}
+          selectedId={selectedId}
           iconUrl={iconUrl}
           displayIcon={displayIcon && findProcessMode !== 'off'}
           displayName={displayName}
@@ -99,7 +100,7 @@ export default function ConnectionsContent({
       hiddenRules,
       hideConnection,
       iconMap,
-      selected,
+      selectedId,
       setIsDetailModalOpen,
       setSelected,
       timeRefreshTrigger,

@@ -240,8 +240,8 @@ const ConnectionRowComponent: React.FC<RowProps> = ({
             className={`rt-table-cell px-3 py-2.5 text-sm border-b border-default-200/45 dark:border-white/[0.055] transition-colors ${
               isPinned
                 ? isSelected
-                  ? 'rt-table-pinned-cell bg-white/92 dark:bg-[#181D25]/96 backdrop-blur-md'
-                  : 'rt-table-pinned-cell bg-white/90 dark:bg-[#14171D]/95 backdrop-blur-md'
+                  ? 'rt-table-pinned-cell bg-white/96 dark:bg-[#181D25]/98'
+                  : 'rt-table-pinned-cell bg-white/95 dark:bg-[#14171D]/98'
                 : ''
             } ${shadowClass}`}
             style={{ ...columnStyles[col], width: columnWidths[col] || DEFAULT_COLUMN_WIDTHS[col] }}

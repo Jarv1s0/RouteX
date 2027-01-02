@@ -82,11 +82,17 @@ vi.mock('@renderer/components/base/empty-state', () => ({
 }))
 
 vi.mock('./hooks/use-app-config', () => ({
-  useAppConfig: () => ({ appConfig: { sysProxy: { enable: true } } })
+  useAppConfig: () => ({ appConfig: { sysProxy: { enable: true } } }),
+  useAppConfigShallowSelector: (
+    selector: (appConfig: { sysProxy: { enable: boolean } }) => unknown
+  ) => selector({ sysProxy: { enable: true } })
 }))
 
 vi.mock('./hooks/use-controled-mihomo-config', () => ({
-  useControledMihomoConfig: () => ({ controledMihomoConfig: { tun: { enable: false }, mode: 'rule' } })
+  useControledMihomoConfig: () => ({ controledMihomoConfig: { tun: { enable: false }, mode: 'rule' } }),
+  useControledMihomoConfigShallowSelector: (
+    selector: (config: { tun: { enable: boolean }; mode: string }) => unknown
+  ) => selector({ tun: { enable: false }, mode: 'rule' })
 }))
 
 vi.mock('./hooks/use-groups', () => ({

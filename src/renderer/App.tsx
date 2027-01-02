@@ -2,7 +2,7 @@ import { notifyError } from '@renderer/utils/notify'
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useRoutes } from 'react-router-dom'
 import routes, { setRouterNavigate } from '@renderer/routes'
-import { useAppConfig } from '@renderer/hooks/use-app-config'
+import { useAppConfigActions, useAppConfigShallowSelector } from '@renderer/hooks/use-app-config'
 import { platform } from '@renderer/utils/init'
 import { useConnectionsStore } from '@renderer/store/use-connections-store'
 import { useTrafficStore } from '@renderer/store/use-traffic-store'
@@ -25,12 +25,15 @@ const SIDER_WIDTH_CSS_VAR = '--sider-width'
 type ConnectionListenerMode = 'off' | 'summary' | 'full'
 
 const App: React.FC = () => {
-  const { appConfig, patchAppConfig } = useAppConfig()
-  const {
-    siderWidth = DEFAULT_SIDER_WIDTH,
-    updateChannel = 'stable',
-    collapseSidebar = false
-  } = appConfig || {}
+  const { patchAppConfig } = useAppConfigActions()
+  const { hasAppConfig, siderWidth, updateChannel, collapseSidebar } = useAppConfigShallowSelector(
+    (appConfig) => ({
+      hasAppConfig: Boolean(appConfig),
+      siderWidth: appConfig?.siderWidth ?? DEFAULT_SIDER_WIDTH,
+      updateChannel: appConfig?.updateChannel ?? 'stable',
+      collapseSidebar: appConfig?.collapseSidebar ?? false
+    })
+  )
 
   const narrowWidth = platform === 'darwin' ? 70 : 60
   const initialSiderWidth = collapseSidebar
@@ -178,7 +181,7 @@ const App: React.FC = () => {
   }, [siderWidthValue])
 
   useEffect(() => {
-    if (!appConfig || mainWindowReadySentRef.current) {
+    if (!hasAppConfig || mainWindowReadySentRef.current) {
       return
     }
 
@@ -195,7 +198,7 @@ const App: React.FC = () => {
     return () => {
       window.cancelAnimationFrame(frameId)
     }
-  }, [appConfig])
+  }, [hasAppConfig])
 
   const syncStoreListeners = useCallback(() => {
     const pathname = location.pathname
